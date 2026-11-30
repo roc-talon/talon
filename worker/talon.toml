@@ -7,7 +7,16 @@ build = ["roc build --target=wasm32 --no-cache --opt=speed --output=app.wasm mai
 check = ["roc build --target=wasm32 --no-cache --opt=speed --output=app.wasm main.roc", "roc-cfw sync --check"]
 dev = ["@build", "wrangler d1 migrations apply DB --local", "wrangler dev --local"]
 
-# Deploy (docs/registry/deploy.md). The registry tests run from the talon root (they build their own copy of the Worker), then check builds app.wasm, then roc-cfw deploys it.
+# Deploy (docs/registry/deploy.md): 5 steps in this order. Run each step alone, in its own capped scope (timeout 600): with nightly 2026-11-27 one Worker build takes 6 to 8 min,
+# so the whole flow does not fit in one scope. A step builds or deploys; no step does both.
+# 1 deploy-test-build: the test build of the Worker (scripts/test.sh wbuild, from the talon root, into $WORK/worker/<stamp>/). It does nothing when the stamp is up to date.
+# 2 deploy-test: the registry tests on that build (w0, w2, wtrap). wbuild in it is the up-to-date stamp of step 1, so it does not build again.
+# 3 deploy-build: check builds app.wasm here and runs `roc-cfw sync --check`.
+# 4 deploy-dry, 5 deploy: roc-cfw deploy [--dry-run] of that app.wasm, with no build. With no --wasm, roc-cfw does the age check: an input of the build (a .roc file under worker/ or of a path
+# package such as packages/records, a talon.toml) that is newer than app.wasm stops it with exit 1, so a stale app.wasm is never deployed. Then run step 3 again (and steps 1 and 2 for a source change).
 # roc-cfw deploy does the preflight, the D1 migrations, the upload, the smoke checks and the rollback (roc-cfw.toml). The log tail and the dead-letter queue stay manual.
-deploy-dry = [{ run = "scripts/test.sh w0 wbuild w2 wtrap", in = ".." }, "@check", "roc-cfw deploy --dry-run"]
-deploy = [{ run = "scripts/test.sh w0 wbuild w2 wtrap", in = ".." }, "@check", "roc-cfw deploy"]
+deploy-test-build = [{ run = "scripts/test.sh wbuild", in = ".." }]
+deploy-test = [{ run = "scripts/test.sh w0 wbuild w2 wtrap", in = ".." }]
+deploy-build = ["@check"]
+deploy-dry = ["roc-cfw deploy --dry-run"]
+deploy = ["roc-cfw deploy"]
