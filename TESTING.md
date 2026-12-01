@@ -109,6 +109,7 @@ The real `Fx` keeps the jobs that are about time, processes and the system. L3 t
 | Safe stop on Ctrl-C or a kill. No signal handler (Design 6.2, R-HF8). | Kill `tln` with SIGINT and with SIGKILL during an install and during a probe round. Then the store has no partial item, and the next install and `tln cache gc` remove the stale temps (CLI 7.4, R-CC1, R-CC2) |
 | Locks between processes (CLI 7.4) | 3 proxy runs at once that need one missing fake nightly: 1 download, 3 builds (R-CC4). 2 `tool install` runs at once: `tools.json` has both entries (R-CC6). An edit of the header during `upgrade`: exit code 17 (R-CC7). GC during a fake build: the compiler stays (R-CC10). A lock dir with an old `beat` (set with `touch -d`): the next process takes it (R-CC12). An `ask!` call while the fake `Fx` holds a lock fails the L2 case (R-CC3, point 5). The lock contract (R-CC3, points 1 to 5) is one L3 suite, so a new implementation runs the same cases. |
 | Rename of a running `.exe` (R-S3, R-RM5) | CI on Windows |
+| `http_get_bytes!` (the log tiles, CLI 7.6) | A `GET` whose body is bytes. Fake HTTP answers it from the same `fx/http/` routes and writes `http_get_bytes <url>` to `calls.log`. L3 case `fx/http-bytes`: a 32-byte tile with bytes above 0x7F. |
 | `http_send!`, `http_all!`, `sleep!` (R-AP23, R-AP34, R-AD35, R-DA8, R-DA9) | Fake HTTP: a POST with a body (the body log), the n-th answer, a request that does not obey a `require` line. 8 slow requests with limit 4: the server sees 4 at the same time (`http.maxconn`), and the results are in the order of the list. `sleep!` waits at least the time. |
 
 ### 2.4 Command tests (L2)
@@ -165,6 +166,7 @@ File names in a case dir (`given/`, and `fx/` of L2) follow one rule, so that a 
 | `%3A` | `:` | The host dir `127.0.0.1%3A9` |
 | `%5C` | `\` | git refuses a `\` in a name. The Windows home `u%5C.local%5Cbin` |
 | `%25` | `%` | The escape character itself |
+| `^x` (in a fake HTTP route name) | the upper-case letter `X`; `^^` is `^` | A case-blind file system (macOS) has one file for `short=Parser` and `short=parser`. The fake HTTP of L2 and L3 tries the case-safe name first, then the plain name (slice 260). |
 
 A name has no other `%XX` with upper case hex digits. A tool that makes fixtures (`tests/tools/mk-*.sh`) writes the encoded names. The order of a tree diff is the order of `LC_ALL=C` (`tree_diff`), so it is the same on each machine (TW30).
 
