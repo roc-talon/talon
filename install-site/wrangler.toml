@@ -1,0 +1,8 @@
+name = "talon-install"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+routes = [
+  { pattern = "roc-talon.org/install.sh*", zone_name = "roc-talon.org" },
+  { pattern = "roc-talon.org/install.ps1*", zone_name = "roc-talon.org" },
+]

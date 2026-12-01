@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for install.sh and install.ps1 against a fake release on file:// URLs. No test uses the network (a fake curl answers for the URLs of the default release page).
-# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 R-EV10 (DESIGN-CLI.md 6.5), slice 052 (docs/slices/052-release-install.md).
+# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md).
 # Usage: install/test.sh [sh ...]   shells to run install.sh with (default: dash bash busybox sh)
 #        PWSH=<path to pwsh>       also tests install.ps1 (on Linux: Windows target faked)
 # scripts/test.sh runs this file in its self-test (row install), with the shells of the machine and pwsh when there is one.
@@ -144,7 +144,7 @@ exit 127
         ok "$sh: --version repairs a tln that does not start and goes back from a newer release, no copy of the old file"
     else bad "$sh: repair (rc $rc $rc2)"; cat "$h/out" "$h2/out"; fi
 
-    # R-IS3: the script uses the URLs of the release page and nothing else: no API call, no token. A fake curl logs its arguments and fails (exit 22, so the script ends with exit 15). The first URL is the asset.
+    # R-IS3 R-IS12: the script uses the URLs of the release page and nothing else: no API call, no token. A fake curl logs its arguments and fails (exit 22, so the script ends with exit 15). The first URL is sha256sums.txt (R-IS12: the script gets it before the binary).
     mkdir -p "$W/fakecurl-$n"; printf '#!/bin/sh\necho "$*" >> "%s"\nexit 22\n' "$W/curl-$n.log" > "$W/fakecurl-$n/curl"; chmod +x "$W/fakecurl-$n/curl"
     : > "$W/curl-$n.log"
     XPATH="$W/fakecurl-$n"; XENV=(GITHUB_TOKEN=tok123 GH_TOKEN=tok123)
@@ -154,9 +154,9 @@ exit 127
     XENV=(TALON_REPO=foo/bar)
     BASE="" run "$sh" "$W/h-$n-u3" --yes
     if [ $rc = 15 ] && [ "$(wc -l < "$W/curl-$n.log" | tr -d ' ')" = 3 ] &&
-        sed -n 1p "$W/curl-$n.log" | grep -q ' https://github.com/roc-talon/talon/releases/latest/download/tln-x64musl ' &&
-        sed -n 2p "$W/curl-$n.log" | grep -q ' https://github.com/roc-talon/talon/releases/download/v0.3.1/tln-x64musl ' &&
-        sed -n 3p "$W/curl-$n.log" | grep -q ' https://github.com/foo/bar/releases/latest/download/tln-x64musl ' &&
+        sed -n 1p "$W/curl-$n.log" | grep -q ' https://github.com/roc-talon/talon/releases/latest/download/sha256sums.txt ' &&
+        sed -n 2p "$W/curl-$n.log" | grep -q ' https://github.com/roc-talon/talon/releases/download/v0.3.1/sha256sums.txt ' &&
+        sed -n 3p "$W/curl-$n.log" | grep -q ' https://github.com/foo/bar/releases/latest/download/sha256sums.txt ' &&
         ! grep -q -e 'api[.]github' -e 'tok123' -e 'Authorization' -e ' -H' "$W/curl-$n.log"; then
         ok "$sh: release page URLs only (latest/download, download/v<version>, TALON_REPO), no API call, no token"
     else bad "$sh: URLs (rc $rc)"; cat "$W/curl-$n.log"; fi
@@ -185,6 +185,125 @@ exit 127
         else bad "$sh: $e (rc $rc)"; cat "$h/out"; fi
     done
     TENV=(TALON_INTERACTIVE=1) PIPE=""
+
+
+    # R-IS11 (G1): a script cut by the network never changes anything. For each line count n below the total, the first n lines on stdin of sh create nothing in HOME (no file, no directory) and never print the success line. Also cuts inside the last line, and cuts at byte positions inside the body.
+    total=$(wc -l < "$HERE/install.sh" | tr -d ' ')
+    g1() { # g1 <home> <head option> <count>: the first part of install.sh on stdin of the shell, no network (file:// fake release)
+        mkdir -p "$1"
+        head "$2" "$3" "$HERE/install.sh" > "$W/g1-part-$n"
+        timeout 20 env -i PATH="$W/uname-linux:$W/nogh:/usr/bin:/bin" HOME="$1" CI=true TALON_DOWNLOAD_BASE="$BASE" $sh < "$W/g1-part-$n" > "$W/g1-out-$n" 2>&1
+    }
+    g1_clean() { # true when the cut made nothing and printed no success line
+        [ -z "$(find "$1" -mindepth 1 2>/dev/null | head -n 1)" ] && ! grep -q 'installed tln' "$W/g1-out-$n"
+    }
+    bad_cuts=""
+    i=0
+    while [ $i -lt "$total" ]; do
+        h="$W/g1-$n-l$i"; g1 "$h" -n $i
+        g1_clean "$h" || bad_cuts="$bad_cuts $i"
+        rm -rf "$h"; i=$((i + 1))
+    done
+    if [ -z "$bad_cuts" ]; then ok "$sh: G1: the first n lines (n = 0 to $((total - 1))) on stdin create nothing and print no success line"
+    else bad "$sh: G1: cut at line count(s):$(echo "$bad_cuts" | cut -c 1-200)"; fi
+    # A cut at each byte of the last 3 lines creates nothing, also after `main` or `main "$@` (the body is one brace group). A cut that only loses the final newline is the complete script and is not tested.
+    size=$(wc -c < "$HERE/install.sh" | tr -d ' ')
+    start=$(head -n $((total - 3)) "$HERE/install.sh" | wc -c | tr -d ' ')
+    bad_cuts=""; k=$((start + 1))
+    while [ $k -le $((size - 2)) ]; do
+        h="$W/g1-$n-w$k"; g1 "$h" -c $k
+        g1_clean "$h" || bad_cuts="$bad_cuts $k"
+        rm -rf "$h"; k=$((k + 1))
+    done
+    if [ -z "$bad_cuts" ]; then ok "$sh: G1: a cut at each byte of the last 3 lines (bytes $((start + 1)) to $((size - 2))) creates nothing"
+    else bad "$sh: G1: cut at byte(s) of the last 3 lines:$(echo "$bad_cuts" | cut -c 1-200)"; fi
+    bad_cuts=""; b=40
+    while [ $b -lt "$size" ]; do
+        h="$W/g1-$n-b$b"; g1 "$h" -c $b
+        g1_clean "$h" || bad_cuts="$bad_cuts $b"
+        rm -rf "$h"; b=$((b + 53))
+    done
+    if [ -z "$bad_cuts" ]; then ok "$sh: G1: cuts at byte positions inside the body (every 53 bytes) create nothing"
+    else bad "$sh: G1: byte cut(s)$(echo "$bad_cuts" | cut -c 1-200)"; fi
+    # The whole file still installs.
+    h="$W/g1-$n-full"; g1 "$h" -n "$total"
+    if [ -x "$h/$BINSUB/tln" ] && grep -q 'installed tln 0.4.0' "$W/g1-out-$n"; then ok "$sh: G1: the whole script on stdin installs"
+    else bad "$sh: G1: the whole script on stdin"; cat "$W/g1-out-$n"; fi
+
+    # R-IS12 (G2): a second run with the same sha256 does not fetch the binary, fetches sha256sums.txt, and runs setup. A damaged installed file is fetched again. --version of another release is fetched.
+    # The fake curl logs its arguments and calls the real curl.
+    mkdir -p "$W/g2curl-$n"; printf '#!/bin/sh\necho "$*" >> "%s"\nexec %s "$@"\n' "$W/g2-$n.log" "$(command -v curl)" > "$W/g2curl-$n/curl"; chmod +x "$W/g2curl-$n/curl"
+    h="$W/h-$n-g2"; XPATH="$W/g2curl-$n"
+    run "$sh" "$h" --yes; rc1=$?
+    ino1=$(ls -i "$h/$BINSUB/tln" | awk '{print $1}')
+    : > "$W/g2-$n.log"; rm -f "$h/$BINSUB/setup.log" "$h/$BINSUB/version.log"
+    run "$sh" "$h" --yes; rc2=$?
+    ino2=$(ls -i "$h/$BINSUB/tln" | awk '{print $1}')
+    if [ $rc1 = 0 ] && [ $rc2 = 0 ] && grep -q 'sha256sums.txt' "$W/g2-$n.log" && ! grep -q 'tln-x64musl' "$W/g2-$n.log" &&
+        [ -f "$h/$BINSUB/setup.log" ] && grep -q '^setup --yes$' "$h/$BINSUB/setup.log" && [ "$ino1" = "$ino2" ] && [ -z "$(extras "$h")" ]; then
+        ok "$sh: G2: same sha256: no binary fetch, sha256sums.txt fetched, same file (no mv), setup runs, no temp file"
+    else bad "$sh: G2 same sha256 (rc $rc1 $rc2, inode $ino1 $ino2)"; cat "$W/g2-$n.log" "$h/out"; fi
+    # A damaged file (other sha256) is fetched again and replaced.
+    printf 'junk' >> "$h/$BINSUB/tln"
+    : > "$W/g2-$n.log"; rm -f "$h/$BINSUB/setup.log"
+    run "$sh" "$h" --yes; rc3=$?
+    if [ $rc3 = 0 ] && grep -q 'latest/download/tln-x64musl' "$W/g2-$n.log" && grep -q 'sha256sums.txt' "$W/g2-$n.log" &&
+        cmp -s "$h/$BINSUB/tln" "$W/rel/latest/download/tln-x64musl" && [ -f "$h/$BINSUB/setup.log" ] && [ -z "$(extras "$h")" ]; then
+        ok "$sh: G2: a damaged installed file is fetched again and replaced, setup runs"
+    else bad "$sh: G2 damaged file (rc $rc3)"; cat "$W/g2-$n.log" "$h/out"; fi
+    # --version of another release is fetched (the sha256 of the installed file is not the one of that release).
+    : > "$W/g2-$n.log"
+    run "$sh" "$h" --yes --version 0.3.1; rc4=$?
+    if [ $rc4 = 0 ] && grep -q 'download/v0.3.1/tln-x64musl' "$W/g2-$n.log" && grep -q 'download/v0.3.1/sha256sums.txt' "$W/g2-$n.log" &&
+        [ "$("$h/$BINSUB/tln" --version)" = "tln 0.3.1" ]; then
+        ok "$sh: G2: --version of another release is fetched and installed"
+    else bad "$sh: G2 other version (rc $rc4)"; cat "$W/g2-$n.log" "$h/out"; fi
+    # R-IS12: the download is skipped only when the sha256 is equal AND the installed tln works. Equal sha256 but not executable: fetched again, installed, works after.
+    chmod -x "$h/$BINSUB/tln"
+    : > "$W/g2-$n.log"; chmod -x "$h/$BINSUB/tln"; rm -f "$h/$BINSUB/setup.log"
+    run "$sh" "$h" --yes; rc5=$?
+    if [ $rc5 = 0 ] && grep -q 'latest/download/tln-x64musl' "$W/g2-$n.log" && [ -x "$h/$BINSUB/tln" ] &&
+        [ "$("$h/$BINSUB/tln" --version)" = "tln 0.4.0" ] && [ -f "$h/$BINSUB/setup.log" ] && [ -z "$(extras "$h")" ]; then
+        ok "$sh: G2: equal sha256 but not executable: fetched again, installed, works after"
+    else bad "$sh: G2 equal sha256, not executable (rc $rc5)"; cat "$W/g2-$n.log" "$h/out"; fi
+    # R-IS12 R-S3: equal sha256, executable, but --version fails (flag file $HOME/broken.flag): the download is tried. The fresh copy does not start either: exit not 0, old file kept, no temp file. With the flag gone, the next run skips the download.
+    mkdir -p "$W/relflag-$n/latest/download"
+    printf '#!/bin/sh\n[ "$1" = --version ] && { [ -e "$HOME/broken.flag" ] && exit 1; echo "tln 0.4.0"; exit 0; }\nexit 0\n' > "$W/relflag-$n/latest/download/tln-x64musl"
+    (cd "$W/relflag-$n/latest/download" && sha256sum tln-x64musl > sha256sums.txt)
+    h="$W/h-$n-g2f"; : > "$W/g2-$n.log"
+    BASE="file://$W/relflag-$n" run "$sh" "$h" --yes; rcf1=$?
+    touch "$h/broken.flag"; : > "$W/g2-$n.log"
+    BASE="file://$W/relflag-$n" run "$sh" "$h" --yes; rcf2=$?
+    keep=0; cmp -s "$h/$BINSUB/tln" "$W/relflag-$n/latest/download/tln-x64musl" && keep=1
+    grep -q 'tln-x64musl' "$W/g2-$n.log" && tried=1 || tried=0
+    rm -f "$h/broken.flag"; : > "$W/g2-$n.log"
+    BASE="file://$W/relflag-$n" run "$sh" "$h" --yes; rcf3=$?
+    if [ $rcf1 = 0 ] && [ $rcf2 != 0 ] && [ $tried = 1 ] && [ $keep = 1 ] && [ -z "$(extras "$h")" ] &&
+        [ $rcf3 = 0 ] && ! grep -q 'tln-x64musl' "$W/g2-$n.log"; then
+        ok "$sh: G2: equal sha256 but --version fails: download tried, old file kept, exit not 0; flag gone: download skipped"
+    else bad "$sh: G2 equal sha256, does not start (rc $rcf1 $rcf2 $rcf3, tried $tried, kept $keep)"; fi
+    XPATH=""
+
+    # R-IS13 (G3): the note for a tln of another origin earlier on PATH. It is not printed for $BIN/tln or ~/.local/bin/tln. It does not change the exit code.
+    note_re='^note: another tln is at '
+    mkdir -p "$W/foreign-$n"; printf '#!/bin/sh\necho foreign\n' > "$W/foreign-$n/tln"; chmod +x "$W/foreign-$n/tln"
+    h0="$W/h-$n-g3-none"; run "$sh" "$h0" --yes; rc0=$?
+    h1="$W/h-$n-g3-foreign"; XPATH="$W/foreign-$n" run "$sh" "$h1" --yes; rc1=$?
+    h2="$W/h-$n-g3-own"; oldhome "$h2" '#!/bin/sh
+echo own
+'; chmod +x "$h2/$BINSUB/tln"; XPATH="$h2/$BINSUB" run "$sh" "$h2" --yes; rc2=$?
+    h3="$W/h-$n-g3-local"; mkdir -p "$h3/.local/bin"; printf '#!/bin/sh\necho own\n' > "$h3/.local/bin/tln"; chmod +x "$h3/.local/bin/tln"; XPATH="$h3/.local/bin" run "$sh" "$h3" --yes; rc3=$?
+    XPATH=""
+    if [ $rc1 = 0 ] && grep -q "^note: another tln is at $W/foreign-$n/tln; it may run before the new one\$" "$h1/out" && grep -q 'installed tln 0.4.0' "$h1/out"; then ok "$sh: G3: a foreign tln earlier on PATH gives the note with its path, the install goes on"
+    else bad "$sh: G3 foreign tln (rc $rc1)"; cat "$h1/out"; fi
+    if [ $rc0 = 0 ] && ! grep -q "$note_re" "$h0/out" && [ $rc2 = 0 ] && ! grep -q "$note_re" "$h2/out" && [ $rc3 = 0 ] && ! grep -q "$note_re" "$h3/out"; then ok "$sh: G3: no note when there is no tln, or the tln is \$BIN/tln or ~/.local/bin/tln"
+    else bad "$sh: G3 no note (rc $rc0 $rc2 $rc3)"; cat "$h0/out" "$h2/out" "$h3/out"; fi
+    # The note does not change the exit code: a failing install gives the same code with and without the foreign tln.
+    h4="$W/h-$n-g3-f404"; XPATH="$W/foreign-$n" run "$sh" "$h4" --yes --version 9.9.9; rc4=$?
+    h5="$W/h-$n-g3-n404"; run "$sh" "$h5" --yes --version 9.9.9; rc5=$?
+    XPATH=""
+    if [ $rc4 = 15 ] && [ $rc5 = 15 ]; then ok "$sh: G3: the note does not change the exit code (15 with and without a foreign tln)"
+    else bad "$sh: G3 exit code (rc $rc4 $rc5)"; fi
 
     # Unsupported platform: fake uname. busybox sh runs its own uname applet, so it skips this case.
     [ "$sh" = "busybox sh" ] && continue

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Talon installer for Linux and macOS. Rules: DESIGN-CLI.md 6.5 (R-S1, R-IS1 to R-IS8).
+# Talon installer for Linux and macOS. Rules: DESIGN-CLI.md 6.5 (R-S1, R-IS1 to R-IS13).
 #
 #   curl -fsSL https://github.com/roc-talon/talon/releases/latest/download/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --version 0.3.1      (repair, R-S4)
@@ -34,20 +34,6 @@ Environment: TALON_REPO, TALON_DOWNLOAD_BASE, TALON_YES=1 (the same as --yes), a
 variables of tln (CI, DEBIAN_FRONTEND, NONINTERACTIVE, TALON_INTERACTIVE).
 EOF
 }
-
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --version) [ $# -ge 2 ] || die "--version needs a value" 2; VERSION="${2#v}"; shift 2 ;;
-        --version=*) VERSION="${1#--version=}"; VERSION="${VERSION#v}"; shift ;;
-        -y|--yes) YES=1; SETUP_ARGS="$SETUP_ARGS --yes"; shift ;;
-        --no-modify-path) SETUP_ARGS="$SETUP_ARGS --no-modify-path"; shift ;;
-        -h|--help) usage; exit 0 ;;
-        *) usage; die "unknown argument: $1" 2 ;;
-    esac
-done
-
-# TALON_YES=1 is the same as --yes (R-EV10, R-NI15).
-if [ "${TALON_YES:-}" = 1 ] && [ -z "$YES" ]; then YES=1; SETUP_ARGS="$SETUP_ARGS --yes"; fi
 
 # Roc target name of this machine (R-IS2). Linux binaries are static musl, so they run on any distro.
 detect_target() {
@@ -101,69 +87,104 @@ sha256_of() {
     fi
 }
 
-TARGET=$(detect_target)
-ASSET="tln-$TARGET"
-if [ -n "$VERSION" ]; then
-    URL="$BASE/download/v$VERSION"
-    LABEL="Talon $VERSION"
-else
-    URL="$BASE/latest/download"
-    LABEL="the newest Talon release"
-fi
-DATA="${XDG_DATA_HOME:-$HOME/.local/share}/talon"
-BIN="$DATA/bin"
+# The whole run is in main, and the call is in a brace group: a script that is cut anywhere
+# before the closing brace is a syntax error or defines functions only, so it runs nothing (R-IS11).
+{
+main() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --version) [ $# -ge 2 ] || die "--version needs a value" 2; VERSION="${2#v}"; shift 2 ;;
+            --version=*) VERSION="${1#--version=}"; VERSION="${VERSION#v}"; shift ;;
+            -y|--yes) YES=1; SETUP_ARGS="$SETUP_ARGS --yes"; shift ;;
+            --no-modify-path) SETUP_ARGS="$SETUP_ARGS --no-modify-path"; shift ;;
+            -h|--help) usage; exit 0 ;;
+            *) usage; die "unknown argument: $1" 2 ;;
+        esac
+    done
 
-say "This installs $LABEL ($ASSET) from $REPO:"
-say "  - tln goes in $BIN"
-say "  - tln setup then adds tln, the roc launcher and completions to ~/.local/bin,"
-say "    and the PATH line to your shell profile (DESIGN-CLI.md 6.7)"
-if [ -z "$YES" ]; then
-    if interactive; then
-        printf 'Proceed? [Y/n] ' >&2
-        reply=""
-        read -r reply </dev/tty || reply=""
-        case "$reply" in n|N|no|NO|No) die "cancelled" ;; esac
+    # TALON_YES=1 is the same as --yes (R-EV10, R-NI15).
+    if [ "${TALON_YES:-}" = 1 ] && [ -z "$YES" ]; then YES=1; SETUP_ARGS="$SETUP_ARGS --yes"; fi
+
+    TARGET=$(detect_target)
+    ASSET="tln-$TARGET"
+    if [ -n "$VERSION" ]; then
+        URL="$BASE/download/v$VERSION"
+        LABEL="Talon $VERSION"
     else
-        say "Non-interactive mode: no prompt (the command names the install)."
+        URL="$BASE/latest/download"
+        LABEL="the newest Talon release"
     fi
-fi
+    DATA="${XDG_DATA_HOME:-$HOME/.local/share}/talon"
+    BIN="$DATA/bin"
 
-mkdir -p "$BIN"
-# Download next to the final path, so the last step is a rename on one filesystem (R-IS5).
-TMP=$(mktemp "$BIN/.tln.XXXXXX")
-SUMS=$(mktemp "$BIN/.sums.XXXXXX")
-trap 'rm -f "$TMP" "$SUMS"' EXIT INT TERM
+    say "This installs $LABEL ($ASSET) from $REPO:"
+    say "  - tln goes in $BIN"
+    say "  - tln setup then adds tln, the roc launcher and completions to ~/.local/bin,"
+    say "    and the PATH line to your shell profile (DESIGN-CLI.md 6.7)"
+    if [ -z "$YES" ]; then
+        if interactive; then
+            printf 'Proceed? [Y/n] ' >&2
+            reply=""
+            read -r reply </dev/tty || reply=""
+            case "$reply" in n|N|no|NO|No) die "cancelled" ;; esac
+        else
+            say "Non-interactive mode: no prompt (the command names the install)."
+        fi
+    fi
 
-say "downloading $URL/$ASSET"
-fetch "$URL/$ASSET" "$TMP" || die "download failed: $URL/$ASSET" 15
-fetch "$URL/sha256sums.txt" "$SUMS" || die "download failed: $URL/sha256sums.txt" 15
+    # A tln of another origin earlier on PATH runs before the new one (R-IS13). Only a note.
+    other=$(command -v tln 2>/dev/null || true)
+    case "$other" in
+        "$BIN/tln"|"$HOME/.local/bin/tln") ;;
+        /*) say "note: another tln is at $other; it may run before the new one" ;;
+    esac
 
-want=$(awk -v f="$ASSET" '$2 == f || $2 == "*" f { print $1 }' "$SUMS")
-[ -n "$want" ] || die "sha256sums.txt has no line for $ASSET" 16
-got=$(sha256_of "$TMP")
-[ "$got" = "$want" ] || die "sha256 mismatch for $ASSET: expected $want, got $got" 16
-say "sha256 ok ($got)"
+    mkdir -p "$BIN"
+    # TMP and SUMS are globals: the trap runs after main has returned (R-IS12).
+    # Download next to the final path, so the last step is a rename on one filesystem (R-IS5).
+    TMP=""
+    SUMS=$(mktemp "$BIN/.sums.XXXXXX")
+    trap 'rm -f "$SUMS" "$TMP"' EXIT INT TERM
 
-# Attestation (R-S1): only when gh is installed and logged in. A failed check stops the install.
-if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    gh attestation verify "$TMP" --repo "$REPO" >/dev/null || die "attestation check failed for $ASSET" 16
-    say "attestation ok"
-else
-    say "note: attestation not checked (needs gh, logged in)"
-fi
+    fetch "$URL/sha256sums.txt" "$SUMS" || die "download failed: $URL/sha256sums.txt" 15
+    want=$(awk -v f="$ASSET" '$2 == f || $2 == "*" f { print $1 }' "$SUMS")
+    [ -n "$want" ] || die "sha256sums.txt has no line for $ASSET" 16
 
-chmod +x "$TMP"
-# A binary that does not start never replaces a working one (R-S3).
-ver=$("$TMP" --version 2>/dev/null) || die "the downloaded tln does not start on this machine"
-mv -f "$TMP" "$BIN/tln"
-trap 'rm -f "$SUMS"' EXIT INT TERM
-say "installed $ver at $BIN/tln"
+    # The installed tln is the release and it works: no download, no check, no rename (R-IS12).
+    if [ -x "$BIN/tln" ] && [ "$(sha256_of "$BIN/tln")" = "$want" ] && ver=$("$BIN/tln" --version 2>/dev/null); then
+        say "$ver is already installed at $BIN/tln (sha256 equal): download skipped"
+    else
+        TMP=$(mktemp "$BIN/.tln.XXXXXX")
+        say "downloading $URL/$ASSET"
+        fetch "$URL/$ASSET" "$TMP" || die "download failed: $URL/$ASSET" 15
+        got=$(sha256_of "$TMP")
+        [ "$got" = "$want" ] || die "sha256 mismatch for $ASSET: expected $want, got $got" 16
+        say "sha256 ok ($got)"
 
-# tln setup writes the talon entry of tools.json and connects the shell (R-IS6).
-# With a terminal, its prompts (R-NI13, R-NI14) read from /dev/tty, as the prompt above.
-# shellcheck disable=SC2086 # SETUP_ARGS is a list of flags
-if interactive; then
-    "$BIN/tln" setup $SETUP_ARGS </dev/tty
-else
-    "$BIN/tln" setup $SETUP_ARGS
-fi
+        # Attestation (R-S1): only when gh is installed and logged in. A failed check stops the install.
+        if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+            gh attestation verify "$TMP" --repo "$REPO" >/dev/null || die "attestation check failed for $ASSET" 16
+            say "attestation ok"
+        else
+            say "note: attestation not checked (needs gh, logged in)"
+        fi
+
+        chmod +x "$TMP"
+        # A binary that does not start never replaces a working one (R-S3).
+        ver=$("$TMP" --version 2>/dev/null) || die "the downloaded tln does not start on this machine"
+        mv -f "$TMP" "$BIN/tln"
+        TMP=""
+        say "installed $ver at $BIN/tln"
+    fi
+
+    # tln setup writes the talon entry of tools.json and connects the shell (R-IS6).
+    # With a terminal, its prompts (R-NI13, R-NI14) read from /dev/tty, as the prompt above.
+    # shellcheck disable=SC2086 # SETUP_ARGS is a list of flags
+    if interactive; then
+        "$BIN/tln" setup $SETUP_ARGS </dev/tty
+    else
+        "$BIN/tln" setup $SETUP_ARGS
+    fi
+}
+main "$@"
+}
