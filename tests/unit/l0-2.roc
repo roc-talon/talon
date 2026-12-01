@@ -11,6 +11,7 @@ import OracleTest
 import PathrocTest
 import PickerTest
 import PrivacyTest
+import ProbefetchTest
 import ProbesmokeTest
 import RegcacheTest
 import RemovalTest

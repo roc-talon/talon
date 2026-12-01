@@ -30,12 +30,15 @@ read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wW
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc $HOME/.cache/roc/packages/GuxBH2KepzGXfnFhX9xrJoR3QiLpt2bsMoXQUBtS4fbX/main.roc
 random
 copy_tree $PROJECT/r1 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef/Inner
 read_files $HOME/.cache/roc/talon/tmp/0123456789abcdef/Helpers.roc $HOME/.cache/roc/talon/tmp/0123456789abcdef/Inner/Deep.roc $HOME/.cache/roc/talon/tmp/0123456789abcdef/Inner/Leaf.roc $HOME/.cache/roc/talon/tmp/0123456789abcdef/Inner/Mid.roc
 write_atomic $HOME/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME/.cache/roc/packages
 probes 4
   probe $PROJECT/r1 nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
@@ -88,10 +91,13 @@ read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wW
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/r2 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME/.cache/roc/packages
 probes 2
   probe $PROJECT/r2 nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
@@ -127,10 +133,13 @@ read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wW
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/r3 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME/.cache/roc/packages
 probes 2
   probe $PROJECT/r3 nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
@@ -166,6 +175,8 @@ read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wW
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/r4 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -232,6 +243,8 @@ read_files $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa2
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/r5/lib $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -307,10 +320,13 @@ read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wW
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/4W8SHzvwet9hH9qZewJ1J1CVQoH7YKA6zyijWFTB3y1w/main.roc $HOME/.cache/roc/packages/7CLzCK6qUz7zmj6nvBxMEFu11HPwQTnCovKiyWzDSLTW/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/r6 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME/.cache/roc/packages
 probes 2
   probe $PROJECT/r6 nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1

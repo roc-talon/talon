@@ -71,15 +71,15 @@ Install :: [].{
 	}
 
 	# Steps 2 to 4: the environment, the time, and the project (`remove` makes the same calls in the same order).
-	begin! : Fx, Args => Try({ env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, project : Project }, Fail)
+	begin! : Fx, Args => Try({ env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, Fail)
 	begin! = |fx, args| Install.begin_toml!(fx, args).map_ok(|got| got.start)
 
 	## Slice 086: `begin!` and the text of the `talon.toml` of the project (`Project.find_text!`, no new call).
-	begin_toml! : Fx, Args => Try({ start : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, project : Project }, toml : Try(Str, [NoToml]) }, Fail)
+	begin_toml! : Fx, Args => Try({ start : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, toml : Try(Str, [NoToml]) }, Fail)
 	begin_toml! = |fx, args| {
 		got = Install.begin_loose!(fx, args)?
 		found = got.found?
-		Ok({ start: { env: got.env, roots: got.roots, net: got.net, now: got.now, real: got.real, project: found.project }, toml: found.text })
+		Ok({ start: { env: got.env, roots: got.roots, net: got.net, now: got.now, real: got.real, cwd: got.cwd, project: found.project }, toml: found.text })
 	}
 
 	## Slice 056 (Q3 of the review): the calls of `begin!`, but a failure of the search for the project file is the field `project`, not the failure of the run (`add --tool` makes `talon.toml` in `cwd` when `ToolsPlan.no_project` is true for it). `cwd` is the answer of the one `cwd!` call.
@@ -166,6 +166,7 @@ flow! = |fx, args, opts| {
 			net,
 			now,
 			real,
+			cwd: start.cwd,
 			offline: args.offline,
 			strategy: opts.strategy,
 			nightly: Common.nightly_of(env),

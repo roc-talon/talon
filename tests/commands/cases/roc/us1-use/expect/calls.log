@@ -22,6 +22,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p1 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -66,6 +68,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p3 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -113,6 +117,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p4 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -159,6 +165,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p5 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -242,6 +250,8 @@ list_dirs $HOME2/.cache/roc/toolchains
 canonical $HOME2/.cache $HOME2/.cache/roc
 list_dirs $HOME2/.cache/roc/toolchains
 canonical $HOME2/.cache $HOME2/.cache/roc
+list_dirs $HOME2/.cache/roc/packages
+read_files $HOME2/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME2/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p6 $HOME2/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME2/.cache/roc/talon/tmp/0123456789abcdef
@@ -356,6 +366,8 @@ list_dirs $HOME4/.cache/roc/toolchains
 canonical $HOME4/.cache $HOME4/.cache/roc
 list_dirs $HOME4/.cache/roc/toolchains
 canonical $HOME4/.cache $HOME4/.cache/roc
+list_dirs $HOME4/.cache/roc/packages
+read_files $HOME4/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME4/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p7 $HOME4/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME4/.cache/roc/talon/tmp/0123456789abcdef
@@ -439,6 +451,8 @@ list_dirs $HOME5/.cache/roc/toolchains
 canonical $HOME5/.cache $HOME5/.cache/roc
 list_dirs $HOME5/.cache/roc/toolchains
 canonical $HOME5/.cache $HOME5/.cache/roc
+list_dirs $HOME5/.cache/roc/packages
+read_files $HOME5/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME5/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p8 $HOME5/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME5/.cache/roc/talon/tmp/0123456789abcdef
@@ -588,6 +602,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p14 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -627,6 +643,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p15 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -738,6 +756,8 @@ list_dirs $HOME7/.cache/roc/toolchains
 canonical $HOME7/.cache $HOME7/.cache/roc
 list_dirs $HOME7/.cache/roc/toolchains
 canonical $HOME7/.cache $HOME7/.cache/roc
+list_dirs $HOME7/.cache/roc/packages
+read_files $HOME7/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p18 $HOME7/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME7/.cache/roc/talon/tmp/0123456789abcdef
@@ -814,6 +834,8 @@ rename $HOME10/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcdef
 unlock $HOME10/.cache/roc/toolchains/nightly-2026-10-14-38a3029
 list_dirs $HOME10/.cache/roc/toolchains
 canonical $HOME10/.cache $HOME10/.cache/roc
+list_dirs $HOME10/.cache/roc/packages
+read_files $HOME10/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME10/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p19 $HOME10/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME10/.cache/roc/talon/tmp/0123456789abcdef
@@ -889,6 +911,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p21 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -994,6 +1018,8 @@ list_dirs $HOME11/.cache/roc/toolchains
 canonical $HOME11/.cache $HOME11/.cache/roc
 list_dirs $HOME11/.cache/roc/toolchains
 canonical $HOME11/.cache $HOME11/.cache/roc
+list_dirs $HOME11/.cache/roc/packages
+read_files $HOME11/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME11/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p22 $HOME11/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME11/.cache/roc/talon/tmp/0123456789abcdef
@@ -1062,6 +1088,8 @@ list_dirs $HOME12/.cache/roc/toolchains
 canonical $HOME12/.cache $HOME12/.cache/roc
 list_dirs $HOME12/.cache/roc/toolchains
 canonical $HOME12/.cache $HOME12/.cache/roc
+list_dirs $HOME12/.cache/roc/packages
+read_files $HOME12/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME12/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p24 $HOME12/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME12/.cache/roc/talon/tmp/0123456789abcdef
@@ -1147,6 +1175,8 @@ list_dirs $HOME13/.cache/roc/toolchains
 canonical $HOME13/.cache $HOME13/.cache/roc
 list_dirs $HOME13/.cache/roc/toolchains
 canonical $HOME13/.cache $HOME13/.cache/roc
+list_dirs $HOME13/.cache/roc/packages
+read_files $HOME13/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME13/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p25 $HOME13/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME13/.cache/roc/talon/tmp/0123456789abcdef
@@ -1189,6 +1219,8 @@ read_files $PROJECT/p26/main.roc $PROJECT/p26/talon.toml $HOME/.config/talon/con
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p26 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
@@ -1271,6 +1303,8 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc
 random
 copy_tree $PROJECT/p29 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef

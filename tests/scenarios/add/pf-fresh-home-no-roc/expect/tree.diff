@@ -1,8 +1,12 @@
+--- home/.config/talon/config.toml
++++ home/.config/talon/config.toml
+@@ -0,0 +1 @@
++default-roc = "nightly-2026-11-03-34bd006"
 --- project/main.roc
 +++ project/main.roc
 @@ -1 +1 @@
 -package [] {}
-+package [] { semver: "https://github.com/Karakatiza666/roc-semver/releases/download/0.2.0/BzgH68Q1yBkg7F1ZpFsiEg73ZwkaBrFdcLpX2pUkay9i.tar.zst" }
++package [] { semver: "https://github.com/Karakatiza666/roc-semver/releases/download/0.2.0/BzgH68Q1yBkg7F1ZpFsiEg73ZwkaBrFdcLpX2pUkay9i.tar.zst", roc: "nightly-2026-11-03-34bd006" }
 --- project/talon.toml
 +++ project/talon.toml
 @@ -0,0 +1,2 @@

@@ -85,10 +85,13 @@ random
 list_dirs $WORK/h1/.cache/roc/packages
 read_files $WORK/h1/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc $WORK/h1/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc
 db_query $WORK/h1/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $WORK/h1/.cache/roc/packages
+read_files $WORK/h1/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h1/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h1/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 copy_tree $PROJECT/n1 $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $WORK/h1/.cache/roc/packages
 write_atomic $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00/.last-use
 probes 3
   probe $PROJECT/n1 nightly-2026-10-19-0badf00 $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00/roc check main.roc timeout=30
@@ -256,10 +259,13 @@ rename $WORK/h4/.cache/roc/toolchains/nightly-2026-10-19-0badf00.0123456789abcde
 unlock $WORK/h4/.cache/roc/toolchains/nightly-2026-10-19-0badf00
 canonical $WORK/h4/.cache $WORK/h4/.cache/roc
 db_query $WORK/h4/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $WORK/h4/.cache/roc/packages
+read_files $WORK/h4/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h4/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h4/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 copy_tree $PROJECT/n4 $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $WORK/h4/.cache/roc/packages
 write_atomic $WORK/h4/.cache/roc/toolchains/nightly-2026-10-19-0badf00/.last-use
 probes 3
   probe $PROJECT/n4 nightly-2026-10-19-0badf00 $WORK/h4/.cache/roc/toolchains/nightly-2026-10-19-0badf00/roc check main.roc timeout=30
@@ -392,6 +398,8 @@ random
 list_dirs $WORK/h6/.cache/roc/packages
 read_files $WORK/h6/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc $WORK/h6/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc
 db_query $WORK/h6/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $WORK/h6/.cache/roc/packages
+read_files $WORK/h6/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h6/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h6/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 copy_tree $PROJECT/n6 $WORK/h6/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $WORK/h6/.cache/roc/talon/tmp/0123456789abcdef

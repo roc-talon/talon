@@ -83,7 +83,7 @@ RocUse :: [].{
 	## | 3 | `platform!`, `Nightlies.list_channel!` (direct, the `source` of the table: R-CH16). `Toolchain.range_pick` over `>=<held>` with the switch and `min-release-age`. No build, or the build is not later than `held` (`Channel.pin_move`): `Newest(held)`, nothing else is done |
 	## | 4 | The offer of the new build, the installed list, `install_all!` (the consent, the download), then `Ladder.use!` for every member: the baseline check on `held`, the candidate check and the build on the new build (R-U3, R-H6: a new error is exit 11 and nothing is written) |
 	## | 5 | Under no lock (R-CC7): `write!` of the root `talon.toml` with `Channel.use_edit`. A dry run writes nothing |
-	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, project : Project }, { held : Str, dry_run : Bool } => Try([Newest(Str), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]) })], Fail)
+	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : Str, dry_run : Bool } => Try([Newest(Str), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]) })], Fail)
 	upgrade_user! = |fx, args, start, run| {
 		toolchain = Compiler.toolchain_of(start.env)?
 		compiler = Install.compiler!(fx, start.roots, Bool.False)
@@ -136,7 +136,7 @@ RocUse :: [].{
 			offer = RocInstall.offer_noted!(fx, { id, env: start.env, offline: args.offline, registry: First(args.registry) })?.offer
 			installs = install_all!(fx, args, ctx, { target: offer, id, rows, picked: Err(None) })?
 			$downloads = $downloads + installs
-			match Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: ResolveBase.ladder_downloads(request), probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } }) {
+			match Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: ResolveBase.ladder_downloads(request), cwd: request.?cwd ?? "", probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } }) {
 				Ok(ran) => {
 					$probes = $probes + members.fold(0, |total, m| total + if (m.kind == App) 3 else 2)
 					$won = Ok({ id, notes: ran.notes })
@@ -237,7 +237,7 @@ flow! = |fx, args, text| {
 	ctx = { env: start.env, mode, offline: args.offline, auto, flag, yes: args.yes, quiet: args.quiet, installed, path_roc: compiler, registry: if (listed) Later(args.registry) else First(args.registry) }
 	installs = install_all!(fx, args, ctx, { target, id, rows: changes, picked: fallback.picked })?
 	members = changes.map(|r| use_member(loaded, r))
-	ran = Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: ResolveBase.ladder_downloads(request), probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } })?
+	ran = Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: ResolveBase.ladder_downloads(request), cwd: request.?cwd ?? "", probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } })?
 	written = write!(fx, loaded, { id, rows: changes, toml })?
 	moved = written.keep_if(|file| file != root)
 	Ok({
@@ -330,7 +330,7 @@ toml_plan = |loaded, run| {
 }
 
 # The `ResolveBase.Request` that `load!`, `select!` and `ladder_downloads` read.
-request_of : Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, project : Project }, { compiler : Try({ id : Str, path : Str }, [NoCompiler]), toolchain : Try(Str, [Unset]), flag : Try(Answer, [NoFlag]), mode : Mode, auto : [Ask, Yes, No] } -> ResolveBase.Request
+request_of : Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { compiler : Try({ id : Str, path : Str }, [NoCompiler]), toolchain : Try(Str, [Unset]), flag : Try(Answer, [NoFlag]), mode : Mode, auto : [Ask, Yes, No] } -> ResolveBase.Request
 request_of = |args, start, facts| {
 	command: Update,
 	names: [],
@@ -342,6 +342,7 @@ request_of = |args, start, facts| {
 	net: start.net,
 	now: start.now,
 	real: start.real,
+	cwd: start.cwd,
 	offline: args.offline,
 	strategy: Err(Unset),
 	nightly: Common.nightly_of(start.env),

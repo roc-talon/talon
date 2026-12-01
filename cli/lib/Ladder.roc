@@ -15,6 +15,7 @@ import Locked
 import Matrix
 import Pin
 import Probe
+import ProbeFetch
 import Rebase
 import Roots
 import Start
@@ -88,7 +89,7 @@ Ladder :: [].{
 	## Slice 031 (R-CM11, R-LD2, R-LD3): `verify!` runs ladder step 1 too. The calls of one run, in order: after `Start.run!`, one `Facts.load!` (a `db_query` with the keys of the packages of `closures`, the candidate tuple), and for one member: `random`, `make_dirs`, round 1 (`probes!` with the baseline and the unit probes of the packages with no fact, as `run!`), `db_write` of the facts, round 2 (the candidate check), round 3 (the build, apps only). `closures` has one row for each member (`file`). `text` is the header text of the member (for the scan of the used modules). `no_probe`, the budget `probe.max`, the verdict and the failures are as for `run!`. The result `probes` is the number of probes that started.
 	## The lines are printed and the notes are given as `run!` does it. The failures are the ones of `Ladder.check` and `Ladder.build`: exit 10 for a new error in a hash, exit 11 for a new error in an app file. A member is probed after the member before it passed.
 	## Slice 023c: `path_roc` is the id and the file of the `roc` on `PATH` (`Install.compiler!`), `now` is the time of Talon (`request.now` of the command: `.last-use` has it).
-	verify! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Checked), replace : List(LadderPlan.Replace), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), answer : Try(Wire.Answer, [None]), share : Try(Fail.Ran, [None]) } => Try({ notes : List(Str), downloads : U64, probes : U64, skipped : U64, built : List(Fail.Built) }, Fail)
+	verify! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Checked), replace : List(LadderPlan.Replace), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), answer : Try(Wire.Answer, [None]), share : Try(Fail.Ran, [None]) } => Try({ notes : List(Str), downloads : U64, probes : U64, skipped : U64, built : List(Fail.Built) }, Fail)
 	verify! = |fx, request| {
 		started = Start.run!(fx, { roots: request.roots, path_roc: request.path_roc, held: request.held, downloads: request.downloads })?
 		var $facts = known_facts!(fx, request.roots, request.closures, started.id, { ..Ladder.no_loop, answer: request.answer })?
@@ -127,7 +128,7 @@ Ladder :: [].{
 	## After all members passed, the command prints the lines of each member in the order of the members (stdout, a line end after each), and returns the text of each `note:` line without the prefix `note: ` (slice 007: the command puts them in `Report.Outcome.notes`). With 2 or more
 	## members each line has the file path of its member in front: `<file>: check: passed`. A member is probed after the member before it passed. Each member has its own copy. `timeout` is 30 s (R-RC3, R-P5). The `pkgs` of the facts is `Roots.pkgs`.
 	## Slice 023c: `path_roc` is the id and the file of the `roc` on `PATH` (`Install.compiler!`), `now` is the time of Talon (`request.now` of the command: `.last-use` has it).
-	run! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Member), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), loop : Ladder.Loop } => Try({ notes : List(Str), downloads : U64, probes : U64, skipped : U64, built : List(Fail.Built) }, Fail)
+	run! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Member), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), loop : Ladder.Loop } => Try({ notes : List(Str), downloads : U64, probes : U64, skipped : U64, built : List(Fail.Built) }, Fail)
 	run! = |fx, request| {
 		known = request.loop.started
 		at = { roots: request.roots, path_roc: request.path_roc, downloads: request.downloads }
@@ -171,10 +172,10 @@ Ladder :: [].{
 	## | touch | Before a round: `Launch.touch!` for `held`, then for the baseline when it is another installed compiler (R-CC9) |
 	##
 	## `Ladder.baseline` runs with the baseline id as its `compiler`, `Ladder.check` and `Ladder.build` with `held`. The lines and the notes are as for `run!`. `owners` are the hashes of the header (for the blame of a new error). `moved` is `[]`.
-	use! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.UseMember), owners : List(LadderJudge.Owner), downloads : Ladder.Downloads, probe : Probe.Settings } => Try({ notes : List(Str), downloads : U64 }, Fail)
+	use! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.UseMember), owners : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings } => Try({ notes : List(Str), downloads : U64 }, Fail)
 	use! = |fx, request| {
 		started = Start.run!(fx, { roots: request.roots, path_roc: request.path_roc, held: request.held, downloads: request.downloads })?
-		plain = { roots: request.roots, now: request.now, path_roc: request.path_roc, held: request.held, members: [], owners: request.owners, moved: [], downloads: request.downloads, probe: request.probe, no_probe: Bool.True, closures: [], loop: Ladder.no_loop }
+		plain = { roots: request.roots, now: request.now, path_roc: request.path_roc, held: request.held, members: [], owners: request.owners, moved: [], downloads: request.downloads, cwd: request.?cwd ?? "", probe: request.probe, no_probe: Bool.True, closures: [], loop: Ladder.no_loop }
 		var $bases = [started]
 		var $done = no_done
 		for member in request.members {
@@ -223,11 +224,12 @@ Pair : { started : Start.Started, base : Start.Started, facts : List(Db.Fact), c
 
 Ran : { lines : List(Str), probes : U64, facts : List(Db.Fact), skipped : U64, built : List(Fail.Built) }
 
-Request : { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.Member), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), loop : Ladder.Loop }
+Request : { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.Member), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), loop : Ladder.Loop }
 
 # Steps 1 to 8 of `run!` for one member. The copy is deleted also after a failure (R-CC2).
 probe_member! : Fx, Request, Pair, Ladder.Member => Try(Ran, Fail)
 probe_member! = |fx, request, pair, member| {
+	baseline_fetch!(fx, { roots: request.roots, downloads: request.downloads, program: pair.started.program }, { file: member.file, text: member.text })?
 	copy = Roots.item(request.roots, Item.TalonTmp(Temp.hex(fx.random!())))
 	result = probe_in_copy!(fx, request, pair, member, copy)
 	_ = fx.delete!([copy])
@@ -260,9 +262,9 @@ probe_in_copy! = |fx, request, pair, member, copy| {
 	# Slice 026b: the baseline check runs on its own compiler. For `run!` it is the compiler of the candidate (`base` is `started`).
 	other = base.id != started.id
 	first_spec = if (other) { ..baseline_spec, compiler: base.id, program: base.program, env: base.env } else baseline_spec
-	ctx = unit_ctx({ roots: request.roots, now: request.now, held: compiler, probe: request.probe, no_probe: request.no_probe, closures: request.closures, share: request.loop.share }, pair, { file: member.file, kind: member.kind, text: member.text, target: member.target })
+	ctx = unit_ctx({ roots: request.roots, now: request.now, held: compiler, probe: request.probe, no_probe: request.no_probe, downloads: request.downloads, closures: request.closures, share: request.loop.share }, pair, { file: member.file, kind: member.kind, text: member.text, target: member.target })
 	round = UnitFlow.first!(fx, ctx, { baseline: first_spec, count: pair.count })?
-	baseline = LadderJudge.baseline({ output: round.baseline, dir, pkgs, compiler: if (other) base.id else compiler, timeout })?
+	baseline = judge_baseline!(fx, { output: round.baseline, dir, pkgs, compiler: if (other) base.id else compiler, timeout, spec: first_spec, shown: shown_path(request.?cwd ?? "", member.file) })?
 	verdict = UnitFlow.verdict!(fx, ctx, { first: round, baseline }).map_err(|fail| fail.with_probes(round.count))?
 	notes = note_lines(verdict.ignored, compiler)
 	second = UnitFlow.step!(fx, ctx, { spec: candidate_spec, count: round.count })?
@@ -275,6 +277,66 @@ probe_in_copy! = |fx, request, pair, member, copy| {
 		}
 	}
 }
+
+# Slice 265 (R-BL7, R-FE1, R-FE4, R-FE7, R-EC15, Q-C answer (a)): before the baseline check, the closure of the current header that is not in `packages/` is fetched, so `roc check` downloads nothing.
+# One `list_dirs!` of `<pkgs>` for the walk. Each level: `ProbeFetch.split_level`, one `read_files!` of the `main.roc` of the present dirs, `Fetch.packages!` for the absent ones (`--offline`: exit 15), one `read_files!` of the new dirs,
+# then `ProbeFetch.unseen` gives the next level. Each hash once. No release entry in the header: no call.
+baseline_fetch! : Fx, { roots : Roots, downloads : Ladder.Downloads, program : Str }, { file : Str, text : Str } => Try({}, Fail)
+baseline_fetch! = |fx, run, member| match Locked.read({ path: member.file, text: member.text }) {
+	Err(_) => Ok({})
+	Ok(locked) => {
+		fetching = ProbeFetch.run_of({ roots: run.roots, downloads: run.downloads, program: run.program })
+		first = ProbeFetch.unseen({ rows: locked.rows, seen: [] })
+		if (first.is_empty()) return Ok({})
+		listing = ProbeFetch.listing!(fx, fetching)
+		var $level = first
+		var $seen = []
+		while !$level.is_empty() {
+			parts = ProbeFetch.split_level({ level: $level, listing })
+			$seen = $seen.concat($level.map(|need| need.node.hash))
+			before = header_rows!(fx, run.roots, parts.present)
+			match ProbeFetch.fetch_gone!(fx, fetching, parts.gone) {
+				Ok(_) => {}
+				Err(fail) => return Err(fail)
+			}
+			after = header_rows!(fx, run.roots, parts.gone)
+			$level = ProbeFetch.unseen({ rows: before.concat(after), seen: $seen })
+		}
+		Ok({})
+	}
+}
+
+# The release rows of the `main.roc` of the package dirs of `needs` (one `read_files!`, none for no need). A file that cannot be read or parsed gives no row.
+header_rows! : Fx, Roots, List(ProbeFetch.Need) => List(Locked.Row)
+header_rows! = |fx, roots, needs| if needs.is_empty() {
+	[]
+} else {
+	paths = needs.map(|need| Text.join(Text.join(roots.pkgs, need.node.hash), "main.roc"))
+	paths.map2(fx.read_files!(paths), |path, result| (path, result)).join_map(
+		|(path, result)| match result {
+			Ok(text) => Locked.read({ path, text }).map_ok(|found| found.rows) ?? []
+			Err(_) => []
+		},
+	)
+}
+
+# Slice 265 (R-EC18): `LadderJudge.baseline`, except that a baseline that did not start because the program of its compiler is gone is exit 18 (one `list_dirs!` of the compiler dir, no retry).
+judge_baseline! : Fx, { output : Probe.Output, dir : Str, pkgs : Str, compiler : Str, timeout : U64, spec : Probe.Spec, shown : Str } => Try(List(Probe.Err), Fail)
+judge_baseline! = |fx, facts| {
+	unstarted = match facts.output.ended {
+		NotStarted(_) => Bool.True
+		_ => Bool.False
+	}
+	if unstarted and !ProbeFetch.program_here!(fx, facts.spec.program) {
+		Err(LadderJudge.baseline_unstarted({ shown: facts.shown, compiler: facts.compiler, path: facts.spec.program, id: facts.spec.compiler }))
+	} else {
+		LadderJudge.baseline({ output: facts.output, dir: facts.dir, pkgs: facts.pkgs, compiler: facts.compiler, timeout: facts.timeout })
+	}
+}
+
+# The project file for a text: relative to the current dir when it is below it (R-EC18), else as it is.
+shown_path : Str, Str -> Str
+shown_path = |cwd, file| if (cwd != "" and file.starts_with("${cwd}/")) file.drop_prefix("${cwd}/") else file
 
 # R-AL4, R-EF1: the facts of the packages of all closures for the compiler, in one query (R-CC8: a busy db is a warning and no fact).
 known_facts! : Fx, Roots, List({ file : Str, walked : Closure.Walked }), Str, Ladder.Loop => Try(List(Db.Fact), Fail)
@@ -290,20 +352,21 @@ known_facts! = |fx, roots, closures, nightly, loop| {
 }
 
 # The context of ladder step 1 for one member (the closure of the member file, no closure gives no package).
-unit_ctx : { roots : Roots, now : U64, held : Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), share : Try(Fail.Ran, [None]) }, { started : Start.Started, base : Start.Started, facts : List(Db.Fact), count : U64 }, { file : Str, kind : [App, Package, Platform], text : Str, target : Try(Str, [Unset]) } -> UnitFlow.Ctx
+unit_ctx : { roots : Roots, now : U64, held : Str, probe : Probe.Settings, no_probe : Bool, downloads : Ladder.Downloads, closures : List({ file : Str, walked : Closure.Walked }), share : Try(Fail.Ran, [None]) }, { started : Start.Started, base : Start.Started, facts : List(Db.Fact), count : U64 }, { file : Str, kind : [App, Package, Platform], text : Str, target : Try(Str, [Unset]) } -> UnitFlow.Ctx
 unit_ctx = |request, pair, member| {
 	walked = match request.closures.find_first(|c| c.file == member.file) {
 		Ok(c) => c.walked
 		Err(_) => { rows: [], links: [] }
 	}
-	{ roots: request.roots, now: request.now, started: pair.started, base: pair.base, held: request.held, probe: request.probe, no_probe: request.no_probe, member: { file: member.file, kind: member.kind, text: member.text }, target: member.target, walked, nodes: Units.nodes([walked]), facts: pair.facts, share: request.share }
+	{ roots: request.roots, now: request.now, started: pair.started, base: pair.base, held: request.held, probe: request.probe, no_probe: request.no_probe, downloads: request.downloads, member: { file: member.file, kind: member.kind, text: member.text }, target: member.target, walked, nodes: Units.nodes([walked]), facts: pair.facts, share: request.share }
 }
 
-VerifyRequest : { answer : Try(Wire.Answer, [None]), share : Try(Fail.Ran, [None]), roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.Checked), replace : List(LadderPlan.Replace), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }) }
+VerifyRequest : { answer : Try(Wire.Answer, [None]), share : Try(Fail.Ran, [None]), roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.Checked), replace : List(LadderPlan.Replace), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }) }
 
 # The steps 1 to 5 of `verify!` for one member. The temp dir is deleted also after a failure (R-CC2).
 verify_member! : Fx, VerifyRequest, { started : Start.Started, facts : List(Db.Fact), count : U64 }, Ladder.Checked => Try(Ran, Fail)
 verify_member! = |fx, request, state, member| {
+	baseline_fetch!(fx, { roots: request.roots, downloads: request.downloads, program: state.started.program }, { file: member.file, text: member.text })?
 	tmp = Roots.item(request.roots, Item.TalonTmp(Temp.hex(fx.random!())))
 	result = probe_in_place!(fx, request, state, member, tmp)
 	_ = fx.delete!([tmp])
@@ -326,9 +389,9 @@ probe_in_place! = |fx, request, state, member, tmp| {
 		[before, after] => (before, after)
 		_ => return Err(no_answer("the plan"))
 	}
-	ctx = unit_ctx({ roots: request.roots, now: request.now, held: compiler, probe: request.probe, no_probe: request.no_probe, closures: request.closures, share: request.share }, { started, base: started, facts: state.facts, count: state.count }, { file: member.file, kind: member.kind, text: member.text, target: member.target })
+	ctx = unit_ctx({ roots: request.roots, now: request.now, held: compiler, probe: request.probe, no_probe: request.no_probe, downloads: request.downloads, closures: request.closures, share: request.share }, { started, base: started, facts: state.facts, count: state.count }, { file: member.file, kind: member.kind, text: member.text, target: member.target })
 	round = UnitFlow.first!(fx, ctx, { baseline: baseline_spec, count: state.count })?
-	baseline = LadderJudge.baseline({ output: round.baseline, dir, pkgs, compiler, timeout })?
+	baseline = judge_baseline!(fx, { output: round.baseline, dir, pkgs, compiler, timeout, spec: baseline_spec, shown: shown_path(request.?cwd ?? "", member.file) })?
 	verdict = UnitFlow.verdict!(fx, ctx, { first: round, baseline })?
 	notes = note_lines(verdict.ignored, compiler)
 	second = UnitFlow.step!(fx, ctx, { spec: candidate_spec, count: round.count })?

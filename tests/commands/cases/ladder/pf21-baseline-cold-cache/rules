@@ -1,0 +1,4 @@
+R-BL7 R-FE1 R-FE4 R-RC3 R-P5 Q645 (slice 265, B5; the case uses `tln add`, because the L2 world of `init` has no small cold-cache run): the world of registry/pf13 with the dir of the PLATFORM (pfx 0.1.0, 6ELE...) NOT in packages/ (its fact is in the answer, so no unit probe needs it). The header of the app names that platform.
+Expected (R-BL7): Talon fetches the platform of the current header with its own fetch (`curl`, then `roc unbundle` with the program of the selected compiler, rename) BEFORE the baseline prep and the baseline `probes`, so `roc check` downloads nothing. The limit of the baseline stays `timeout=30` (R-BL7: the limit does not change). Exit 0.
+Red now: no fetch at all; the baseline starts with a cold cache.
+Proposal (TW24): the fetch of the header closure is the first step of the ladder baseline (before `random` and `copy_tree`); the later unit round has its own `list_dirs` (B6).

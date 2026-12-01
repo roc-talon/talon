@@ -1,0 +1,2 @@
+R-FE1 R-AL4 R-BL7 (slice 265, B5, B6, guard of the fetch): the world of registry/pf13 with the dir of dep in packages/. All dirs are there: the ladder adds no download (no `random`, no `programs`, no `curl`, no `unbundle`), only one `list_dirs <pkgs>` for the unit round (B6) and one for the baseline fetch of the header closure (R-BL7, proposal TW24, before the baseline prep). Exit 0, the same facts as before.
+It is red now only by those two `list_dirs` lines. After the code it guards mutant M4 (the fetch lists all nodes, so it downloads a dir that exists).

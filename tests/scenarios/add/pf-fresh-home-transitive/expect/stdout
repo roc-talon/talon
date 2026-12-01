@@ -1,0 +1,7 @@
+roc on PATH: none
+init: exit 0
+add: exit 0
+parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst"
+compiler installed: 1
+package dir AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh: yes
+package dir AJfFMmhvmbgn7THAF1E1sofC3dZaVWPFmVV7GH8Bc7k7: yes

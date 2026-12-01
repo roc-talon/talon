@@ -47,6 +47,9 @@ ProbeSearch :: [].{
 		now : U64,
 		real ?: U64,
 		offline : Bool,
+
+		## Slice 265: the release URL of the node (`""`: not known, no second fetch of a dir that is gone).
+		url ?: Str,
 		node : Units.Node,
 		installed : List(Str),
 		path : Try({ id : Str, path : Str }, [NoCompiler]),
@@ -127,10 +130,10 @@ round! = |fx, run, world, asked| {
 		Launch.touch!(fx, run.roots, { id, now: run.now })
 		made = Units.specs({ nodes: [run.node], compiler: id, program, env: world.env, pkgs, timeout: run.probe.timeout })
 		$specs = $specs.concat(made)
-		$entries = $entries.concat(made.map(|spec| { node: run.node, url: "", spec, compiler: id }))
+		$entries = $entries.concat(made.map(|spec| { node: run.node, url: run.?url ?? "", spec, compiler: id }))
 	}
-	# Slice 264 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18). The URL of the node is not known here, so no second fetch.
-	outputs = ProbeFetch.probes!(fx, { roots: run.roots, offline: run.offline, downloader: Auto, program: $specs.first().map_ok(|spec| spec.program) ?? "" }, |all| fx.probes!({ pool: run.probe.slots, specs: all }), { lead: [], entries: $entries })?
+	# Slice 265 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18), after one fetch again of a package dir that is gone (`--offline`: none).
+	outputs = ProbeFetch.probes!(fx, { roots: run.roots, offline: run.offline, downloader: run.net.downloader, program: $specs.first().map_ok(|spec| spec.program) ?? "" }, |all| fx.probes!({ pool: run.probe.slots, specs: all }), { lead: [], entries: $entries })?
 	if (outputs.len() != asked.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 	results = asked.map2(outputs, |id, output| Units.results({ nodes: [run.node], outputs: [output], nightly: id, compiler: id, pkgs }))
 	made = results.join_map(|r| r.facts)

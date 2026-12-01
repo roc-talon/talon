@@ -145,6 +145,7 @@ package
 		Probe,
 		ProbeBundle,
 		ProbeCmd,
+		ProbeFetch,
 		ProbeFlow,
 		ProbeRange,
 		ProbeSearch,

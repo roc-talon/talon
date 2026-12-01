@@ -41,6 +41,11 @@ LadderJudge :: [].{
 		NoFact(text) => Err(Fail.new(Internal, "the baseline check on ${facts.compiler} gave no result: ${text}. Run the command again."))
 	}
 
+	## Slice 265 (R-EC18, Design Q644): the baseline check did not start because the program of its compiler `id` is not there (`path`). Kind `Environment` (exit 18), no retry. `shown` is the project file as the user sees it.
+	## Text: `the baseline check of <shown> on <compiler> did not start: <path> does not exist. Run "tln cache clean --toolchains <id>" and the command again.`
+	baseline_unstarted : { shown : Str, compiler : Str, path : Str, id : Str } -> Fail
+	baseline_unstarted = |facts| Fail.new(Environment, "the baseline check of ${facts.shown} on ${facts.compiler} did not start: ${facts.path} does not exist. Run \"tln cache clean --toolchains ${facts.id}\" and the command again.")
+
 	## A failure of kind `NoTuple` is `Fail.of_tuple` (slice 036b, R-AL5, R-AL6): the oracle loop can try another tuple. It names the hashes that it blames: a new error names the hashes of its files, a build error that no file owns names the platform, a hang and a crash name none (the whole tuple, D10).
 	##
 	## Ladder step 2, the whole-app check of the candidate (R-LD4, R-BL5, R-P6, R-PH10). `baseline` is the result of `Ladder.baseline`. `owners` are the owners of the

@@ -81,10 +81,13 @@ random
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/p1 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME/.cache/roc/packages
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c/.last-use
 probes 3
   probe $PROJECT/p1 nightly-2026-10-17-601b54c $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c/roc check main.roc timeout=30
@@ -192,10 +195,13 @@ random
 list_dirs $HOME2/.cache/roc/packages
 read_files $HOME2/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc $HOME2/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME2/.cache/roc/packages
+read_files $HOME2/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME2/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME2/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/p2 $HOME2/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME2/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME2/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME2/.cache/roc/packages
 write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569/.last-use
 probes 3
   probe $PROJECT/p2 nightly-2026-10-18-5349569 $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569/roc check main.roc timeout=30
@@ -325,10 +331,13 @@ random
 list_dirs $HOME3/.cache/roc/packages
 read_files $HOME3/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc $HOME3/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME3/.cache/roc/packages
+read_files $HOME3/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME3/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME3/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/p3 $HOME3/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME3/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME3/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME3/.cache/roc/packages
 write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-18-5349569/.last-use
 probes 3
   probe $PROJECT/p3 nightly-2026-10-18-5349569 $HOME3/.cache/roc/toolchains/nightly-2026-10-18-5349569/roc check main.roc timeout=30
@@ -436,10 +445,13 @@ random
 list_dirs $HOME4/.cache/roc/packages
 read_files $HOME4/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc $HOME4/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc
 db_query $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+list_dirs $HOME4/.cache/roc/packages
+read_files $HOME4/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME4/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME4/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
 random
 copy_tree $PROJECT/p4 $HOME4/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME4/.cache/roc/talon/tmp/0123456789abcdef
 write_atomic $HOME4/.cache/roc/talon/tmp/0123456789abcdef/main.roc
+list_dirs $HOME4/.cache/roc/packages
 write_atomic $HOME4/.cache/roc/toolchains/nightly-2026-10-18-5349569/.last-use
 probes 3
   probe $PROJECT/p4 nightly-2026-10-18-5349569 $HOME4/.cache/roc/toolchains/nightly-2026-10-18-5349569/roc check main.roc timeout=30

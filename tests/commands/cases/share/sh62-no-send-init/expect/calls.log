@@ -98,6 +98,8 @@ clock
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 queue=1 cap=10000
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/4oYDdxXzoz3DnHac4i8rR1FuqumnXbDSy9qiN96z18K5/main.roc
 random
 copy_tree $PROJECT/i1 $HOME/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef

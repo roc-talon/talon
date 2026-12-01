@@ -100,6 +100,7 @@ flow! = |fx, args, opts| {
 			net: start.net,
 			now: start.now,
 			real: start.real,
+			cwd: start.cwd,
 			offline: args.offline,
 			strategy: opts.strategy,
 			nightly: Common.nightly_of(start.env),

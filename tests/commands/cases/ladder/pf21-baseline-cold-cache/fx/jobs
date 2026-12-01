@@ -1,0 +1,4 @@
+# R-FE2: the download and roc unbundle of the platform pfx 0.1.0 (the header of the app names it; it is not in packages/). The first rule whose needle is in the arguments answers.
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle 6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL.tar.zst	0	-	-	dir:{cwd}/6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL;copy:{cwd}/6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL/main.roc={w}/fx/pkgs/pfx_0.1.0.platform
+6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL.0123456789abcdef.tmp/6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL.tar.zst

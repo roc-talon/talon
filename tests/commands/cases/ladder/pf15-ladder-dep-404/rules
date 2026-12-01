@@ -1,0 +1,2 @@
+R-FE10 R-FE2 R-FE1 R-AL4 (slice 265, B1): the world of registry/pf13-dependency-not-in-cache, but the download of dep 1.0.0 gives 404 (`fx/jobs`: curl exit 22). Expected (R-FE10): exit 15, kind `network`, `download of acme/dep 1.0.0 failed: 404 (<url>). Run tln audit to see why.` No unbundle, no probe of dep and no baseline probe (the fetch comes before the probes). The temp dir of the download and the baseline temp copy are deleted. No fact (no compat.tsv), no `.last-use` write.
+Red now: no fetch, the probe has `NotStarted(NotFound)`: exit 18.

@@ -1,0 +1,2 @@
+R-PB8 R-FE7 R-PB1 R-DI12 (slice 265, B3, guard, answer of the design owner to Q-A): `tln probe json --offline --file p1/main.roc` with the package dir of json 2.1.0 absent BEFORE the probe. Expected: no request, no fetch job, no probe, exit 15, kind `network`, `acme/json 2.1.0 is not in the package cache and --offline is set (<url>)` (R-FE7, R-PB8). Not exit 18: 18 is only for a dir that is gone after the fetch (pf10).
+GUARD (passes now).

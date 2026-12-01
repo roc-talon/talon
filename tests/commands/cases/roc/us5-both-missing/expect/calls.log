@@ -103,6 +103,8 @@ list_dirs $WORK/h1/.cache/roc/toolchains
 canonical $WORK/h1/.cache $WORK/h1/.cache/roc
 list_dirs $WORK/h1/.cache/roc/toolchains
 canonical $WORK/h1/.cache $WORK/h1/.cache/roc
+list_dirs $WORK/h1/.cache/roc/packages
+read_files $WORK/h1/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h1/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h1/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 copy_tree $PROJECT/n1 $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef
@@ -227,6 +229,8 @@ list_dirs $WORK/h2/.cache/roc/toolchains
 canonical $WORK/h2/.cache $WORK/h2/.cache/roc
 list_dirs $WORK/h2/.cache/roc/toolchains
 canonical $WORK/h2/.cache $WORK/h2/.cache/roc
+list_dirs $WORK/h2/.cache/roc/packages
+read_files $WORK/h2/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h2/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h2/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 copy_tree $PROJECT/n2 $WORK/h2/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $WORK/h2/.cache/roc/talon/tmp/0123456789abcdef

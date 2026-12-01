@@ -115,6 +115,7 @@ InstallWrite :: [].{
 					owners: rows.map(|r| r.owner),
 					moved: rows.keep_if(|r| r.moved).map(|r| r.owner),
 					downloads: ResolveBase.ladder_downloads(request),
+					cwd: request.?cwd ?? "",
 					probe: ResolveBase.probe_settings(request, loaded),
 					no_probe: request.probe.no_probe,
 					closures: facts.closures,

@@ -1,8 +1,10 @@
 import Fail
 import Fetch
 import Fx
+import Locked
 import Probe
 import Roots
+import Start
 import Text
 import Units
 
@@ -17,16 +19,62 @@ ProbeFetch :: [].{
 	## `program` is the compiler that starts the probes (it runs `roc unbundle`, R-FE4 row 1). `downloader` and `offline` are the facts of the request.
 	Run : { roots : Roots, offline : Bool, downloader : [Auto, Curl, Wget, Bad(Str)], program : Str }
 
+	## Slice 265: the fetch record of a run. `offline` and `downloader` come from `downloads` (`downloader` left out: `Auto`). `program` is the compiler that runs `roc unbundle`.
+	run_of : { roots : Roots, downloads : Start.Downloads, program : Str } -> ProbeFetch.Run
+	run_of = |facts| { roots: facts.roots, offline: facts.downloads.offline, downloader: facts.downloads.?downloader ?? Auto, program: facts.program }
+
 	## One unit probe. `url` is the release URL of the package (`""`: not known, so no second fetch). `compiler` is the name of the compiler in the text of a failure.
 	Entry : { node : Units.Node, url : Str, spec : Probe.Spec, compiler : Str }
 
 	## R-FE1, R-FE2, R-FE7 (manager ruling D1): one `list_dirs!` of `<pkgs>`, `Units.absent` for the nodes of the entries, and `Fetch.packages!` only when at least one dir is absent (then for the absent ones). A round with all dirs there adds that one call.
 	## The first failure in the order of the URLs is the failure (`--offline` and a missing dir: `Fetch.offline_missing`, exit 15).
 	fetch! : Fx, ProbeFetch.Run, List(ProbeFetch.Entry) => Try({}, Fail)
-	fetch! = |fx, run, entries| {
-		if (entries.is_empty()) return Ok({})
-		gone = Units.absent({ nodes: entries.map(|e| e.node), listing: pkgs_listing!(fx, run) })
-		fetch_absent!(fx, run, entries.keep_if(|e| gone.any(|g| g.hash == e.node.hash)))
+	fetch! = |fx, run, entries| fetch_needs!(fx, run, entries.map(|e| { node: e.node, url: e.url }))
+
+	## Slice 265 (R-BL7, R-FE1): a package that a run needs in `packages/`, with its release URL.
+	Need : { node : Units.Node, url : Str }
+
+	## Slice 265 (R-BL7, Q-C answer (a)): the walk step. The release entries of a parsed header (`rows`) whose hash is not in `seen`, once each, in the order of the rows. A cycle or a repeat gives no entry, so the walk ends.
+	unseen : { rows : List(Locked.Row), seen : List(Str) } -> List(ProbeFetch.Need)
+	unseen = |facts| facts.rows
+		.keep_oks(
+			|row| match row.what {
+				Release(ident) => Ok({ node: { hash: ident.hash, name: ident.name ?? row.alias, version: ident.version, is_platform: row.is_platform }, url: ident.url })
+				_ => Err(NotRelease)
+			},
+		)
+		.fold([], |found, need| if (facts.seen.contains(need.node.hash) or found.any(|f| f.node.hash == need.node.hash)) found else found.append(need))
+
+	## Slice 265 (R-BL7, Q-C answer (a)): the walk step. `level` are the needs of one level, `listing` is the one `list_dirs!` of `<pkgs>` of the walk. `present` have a dir, `gone` have none (in the order of `level`).
+	split_level : { level : List(ProbeFetch.Need), listing : List({ name : Str, is_dir : Bool, mtime : U64 }) } -> { present : List(ProbeFetch.Need), gone : List(ProbeFetch.Need) }
+	split_level = |facts| {
+		missing = Units.absent({ nodes: facts.level.map(|n| n.node), listing: facts.listing })
+		gone = facts.level.keep_if(|n| missing.any(|m| m.hash == n.node.hash))
+		{ present: facts.level.keep_if(|n| !gone.any(|g| g.node.hash == n.node.hash)), gone }
+	}
+
+	## The one `list_dirs!` of `<pkgs>` of a walk (a dir that cannot be read is an empty listing).
+	listing! : Fx, ProbeFetch.Run => List({ name : Str, is_dir : Bool, mtime : U64 })
+	listing! = |fx, run| pkgs_listing!(fx, run)
+
+	## `Fetch.packages!` for the needs whose dir is gone (`--offline`: exit 15). No need, no call.
+	fetch_gone! : Fx, ProbeFetch.Run, List(ProbeFetch.Need) => Try({}, Fail)
+	fetch_gone! = |fx, run, gone| fetch_urls!(fx, run, gone.map(|n| n.url))
+
+	## `fetch!` for packages with no probe entry (the baseline fetch of the header closure, R-BL7). One `list_dirs!` of `<pkgs>`, and `Fetch.packages!` only for the absent ones. No need, no call.
+	fetch_needs! : Fx, ProbeFetch.Run, List(ProbeFetch.Need) => Try({}, Fail)
+	fetch_needs! = |fx, run, needs| {
+		if (needs.is_empty()) return Ok({})
+		gone = Units.absent({ nodes: needs.map(|n| n.node), listing: pkgs_listing!(fx, run) })
+		fetch_urls!(fx, run, needs.keep_if(|n| gone.any(|g| g.hash == n.node.hash)).map(|n| n.url))
+	}
+
+	## Slice 265 (Q644, R-EC18): true when the program of a compiler is in its dir. One `list_dirs!` of the dir. A dir that cannot be read counts as a program that is there (the failure is then another one).
+	program_here! : Fx, Str => Bool
+	program_here! = |fx, program| match fx.list_dirs!([Text.dir_of(program)]) {
+		[Ok(entries)] => entries.any(|e| e.name == Text.last_segment(program))
+		[Err(NotFound)] => Bool.False
+		_ => Bool.True
 	}
 
 	## Q644: the output of `lead` (not retried) and of the entries. `probe!` runs a list of specs (`UnitFlow.probes!`). The result has the outputs of `lead`, then those of the entries, in order.
@@ -114,20 +162,18 @@ check_program! = |fx, bad, outputs| match bad.first() {
 	Err(_) => Ok(outputs)
 	Ok(entry) => {
 		program = entry.spec.program
-		listed = fx.list_dirs!([Text.dir_of(program)])
-		here = match listed {
-			[Ok(entries)] => entries.any(|e| e.name == Text.last_segment(program))
-			[Err(NotFound)] => Bool.False
-			_ => Bool.True
-		}
-		if (here) Ok(outputs) else Err(Units.did_not_start({ node: entry.node, compiler: entry.compiler, path: program, cause: Program(entry.spec.compiler) }))
+		if (ProbeFetch.program_here!(fx, program)) Ok(outputs) else Err(Units.did_not_start({ node: entry.node, compiler: entry.compiler, path: program, cause: Program(entry.spec.compiler) }))
 	}
 }
 
 # `Fetch.packages!` for the entries whose dir is known absent (the URLs with no text only). No entry, no call.
 fetch_absent! : Fx, ProbeFetch.Run, List(ProbeFetch.Entry) => Try({}, Fail)
-fetch_absent! = |fx, run, entries| {
-	urls = entries.map(|e| e.url).keep_if(|url| url != "").fold([], |found, url| if (found.contains(url)) found else found.append(url))
+fetch_absent! = |fx, run, entries| fetch_urls!(fx, run, entries.map(|e| e.url))
+
+# `Fetch.packages!` for the URLs (the ones with no text, once each). No URL, no call.
+fetch_urls! : Fx, ProbeFetch.Run, List(Str) => Try({}, Fail)
+fetch_urls! = |fx, run, all| {
+	urls = all.keep_if(|url| url != "").fold([], |found, url| if (found.contains(url)) found else found.append(url))
 	if (urls.is_empty()) return Ok({})
 	results = Fetch.packages!(fx, { roots: run.roots, urls, offline: run.offline, unbundler: Program(run.program), downloader: run.downloader })
 	for result in results {

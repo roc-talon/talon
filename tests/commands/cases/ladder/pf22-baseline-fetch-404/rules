@@ -1,0 +1,2 @@
+R-BL7 R-EC15 R-FE10 R-RC3 Q645 (slice 265, B5): the world of ladder/pf21, but the download of the platform gives 404 (`fx/jobs`). Expected (R-BL7: a download error of this fetch is a network error, never a hang): exit 15, `download of acme/pfx 0.1.0 failed: 404 (<url>). Run tln audit to see why.` No baseline probe, no `hangs` or `internal` text, no baseline temp copy, no unbundle.
+Red now: the baseline runs on a cold cache and passes (exit 0). The label `acme/pfx 0.1.0` is a proposal (as registry/pf4).

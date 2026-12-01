@@ -257,7 +257,7 @@ removal_ladder! = |fx, request, loaded, member, facts| {
 	loop = if (request.selected == "" and !held.is_empty()) { ..Ladder.no_loop, started: Ok(Start.run_picked!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads })?) } else Ladder.no_loop
 	result = Ladder.run!(
 		fx,
-		{ roots: request.roots, now: request.now, path_roc: request.compiler, held, members: [candidate], owners, moved: [], downloads, probe: ResolveBase.probe_settings(request, loaded), no_probe: request.probe.no_probe, closures, loop },
+		{ roots: request.roots, now: request.now, path_roc: request.compiler, held, members: [candidate], owners, moved: [], downloads, probe: ResolveBase.probe_settings(request, loaded), no_probe: request.probe.no_probe, cwd: request.?cwd ?? "", closures, loop },
 	)
 	match result {
 		Ok(done) => Ok({

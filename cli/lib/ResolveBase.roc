@@ -71,6 +71,9 @@ ResolveBase :: [].{
 
 		## Slice 260 (Design Q639): the real clock, for the age of a cached release list page (R-DI2). A flow that does not set it uses `now`.
 		real ?: U64,
+
+		## Slice 265 (Design CLI R-EC18): the current directory, to show the project file in a text. Not set: the absolute path.
+		cwd ?: Str,
 		offline : Bool,
 		strategy : Try([Highest, Lowest], [Unset]),
 		nightly : Try(Bool, [Unset]),
@@ -113,6 +116,7 @@ ResolveBase :: [].{
 		offline: request.offline,
 		env: request.downloads.env,
 		list: ResolveBase.list_later(request),
+		downloader: request.net.downloader,
 	}
 
 	## R-SO14, R-FE4, R-LF1 (slice 072b): what a fetch does when no compiler is installed and none is on `PATH`. `Download` with the scope `Project` and the hashes of the release entries of the headers of the members

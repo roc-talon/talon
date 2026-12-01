@@ -88,6 +88,7 @@ import FakeJobs
 ##
 ## `hooks` (slice 007, R-CC7): one rule for each line, with 5 fields split by a TAB: `after-probes`, `<n>`, `<file>`, `<from>`, `<to>`. After the n-th `probes` call of the case (all runs of an entry count) the fake
 ## replaces the first `<from>` in the file `<w>/<file>` with `<to>` (`\n` in a field is a line end). It is a change that another process makes while the command probes. The log has `hook <file>`.
+## Slice 265: a rule with 4 fields, `after-probes`, `<n>`, `delete`, `<path>`, deletes `<w>/<path>` after the n-th `probes` call (the log has `hook delete <path>`).
 ##
 ## `copy_tree!` (slice 006): copies the real files, skips the names of `skip` at any depth, makes the parent dirs of the target. `Exists` when the target is there, `NotFound`
 ## when the source is not. The log line is `copy_tree <from> <to>`.

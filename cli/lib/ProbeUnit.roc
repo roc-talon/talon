@@ -16,7 +16,8 @@ import Units
 ProbeUnit :: [].{
 
 	## What a probe needs: the roots, the time, the started compiler and the settings (`timeout` and `slots`).
-	Run : { roots : Roots, now : U64, started : Start.Started, probe : Probe.Settings }
+	## Slice 265 (R-PB1, R-FE1, R-FE7): `url` is the release URL of the target (`""`: not known, so no second fetch). `offline` and `downloader` are the facts of the request. A run that leaves them out has no URL, is not offline and uses `Auto`.
+	Run : { roots : Roots, now : U64, started : Start.Started, probe : Probe.Settings, url ?: Str, offline ?: Bool, downloader ?: [Auto, Curl, Wget, Bad(Str)] }
 
 	## The end of a probe for the output (`ProbeCmd.Done`).
 	Done : { class : Probe.Class, errors : List(Probe.Err) }
@@ -25,9 +26,9 @@ ProbeUnit :: [].{
 	node! : Fx, ProbeUnit.Run, Units.Node => Try(Db.Fact, Fail)
 	node! = |fx, run, node| {
 		specs = Units.specs({ nodes: [node], compiler: run.started.id, program: run.started.program, env: run.started.env, pkgs: run.roots.pkgs, timeout: run.probe.timeout })
-		# Slice 264 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18). The URL of the node is not known here, so no second fetch.
-		entries = specs.map(|spec| { node, url: "", spec, compiler: run.started.id })
-		outputs = ProbeFetch.probes!(fx, { roots: run.roots, offline: Bool.False, downloader: Auto, program: run.started.program }, |all| UnitFlow.probes!(fx, { roots: run.roots, now: run.now, pool: run.probe.slots, started: run.started, base: run.started, specs: all }), { lead: [], entries })?
+		# Slice 265 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18), after one fetch again of a package dir that is gone (`--offline`: none).
+		entries = specs.map(|spec| { node, url: run.?url ?? "", spec, compiler: run.started.id })
+		outputs = ProbeFetch.probes!(fx, { roots: run.roots, offline: run.?offline ?? Bool.False, downloader: run.?downloader ?? Auto, program: run.started.program }, |all| UnitFlow.probes!(fx, { roots: run.roots, now: run.now, pool: run.probe.slots, started: run.started, base: run.started, specs: all }), { lead: [], entries })?
 		results = Units.results({ nodes: [node], outputs, nightly: run.started.id, compiler: run.started.id, pkgs: run.roots.pkgs })
 		_ = Facts.save!(fx, { roots: run.roots, rows: results.facts, existing: Replace })?
 		match results.failure {

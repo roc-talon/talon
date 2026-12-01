@@ -1,0 +1,19 @@
+# R-FE1 R-FE4 R-AL4 R-PP2 R-SO14 R-DL2 (slice 265, G-C274, L4 with the tags net and real-roc, the README quick start): a FRESH home (no toolchains, no packages, no compat.db), NO `roc` on PATH, TALON_AUTO_INSTALL=yes (given/env),
+# the real registry. `tln init` makes an app (it installs the compiler), then `tln add lukewilliamboswell/roc-parser@7.0.0`: roc-parser has a dependency (roc-lang/unicode). The registry gives the facts of the closure and no archive,
+# and the dependency has no unit fact, so the ladder probes it. Talon must fetch the archive of the dependency (R-FE1, with `roc unbundle`, R-FE4) before the unit probe starts. This is the README quick start.
+# The dirs are roc-parser 7.0.0 (AQYo...) and roc-lang/unicode 4.3.3 (AJfF..., the dependency). TALON_NOW (given/env) fixes the compiler to nightly-2026-11-26-890d6c8 (the registry had no unit fact of unicode on it when this was written: the case is red only while that holds).
+# Before the slice: exit 18 (a probe that cannot start, Design Q644) on the dependency. After the slice: exit 0, and the header has the entry `parser`.
+# Real compiler and real network: the nightly run only (NET=1 REAL_ROC=1). The compiler goes to the cache dirs of the case, never to the cache of the user.
+export XDG_CACHE_HOME=$TALON_TEST_DIR/xdg ROC_CACHE_DIR=$TALON_TEST_DIR/xdg/roc
+export XDG_DATA_HOME=$TALON_TEST_DIR/xdg-data
+trap 'rm -rf "${XDG_CACHE_HOME:?}" "${XDG_DATA_HOME:?}"' EXIT
+# No roc on PATH: tln, curl, tar and gzip only (the runner puts the fake or the pinned roc first; this drops it).
+PATH=$(dirname "$(command -v tln)"):/usr/bin:/bin
+export PATH
+if command -v roc > /dev/null 2>&1; then echo "roc on PATH: none expected, found one: the case is wrong"; exit 3; fi
+echo "roc on PATH: none"
+if tln init > $TALON_TEST_DIR/i.out 2> $TALON_TEST_DIR/i.err; then echo "init: exit 0"; else echo "init: exit $?"; cat $TALON_TEST_DIR/i.err; fi
+if tln add lukewilliamboswell/roc-parser@7.0.0 > $TALON_TEST_DIR/a.out 2> $TALON_TEST_DIR/a.err; then echo "add: exit 0"; else echo "add: exit $?"; cat $TALON_TEST_DIR/a.err; fi
+grep -o 'parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/[A-Za-z0-9]*[.]tar[.]zst"' main.roc
+echo "compiler installed: $(ls $ROC_CACHE_DIR/toolchains | grep -c '^nightly-')"
+for h in AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh AJfFMmhvmbgn7THAF1E1sofC3dZaVWPFmVV7GH8Bc7k7; do if [ -d "$ROC_CACHE_DIR/packages/$h" ]; then echo "package dir $h: yes"; else echo "package dir $h: no"; fi; done

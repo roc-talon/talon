@@ -1,0 +1,48 @@
+--- home/.config/talon/config.toml
++++ home/.config/talon/config.toml
+@@ -0,0 +1 @@
++default-roc = "nightly-2026-11-26-890d6c8"
+--- project/.github/workflows/ci.yml
++++ project/.github/workflows/ci.yml
+@@ -0,0 +1,21 @@
++name: CI
++
++on:
++  push:
++  pull_request:
++
++jobs:
++  check:
++    runs-on: ubuntu-latest
++    env:
++      TALON_AUTO_INSTALL: "yes"
++    steps:
++      - uses: actions/checkout@v4
++      - name: Install Talon
++        run: curl -fsSL https://github.com/roc-talon/talon/releases/download/v0.0.2/install.sh | sh -s -- --yes --version 0.0.2
++      - name: Install packages
++        run: tln install --frozen
++      - name: Check
++        run: roc check
++      - name: Test
++        run: roc test
+--- project/main.roc
++++ project/main.roc
+@@ -0,0 +1,12 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
++	roc: "nightly-2026-11-26-890d6c8",
++	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
++}
++
++import pf.Stdout
++
++main! = |_args| {
++	Stdout.line!("Hello, World!")?
++	Ok({})
++}
+--- project/talon.toml
++++ project/talon.toml
+@@ -0,0 +1,2 @@
++[dependencies]
++parser = "=7.0.0"

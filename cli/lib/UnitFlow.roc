@@ -21,7 +21,7 @@ import header.Header
 ##
 ## | Function | Calls | Rule |
 ## | --- | --- | --- |
-## | `first!` | `Units.missing`, `Units.budget`, `.last-use`, round 1: `probes!` with the baseline and the unit probes. Then `Units.results` and one `db_write` (`Facts.save!`, Replace) | R-AL4, R-PP2, R-PP4, R-P5 |
+## | `first!` | `Units.missing`, `Units.budget`, `ProbeFetch.fetch!` (slice 265), `.last-use`, round 1: `probes!` with the baseline and the unit probes. Then `Units.results` and one `db_write` (`Facts.save!`, Replace) | R-AL4, R-PP2, R-PP4, R-P5 |
 ## | `verdict!` | The first output with no fact, `Units.suspects`, the scan (one `read_files!` for each level), `Units.judge`, the budget cut | R-P3, R-UM1, R-LD2 |
 ## | `step!` | The budget check, `.last-use`, round 2 or 3: `probes!` with one probe | R-P5, R-LD4, R-LD5 |
 UnitFlow :: [].{
@@ -36,6 +36,9 @@ UnitFlow :: [].{
 		held : Str,
 		probe : Probe.Settings,
 		no_probe : Bool,
+
+		## Slice 265 (R-FE1, R-FE7): the facts of the request (`--offline`, the download program) for the fetch of the packages that a unit probe needs.
+		downloads : Start.Downloads,
 		member : { file : Str, kind : [App, Package, Platform], text : Str },
 
 		## Slice 054 (R-TG1): `[build] target` of the member (`Ladder.Member.target`).
@@ -82,9 +85,11 @@ UnitFlow :: [].{
 		}
 		nodes = wanted.take_first(budget.run)
 		unit_specs = Units.specs({ nodes, compiler: ctx.started.id, program: ctx.started.program, env: ctx.started.env, pkgs, timeout: ctx.probe.timeout })
-		# Slice 264 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18). The URL of a node is not known here, so no second fetch.
-		entries = nodes.map2(unit_specs, |node, spec| { node, url: "", spec, compiler: ctx.held })
-		outputs = ProbeFetch.probes!(fx, { roots: ctx.roots, offline: Bool.False, downloader: Auto, program: ctx.started.program }, |specs| UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs }), { lead: [run.baseline], entries })?
+		# Slice 265 (R-FE1, R-AL4, R-PP2): the packages of the probes are in `packages/` before the probes start. A start that fails after that is Q644 (one fetch again, then exit 18).
+		entries = nodes.map2(unit_specs, |node, spec| { node, url: Units.url_of({ walked: ctx.walked, node }), spec, compiler: ctx.held })
+		fetching = ProbeFetch.run_of({ roots: ctx.roots, downloads: ctx.downloads, program: ctx.started.program })
+		ProbeFetch.fetch!(fx, fetching, entries)?
+		outputs = ProbeFetch.probes!(fx, fetching, |specs| UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs }), { lead: [run.baseline], entries })?
 		if (outputs.len() != 1 + nodes.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 		results = Units.results({ nodes, outputs: outputs.drop_first(1), nightly: ctx.started.id, compiler: ctx.held, pkgs })
 		_ = Facts.save!(fx, { roots: ctx.roots, rows: results.facts, existing: Replace })?

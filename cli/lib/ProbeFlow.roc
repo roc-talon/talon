@@ -94,7 +94,7 @@ ProbeFlow :: [].{
 		ResolveBase.check_pin(prepared.loaded, settings, prepared.decision, Verify)?
 		held = HeldRoc.held!(fx, request, prepared.loaded, prepared.decision.held)?
 		started = Start.run!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads: ResolveBase.ladder_downloads(request) })?
-		run = { roots: request.roots, now: request.now, started, probe: ResolveBase.probe_settings(request, prepared.loaded) }
+		run = { roots: request.roots, now: request.now, started, probe: ResolveBase.probe_settings(request, prepared.loaded), url: "", offline: request.offline, downloader: request.net.downloader }
 		Ok({ loaded: prepared.loaded, started, run, rows: rows_of(prepared.loaded, request.project) })
 	}
 
@@ -144,7 +144,7 @@ Finished : { shown : ProbeCmd.Shown, stop : Try(Fail, [None]), share : Try({ roo
 share_origin! : Fx, Args, ProbeCmd.Plan => Try(Try({ origin : Str, setting : Str }, [None]), Fail)
 share_origin! = |fx, args, plan| if (plan.share) Ok(Ok(ProbeShareFlow.check!(fx, args)?)) else Ok(Err(None))
 
-Begun : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, project : Project }
+Begun : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }
 
 # The answer, then the exit code. With `--json` the answer text is on stderr. A stop (exit 12) prints the failure with the `data` in `error.details` (R-J5).
 finish! : Fx, Args, Finished, Try({ origin : Str, setting : Str }, [None]) => I32
@@ -238,7 +238,7 @@ bundle_flow! = |fx, args, plan, path| {
 	got = Install.begin_loose!(fx, args)?
 	match got.found {
 		Ok(found) => {
-			request = ProbeFlow.begun!(fx, args, plan.opts, Bool.False, { env: got.env, roots: got.roots, net: got.net, now: got.now, real: got.real, project: found.project })?
+			request = ProbeFlow.begun!(fx, args, plan.opts, Bool.False, { env: got.env, roots: got.roots, net: got.net, now: got.now, real: got.real, cwd: got.cwd, project: found.project })?
 			if (plan.range) ranged!(fx, request, plan.target) else single!(fx, request, plan.target)
 		}
 		Err(fail) => if (plan.range or !fail.no_project) Err(fail) else bare_bundle!(fx, args, plan, { path, env: got.env, roots: got.roots, net: got.net, now: got.now })
@@ -257,7 +257,7 @@ bare_bundle! = |fx, args, plan, base| {
 		Err(NoCompiler) => return Err(Compiler.failure(NoCompiler))
 	}
 	ProbeBundle.ensure!(fx, { roots: base.roots, path: base.path, hash, program })?
-	run = { roots: base.roots, now: base.now, started, probe: got.probe }
+	run = { roots: base.roots, now: base.now, started, probe: got.probe, url: "", offline: args.offline, downloader: base.net.downloader }
 	fact = ProbeUnit.node!(fx, run, node)?
 	Ok({ shown: Unit({ node, compiler: started.id, fact, probes: 1 }), stop: Err(None), share: Ok({ roots: base.roots, net: base.net, env: base.env, source: "", node }) })
 }
@@ -296,7 +296,7 @@ single! = |fx, request, target| {
 				_ => started.program
 			}
 			materialise!(fx, request, { target, rows, node, program })?
-			fact = ProbeUnit.node!(fx, run, node)?
+			fact = ProbeUnit.node!(fx, { ..run, url: source_text(rows, node) }, node)?
 			Ok({ shown: Unit({ node, compiler: started.id, fact, probes: 1 }), stop: Err(None), share: Ok({ roots: request.roots, net: request.net, env: request.downloads.env, source: source_text(rows, node), node }) })
 		}
 	}
@@ -320,6 +320,7 @@ ranged! = |fx, request, target| {
 			now: request.now,
 			real: request.?real ?? request.now,
 			offline: request.offline,
+			url: source_text(rows, node),
 			node,
 			installed,
 			path: request.compiler,

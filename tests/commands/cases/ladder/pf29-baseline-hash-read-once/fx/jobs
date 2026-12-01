@@ -1,0 +1,4 @@
+# R-FE2: the download and roc unbundle of dep 1.0.0 (the dependency that the ladder unit probe checks). The first rule whose needle is in the arguments answers.
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf1.tar.zst	0	-	-	dir:{cwd}/GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf1;copy:{cwd}/GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf1/main.roc={w}/fx/pkgs/dep_1.0.0.roc
+GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf1.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf1.0123456789abcdef.tmp/GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf1.tar.zst

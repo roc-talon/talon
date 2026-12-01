@@ -1,0 +1,2 @@
+R-BL7 R-BL6 (slice 265, B5, guard): the world of ladder/pf21 (platform not in packages/) with `--no-check`. Expected: no baseline, no ladder probe, and no fetch of the platform (`--no-check` skips the fetch with the baseline, R-BL6). Exit 0, `check: skipped`, 0 probes. No `list_dirs` of packages/, no `curl`.
+GUARD (passes now). It fails the mutant "the fetch of R-BL7 runs before the --no-check test".

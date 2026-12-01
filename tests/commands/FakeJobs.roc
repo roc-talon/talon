@@ -308,6 +308,11 @@ run_hooks! = |w, n| {
 				_ = Path.write_utf8!(Path.utf8(path), text.replace_first(from.replace_each("\\n", "\n"), to.replace_each("\\n", "\n")))
 				FakeBase.log!(w, "hook ${file}")
 			}
+			# Slice 265: a rule with 4 fields `after-probes`, `<n>`, `delete`, `<path>` deletes the dir or file `<w>/<path>` after the n-th `probes` call (another process runs `tln cache clean` between two steps of the command). The log has `hook delete <path>`.
+			["after-probes", count, "delete", file] => if U64.from_str(count) == Ok(n) {
+				_ = Path.delete_all!(Path.utf8("${w}/${file}"))
+				FakeBase.log!(w, "hook delete ${file}")
+			}
 			_ => {}
 		}
 	}

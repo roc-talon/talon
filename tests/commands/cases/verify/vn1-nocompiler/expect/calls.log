@@ -38,8 +38,11 @@ read_files $WORK/h1/.cache/roc/packages/3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2f
 list_dirs $WORK/h1/.cache/roc/toolchains
 canonical $WORK/h1/.cache $WORK/h1/.cache/roc
 db_query $WORK/h1/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
+list_dirs $WORK/h1/.cache/roc/packages
+read_files $WORK/h1/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h1/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h1/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 make_dirs $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef
+list_dirs $WORK/h1/.cache/roc/packages
 write_atomic $WORK/h1/.cache/roc/toolchains/nightly-2026-10-18-5349569/.last-use
 probes 4
   probe $PROJECT/n1 nightly-2026-10-18-5349569 $WORK/h1/.cache/roc/toolchains/nightly-2026-10-18-5349569/roc check main.roc timeout=30
@@ -144,8 +147,11 @@ unlock $WORK/h3/.cache/roc/toolchains/nightly-2026-10-19-0badf00
 list_dirs $WORK/h3/.cache/roc/toolchains
 canonical $WORK/h3/.cache $WORK/h3/.cache/roc
 db_query $WORK/h3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
+list_dirs $WORK/h3/.cache/roc/packages
+read_files $WORK/h3/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $WORK/h3/.cache/roc/packages/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq/main.roc $WORK/h3/.cache/roc/packages/EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt/main.roc
 random
 make_dirs $WORK/h3/.cache/roc/talon/tmp/0123456789abcdef
+list_dirs $WORK/h3/.cache/roc/packages
 write_atomic $WORK/h3/.cache/roc/toolchains/nightly-2026-10-19-0badf00/.last-use
 probes 4
   probe $PROJECT/n1 nightly-2026-10-19-0badf00 $WORK/h3/.cache/roc/toolchains/nightly-2026-10-19-0badf00/roc check main.roc timeout=30

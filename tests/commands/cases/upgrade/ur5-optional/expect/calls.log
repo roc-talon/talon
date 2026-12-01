@@ -195,6 +195,8 @@ probes 2
 db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME2/.cache/roc/toolchains
 canonical $HOME2/.cache $HOME2/.cache/roc
+list_dirs $HOME2/.cache/roc/packages
+read_files $HOME2/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME2/.cache/roc/packages/E9EvSSCKCbHi53RJoBTZ7um6TqecP4Xnjg29D9wnFPKa/main.roc
 random
 copy_tree $PROJECT/p2 $HOME2/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME2/.cache/roc/talon/tmp/0123456789abcdef
@@ -343,6 +345,8 @@ probes 2
 db_write $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME3/.cache/roc/toolchains
 canonical $HOME3/.cache $HOME3/.cache/roc
+list_dirs $HOME3/.cache/roc/packages
+read_files $HOME3/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME3/.cache/roc/packages/E9EvSSCKCbHi53RJoBTZ7um6TqecP4Xnjg29D9wnFPKa/main.roc
 random
 copy_tree $PROJECT/p3 $HOME3/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME3/.cache/roc/talon/tmp/0123456789abcdef
@@ -885,6 +889,8 @@ probes 2
 db_write $HOME10/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME10/.cache/roc/toolchains
 canonical $HOME10/.cache $HOME10/.cache/roc
+list_dirs $HOME10/.cache/roc/packages
+read_files $HOME10/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME10/.cache/roc/packages/E9EvSSCKCbHi53RJoBTZ7um6TqecP4Xnjg29D9wnFPKa/main.roc
 random
 copy_tree $PROJECT/p10 $HOME10/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME10/.cache/roc/talon/tmp/0123456789abcdef
@@ -1182,6 +1188,8 @@ probes 2
 db_write $HOME12/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME12/.cache/roc/toolchains
 canonical $HOME12/.cache $HOME12/.cache/roc
+list_dirs $HOME12/.cache/roc/packages
+read_files $HOME12/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME12/.cache/roc/packages/E9EvSSCKCbHi53RJoBTZ7um6TqecP4Xnjg29D9wnFPKa/main.roc
 random
 copy_tree $PROJECT/p12 $HOME12/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME12/.cache/roc/talon/tmp/0123456789abcdef
@@ -1301,6 +1309,8 @@ probes 2
 db_write $HOME14/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME14/.cache/roc/toolchains
 canonical $HOME14/.cache $HOME14/.cache/roc
+list_dirs $HOME14/.cache/roc/packages
+read_files $HOME14/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME14/.cache/roc/packages/7Yi5YQSjcPzatu6bRWkviUJX3szmPaeqtqVegv8nAvcb/main.roc
 random
 copy_tree $PROJECT/p14 $HOME14/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME14/.cache/roc/talon/tmp/0123456789abcdef
@@ -1374,6 +1384,8 @@ probes 2
 db_write $HOME15/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME15/.cache/roc/toolchains
 canonical $HOME15/.cache $HOME15/.cache/roc
+list_dirs $HOME15/.cache/roc/packages
+read_files $HOME15/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME15/.cache/roc/packages/7Yi5YQSjcPzatu6bRWkviUJX3szmPaeqtqVegv8nAvcb/main.roc
 random
 copy_tree $PROJECT/p15 $HOME15/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME15/.cache/roc/talon/tmp/0123456789abcdef
@@ -1529,6 +1541,8 @@ probes 2
 db_write $HOME16/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME16/.cache/roc/toolchains
 canonical $HOME16/.cache $HOME16/.cache/roc
+list_dirs $HOME16/.cache/roc/packages
+read_files $HOME16/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME16/.cache/roc/packages/5j7NUciLsYp9ZNkFHp8zL4Ru4HmRhVxEKuNAi4qLaXwj/main.roc
 random
 copy_tree $PROJECT/p16 $HOME16/.cache/roc/talon/tmp/0123456789abcdef
 list_dirs $HOME16/.cache/roc/talon/tmp/0123456789abcdef
