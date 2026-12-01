@@ -2,7 +2,9 @@
 
 Talon is a package manager and compiler manager for the [Roc](https://www.roc-lang.org) language. Its command is `tln`. It writes pinned package URLs and the compiler version into the header of your Roc file, so that every machine builds with the same packages and the same compiler. It also installs and selects Roc compilers, and it builds Roc programs as global tools.
 
-Status: version 0.0.2. This is the first public release. It is early software. See [Status](#status).
+> **Note:** Talon 0.0.2 is not released yet. This page describes 0.0.2. The install commands below install [v0.0.1](https://github.com/roc-talon/talon/releases/tag/v0.0.1) until then. v0.0.1 does not use the registry and does no transparency-log check, so some commands and outputs on this page are different. `--version 0.0.2` does not work yet.
+
+Status: version 0.0.2 is in preparation. It is early software. See [Status](#status).
 
 ## Install
 
@@ -321,7 +323,7 @@ The registry keeps an append-only log of each release and each compiler. A signa
 
 ## Status
 
-Version 0.0.2 is the first public release. It is early software. The output text of the commands is a proposal and can change. The exit codes and the `--json` envelope are part of the public interface (DESIGN-CLI.md, section 3). Report faults in [the issue tracker](https://github.com/roc-talon/talon/issues).
+Version 0.0.2 is in preparation and is not released yet. It is early software. The output text of the commands is a proposal and can change. The exit codes and the `--json` envelope are part of the public interface (DESIGN-CLI.md, section 3). Report faults in [the issue tracker](https://github.com/roc-talon/talon/issues).
 
 Not built yet (DESIGN.md, phase P3): advisories and the scanner hook of `tln audit`, and a mirror of release assets.
 
