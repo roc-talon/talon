@@ -51,7 +51,7 @@ GROUP_Q = "github.com%252Facme%252Fjson%252Freleases%252Fdownload%252F%257Bv%257
 GROUP_URL = REG + "/v1/releases?group=github.com%2Facme%2Fjson%2Freleases%2Fdownload%2F%7Bv%7D%2F"
 EMPTY_GROUP = '{"releases":[],"checked":null,"repos":[]}'
 NOTE = "note: no earlier release of github.com/acme/json/releases/download/{v}/ before 2.1.0: roc bump did not run\n"
-def idx(): return ["http_get " + GROUP_URL, "  User-Agent: tln/0.0.1", "  Cache-Control: no-cache"]
+def idx(): return ["http_get " + GROUP_URL, "  User-Agent: tln/0.0.2", "  Cache-Control: no-cache"]
 
 def meta(status, extra=(), body=True):
     return lines("status %d" % status, *(["header Content-Type: application/json"] if body else []), "header Cache-Control: no-store", *extra)
@@ -67,7 +67,7 @@ def mk(case, rules, runs, stdout, stderr="", exit_="0\n", calls=(), store=STORE,
     if release:
         r = d + "/fx/http/api.github.com/repos/acme/json/releases/tags/2.1.0"
         write(r, RELEASE)
-        write(r + ".meta", meta(200, ["require authorization: Bearer gh1", "require user-agent: tln/0.0.1"]))
+        write(r + ".meta", meta(200, ["require authorization: Bearer gh1", "require user-agent: tln/0.0.2"]))
     if token:
         r = d + "/fx/http/127.0.0.1%3A8/token"
         write(r, '{"count":1,"value":"jwt1"}')
@@ -75,7 +75,7 @@ def mk(case, rules, runs, stdout, stderr="", exit_="0\n", calls=(), store=STORE,
     if index:
         r = d + "/fx/http/127.0.0.1%3A9/v1/releases%3Fgroup=" + GROUP_Q
         write(r, group_body or EMPTY_GROUP)
-        write(r + ".meta", meta(group_status, ["require user-agent: tln/0.0.1", "require cache-control: no-cache", "require-none authorization"]))
+        write(r + ".meta", meta(group_status, ["require user-agent: tln/0.0.2", "require cache-control: no-cache", "require-none authorization"]))
     for (path, text, m) in (routes or []):
         r = d + "/fx/http/" + path
         write(r, text)
@@ -90,17 +90,17 @@ def mk(case, rules, runs, stdout, stderr="", exit_="0\n", calls=(), store=STORE,
     write(d + "/expect/calls.log", lines(*calls))
     write(d + "/expect/tree.diff", "")
 
-POSTH = ["require user-agent: tln/0.0.1", "require content-type: application/json", "require-none talon-contributor"]
+POSTH = ["require user-agent: tln/0.0.2", "require content-type: application/json", "require-none talon-contributor"]
 def post_route(n, status, body, auth="jwt1", extra=(), has_body=True):
     name = "127.0.0.1%3A9/v1/releases.POST" + ("" if n == 1 else ".%d" % n)
     return (name, body, meta(status, ["require authorization: Bearer " + auth] + POSTH + list(extra), has_body))
 
 PRE = ["args", "env_all", "env_all", "read_files " + CFG]
-def gh(): return ["http_get " + GH, "  User-Agent: tln/0.0.1", "  Authorization: Bearer gh1"]
+def gh(): return ["http_get " + GH, "  User-Agent: tln/0.0.2", "  Authorization: Bearer gh1"]
 def facts_of(): return ["db_query %s busy_ms=5000 format=1 facts_of=%s" % (DB, H)]
 def tokget(): return ["http_send GET %s timeout=20" % TOK, "  Authorization: bearer req1"]
 def post(body, jwt="jwt1"):
-    return ["http_send POST %s/v1/releases timeout=20" % REG, "  User-Agent: tln/0.0.1", "  Content-Type: application/json", "  Authorization: Bearer " + jwt, "  <body> " + body]
+    return ["http_send POST %s/v1/releases timeout=20" % REG, "  User-Agent: tln/0.0.2", "  Content-Type: application/json", "  Authorization: Bearer " + jwt, "  <body> " + body]
 def full(body, jwt="jwt1"): return PRE + gh() + facts_of() + idx() + tokget() + post(body, jwt)
 OKLINE = "published acme/json 2.1.0: %s, 4 facts sent\n" % H
 
@@ -226,7 +226,7 @@ mk("pu13-db-busy", "R-PUB4 R-PUB3 R-CC8 (slice 221, Design Q517): the read of co
    routes=[post_route(1, 201, REL_ANSWER)])
 
 # pu14: no queue send.
-QUEUE = "1\t%s\t%s\tany\tpass\t0.0.1\t2026-10-01T00:00:00Z\n" % (H2, N1)
+QUEUE = "1\t%s\t%s\tany\tpass\t0.0.2\t2026-10-01T00:00:00Z\n" % (H2, N1)
 SJ = '{"format":1,"id":"0123456789abcdeffedcba9876543210","sent":0,"counted":0,"first":0,"first_sent_at":null,"last_sent_at":null,"token":null,"token_expires_at":null,"account":null}\n'
 mk("pu14-no-queue-send", "R-SH4 R-PUB4 R-SH2 (slice 221, Design Q518): sharing is on (share = true, a registry, no CI, no DO_NOT_TRACK) and the queue has a row, but `tln publish` does not send the queue: the calls end with the publish request (no queue_rows query, no compat request). The run has CI empty, so the first-run gate reads the terminal (`tty`, a fake that is no terminal) and asks nothing.",
    ["publish env:CI="], "== publish env:CI=\n" + OKLINE + "exit 0\n",
@@ -266,7 +266,7 @@ mk("pu24-group-read-fails", "R-PU39 R-AP13 R-PUB4 (slice 222, Design Q527): the 
    ["publish", "publish"], "== publish\n" + OKLINE + "exit 0\n== publish\nacme/json 2.1.0 is published already: %s, 4 facts sent\nexit 0\n" % H,
    stderr="note: the releases of %s could not be read (HTTP 503): roc bump did not run\n" % FORM + "note: the releases of %s could not be read (the answer does not decode): roc bump did not run\n" % FORM,
    calls=full(BODY4) + full(BODY4), group_body=busy, group_status=503,
-   routes=[("127.0.0.1%3A9/v1/releases%3Fgroup=" + GROUP_Q + ".2", "not json", meta(200, ["require user-agent: tln/0.0.1", "require cache-control: no-cache", "require-none authorization"])),
+   routes=[("127.0.0.1%3A9/v1/releases%3Fgroup=" + GROUP_Q + ".2", "not json", meta(200, ["require user-agent: tln/0.0.2", "require cache-control: no-cache", "require-none authorization"])),
            post_route(1, 201, REL_ANSWER), post_route(2, 200, REL_ANSWER)])
 
 # pu17 to pu23 (slice 222, R-PU39, Design Q523 to Q526, R-PUB4 item 13): the group has a previous release 2.0.0, and the job has a package `p/main.roc`. Their expect/ files come from a run of a private reference (research/slice-222-revert/ref, deleted), read line by line against the design. This generator never writes or deletes them.

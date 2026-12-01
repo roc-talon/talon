@@ -177,7 +177,7 @@ def calls_run(p, repos, hashes, first, tty, query=True):
     text = START.format(p=p, tty="tty\n" if tty else "", write="write_atomic $HOME/.cache/roc/talon/projects.json\n" if first else "")
     if query:
         text += "read_files " + " ".join(f"$HOME/.cache/roc/talon/index/github/{r}/repo.json" for r in repos) + "\n"
-        text += "http_send POST http://127.0.0.1:9/v1/closure timeout=20\n  User-Agent: tln/0.0.1\n  Content-Type: application/json\n"
+        text += "http_send POST http://127.0.0.1:9/v1/closure timeout=20\n  User-Agent: tln/0.0.2\n  Content-Type: application/json\n"
         text += f"  <body> {body(hashes)}\n"
     return text
 
@@ -513,7 +513,7 @@ def table(rows):
     return "".join("".join(c.ljust(w[i]) for i, c in enumerate(r[:-1])) + r[-1] + "\n" for r in rows)
 
 
-LIST_CALLS = "list_dirs $HOME/.cache/roc/talon/index/github/{r}\nprograms gh\nhttp_get https://api.github.com/repos/{r}/releases?per_page=100\n  User-Agent: tln/0.0.1\n"
+LIST_CALLS = "list_dirs $HOME/.cache/roc/talon/index/github/{r}\nprograms gh\nhttp_get https://api.github.com/repos/{r}/releases?per_page=100\n  User-Agent: tln/0.0.2\n"
 WRITE_CALLS = "write_atomic $HOME/.cache/roc/talon/index/github/{r}/1.json $HOME/.cache/roc/talon/index/github/{r}/1.meta\n"
 NOTE_DIRECT = "note: no yank and advisory data without a registry\n"
 
@@ -586,7 +586,7 @@ def ad1_direct():
     for r in order:
         run1 += LIST_CALLS.format(r=r)
         if r == "someone/roc-xml":
-            run1 += "http_get https://api.github.com/repositories/42/releases?per_page=100\n  User-Agent: tln/0.0.1\n"
+            run1 += "http_get https://api.github.com/repositories/42/releases?per_page=100\n  User-Agent: tln/0.0.2\n"
         if r in lists:
             run1 += WRITE_CALLS.format(r=r)
     run2 = calls_run("q1", [], [], False, False, query=False) + walk_calls([["pf", "json", "csv", "xml", "pre"], ["parser", "util"]])
@@ -596,7 +596,7 @@ def ad1_direct():
         else:
             run2 += LIST_CALLS.format(r=r)
             if r == "someone/roc-xml":
-                run2 += "http_get https://api.github.com/repositories/42/releases?per_page=100\n  User-Agent: tln/0.0.1\n"
+                run2 += "http_get https://api.github.com/repositories/42/releases?per_page=100\n  User-Agent: tln/0.0.2\n"
     make("ad1-direct", "R-CM14 R-AU1 R-AU2 R-AU3 R-AU4 R-AU13 R-DI2 R-DI3 R-DI4 R-DI15 R-C6 R-OUT2 (slice 244b, Q-244b-1, Q-244b-2, Q-244b-4): tln audit with direct. See fx/commands.", "q1",
          {"q1/main.roc": header(entries)}, keys, {}, [], [], cmds, stdout, stderr, None, run1 + run2, direct=True, routes=routes, kept=kept)
 
@@ -648,7 +648,7 @@ def ad9_guard():
     calls = calls_run("p8", ["acme/pfx", "acme/json", "someone/roc-gone"], [h("pf"), h("json200")], True, True)
     marker = "http_send POST"
     i = calls.index(marker)
-    calls = calls[:i] + "programs gh\nhttp_get https://api.github.com/repos/someone/roc-gone\n  User-Agent: tln/0.0.1\n" + calls[i:] + walk_calls([["gone"]])
+    calls = calls[:i] + "programs gh\nhttp_get https://api.github.com/repos/someone/roc-gone\n  User-Agent: tln/0.0.2\n" + calls[i:] + walk_calls([["gone"]])
     make("ad9-guard", "Q620 R-RG4 R-RG6 R-AU2 R-AU3 (slice 244b, Q-244-9): the privacy guard refuses a repository: repo-missing. See fx/commands.", "p8",
          {"p8/main.roc": header(entries)}, keys, {}, repos, ["acme/pfx", "acme/json"], cmds, stdout, stderr, None, calls, cache=["gone"])
 
@@ -1035,7 +1035,7 @@ def ad13_guard_gone():
     calls = calls_run("p9", ["acme/pfx", "acme/json", "someone/roc-gone"], [h("pf"), h("json200")], True, True)
     marker = "http_send POST"
     i = calls.index(marker)
-    calls = calls[:i] + "programs gh\nhttp_get https://api.github.com/repos/someone/roc-gone\n  User-Agent: tln/0.0.1\n" + calls[i:] + fetch_gone("gone")
+    calls = calls[:i] + "programs gh\nhttp_get https://api.github.com/repos/someone/roc-gone\n  User-Agent: tln/0.0.2\n" + calls[i:] + fetch_gone("gone")
     make("ad13-guard-gone", "Q621 Q620 R-RG4 R-AU2 (slice 244d item 2, Q-244b-3): a refused repository whose archive is gone is a leaf for tln audit. See fx/commands.", "p9",
          {"p9/main.roc": header(entries)}, keys, {}, repos, ["acme/pfx", "acme/json"], cmds, "== audit --file p9/main.roc\n" + text + "exit 21\n", f"tln: error[findings]: {msg}\n", None, calls, jobs=gone_job("gone"))
 

@@ -111,7 +111,7 @@ class Case:
         if body is None:
             body = '{"id":1,"full_name":"%s","private":%s,"fork":false}' % (name, "true" if private else "false")
         self.answer("GET", GH, "repos/%s/%s" % (o, r), body, status=status, headers=["Content-Type: application/json"], requires=["require-none authorization"])
-        self.calls += "http_get http://127.0.0.1:7/repos/%s/%s\n  User-Agent: tln/0.0.1\n" % (o, r)
+        self.calls += "http_get http://127.0.0.1:7/repos/%s/%s\n  User-Agent: tln/0.0.2\n" % (o, r)
         if status == 200 and not private:
             self.calls += "write_atomic " + path + "\n"
             self.known.add(name)
@@ -120,8 +120,8 @@ class Case:
     def read(self, old, status=200, body=None):
         o, r = old.split("/")
         self.answer("GET", REG, "v1/packages/%s/%s/releases" % (o, r), body, status=status,
-                    requires=["require user-agent: tln/0.0.1", "require cache-control: no-cache", "require-none authorization"])
-        self.calls += "http_get http://127.0.0.1:9/v1/packages/%s/%s/releases\n  User-Agent: tln/0.0.1\n  Cache-Control: no-cache\n" % (o, r)
+                    requires=["require user-agent: tln/0.0.2", "require cache-control: no-cache", "require-none authorization"])
+        self.calls += "http_get http://127.0.0.1:9/v1/packages/%s/%s/releases\n  User-Agent: tln/0.0.2\n  Cache-Control: no-cache\n" % (o, r)
 
     def token(self, jwt="jwt1", status=200, body=None):
         if body is None:
@@ -132,13 +132,13 @@ class Case:
     def write(self, method, old, status=None, body=None, jwt="jwt1", sent=None, headers=NOSTORE, timeout=False):
         """One request of the write. `sent` is the request body (PUT) that calls.log shows."""
         o, r = old.split("/")
-        reqs = ["require authorization: Bearer " + jwt, "require user-agent: tln/0.0.1"]
+        reqs = ["require authorization: Bearer " + jwt, "require user-agent: tln/0.0.2"]
         if method == "PUT":
             reqs.append("require content-type: application/json")
         else:
             reqs.append("require-none content-type")
         self.answer(method, REG, "v1/packages/%s/%s/successor" % (o, r), body, status=status or 0, headers=headers, requires=reqs, timeout=timeout)
-        self.calls += "http_send %s http://127.0.0.1:9/v1/packages/%s/%s/successor timeout=20\n  User-Agent: tln/0.0.1\n" % (method, o, r)
+        self.calls += "http_send %s http://127.0.0.1:9/v1/packages/%s/%s/successor timeout=20\n  User-Agent: tln/0.0.2\n" % (method, o, r)
         if method == "PUT":
             self.calls += "  Content-Type: application/json\n"
         self.calls += "  Authorization: Bearer %s\n" % jwt
@@ -454,8 +454,8 @@ R-RG9 R-E6 R-AP1 R-AP22 R-MV4 (slice 251): the R-AP1 read of the old name gets n
     c.run("move olddev/json")
     c.guard(NEW)
     c.answer("GET", REG, "v1/packages/olddev/json/releases", "", timeout=True,
-             requires=["require user-agent: tln/0.0.1", "require cache-control: no-cache", "require-none authorization"])
-    c.calls += "http_get http://127.0.0.1:9/v1/packages/olddev/json/releases\n  User-Agent: tln/0.0.1\n  Cache-Control: no-cache\n"
+             requires=["require user-agent: tln/0.0.2", "require cache-control: no-cache", "require-none authorization"])
+    c.calls += "http_get http://127.0.0.1:9/v1/packages/olddev/json/releases\n  User-Agent: tln/0.0.2\n  Cache-Control: no-cache\n"
     c.fail(15, "network", "the registry http://127.0.0.1:9 (TALON_REGISTRY) gave no answer: no answer in 20 s.")
     c.run("move olddev/json")
     c.guard(NEW)
@@ -499,7 +499,7 @@ R-RG9 R-AP34 R-E6 R-AP1 (slice 251, Q251-9): the R-AP1 read of the old name is n
     c.read(OLD, status=503, body=problem(503, "upstream", "D"))
     c.fail(15, "network", "the registry http://127.0.0.1:9 (TALON_REGISTRY) answered 503: D.")
     # the answer that a second read would get (never asked)
-    c.answer("GET", REG, "v1/packages/olddev/json/releases", ok, requires=["require user-agent: tln/0.0.1", "require cache-control: no-cache", "require-none authorization"])
+    c.answer("GET", REG, "v1/packages/olddev/json/releases", ok, requires=["require user-agent: tln/0.0.2", "require cache-control: no-cache", "require-none authorization"])
     return c
 
 if __name__ == "__main__":
