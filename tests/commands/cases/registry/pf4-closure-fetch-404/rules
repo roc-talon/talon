@@ -1,0 +1,5 @@
+R-FE10 R-FE2 R-FE1 R-PP2 R-AL4 R-P3 (slice 264, G-C274, B3): the world of registry/pf1-closure-not-in-cache (the dir of known 1.1.0 is not in packages/, a compiler is installed), but the download of the archive gives 404 (curl exit 22, `fx/jobs`).
+Expected (R-FE10, R-FE2): the failure of the fetch, as `Gather.get!` gives it: exit 15, `tln: error[network]: download of <what> failed: 404 (<url>). Run tln audit to see why.` (`Fetch.download_failed`). No `roc unbundle`, no probe starts for that node (so no `not started: NotFound`, no `Internal`), nothing is written for the pick (no compat.tsv, no header).
+The `<what>` text (`acme/known 1.1.0`) is a proposal: it is the label that the unit check text already uses for the node (TW24).
+Red now: no fetch; the probe has `NotStarted(NotFound)`: exit 1.
+Out of scope (Design Q644): a probe that cannot start after the fetch.

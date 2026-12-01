@@ -1,0 +1,8 @@
+# R-DA3 the download, R-HF5 the extract, R-HF2 the chmod (as upgrade/ur1-roc). The first rule whose needle is in the arguments answers.
+curl --fail	0	-	-	file:{out}
+tar -xf	0	-	-	file:{dir}/roc;file:{dir}/LICENSE;file:{dir}/legal_details
+chmod 0755	0	-	-	-
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+# R-FE2: the download and unbundle of parser 1.0.0 (the one pair that the budget lets run). The other 2 packages have no rule: a fetch of them would be wrong.
+unbundle EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc.tar.zst	0	-	-	dir:{cwd}/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc;copy:{cwd}/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc={w}/fx/pkgs/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc.platform
+EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc.0123456789abcdef.tmp/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc.tar.zst

@@ -26,6 +26,7 @@ import PinOrder
 import Pick
 import PickOptional
 import Probe
+import ProbeFetch
 import Ranges
 import Release
 import ResolveBase
@@ -384,15 +385,25 @@ probe_round! = |fx, request, setup, probed, known, pairs| {
 	pkgs = request.roots.pkgs
 	var $groups = no_groups
 	var $specs = []
+	var $entries = []
 	# One compiler can have 2 spellings (R-CV1): the started compiler keeps its id.
 	of = |p| if (Pin.same_id(p.nightly, started.id)) started.id else p.nightly
 	for id in run.map(of).fold([], |found, nightly| if (found.contains(nightly)) found else found.append(nightly)) {
-		nodes = run.keep_if(|p| of(p) == id).map(node_of)
+		in_group = run.keep_if(|p| of(p) == id)
+		nodes = in_group.map(node_of)
 		on = on_compiler!(fx, request, started, id)?
 		$groups = $groups.append({ id, nodes })
-		$specs = $specs.concat(Units.specs({ nodes, compiler: id, program: on.program, env: on.env, pkgs, timeout: setup.settings.timeout }))
+		made = Units.specs({ nodes, compiler: id, program: on.program, env: on.env, pkgs, timeout: setup.settings.timeout })
+		$specs = $specs.concat(made)
+		# Slice 264 (Q644): the name of the compiler in the text of a failure is the name that `Units.results` gets.
+		named = if (id == started.id) setup.held ?? started.id else id
+		$entries = $entries.concat(in_group.map2(made, |p, spec| { node: node_of(p), url: p.id, spec, compiler: named }))
 	}
-	outputs = UnitFlow.probes!(fx, { roots: request.roots, now: request.now, pool: setup.settings.slots, started, base: started, specs: $specs })
+	# Slice 264 (R-FE1, R-FE4, R-AL4, R-PP2): the packages of the probes that start are in `packages/` before the probes start. The compiler that starts the probes runs `roc unbundle`. A probe that cannot start after that: Q644.
+	fetching = { roots: request.roots, offline: request.offline, downloader: request.net.downloader, program: started.program }
+	UnitFlow.touch!(fx, { roots: request.roots, now: request.now, started, base: started })
+	ProbeFetch.fetch!(fx, fetching, $entries)?
+	outputs = ProbeFetch.probes!(fx, fetching, |specs| fx.probes!({ pool: setup.settings.slots, specs }), { lead: [], entries: $entries })?
 	if (outputs.len() != $specs.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 	var $facts = []
 	var $failure = Err(None)

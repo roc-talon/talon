@@ -1,0 +1,4 @@
+# R-FE2: the download and roc unbundle of known 1.1.0 (the package that the unit probe checks). The first rule whose needle is in the arguments answers.
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle 24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst	0	-	-	dir:{cwd}/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL;copy:{cwd}/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL/main.roc={w}/fx/pkgs/known_1.1.0.roc
+24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.0123456789abcdef.tmp/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst

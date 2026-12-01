@@ -1,0 +1,10 @@
+== add acme/known@^1 --dry-run --file p1/main.roc
+check: passed
+build: passed
+$PROJECT/p1/main.roc
+  + known: acme/known 1.1.0
+  + roc: nightly-2026-10-13-5e6f7a8
+$PROJECT/p1/talon.toml: known = "^1"
+resolved at log:50, 5 probes
+dry run: nothing was written
+exit 0

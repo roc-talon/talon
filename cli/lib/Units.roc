@@ -46,6 +46,34 @@ Units :: [].{
 	missing : { nodes : List(Node), nightly : Str, facts : List(Db.Fact) } -> List(Node)
 	missing = |facts| facts.nodes.keep_if(|node| fact_of(facts.facts, node, facts.nightly) == Err(None))
 
+	## Slice 264 (R-FE1, R-AL4, B1): the nodes whose dir `<pkgs>/<hash>` is not in `listing` (the entries of one `list_dirs!` of `<pkgs>`), in the order of `nodes`. Only a dir with the name of the hash counts: a file with that name, or the temp dir of a fetch
+	## (`<hash>.<hex>.tmp`), is no package.
+	absent : { nodes : List(Node), listing : List({ name : Str, is_dir : Bool, mtime : U64 }) } -> List(Node)
+	absent = |facts| facts.nodes.keep_if(|node| !facts.listing.any(|entry| entry.is_dir and entry.name == node.hash))
+
+	## Slice 264 (Design Q644): the nodes whose probe did not start (`NotStarted`), in the order of `nodes` (`outputs` are in the order of `nodes`).
+	unstarted : { nodes : List(Node), outputs : List(Probe.Output) } -> List(Node)
+	unstarted = |facts| facts.nodes.map2(facts.outputs, |node, output| (node, output)).keep_if(|(_, output)| is_unstarted(output)).map(|(node, _)| node)
+
+	## Slice 264 (Design Q644, R-EC18, R-P3): the failure of a unit probe that cannot start after the fetch: kind `Environment` (exit 18), no fact. `path` is the path that does not exist. `cause`:
+	## `Package` (the package dir; the fix is `Run the command again`), `Program(id)` (the program of the compiler `id`; no second install: the fix is `Run "tln cache clean --toolchains <id>" and the command again`).
+	## Text (the recorded one): `the unit check of <label> on <compiler> did not start: <path> does not exist. <fix>.`
+	did_not_start : { node : Node, compiler : Str, path : Str, cause : [Package, Program(Str)] } -> Fail
+	did_not_start = |facts| {
+		fix = match facts.cause {
+			Package => "Run the command again"
+			Program(id) => "Run \"tln cache clean --toolchains ${id}\" and the command again"
+		}
+		Fail.new(Environment, "the unit check of ${label(facts.node)} on ${facts.compiler} did not start: ${facts.path} does not exist. ${fix}.")
+	}
+
+	## Slice 264: the URL of a node in a closure (`""` when the closure has no `Release` row of that hash).
+	url_of : { walked : Closure.Walked, node : Node } -> Str
+	url_of = |facts| match facts.walked.rows.find_first(|row| row.kind == Release and Ident.of_url(row.id).map_ok(|ident| ident.hash == facts.node.hash) == Ok(Bool.True)) {
+		Ok(row) => row.id
+		Err(_) => ""
+	}
+
 	## The unit probes of the nodes, in the order of the nodes (R-PP3). Each spec: `compiler`, `program`, `env` and `timeout` of the facts, `args` `["check", "main.roc"]` (`Probe.args`), `dir` is `<pkgs>/<hash>` (`Text.join`),
 	## `weight` is `Probe.weight(Check)` (R-PP6). The working dir is the package dir, so a report names a module as `Yaml.roc` (the measured output of the pinned roc, `tests/fixtures/check/out/unit-fail.stderr`). An absolute path is
 	## cut at the left by roc when it is long, so Talon never gives one.
@@ -143,6 +171,13 @@ Units :: [].{
 		}
 		Fail.new(Budget, text)
 	}
+}
+
+# Slice 264: a probe that did not start.
+is_unstarted : Probe.Output -> Bool
+is_unstarted = |output| match output.ended {
+	NotStarted(_) => Bool.True
+	_ => Bool.False
 }
 
 # A `Release` row is a node. A path row and a foreign row have no hash (R-LD7).

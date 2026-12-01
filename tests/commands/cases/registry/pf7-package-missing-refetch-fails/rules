@@ -1,0 +1,5 @@
+R-P3 R-FE1 R-FE2 R-AL4 Q644 C (slice 264, G-C274, B4): the world of registry/pf1-closure-not-in-cache, but the package dir of known 1.1.0 vanishes after each fetch (`fx/units`: the code `vanish` for the 1st and the 2nd unit probe of the hash; the fake deletes the dir and gives `NotStarted(NotFound)`, as another process that runs `tln cache clean`).
+Expected (Q644 C): fetch (B1), probe 1 does not start, Talon looks at the path (a `list_dirs` of packages/, only after the failure), the dir is missing, so ONE re-fetch of that hash (same program), probe 2 does not start, the path is missing again: exit 18, `Environment`, the recorded text with the path of the dir and the fix `Run the command again` (a package dir). Never a third fetch, no R-P3 fact (no compat.tsv).
+The `list_dirs` calls after a failed probe, and the absence of a second `.last-use` write, are PROPOSALS (TW24). The text is the one that the design owner recorded.
+Red now: no fetch at all: the first probe has `NotStarted(NotFound)`: exit 1 `[internal] ... Run the command again.`
+Fixture: `fx/units` row `<hash>#<n>` with the code `vanish` (slice 264, tests/commands/FakeJobs.roc).

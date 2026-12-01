@@ -1,0 +1,3 @@
+R-FE1 R-AL4 R-PP2 B5 (slice 264, G-C274, GUARD, passes before and after the slice): the world of registry/pf1-closure-not-in-cache, but the dir of known 1.1.0 IS in packages/ (given). The closure answer still has no unit fact for it, so the unit probe runs at once in that dir.
+Expected (B5): the fetch step adds no call to a run that has all dirs. `calls.log` has no `curl`, no `unbundle`, no `programs`, no `make_dirs`, the only `random` is the one of the temp copy of the ladder, and no `list_dirs` of packages/ (the lines of the run are the lines of the code before the slice). `fx/jobs` and `fx/programs` have no rule for a download: a fetch would fail the case.
+Mutant M2 (the fetch lists all nodes, with no `Units.absent` filter) must fail this case.

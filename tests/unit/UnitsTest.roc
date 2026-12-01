@@ -239,3 +239,24 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# R-FE1 R-AL4 (slice 264, B1): `Units.absent` gives the nodes whose dir is not in the listing of `<pkgs>` (the entries of one `list_dirs!` of `<pkgs>`), in the order of the nodes. Only a dir with the name of the hash counts: a file with that name, or a dir with the tmp name of a fetch
+# (`<hash>.<hex>.tmp`), is no package. An empty listing makes all nodes absent, and no node gives no node.
+expect {
+	nodes = [pf, json, parser, util]
+	dir = |n| { name: n.hash, is_dir: Bool.True, mtime: 0 }
+	absent = |listing| Units.absent({ nodes, listing })
+	rows = [
+		("all dirs are there: none is absent", Str.inspect(absent([dir(pf), dir(json), dir(parser), dir(util)])), Str.inspect([])),
+		("no dir: all are absent, in the order of the nodes", Str.inspect(absent([])), Str.inspect(nodes)),
+		("one dir is there", Str.inspect(absent([dir(json)])), Str.inspect([pf, parser, util])),
+		("the order is the order of nodes, not of the listing", Str.inspect(absent([dir(util), dir(pf)])), Str.inspect([json, parser])),
+		("a file with the name of the hash is no package", Str.inspect(absent([{ name: json.hash, is_dir: Bool.False, mtime: 0 }, dir(pf), dir(parser), dir(util)])), Str.inspect([json])),
+		("a tmp dir of a fetch is no package", Str.inspect(absent([{ name: "${json.hash}.0123456789abcdef.tmp", is_dir: Bool.True, mtime: 0 }, dir(pf), dir(parser), dir(util)])), Str.inspect([json])),
+		("a dir of another hash does not count", Str.inspect(absent([dir({ ..json, hash: "zzz" }), dir(pf)])), Str.inspect([json, parser, util])),
+		("no node, no result", Str.inspect(Units.absent({ nodes: [], listing: [dir(pf)] })), Str.inspect([])),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

@@ -4,6 +4,7 @@ import Fail
 import Fx
 import Item
 import Probe
+import ProbeFetch
 import Roots
 import Start
 import Temp
@@ -24,7 +25,9 @@ ProbeUnit :: [].{
 	node! : Fx, ProbeUnit.Run, Units.Node => Try(Db.Fact, Fail)
 	node! = |fx, run, node| {
 		specs = Units.specs({ nodes: [node], compiler: run.started.id, program: run.started.program, env: run.started.env, pkgs: run.roots.pkgs, timeout: run.probe.timeout })
-		outputs = UnitFlow.probes!(fx, { roots: run.roots, now: run.now, pool: run.probe.slots, started: run.started, base: run.started, specs })
+		# Slice 264 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18). The URL of the node is not known here, so no second fetch.
+		entries = specs.map(|spec| { node, url: "", spec, compiler: run.started.id })
+		outputs = ProbeFetch.probes!(fx, { roots: run.roots, offline: Bool.False, downloader: Auto, program: run.started.program }, |all| UnitFlow.probes!(fx, { roots: run.roots, now: run.now, pool: run.probe.slots, started: run.started, base: run.started, specs: all }), { lead: [], entries })?
 		results = Units.results({ nodes: [node], outputs, nightly: run.started.id, compiler: run.started.id, pkgs: run.roots.pkgs })
 		_ = Facts.save!(fx, { roots: run.roots, rows: results.facts, existing: Replace })?
 		match results.failure {

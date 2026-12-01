@@ -1,0 +1,6 @@
+# R-DA3 the download, R-HF5 the extract, R-HF2 the chmod (as registry/cv1-held-pick), then R-FE2: the download and roc unbundle of known 1.1.0. The first rule whose needle is in the arguments answers.
+unbundle 24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst	0	-	-	dir:{cwd}/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL;copy:{cwd}/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL/main.roc={w}/fx/pkgs/known_1.1.0.roc
+24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.0123456789abcdef.tmp/24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst
+curl --fail	0	-	-	file:{out}
+tar -xf	0	-	-	file:{dir}/roc;file:{dir}/LICENSE;file:{dir}/legal_details
+chmod 0755	0	-	-	-

@@ -135,10 +135,23 @@ FakeJobs :: [].{
 				# Slice 036b, F1: the real `Fx` starts a probe in the dir of the package. A package that is not fetched has no dir: `not started: NotFound`.
 				{ ended: NotStarted("NotFound"), stdout: "", stderr: "" }
 			} else if is_unit {
-				match match units.find_first(|row| row.first() == Ok("${hash}:${spec.compiler}")) {
+				# Slice 264: a row `<hash>#<n>` (or `<hash>:<compiler>#<n>`) answers only the n-th unit probe of that hash in the case (n from 1, all runs count); it wins over the rows with no `#`. The code `vanish` deletes the dir of the package from the fake tree and gives `NotStarted("NotFound")` (another process removed it between the fetch and the start).
+				nth = FakeBase.lines(FakeBase.read_or_empty!("${w}/out/calls.log")).keep_if(|l| l.starts_with("  probe ") and l.contains("/packages/${hash} ") and l.contains(" check ")).len().to_str()
+				found = match units.find_first(|row| row.first() == Ok("${hash}:${spec.compiler}#${nth}")) {
 					Ok(row) => Ok(row)
-					Err(_) => units.find_first(|row| row.first() == Ok(hash))
-				} {
+					Err(_) => match units.find_first(|row| row.first() == Ok("${hash}#${nth}")) {
+						Ok(row) => Ok(row)
+						Err(_) => match units.find_first(|row| row.first() == Ok("${hash}:${spec.compiler}")) {
+							Ok(row) => Ok(row)
+							Err(_) => units.find_first(|row| row.first() == Ok(hash))
+						}
+					}
+				}
+				match found {
+					Ok([_, "vanish", _, _]) => {
+						_ = Path.delete_all!(Path.utf8(spec.dir))
+						{ ended: NotStarted("NotFound"), stdout: "", stderr: "" }
+					}
 					Ok([_, code, out, err]) => { ended: probe_ended(code), stdout: text!(out), stderr: text!(err) }
 					_ => default_probe(spec)
 				}

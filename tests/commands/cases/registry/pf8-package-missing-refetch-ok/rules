@@ -1,0 +1,4 @@
+R-P3 R-FE1 R-FE2 R-AL4 Q644 C (slice 264, G-C274, B4): as registry/pf7-package-missing-refetch-fails, but the dir vanishes only after the first fetch (`fx/units`: `vanish` for the 1st unit probe of the hash, then the default pass for the 2nd).
+Expected (Q644 C): fetch, probe 1 does not start, `list_dirs` of packages/ shows the dir missing, ONE re-fetch of the hash, probe 2 starts and passes, and the run goes on as registry/pf1-closure-not-in-cache: exit 0, the same stdout and facts. The fetch block is twice in `calls.log`.
+The `list_dirs` call after the failed probe and the lines of the second round (no second `.last-use` write) are PROPOSALS (TW24).
+Red now: no fetch at all: exit 1 `NotStarted(NotFound)`.

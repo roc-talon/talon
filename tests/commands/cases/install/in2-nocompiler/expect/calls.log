@@ -76,6 +76,7 @@ rename $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00.0123456789abcde
 unlock $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00
 canonical $WORK/h1/.cache $WORK/h1/.cache/roc
 write_atomic $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00/.last-use
+list_dirs $WORK/h1/.cache/roc/packages
 probes 1
   probe $WORK/h1/.cache/roc/packages/3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA nightly-2026-10-19-0badf00 $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$WORK/h1/.cache ROC_CACHE_DIR=$WORK/h1/.cache/roc TALON_IN_PROXY=1
@@ -382,6 +383,7 @@ rename $WORK/h6/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcde
 unlock $WORK/h6/.cache/roc/toolchains/nightly-2026-10-16-1df370f
 canonical $WORK/h6/.cache $WORK/h6/.cache/roc
 write_atomic $WORK/h6/.cache/roc/toolchains/nightly-2026-10-16-1df370f/.last-use
+list_dirs $WORK/h6/.cache/roc/packages
 probes 1
   probe $WORK/h6/.cache/roc/packages/3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA nightly-2026-10-16-1df370f $WORK/h6/.cache/roc/toolchains/nightly-2026-10-16-1df370f/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$WORK/h6/.cache ROC_CACHE_DIR=$WORK/h6/.cache/roc TALON_IN_PROXY=1

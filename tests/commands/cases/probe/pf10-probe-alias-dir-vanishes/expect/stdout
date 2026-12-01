@@ -1,0 +1,2 @@
+== probe json --file p1/main.roc
+exit 18

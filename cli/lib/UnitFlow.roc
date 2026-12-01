@@ -6,6 +6,7 @@ import Fail
 import Fx
 import Launch
 import Probe
+import ProbeFetch
 import Roots
 import Scan
 import ShareRound
@@ -54,13 +55,19 @@ UnitFlow :: [].{
 	## `.last-use` of the compilers (R-CC9: before a round starts), then the probes of the round. The compiler of the candidate is touched first, then the baseline compiler when it is another one (slice 026b).
 	probes! : Fx, { roots : Roots, now : U64, pool : U64, started : Start.Started, base : Start.Started, specs : List(Probe.Spec) } => List(Probe.Output)
 	probes! = |fx, run| {
+		UnitFlow.touch!(fx, { roots: run.roots, now: run.now, started: run.started, base: run.base })
+		fx.probes!({ pool: run.pool, specs: run.specs })
+	}
+
+	## Slice 264: the `.last-use` part of `probes!` (R-CC9), alone. `PickLoop` calls it before the fetch of the packages and then starts the probes with `fx.probes!`.
+	touch! : Fx, { roots : Roots, now : U64, started : Start.Started, base : Start.Started } => {}
+	touch! = |fx, run| {
 		if run.started.installed.contains(run.started.id) {
 			Launch.touch!(fx, run.roots, { id: run.started.id, now: run.now })
 		}
 		if run.base.id != run.started.id and run.base.installed.contains(run.base.id) {
 			Launch.touch!(fx, run.roots, { id: run.base.id, now: run.now })
 		}
-		fx.probes!({ pool: run.pool, specs: run.specs })
 	}
 
 	## Round 1 (R-PP2): the baseline check and the unit probes of the packages with no fact (R-AL4), in one `probes!` call (order: the baseline, then the nodes). `--no-probe` runs no unit probe (R-LF2). The budget (R-P5, R-PP4) cuts the unit
@@ -75,7 +82,9 @@ UnitFlow :: [].{
 		}
 		nodes = wanted.take_first(budget.run)
 		unit_specs = Units.specs({ nodes, compiler: ctx.started.id, program: ctx.started.program, env: ctx.started.env, pkgs, timeout: ctx.probe.timeout })
-		outputs = UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs: [run.baseline].concat(unit_specs) })
+		# Slice 264 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18). The URL of a node is not known here, so no second fetch.
+		entries = nodes.map2(unit_specs, |node, spec| { node, url: "", spec, compiler: ctx.held })
+		outputs = ProbeFetch.probes!(fx, { roots: ctx.roots, offline: Bool.False, downloader: Auto, program: ctx.started.program }, |specs| UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs }), { lead: [run.baseline], entries })?
 		if (outputs.len() != 1 + nodes.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 		results = Units.results({ nodes, outputs: outputs.drop_first(1), nightly: ctx.started.id, compiler: ctx.held, pkgs })
 		_ = Facts.save!(fx, { roots: ctx.roots, rows: results.facts, existing: Replace })?

@@ -9,6 +9,7 @@ import Mode
 import Net
 import Nightlies
 import Probe
+import ProbeFetch
 import ProbeRange
 import RocInstall
 import Roots
@@ -120,12 +121,16 @@ round! : Fx, ProbeSearch.Run, World, List(Str) => Try(List(Db.Fact), Fail)
 round! = |fx, run, world, asked| {
 	pkgs = run.roots.pkgs
 	var $specs = []
+	var $entries = []
 	for id in asked {
 		program = Launch.program!(fx, { roots: run.roots, id, installed: run.installed, path: run.path })?
 		Launch.touch!(fx, run.roots, { id, now: run.now })
-		$specs = $specs.concat(Units.specs({ nodes: [run.node], compiler: id, program, env: world.env, pkgs, timeout: run.probe.timeout }))
+		made = Units.specs({ nodes: [run.node], compiler: id, program, env: world.env, pkgs, timeout: run.probe.timeout })
+		$specs = $specs.concat(made)
+		$entries = $entries.concat(made.map(|spec| { node: run.node, url: "", spec, compiler: id }))
 	}
-	outputs = fx.probes!({ pool: run.probe.slots, specs: $specs })
+	# Slice 264 (Q644): a unit probe that cannot start is `Units.did_not_start` (exit 18). The URL of the node is not known here, so no second fetch.
+	outputs = ProbeFetch.probes!(fx, { roots: run.roots, offline: run.offline, downloader: Auto, program: $specs.first().map_ok(|spec| spec.program) ?? "" }, |all| fx.probes!({ pool: run.probe.slots, specs: all }), { lead: [], entries: $entries })?
 	if (outputs.len() != asked.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 	results = asked.map2(outputs, |id, output| Units.results({ nodes: [run.node], outputs: [output], nightly: id, compiler: id, pkgs }))
 	made = results.join_map(|r| r.facts)

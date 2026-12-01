@@ -1,0 +1,18 @@
+# R-FE1 R-FE4 R-SO14 R-DL2 R-PP2 R-AL4 (slice 264, G-C274, the README case, L4 with the tags net and real-roc): a FRESH home (no toolchains, no packages, no compat.db), NO `roc` on PATH, TALON_AUTO_INSTALL=yes (given/env),
+# the real registry (as registry/rn2-add-closure) and the real compiler download. `tln add Karakatiza666/roc-semver@0.2.0` (a check runs, so the unit probe of roc-semver 0.2.0 runs): the registry gives the facts of the closure
+# and no archive, so Talon must fetch the archive of each node that a probe checks, with `roc unbundle` of the compiler that it just installed (R-FE4), before the unit probe starts.
+# Before the slice: exit 1, `the unit check of ... gave no result: not started: NotFound. Run the command again.` After the slice: exit 0, and the header has the new entry.
+# This case needs the real compiler (the `roc unbundle` of the new toolchain is the real one) and the real network, so it runs only in the nightly run (NET=1 REAL_ROC=1). The fast set cannot run it: the fake compiler that a fake nightly archive gives has no `unbundle`.
+# The run is not a P0 `no roc on PATH` (R-EC18 is exit 18 only in P0). The compiler goes to the cache dirs of the case, never to the cache of the user.
+export XDG_CACHE_HOME=$TALON_TEST_DIR/xdg ROC_CACHE_DIR=$TALON_TEST_DIR/xdg/roc
+export XDG_DATA_HOME=$TALON_TEST_DIR/xdg-data
+trap 'rm -rf "${XDG_CACHE_HOME:?}" "${XDG_DATA_HOME:?}"' EXIT
+# No roc on PATH: tln, curl, tar and gzip only (the runner puts the fake or the pinned roc first; this drops it).
+PATH=$(dirname "$(command -v tln)"):/usr/bin:/bin
+export PATH
+if command -v roc > /dev/null 2>&1; then echo "roc is on PATH: the case is wrong"; exit 3; fi
+echo "roc on PATH: none"
+if tln add Karakatiza666/roc-semver@0.2.0 > $TALON_TEST_DIR/a.out 2> $TALON_TEST_DIR/a.err; then echo "add: exit 0"; else echo "add: exit $?"; cat $TALON_TEST_DIR/a.err; fi
+grep -o '"https://github.com/Karakatiza666/roc-semver/releases/download/0.2.0/[A-Za-z0-9]*[.]tar[.]zst"' main.roc
+echo "compiler installed: $(ls $ROC_CACHE_DIR/toolchains | grep -c '^nightly-')"
+echo "package dirs in the cache: $(ls $ROC_CACHE_DIR/packages | grep -c 'BzgH68Q1yBkg7F1ZpFsiEg73ZwkaBrFdcLpX2pUkay9i')"

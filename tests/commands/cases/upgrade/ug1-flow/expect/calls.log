@@ -50,6 +50,7 @@ read_files $HOME/.cache/roc/packages/HBeS9PaJYpA9V5dy6AJJjw7LmYmuMHWVPPmxZThzqek
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
 probes 3
   probe $HOME/.cache/roc/packages/HBeS9PaJYpA9V5dy6AJJjw7LmYmuMHWVPPmxZThzqekg nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
@@ -349,6 +350,7 @@ read_files $HOME/.cache/roc/packages/6LWCFwfYTTbSJeyP2K3NGayjmTaM9cABKYgBZJNGamq
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
 probes 2
   probe $HOME/.cache/roc/packages/6LWCFwfYTTbSJeyP2K3NGayjmTaM9cABKYgBZJNGamqa nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
@@ -652,6 +654,7 @@ read_files $HOME/.cache/roc/packages/6LWCFwfYTTbSJeyP2K3NGayjmTaM9cABKYgBZJNGamq
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+list_dirs $HOME/.cache/roc/packages
 probes 1
   probe $HOME/.cache/roc/packages/FiSKAnsKsWdM8wiZoLzNpCMgue9kpFhJyyCPzejHfL4E nightly-2026-10-14-38a3029 /fake/bin/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
