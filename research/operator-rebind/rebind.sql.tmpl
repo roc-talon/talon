@@ -1,0 +1,9 @@
+-- Operator rebind (Registry R-TP12). Replace the 5 words in capitals, then run the file as one batch.
+-- NAME is the lower-case owner/repo. OLD_RID and OLD_OID are the ids that the row has now. NEW_RID and NEW_OID are the ids of the new account.
+-- Statement 1: the event. It reads the row and adds one row only when the row has the old ids and the state active (0).
+INSERT INTO repo_events (repo, seq, action, repository_id_before, repository_id_after, owner_id_before, owner_id_after, successor, claims, time)
+SELECT r.repo, (SELECT COALESCE(MAX(seq), 0) + 1 FROM repo_events e WHERE e.repo = r.repo), 9, r.repository_id, NEW_RID, r.repository_owner_id, NEW_OID, r.successor, NULL, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+FROM repos r WHERE r.repo = (SELECT id FROM names WHERE kind = 3 AND value = 'NAME') AND r.repository_id = OLD_RID AND r.repository_owner_id = OLD_OID AND r.state = 0;
+-- Statement 2: the binding. The same guard, so it changes the row only when statement 1 added its event.
+UPDATE repos SET repository_id = NEW_RID, repository_owner_id = NEW_OID
+WHERE repo = (SELECT id FROM names WHERE kind = 3 AND value = 'NAME') AND repository_id = OLD_RID AND repository_owner_id = OLD_OID AND state = 0;

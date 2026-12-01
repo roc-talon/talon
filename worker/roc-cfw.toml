@@ -73,3 +73,23 @@ status = 400
 [[deploy.smoke]]
 path = "/v1/compat_hints"
 status = 400
+
+# The log (slice 257, R-AP11, R-SG4; live since 2026-11-23). Read-only checks of the public routes.
+# The checkpoint changes with each write of the log (R-SG4), so it is status only.
+[[deploy.smoke]]
+path = "/log/checkpoint"
+
+# A full tile (256 leaves) and a full entry bundle never change (write-once, R-SG7). The log has 256 leaves or more, so index 000 is full.
+# Not here: partial tiles (`.p/<W>`) and the tile 001: they change as the log grows.
+[[deploy.smoke]]
+path = "/log/tile/0/000"
+same-body = true
+
+[[deploy.smoke]]
+path = "/log/tile/entries/000"
+same-body = true
+
+# A bad tile path is 404 and reads no R2 object (R-AP48).
+[[deploy.smoke]]
+path = "/log/tile/0/0"
+status = 404

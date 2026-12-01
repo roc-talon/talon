@@ -49,10 +49,11 @@ function sqliteBackend() {
   const db = new DatabaseSync(':memory:');
   return {
     name: 'sqlite',
-    async run(sql, params) { db.prepare(sql).run(...params); },
+    // setReadBigInts(true): run() then never converts lastInsertRowid to a JS number (Node 26.13 throws for an id outside the safe range). Nothing reads the run() result.
+    async run(sql, params) { const st = db.prepare(sql); st.setReadBigInts(true); st.run(...params); },
     async batch(list) {
       db.exec('BEGIN');
-      try { for (const s of list) db.prepare(s.sql).run(...s.params); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      try { for (const s of list) { const st = db.prepare(s.sql); st.setReadBigInts(true); st.run(...s.params); } db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
     },
     async rows(sql) { const st = db.prepare(sql); st.setReturnArrays(true); return st.all(); },
     async all(sql, params = []) { return db.prepare(sql).all(...params); },
@@ -141,10 +142,16 @@ try {
   for (const c of chosen) {
     const names = (read(join(c.dir, 'backends')).trim() || 'sqlite\nd1').split('\n');
     for (const name of names) {
-      const b = name === 'd1' ? await d1Backend(c) : sqliteBackend();
       const t0 = performance.now();
-      const fails = await runCase(c, b);
-      await b.close();
+      let fails;
+      try {
+        const b = name === 'd1' ? await d1Backend(c) : sqliteBackend();
+        fails = await runCase(c, b);
+        await b.close();
+      } catch (e) {
+        // A backend error (for example a failed fetch to Miniflare) is a FAIL line of the case, not a crash of the runner.
+        fails = [`backend error: ${String(e?.cause?.code ?? '')} ${String(e?.message ?? e).slice(0, 300)}`.replace('error:  ', 'error: ')];
+      }
       let ok = fails.length === 0, why = fails;
       if (c.mustFail) {
         const want = read(join(c.dir, 'expect-fail')).split('\n').filter(Boolean);

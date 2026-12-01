@@ -1,6 +1,6 @@
 # 258 Planned TOKEN_KEY change
 
-Phase: P2 (ordered by the user on 2026-11-19). Status: code (green), waiting for the verify step (section 11). Plan row: `docs/registry/PLAN.md` follow-up W7 (section G). Design id: Q637. Plan id: G-C267 (reserved). Slice number: 258.
+Phase: P2 (ordered by the user on 2026-11-19). Status: done (verify 2026-11-19, section 11: 12 mutants, 12 killed; deployed to prod 2026-11-23, version ce61c0e9). Plan row: `docs/registry/PLAN.md` follow-up W7 (section G). Design id: Q637. Plan id: G-C267 (reserved). Slice number: 258.
 Depends on slice 117 (`LoginRoutes`, `Login`: the JWT, Q300, Q301, Q310) and slice 121 (the settings and secrets, R-WH14).
 Model for the code: Sonnet high (a small change in `Login` and `LoginRoutes`).
 
