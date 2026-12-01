@@ -95,6 +95,7 @@ tln 0.0.2
 ```console
 $ mkdir hello && cd hello
 $ tln init
+downloading nightly-2026-11-27-f79ae91 (92.4 MB)
 check: passed
 build: passed
 ~/hello/main.roc

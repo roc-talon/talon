@@ -38,3 +38,26 @@ Work-around: `--no-probe`.
 4. `tln outdated`: README shows `all packages are up to date` under the path line; real output matches (path absolute).
 5. `tln init` on a cold cache can fail with the 30 s "baseline check hangs" error (exit 1); README does not mention it.
 6. README says `tln setup` is run by the install script; it needs `$XDG_DATA_HOME/talon/bin/tln` first (error `... is missing. Install Talon with its install script.`), so it cannot be run from a build outside the install script (no README mismatch).
+
+# Second run (d387aa1b, slice 265)
+
+Same rules. Debug tln rebuilt (.tmp/smoke-0.0.2/bin2/tln). Fresh homes run3 (separate ROC_CACHE_DIR) and run4 (default). Script: .tmp/smoke-0.0.2/go.sh; logs run3.log, run4.log.
+
+| Step | run3 | run4 |
+| --- | --- | --- |
+| `tln --version` | PASS | PASS |
+| `tln init` (cold, compiler download) | PASS, 16 s, no 30 s baseline timeout | PASS, 15 s |
+| `tln add lukewilliamboswell/roc-parser` (cold packages) | PASS, 3 s, `3 probes` | PASS, 2 s, `3 probes` |
+| `tln list` | PASS, 4 rows as README | PASS |
+| `roc build main.roc`, `./main` | PASS | PASS |
+| `roc version`, `roc main.roc` | PASS (no inotify error this time) | PASS |
+| `tln add` again (warm), and `--offline` | PASS both: "is in the header" | PASS both |
+| `tln outdated`, `tln update` | PASS | PASS |
+
+Earlier bugs: exit 18 on `tln add` is fixed; the baseline timeout did not appear in 2 cold runs; `--no-probe` shows no more need; `3 probes` now matches the README.
+
+Remaining mismatches (README vs real):
+1. `tln init` prints `downloading nightly-2026-11-27-f79ae91 (92.4 MB)` as the first line; the README example does not show it.
+2. Paths are absolute, not `~/hello/main.roc` (test dir is outside HOME; not a real mismatch).
+3. Warm `tln add` of an existing package prints "is in the header / Run tln update parser to move it." (README shows only the first add; no mismatch).
+4. `roc main.roc` inotify EMFILE seen in run2 did not repeat.
