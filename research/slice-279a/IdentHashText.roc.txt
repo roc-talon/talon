@@ -1,0 +1,52 @@
+# Staged for tests/unit/IdentTest.roc (slice 279a, L0-A2). Move this block to the end of IdentTest.roc when the stub exists. It uses the constants z0, z0_43, z1, z2, sat of IdentTest.roc.
+# Needs (scope A2, docs/slices/279-hash-text-prefixes.md section 4.1):
+#   Ident.hash_text : Str -> Try(Str, [Short, Padded(Str), NotHash])
+#     - fewer than 32 UTF-8 bytes: Err(Short), BEFORE any decode (U3; roc-base58 decode_hash does not check it)
+#     - Base58.decode_hash (roc-base58 0.2.0) Ok: Ok(text)
+#     - decode_hash Err(NotCanonical): Err(Padded(<Base58.encode_hash of the bytes>)), the roc text of the same number (U2, for the text P1)
+#     - any other decode_hash error (InvalidChar, TooLong, Overflow): Err(NotHash)
+# Stub for the test agent to add before the move (the code agent fills it): `hash_text = |_text| crash "todo"`.
+# Note on the scope table row L0-A2: it says `NotHash` for `0x`. `0x` has 2 characters, so by the order of A2 (the length first) it is `Short`. The rows below follow A2:
+# `0x` is `Short`, and a text of 44 characters with a `0` is `NotHash`.
+
+# L0-A2. R-ID5 R-PK3 Q658 (1) (3): the one hash rule. Each refusal has its own tag, so a caller can give the text P1 (the roc text of a padded hash).
+expect {
+	rows = [
+		# Ok: the roc text of the number.
+		("z0 (44)", z0, Ok(z0)),
+		("z0_43 (43, no zero byte)", z0_43, Ok(z0_43)),
+		("z1 (42)", z1, Ok(z1)),
+		("z2 (41)", z2, Ok(z2)),
+		("rocsat 3vAU (43)", sat, Ok(sat)),
+		("32 times 2", "22222222222222222222222222222222", Ok("22222222222222222222222222222222")),
+		("2^256 - 1", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFG", Ok("JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFG")),
+		("zz before a 41-character hash: a hash text of its own", "zz${z2}", Ok("zz${z2}")),
+		# Short: under 32 characters, before any decode. `1` is the roc text of hash 0, and it is short too.
+		("31 characters", "2222222222222222222222222222222", Err(Short)),
+		("docs", "docs", Err(Short)),
+		("x", "x", Err(Short)),
+		("empty", "", Err(Short)),
+		("hash 0", "1", Err(Short)),
+		("0x (short first, not NotHash)", "0x", Err(Short)),
+		("31 characters with a bad character", "000000000000000000000000000000l", Err(Short)),
+		# Padded: the roc text of the same number in the payload.
+		("padded rocsat (44)", "1${sat}", Err(Padded(sat))),
+		("padded z1 (43)", "1${z1}", Err(Padded(z1))),
+		("padded z2, 2 ones (43)", "11${z2}", Err(Padded(z2))),
+		("padded z2, 1 one (42)", "1${z2}", Err(Padded(z2))),
+		("padded z0_43, no zero byte (44)", "1${z0_43}", Err(Padded(z0_43))),
+		("32 times 1: hash 0", "11111111111111111111111111111111", Err(Padded("1"))),
+		("31 ones and a 2", "11111111111111111111111111111112", Err(Padded("2"))),
+		# NotHash: a character out of the alphabet, more than 44 characters, 2^256 or more.
+		("a 0 in the text (44)", "0LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17", Err(NotHash)),
+		("a dash in the text: engine-<H> before slice 279b", "engine-${z0}", Err(NotHash)),
+		("45 characters", "222222222222222222222222222222222222222222222", Err(NotHash)),
+		("2^256", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFH", Err(NotHash)),
+		("44 times z", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", Err(NotHash)),
+		("zz before a 44-character hash (46)", "zz${z0}", Err(NotHash)),
+		("33 dots", ".................................", Err(NotHash)),
+	]
+	bad = rows.keep_if(|(_, text, want)| Ident.hash_text(text) != want).map(|(label, _, want)| (label, want))
+	dbg bad
+	bad == []
+}

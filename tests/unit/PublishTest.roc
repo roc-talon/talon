@@ -105,6 +105,19 @@ expect {
 		and kind_of(asset_of(ok_reply(release("2.1.0", "'draft':false,'prerelease':false,", [pkg("2.1.0", h1), pkg("2.1.0", h2)])))) == "usage"
 }
 
+# L0-A5. R-PUB2 R-DI4 Q658 (1) (3) (slice 279a): the package asset is `<hash>.tar.zst` with a roc hash text (A2). The real rocsat 0.0.2 asset `3vAU...` (43 characters,
+# 1 zero byte) is the asset of the release. A release with only the padded text `13vAU...` has no package asset (the text of "no asset"). A release with both has one package asset.
+# Red before 279a: `3vAU` decodes to 31 bytes with the standard base58 rule, so the release "has no <hash>.tar.zst asset", and `13vAU` is taken.
+expect {
+	sat = "3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"
+	sat_asset = "https://github.com/acme/json/releases/download/2.1.0/${sat}.tar.zst"
+	flags = "'draft':false,'prerelease':false,"
+	no_asset = "the release 2.1.0 of acme/json has no <hash>.tar.zst asset. The upload must run before tln publish."
+	asset_of(ok_reply(release("2.1.0", flags, [pkg("2.1.0", sat)]))) == Ok(sat_asset)
+		and msg_of(asset_of(ok_reply(release("2.1.0", flags, [pkg("2.1.0", "1${sat}")])))) == no_asset
+		and asset_of(ok_reply(release("2.1.0", flags, [pkg("2.1.0", "1${sat}"), pkg("2.1.0", sat)]))) == Ok(sat_asset)
+}
+
 # R-PUB2, R-DI5: an asset URL with no version that Talon reads (here the tag `rolling`) is exit 2, with the URL in the message.
 expect {
 	bad = release("rolling", "'draft':false,'prerelease':false,", [pkg("rolling", h1)])

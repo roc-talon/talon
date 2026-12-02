@@ -28,7 +28,7 @@ ProbeSmoke :: [].{
 	## | 5 | 2 operands or more | `tln probe --smoke takes one platform: a header alias or a release URL` | R-PB10 |
 	## | 6 | No operand | `tln probe --smoke needs a header alias or a release URL` | R-PB10 |
 	## | 7 | An operand that ends with `.tar.zst` and is not a URL (a bundle file) | `tln probe --smoke needs a header alias or a release URL, not a bundle file: the smoke app names the URL of the platform` | R-PB10, Q549 |
-	## | 8 | A URL that `Ident.of_url` refuses (no `X.Y.Z` run, two runs, `0.0.0`, an unsafe hash: R-DI5) | `'<url>' is not a release URL: it needs one version X.Y.Z (R-DI5)` | R-PB10, R-DI5 |
+	## | 8 | A URL that `Ident.of_url` refuses (no `X.Y.Z` run, two runs, `0.0.0`, an unsafe hash, a hash that is no roc hash text: R-DI5, R-ID5). A padded hash: the text P1 of `Ident.padded_message` (slice 279a) | `'<url>' is not a release URL: it needs one version X.Y.Z (R-DI5)` | R-PB10, R-DI5 |
 	## | 9 | A URL operand with `--file` (a URL uses no project, Design Q591; the place in the order is a reading) | `flag '--file' does not work with a release URL: it uses no project` | R-PB10, R-FL6 |
 	read : Args -> Try(ProbeSmoke.Plan, Fail)
 	read = |args| {
@@ -51,7 +51,7 @@ ProbeSmoke :: [].{
 		}
 		if is_url {
 			if Ident.of_url(operand).is_err() {
-				return Err(Fail.new(Usage, "'${operand}' is not a release URL: it needs one version X.Y.Z (R-DI5)"))
+				return Err(Fail.new(Usage, Ident.padded_message(operand) ?? "'${operand}' is not a release URL: it needs one version X.Y.Z (R-DI5)"))
 			}
 			if args.file.is_ok() {
 				return Err(Fail.new(Usage, "flag '--file' does not work with a release URL: it uses no project"))

@@ -42,7 +42,7 @@ ToolsToml :: [].{
 	## | `ref` is not a full name `owner/app` | `tools.<key>.ref: '<name>' is not an owner/app name` | issue |
 	## | `ref` has a selector other than a version, a range or `latest` (a git sha, a compiler) | `tools.<key>.ref: '<selector text>' is not a release selector (a version, a range or latest)` | issue |
 	## | `url` is not a string | `tools.<key>.url: must be a string` | issue |
-	## | `url` is not a release URL (`Ident.of_url` fails) | `tools.<key>.url: '<url>' is not a release URL with a version and a hash` | issue |
+	## | `url` is not a release URL (`Ident.of_url` fails) | `tools.<key>.url: '<url>' is not a release URL with a version and a hash`; a padded hash: `tools.<key>.url: <P1 of Ident.padded_message>` (slice 279a) | issue |
 	## | Another key of the entry | `unknown key tools.<key>.<name>` | warning |
 	##
 	## A `ref` with no selector and `@latest` are the same (R-PT1, R-T26). The `url` text is not compared with the `ref` here: that is R-PT7 (`ToolsPlan.frozen_check`).
@@ -196,7 +196,7 @@ read_fields = |doc, key, t, line| {
 				Err(_) => good(ref, Err(Unset))
 				Ok(Value.String(url)) => match Ident.of_url(url) {
 					Ok(_) => good(ref, Ok(url))
-					Err(Foreign) => fail("url", "'${url}' is not a release URL with a version and a hash")
+					Err(Foreign) => fail("url", Ident.padded_message(url) ?? "'${url}' is not a release URL with a version and a hash")
 				}
 				Ok(_) => fail("url", "must be a string")
 			}

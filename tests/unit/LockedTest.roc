@@ -152,7 +152,8 @@ expect {
 		("set an alias that is not there", [Set({ alias: "nope", url: json2 })], "tln: error[internal]: nope is not in the header"),
 		("add an alias that is there", [Add({ alias: "json", url: json2, is_platform: Bool.False })], "tln: error[internal]: json is already in the header"),
 		("add the alias roc", [Add({ alias: "roc", url: json2, is_platform: Bool.False })], "tln: error[internal]: roc is already in the header"),
-		("a value that needs an escape", [Set({ alias: "json", url: "https://github.com/someone/roc-json/releases/download/2.3.0/a\$b.tar.zst" })], "tln: error[internal]: https://github.com/someone/roc-json/releases/download/2.3.0/a\$b.tar.zst cannot be written to a header"),
+		# Slice 279a (R-ID5): the `$` was in the hash (`a$b`), which is no hash text now. It is in the owner, so the URL is a release URL that needs an escape.
+		("a value that needs an escape", [Set({ alias: "json", url: "https://github.com/some\$one/roc-json/releases/download/2.3.0/${h_json2}.tar.zst" })], "tln: error[internal]: https://github.com/some\$one/roc-json/releases/download/2.3.0/${h_json2}.tar.zst cannot be written to a header"),
 	]
 	bad_refusals = refusals.keep_if(|(_, ops, want)| shown(edit(app_text, ops)) != Err(want)).map(|(label, ops, want)| (label, want, shown(edit(app_text, ops))))
 	dbg bad_refusals

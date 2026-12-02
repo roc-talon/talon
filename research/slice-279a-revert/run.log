@@ -1,0 +1,13 @@
+M1: killed by L0 [IdentTest FetchTest IndexTest PublishTest ClosureTest]: FAIL(exit 1) expect { expect { expect { expect { 
+M2: killed by L0 [IdentTest FetchTest IndexTest PublishTest ClosureTest]: FAIL(exit 1) expect { expect { expect { expect { 
+M3: killed by L0 [IdentTest FetchTest IndexTest PublishTest ClosureTest]: FAIL(exit 1) expect {     1 failed     0 compiler errors 
+M4: killed by L0 [IdentTest FetchTest IndexTest PublishTest ClosureTest]: FAIL(exit 1) expect { expect {     2 failed     0 compiler errors 
+M5: killed by L0 [IdentTest FetchTest IndexTest PublishTest ClosureTest]: FAIL(exit 1) expect { expect { expect {     3 failed 
+M6: killed by L0 [IdentTest FetchTest IndexTest PublishTest ClosureTest]: FAIL(exit 1) expect { expect {     2 failed     0 compiler errors 
+M7: L0 and staged PASS; L2 [probe/sm9-hash-text index/ht1-zero-byte-asset]: commands: 2 passed, 0 failed 
+M8: L0 and staged PASS; L2 [probe/sm9-hash-text index/ht1-zero-byte-asset]: commands: 2 passed, 0 failed 
+M9: L0 and staged PASS; L2 [probe/sm9-hash-text index/ht1-zero-byte-asset]: probe/sm9-hash-text commands: 1 passed, 1 failed 
+
+real	0m35.899s
+user	2m27.935s
+sys	0m20.992s

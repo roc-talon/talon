@@ -1,0 +1,4 @@
+L2-A1 of slice 279a. R-ID5 R-PB10 R-E1 R-DI5 Q658 (1) (3) TW24: `tln probe --smoke <url>` with a typed release URL whose hash is not a roc hash text. Each run stops in `ProbeSmoke.read` with exit 2 and no call after the prelude (`args`, `env_all`, `tty`): no download, no read of the cache.
+Run 1: the hash is the padded text `13vAU...` of the real rocsat 0.0.2 asset (a leading `1` that roc does not write, U2): the text P1 (a proposal, R-OUT2), which names the roc text `3vAU...`.
+Run 2: a hash of 31 characters (U3: fewer than 32): the old text of a URL that `Ident.of_url` refuses (P3).
+The cache has a platform with no `targets` section in `packages/13vAU...` and in `packages/<31 x 2>`, so the code before 279a reads it and stops with `has no target to build`: red for the reason "the URL is accepted".

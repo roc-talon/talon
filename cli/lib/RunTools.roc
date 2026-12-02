@@ -92,7 +92,10 @@ RunTools :: [].{
 		}
 		ident = match Ident.of_url(url) {
 			Ok(found) => found
-			Err(Foreign) => return Err(Fail.new(Input, "tools.${entry.key}.url: '${url}' is not a release URL with a version and a hash"))
+			Err(Foreign) => {
+				why = Ident.padded_message(url) ?? "'${url}' is not a release URL with a version and a hash"
+				return Err(Fail.new(Input, "tools.${entry.key}.url: ${why}"))
+			}
 		}
 		bin = match run.bins.find_first(|b| b.key == entry.key) {
 			Ok(b) => Ok(b.bin)

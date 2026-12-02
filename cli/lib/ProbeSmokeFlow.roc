@@ -73,7 +73,7 @@ ready! = |fx, args, plan| match plan.operand {
 		Ok({ roots: request.roots, net: request.net, offline: request.offline, started: got.started, probe: got.run.probe, node, url: ProbeFlow.source_of(got.rows, node), what: name })
 	}
 	Url(link) => {
-		ident = Ident.of_url(link).map_err(|_| Fail.new(Usage, "'${link}' is not a release URL: it needs one version X.Y.Z (R-DI5)"))?
+		ident = Ident.of_url(link).map_err(|_| Fail.new(Usage, Ident.padded_message(link) ?? "'${link}' is not a release URL: it needs one version X.Y.Z (R-DI5)"))?
 		env = fx.env_all!()
 		roots = Roots.of_run!(fx, env)?
 		net = Net.from_env(env)

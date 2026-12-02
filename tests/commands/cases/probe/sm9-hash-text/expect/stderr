@@ -1,0 +1,2 @@
+tln: error[usage]: https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/13vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu.tar.zst: the hash 13vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu has leading 1 characters that roc does not write; the text of this hash is 3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu
+tln: error[usage]: 'https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/2222222222222222222222222222222.tar.zst' is not a release URL: it needs one version X.Y.Z (R-DI5)

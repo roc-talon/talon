@@ -4,7 +4,7 @@ import lib.Fail
 AliasTest :: [].{}
 
 # A release URL of a GitHub repo at a version. The hash text is not checked here.
-url = |repo, ver| "https://github.com/${repo}/releases/download/${ver}/Hhash.tar.zst"
+url = |repo, ver| "https://github.com/${repo}/releases/download/${ver}/HhashHhashHhashHhashHhashHhashHhash.tar.zst"
 
 # R-AD8 R-AD9 R-AD10 R-AD11 R-AD12 R-AD15: the default alias is the repo name. Only a leading `roc-` is dropped, and
 # `-` and `.` become `_`. No other prefix or suffix is dropped, and nothing is abbreviated.

@@ -1,4 +1,3 @@
-import base58.Base58
 import Clock
 import Ident
 import JsonDoc
@@ -227,8 +226,9 @@ package_assets = |pairs| match field(pairs, "assets") {
 	_ => []
 }
 
+# R-DI4 (slice 279a): the stem is a hash text by the one hash rule (`Ident.hash_text`). A padded or short stem is not a package asset.
 is_package_name : Str -> Bool
-is_package_name = |name| name.ends_with(".tar.zst") and Base58.decode(name.drop_suffix(".tar.zst")).map_ok(|bytes| bytes.len()) == Ok(32)
+is_package_name = |name| name.ends_with(".tar.zst") and Ident.hash_text(name.drop_suffix(".tar.zst")).is_ok()
 
 # R-DI15: a known URL with the same group and version and another hash.
 re_release : List(Str), Ident -> Try(Ident, [NotFound])

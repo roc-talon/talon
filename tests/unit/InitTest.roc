@@ -8,12 +8,24 @@ import lib.InitText
 
 InitTest :: [].{}
 
+# Slice 279a (R-ID5, Q658 (3)): the hash of a release URL is a roc hash text: at least 32 base58 characters, no leading `1`. A fixture hash is a readable name
+# (`<repo>x<version with x>`) with `0` as `o` and `l` as `L` (not base58), after `2` characters up to 32. `research/slice-279a/migrate_fixtures.py` has the same rule.
+fake_hash : Str -> Str
+fake_hash = |name| {
+	text = name.replace_each(".", "x").replace_each("0", "o").replace_each("l", "L")
+	pad = "2".repeat(U64.minus_saturated(32, text.count_utf8_bytes()))
+	"${pad}${text}"
+}
+
 now = 1792065600
 
 day = 86400
 
 # A release URL of the fixture host (as in `upgrade.roc`).
-u = |ver| "https://github.com/roc-lang/basic-cli/releases/download/${ver}/bx${ver.replace_each(".", "x")}.tar.zst"
+u = |ver| {
+	fixture_hash = fake_hash("bx${ver}")
+	"https://github.com/roc-lang/basic-cli/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
 
 cand = |ver, days| match Ident.of_url(u(ver)) {
 	Ok(ident) => { url: u(ver), ident, tag: ver, published_at: now - days * day, size: 1 }
@@ -266,8 +278,8 @@ named_view = |rows, version, min_age| match Init.named({ name: "roc-lang/basic-c
 # `Clock.format_utc`, and a release at exactly `min_age` has no note. `min_age` 0 gives no note. `min-release-age-exclude` is no input: a named release never gets the note of R-C16, so the same call gives the same note for an
 # owner that a pattern names. A version that is not in the list gives `NoVersion` (the command prints `owner/repo has no release <version>`, exit 2).
 expect {
-	other_form = |ver, days| match Ident.of_url("https://github.com/roc-lang/basic-cli/releases/download/rel-${ver}/bx.tar.zst") {
-		Ok(ident) => { url: "https://github.com/roc-lang/basic-cli/releases/download/rel-${ver}/bx.tar.zst", ident, tag: ver, published_at: now - days * day, size: 1 }
+	other_form = |ver, days| match Ident.of_url("https://github.com/roc-lang/basic-cli/releases/download/rel-${ver}/222222222222222222222222222222bx.tar.zst") {
+		Ok(ident) => { url: "https://github.com/roc-lang/basic-cli/releases/download/rel-${ver}/222222222222222222222222222222bx.tar.zst", ident, tag: ver, published_at: now - days * day, size: 1 }
 		Err(_) => crash "bad test URL"
 	}
 	releases = [cand("0.9.0", 40), cand("0.25.0", 30), cand("0.26.0", 5)]
@@ -286,7 +298,7 @@ expect {
 		# min-release-age 0: no note
 		(named_view(young, "0.26.0", 0), (u("0.26.0"), Err(None))),
 		# the URL form of the newest candidate of that version (R-DI6)
-		(named_view([cand("0.25.0", 30), other_form("0.25.0", 10)], "0.25.0", 2 * day), ("https://github.com/roc-lang/basic-cli/releases/download/rel-0.25.0/bx.tar.zst", Err(None))),
+		(named_view([cand("0.25.0", 30), other_form("0.25.0", 10)], "0.25.0", 2 * day), ("https://github.com/roc-lang/basic-cli/releases/download/rel-0.25.0/222222222222222222222222222222bx.tar.zst", Err(None))),
 		(named_view([other_form("0.25.0", 30), cand("0.25.0", 10)], "0.25.0", 2 * day), (u("0.25.0"), Err(None))),
 		# no such release
 		(named_view(releases, "9.9.9", 2 * day), ("none", Err(None))),

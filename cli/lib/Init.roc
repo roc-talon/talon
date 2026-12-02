@@ -251,7 +251,7 @@ platform_header! : Fx, { net : Net.Settings, roots : Roots, url : Str, selected 
 platform_header! = |fx, facts| {
 	hash = match Ident.of_url(facts.url) {
 		Ok(ident) => ident.hash
-		Err(Foreign) => return Err(Fail.new(Usage, "${facts.url} is not a package release URL"))
+		Err(Foreign) => return Err(Fail.new(Usage, Ident.padded_message(facts.url) ?? "${facts.url} is not a package release URL"))
 	}
 	match Fetch.packages!(fx, { roots: facts.roots, urls: [facts.url], offline: facts.downloads.offline, unbundler: Choose({ selected: facts.selected, none: Download({ scope: Outside, exclude: [], downloads: facts.downloads }) }), downloader: facts.net.downloader }) {
 		[Ok(_)] => {}

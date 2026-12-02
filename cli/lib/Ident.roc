@@ -1,5 +1,6 @@
 import header.PackageUrl
 import semver.Semver
+import base58.Base58
 
 ## The identity of a package release, from its URL (Design 4.1, R-ID1 to R-ID5).
 ## The URL rules (version, group, hash) are in the generic package `roc-app-header` (`PackageUrl`).
@@ -13,7 +14,7 @@ import semver.Semver
 ## | `series` | The major, or `0.minor` below 1.0 | R-ID1 |
 ## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash) and the series | R-ID2 |
 ## | `label` | `<name>@<version>`: `roc-lang/unicode@4.2.0`. `Err(NoName)` when `name` is. | R-ID4 |
-## | `hash` | The hash of the URL: the content id | R-ID5 |
+## | `hash` | The hash of the URL: the content id. It must be the roc text of the hash (`hash_text`), else the URL is foreign | R-ID5 |
 Ident := {
 	url : Str,
 	name : Try(Str, [NoName]),
@@ -30,7 +31,7 @@ Ident := {
 	of_url : Str -> Try(Ident, [Foreign])
 	of_url = |url| match PackageUrl.parse(url) {
 		Err(_) => Err(Foreign)
-		Ok(parsed) => if (!Ident.safe_part(parsed.hash())) Err(Foreign) else {
+		Ok(parsed) => if (!Ident.safe_part(parsed.hash()) or Ident.hash_text(parsed.hash()).is_err()) Err(Foreign) else {
 			v = parsed.version()
 			version = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
 			name = github_name(parsed.url_form())
@@ -44,6 +45,34 @@ Ident := {
 				hash: parsed.hash(),
 			})
 		}
+	}
+
+	## Slice 279a (R-ID5, R-PK3, Q658 (1) (3)): the one hash rule. A hash text is the roc text of a 32-byte hash: base58 with no leading `1` that roc does not write.
+	## Under 32 UTF-8 bytes: `Short`, before the decode (`decode_hash` does not check it). `NotCanonical`: `Padded(<the roc text of the same number>)`. Other decode errors: `NotHash`.
+	hash_text : Str -> Try(Str, [Short, Padded(Str), NotHash])
+	hash_text = |text| if (text.count_utf8_bytes() < 32) Err(Short) else match Base58.decode_hash(text) {
+		Ok(_) => Ok(text)
+		Err(NotCanonical) => match Base58.decode(text) {
+			Ok(all) => {
+				number = all.drop_first(all.find_first_index(|b| b != 0) ?? all.len())
+				if (number.len() > 32) Err(NotHash) else match Base58.encode_hash(List.repeat(0, 32 - number.len()).concat(number)) {
+					Ok(roc_text) => Err(Padded(roc_text))
+					Err(_) => Err(NotHash)
+				}
+			}
+			Err(_) => Err(NotHash)
+		}
+		Err(_) => Err(NotHash)
+	}
+
+	## Slice 279a (A6, TW24 P1): the text for a typed release URL whose hash is padded. `Err(NotPadded)` for any other URL.
+	padded_message : Str -> Try(Str, [NotPadded])
+	padded_message = |url| match PackageUrl.parse(url) {
+		Ok(parsed) => match Ident.hash_text(parsed.hash()) {
+			Err(Padded(roc_text)) => Ok("${url}: the hash ${parsed.hash()} has leading 1 characters that roc does not write; the text of this hash is ${roc_text}")
+			_ => Err(NotPadded)
+		}
+		Err(_) => Err(NotPadded)
 	}
 
 	## Slice 076 (R-ID3, R-H4, R-DI1): the one guard for a part of a path that comes from outside (a part of a URL, a header, a typed name). True when the text is a safe path part: not empty, not `.` or `..`, and with no `/`, no backslash

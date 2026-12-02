@@ -31,13 +31,13 @@ Fetch :: [].{
 
 	## The plan for one URL. `hex` is 16 hex digits (`Temp.hex(Fx.random!())`, TW2). The URL must pass `Download.check_url`, and it must
 	## have a hash and one version (`Ident.of_url`). A URL that does not is a failure of kind `Usage` (the text of `check_url`; for
-	## a URL with no hash or no single version: `<url> is not a package release URL`, question Q8).
+	## a URL with no hash or no single version: `<url> is not a package release URL`, question Q8; a padded hash: the text P1 of `Ident.padded_message`, slice 279a).
 	plan : { roots : Roots, url : Str, hex : Str } -> Try(Plan, Fail)
 	plan = |facts| {
 		Download.check_url(facts.url)?
 		ident = match Ident.of_url(facts.url) {
 			Ok(found) => found
-			Err(Foreign) => return Err(Fail.new(Usage, "${facts.url} is not a package release URL"))
+			Err(Foreign) => return Err(Fail.new(Usage, Ident.padded_message(facts.url) ?? "${facts.url} is not a package release URL"))
 		}
 		temp = Text.join(facts.roots.pkgs, "${ident.hash}.${facts.hex}.tmp")
 		Ok({

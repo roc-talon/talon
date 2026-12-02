@@ -20,10 +20,11 @@ h7 = "2B3sC6U2dWkVUK2VY2gJS5Wej9YCDo3ZYq2e7tMWUCNp"
 
 h8 = "HDQnwrX2Bcm8Jsf8RMC9ZdbVGwPiqD2nCLP7Zf1osfgU"
 
-# Not hashes: a letter that is not in the base58 alphabet (0), and a text of 39 characters (fewer than 32 bytes).
+# Not hashes: a letter that is not in the base58 alphabet (0), and a text of 31 characters (fewer than 32: slice 279a, U3).
+# Slice 279a: `too_short` had 38 characters. That text is the roc text of a hash with leading zero bytes (a number below 2^256 with no leading `1`), so under the rule of 279a it IS a hash.
 bad_alphabet = "0LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17"
 
-too_short = "9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8Q"
+too_short = "9LY5pVf1tPH1sGnyVhEC45z3R7SZc3M"
 
 ## One release of the GitHub answer, with fields that Talon does not read. `assets` are (name, size) pairs.
 release : { repo : Str, tag : Str, draft : Bool, pre : Bool, published : Str, assets : List((Str, U64)) } -> Str
@@ -275,4 +276,34 @@ expect {
 	bad = rows.keep_if(|(_, list, range, want)| got(list, range) != want).map(|(label, list, range, want)| (label, want, got(list, range)))
 	dbg bad
 	bad == []
+}
+
+# L0-A4. R-DI4 R-DI5 R-PUB2 Q658 (1) (3) (slice 279a): the package asset of a release is `<hash>.tar.zst` where `<hash>` is a roc hash text (Ident hash rule, A2).
+# The real asset of rocsat 0.0.2 (`3vAU...`, 43 characters, BLAKE3 `00bf...`) and a 41-character text (2 zero bytes) are package assets, so each release is a candidate.
+# A padded text (`13vAU...`, a leading `1` that roc does not write) and `docs.tar.zst` (short) are not package assets: their releases have no candidate and no warning.
+# A release with the roc text and the padded text of one hash has ONE package asset (the roc text), so it is a candidate with no warning.
+# Red before 279a: `is_package_name` wants 32 bytes from the standard base58 decode, so `3vAU` (31 bytes) is dropped and `13vAU` (32 bytes) is taken.
+expect {
+	sat = "3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"
+	z2 = "3dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"
+	releases = page([
+		release({ repo: "sat", tag: "0.0.5", draft: Bool.False, pre: Bool.False, published: "2026-10-05T10:00:00Z", assets: [("docs.tar.zst", 50)] }),
+		release({ repo: "sat", tag: "0.0.4", draft: Bool.False, pre: Bool.False, published: "2026-10-04T10:00:00Z", assets: [("1${sat}.tar.zst", 40)] }),
+		release({ repo: "sat", tag: "0.0.3", draft: Bool.False, pre: Bool.False, published: "2026-10-03T10:00:00Z", assets: [("${z2}.tar.zst", 30)] }),
+		release({ repo: "sat", tag: "0.0.2", draft: Bool.False, pre: Bool.False, published: "2026-10-02T10:00:00Z", assets: [("${sat}.tar.zst", 20)] }),
+		release({ repo: "sat", tag: "0.0.1", draft: Bool.False, pre: Bool.False, published: "2026-10-01T10:00:00Z", assets: [("1${sat}.tar.zst", 11), ("${sat}.tar.zst", 10)] }),
+	])
+	form = "github.com/acme/sat/releases/download/{v}/"
+	base = "https://github.com/acme/sat/releases/download"
+	want = Ok({
+		list: [
+			("0.0.3", "0.0.3", "0.0", form, 1791021600, 30, "${base}/0.0.3/${z2}.tar.zst"),
+			("0.0.2", "0.0.2", "0.0", form, 1790935200, 20, "${base}/0.0.2/${sat}.tar.zst"),
+			("0.0.1", "0.0.1", "0.0", form, 1790848800, 10, "${base}/0.0.1/${sat}.tar.zst"),
+		],
+		warnings: [],
+	})
+	got = view(Index.candidates({ owner: "acme", repo: "sat", pages: [releases], known: [] }))
+	dbg got
+	got == want
 }

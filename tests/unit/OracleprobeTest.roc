@@ -7,6 +7,15 @@ import lib.Pick
 
 OracleprobeTest :: [].{}
 
+# Slice 279a (R-ID5, Q658 (3)): the hash of a release URL is a roc hash text: at least 32 base58 characters, no leading `1`. A fixture hash is a readable name
+# (`<repo>x<version with x>`) with `0` as `o` and `l` as `L` (not base58), after `2` characters up to 32. `research/slice-279a/migrate_fixtures.py` has the same rule.
+fake_hash : Str -> Str
+fake_hash = |name| {
+	text = name.replace_each(".", "x").replace_each("0", "o").replace_each("l", "L")
+	pad = "2".repeat(U64.minus_saturated(32, text.count_utf8_bytes()))
+	"${pad}${text}"
+}
+
 now = 1792065600
 
 day = 86400
@@ -14,7 +23,10 @@ day = 86400
 nightly = "nightly-2026-10-14-38a3029"
 
 # A release URL of the fixture host (as in `oracle.roc`).
-u = |repo, ver| "https://github.com/acme/${repo}/releases/download/${ver}/${repo}x${ver.replace_each(".", "x")}.tar.zst"
+u = |repo, ver| {
+	fixture_hash = fake_hash("${repo}x${ver}")
+	"https://github.com/acme/${repo}/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
 
 hash = |url| match Ident.of_url(url) {
 	Ok(ident) => ident.hash
@@ -57,7 +69,10 @@ json_slot = slot("json", [], json("1.0.0"), Free, [cand(json("1.0.0"), 30), cand
 
 json_facts = [fact(json("1.0.0"), []), fact(json("2.0.0"), []), fact(json("3.0.0"), [])]
 
-p = |ver| "json/releases/download/${ver}/jsonx${ver.replace_each(".", "x")}.tar.zst"
+p = |ver| {
+	fixture_hash = fake_hash("jsonx${ver}")
+	"json/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
 
 # R-AL4 R-EP7 R-EP8 R-UM1 R-EF1 R-P4 R-VA6 R-DT2 (slice 036b): the step with the probe facts of one compiler (the held nightly). The pairs (release, compiler) of the best tuple that have no check are asked for, in one `Pairs` (`Allowed`); the value that the header has
 # now is a pass (the baseline covers it: a run that changes nothing probes nothing). A hard fail (a fail with no module), a hang and a crash of a release take it out of the tuple, and the step asks for the pair of the next best release. A fail with modules
@@ -94,10 +109,10 @@ expect {
 	facts = json_facts.concat([pf_fact(pf("0.1.0")), pf_fact(pf("0.1.1")), fact(u("new", "1.0.0"), [])])
 	run = |slots, checks| view(Oracle.step_probed(input(slots, facts), compat(checks, [], Allowed)))
 	rows = [
-		("the platform pair is marked", run([pf_slot], []), "pairs pf/releases/download/0.1.1/pfx0x1x1.tar.zst@${nightly}!"),
-		("a new name: its release is asked for", run([new_slot], []), "pairs new/releases/download/1.0.0/newx1x0x0.tar.zst@${nightly}"),
-		("2 slots: the pairs are in the order of the slots", run([json_slot, pf_slot], []), "pairs ${p("3.0.0")}@${nightly} pf/releases/download/0.1.1/pfx0x1x1.tar.zst@${nightly}!"),
-		("a slot that has its pair: only the other is asked for", run([json_slot, pf_slot], [row(json("3.0.0"), nightly, Pass, [])]), "pairs pf/releases/download/0.1.1/pfx0x1x1.tar.zst@${nightly}!"),
+		("the platform pair is marked", run([pf_slot], []), "pairs pf/releases/download/0.1.1/222222222222222222222222pfxox1x1.tar.zst@${nightly}!"),
+		("a new name: its release is asked for", run([new_slot], []), "pairs new/releases/download/1.0.0/22222222222222222222222newx1xoxo.tar.zst@${nightly}"),
+		("2 slots: the pairs are in the order of the slots", run([json_slot, pf_slot], []), "pairs ${p("3.0.0")}@${nightly} pf/releases/download/0.1.1/222222222222222222222222pfxox1x1.tar.zst@${nightly}!"),
+		("a slot that has its pair: only the other is asked for", run([json_slot, pf_slot], [row(json("3.0.0"), nightly, Pass, [])]), "pairs pf/releases/download/0.1.1/222222222222222222222222pfxox1x1.tar.zst@${nightly}!"),
 		("a held slot is never asked for", run([held], []), "done json=1.0.0"),
 		("a header value that is the best release: nothing changes, nothing is asked for", run([slot("json", [], json("3.0.0"), Free, [cand(json("1.0.0"), 30), cand(json("3.0.0"), 30)])], []), "done json=3.0.0"),
 	]
@@ -240,9 +255,9 @@ expect {
 		("a fail in main.roc and in Yaml.roc: the same", run([row(json("3.0.0"), nightly, Fail, ["Yaml.roc", "main.roc"])], []), "pairs ${p("2.0.0")}@${nightly}"),
 		("a fail of a release that is not chosen: no scan", run([yaml("2.0.0"), row(json("3.0.0"), nightly, Pass, [])], []), "done json=3.0.0"),
 		("a fail with a module of another compiler: no check of this pair", run([row(json("3.0.0"), "nightly-2026-10-01-aaaaaaa", Fail, ["Yaml.roc"])], []), "pairs ${p("3.0.0")}@${nightly}"),
-		("2 slots: the chosen releases with a fail are scanned in the order of the slots, once each", run2([yaml("3.0.0"), row(u("a", "2.0.0"), nightly, Fail, ["Lib.roc"])], []), "scan ${p("3.0.0")} a/releases/download/2.0.0/ax2x0x0.tar.zst"),
+		("2 slots: the chosen releases with a fail are scanned in the order of the slots, once each", run2([yaml("3.0.0"), row(u("a", "2.0.0"), nightly, Fail, ["Lib.roc"])], []), "scan ${p("3.0.0")} a/releases/download/2.0.0/2222222222222222222222222ax2xoxo.tar.zst"),
 		("2 slots: only the release with a fail is scanned", run2([yaml("3.0.0"), pass_a], []), "scan ${p("3.0.0")}"),
-		("2 slots: json has a scan result and a fail that touches nothing: only a is scanned", run2([yaml("3.0.0"), row(u("a", "2.0.0"), nightly, Fail, ["Lib.roc"])], [use("3.0.0", [])]), "scan a/releases/download/2.0.0/ax2x0x0.tar.zst"),
+		("2 slots: json has a scan result and a fail that touches nothing: only a is scanned", run2([yaml("3.0.0"), row(u("a", "2.0.0"), nightly, Fail, ["Lib.roc"])], [use("3.0.0", [])]), "scan a/releases/download/2.0.0/2222222222222222222222222ax2xoxo.tar.zst"),
 		("the verdict has the whole tuple, one release for each slot", tuple, "json=3.0.0 a=2.0.0"),
 		("`Off`: a row from the db with a module is scanned too", off, "scan ${p("3.0.0")}"),
 	]
@@ -258,7 +273,7 @@ expect {
 	pair = |id, compiler| { id, nightly: compiler, is_platform: Bool.False }
 	jv = u("json", "2.2.0")
 	parser = u("parser", "1.1.0")
-	other = "https://example.org/acme/lib/releases/download/1.0.0/libx1x0x0.tar.zst"
+	other = "https://example.org/acme/lib/releases/download/1.0.0/22222222222222222222222Libx1xoxo.tar.zst"
 	ask = |url, repo, tag| { id: url, owner: "acme", repo, tag }
 	rows = [
 		("no pair, no ask", PairOrder.asks([]), []),
@@ -290,14 +305,14 @@ expect {
 	all = [pair(a, n1), pair(b, n1), pair(c, n1), pair(d, n1)]
 	rows = [
 		("no pair", order([], [t(a, n1)]), []),
-		("no hint: the order of the solver", order(all, []), ["ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n1}", "cx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}"]),
-		("a hint for the third pair: it is first, the others keep their order", order(all, [t(c, n1)]), ["cx1x0x0.tar.zst@${n1}", "ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}"]),
-		("2 hints: both first, in the order of the pairs (not of the hints)", order(all, [t(d, n1), t(b, n1)]), ["bx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}", "ax1x0x0.tar.zst@${n1}", "cx1x0x0.tar.zst@${n1}"]),
-		("a hint that names another compiler is no hint", order(all, [t(c, n2)]), ["ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n1}", "cx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}"]),
-		("the other tag form of the compiler counts (R-CV1)", order(all, [t(c, n1_long)]), ["cx1x0x0.tar.zst@${n1}", "ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}"]),
-		("a failed or missing hint is no hint", order(all, [none(c), none(d)]), ["ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n1}", "cx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}"]),
-		("a hint for a release that is not in the pairs changes nothing", order(all, [t(u("e", "1.0.0"), n1)]), ["ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n1}", "cx1x0x0.tar.zst@${n1}", "dx1x0x0.tar.zst@${n1}"]),
-		("one release on 2 compilers: the hint names one, only that pair is first", order([pair(a, n1), pair(a, n2), pair(b, n2)], [t(a, n2)]), ["ax1x0x0.tar.zst@${n2}", "ax1x0x0.tar.zst@${n1}", "bx1x0x0.tar.zst@${n2}"]),
+		("no hint: the order of the solver", order(all, []), ["2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222cx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}"]),
+		("a hint for the third pair: it is first, the others keep their order", order(all, [t(c, n1)]), ["2222222222222222222222222cx1xoxo.tar.zst@${n1}", "2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}"]),
+		("2 hints: both first, in the order of the pairs (not of the hints)", order(all, [t(d, n1), t(b, n1)]), ["2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}", "2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222cx1xoxo.tar.zst@${n1}"]),
+		("a hint that names another compiler is no hint", order(all, [t(c, n2)]), ["2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222cx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}"]),
+		("the other tag form of the compiler counts (R-CV1)", order(all, [t(c, n1_long)]), ["2222222222222222222222222cx1xoxo.tar.zst@${n1}", "2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}"]),
+		("a failed or missing hint is no hint", order(all, [none(c), none(d)]), ["2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222cx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}"]),
+		("a hint for a release that is not in the pairs changes nothing", order(all, [t(u("e", "1.0.0"), n1)]), ["2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n1}", "2222222222222222222222222cx1xoxo.tar.zst@${n1}", "2222222222222222222222222dx1xoxo.tar.zst@${n1}"]),
+		("one release on 2 compilers: the hint names one, only that pair is first", order([pair(a, n1), pair(a, n2), pair(b, n2)], [t(a, n2)]), ["2222222222222222222222222ax1xoxo.tar.zst@${n2}", "2222222222222222222222222ax1xoxo.tar.zst@${n1}", "2222222222222222222222222bx1xoxo.tar.zst@${n2}"]),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

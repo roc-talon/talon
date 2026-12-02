@@ -2,10 +2,22 @@ import lib.Closure
 
 ClosuregapsTest :: [].{}
 
+# Slice 279a (R-ID5, Q658 (3)): the hash of a release URL is a roc hash text: at least 32 base58 characters, no leading `1`. A fixture hash is a readable name
+# (`<repo>x<version with x>`) with `0` as `o` and `l` as `L` (not base58), after `2` characters up to 32. `research/slice-279a/migrate_fixtures.py` has the same rule.
+fake_hash : Str -> Str
+fake_hash = |name| {
+	text = name.replace_each(".", "x").replace_each("0", "o").replace_each("l", "L")
+	pad = "2".repeat(U64.minus_saturated(32, text.count_utf8_bytes()))
+	"${pad}${text}"
+}
+
 file = "/p/app/main.roc"
 
 # A release URL of the fixture host (as in `closure.roc`).
-u = |repo, ver| "https://github.com/acme/${repo}/releases/download/${ver}/${repo}x${ver.replace_each(".", "x")}.tar.zst"
+u = |repo, ver| {
+	fixture_hash = fake_hash("${repo}x${ver}")
+	"https://github.com/acme/${repo}/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
 
 dep = |alias, value| { alias, value, is_platform: Bool.False }
 

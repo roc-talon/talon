@@ -353,3 +353,16 @@ expect {
 		and !XCacheIo.has_file(Err(NotFound), "fmt")
 		and !XCacheIo.has_file(Err(Denied), "fmt")
 }
+
+# R-PT1 R-TF4 R-ID5 R-H4 Q658 (1) (3) TW24 (slice 279a, the gap of mutant M8, research/slice-279a-revert/RESULT.md): a `[tools]` url with a padded hash (a leading `1` that roc does not write)
+# is exit 19 with the text P1 after `tools.<key>.url: `. A short hash (31 characters) keeps the old text (P3).
+expect {
+	sat = "3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"
+	at = |hash| "https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/${hash}.tar.zst"
+	entry = |url| "[tools]\nfoo = { ref = \"acme/foo\", url = \"${url}\" }\n"
+	tail = "\nA newer tln may know this value. Update tln: tln tool update talon"
+	padded = at("1${sat}")
+	short = at("2222222222222222222222222222222")
+	read_tools(entry(padded), Standalone) == Err("19 talon.toml:2: tools.foo.url: ${padded}: the hash 1${sat} has leading 1 characters that roc does not write; the text of this hash is ${sat}${tail}")
+		and read_tools(entry(short), Standalone) == Err("19 talon.toml:2: tools.foo.url: '${short}' is not a release URL with a version and a hash${tail}")
+}

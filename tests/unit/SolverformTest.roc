@@ -4,6 +4,15 @@ import lib.OracleRequest
 
 SolverformTest :: [].{}
 
+# Slice 279a (R-ID5, Q658 (3)): the hash of a release URL is a roc hash text: at least 32 base58 characters, no leading `1`. A fixture hash is a readable name
+# (`<repo>x<version with x>`) with `0` as `o` and `l` as `L` (not base58), after `2` characters up to 32. `research/slice-279a/migrate_fixtures.py` has the same rule.
+fake_hash : Str -> Str
+fake_hash = |name| {
+	text = name.replace_each(".", "x").replace_each("0", "o").replace_each("l", "L")
+	pad = "2".repeat(U64.minus_saturated(32, text.count_utf8_bytes()))
+	"${pad}${text}"
+}
+
 # Slice 248 (W1 of research/slice-248-revert/RESULT.md): the form of an incompatibility (`SolverBase.norm`) and the same-group conflicts of the request (`OracleRequest.request_of`), with no search.
 # This module is in the driver `l0-3`, which runs no solver search: a wrong `norm` or a missing `same_group` makes the searches of other drivers loop, but these expects fail at once.
 
@@ -18,7 +27,10 @@ now = 1792065600
 
 day = 86400
 
-u = |repo, ver| "https://github.com/acme/${repo}/releases/download/${ver}/${repo}x${ver.replace_each(".", "x")}.tar.zst"
+u = |repo, ver| {
+	fixture_hash = fake_hash("${repo}x${ver}")
+	"https://github.com/acme/${repo}/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
 
 ocand = |url| match Ident.of_url(url) {
 	Ok(ident) => { url, ident, tag: ident.version, published_at: now - 30 * day, size: 1 }

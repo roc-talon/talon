@@ -7,6 +7,15 @@ import lib.PickMoves
 
 MatrixTest :: [].{}
 
+# Slice 279a (R-ID5, Q658 (3)): the hash of a release URL is a roc hash text: at least 32 base58 characters, no leading `1`. A fixture hash is a readable name
+# (`<repo>x<version with x>`) with `0` as `o` and `l` as `L` (not base58), after `2` characters up to 32. `research/slice-279a/migrate_fixtures.py` has the same rule.
+fake_hash : Str -> Str
+fake_hash = |name| {
+	text = name.replace_each(".", "x").replace_each("0", "o").replace_each("l", "L")
+	pad = "2".repeat(U64.minus_saturated(32, text.count_utf8_bytes()))
+	"${pad}${text}"
+}
+
 # Slice 209 (docs/slices/209-registry-evidence.md). Pure: the `epochs`, `runs`, `nearest` and `hints` of the closure answer as evidence (R-EP15, R-EF1 ranks 2 and 6, R-EF3).
 
 # D: 5 nightlies, oldest first (R-NS1). The days are 01, 03, 05, 07, 09: a hidden compiler of the registry (not in D, R-AP19) is the day 04.
@@ -191,7 +200,10 @@ expect {
 	bad == []
 }
 
-u = |repo| "https://github.com/acme/${repo}/releases/download/1.0.0/${repo}x1x0x0.tar.zst"
+u = |repo| {
+	fixture_hash = fake_hash("${repo}x1x0x0")
+	"https://github.com/acme/${repo}/releases/download/1.0.0/${fixture_hash}.tar.zst"
+}
 
 hash_of = |url| match Ident.of_url(url) {
 	Ok(ident) => ident.hash

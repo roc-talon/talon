@@ -1,0 +1,4 @@
+# R-FE2: the download and roc unbundle of rocsat 0.0.2: the real asset name 3vAU... (43 characters, BLAKE3 00bf...).
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle 3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu.tar.zst	0	-	-	dir:{cwd}/3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu;copy:{cwd}/3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu/main.roc={w}/fx/pkgs/sat_0.0.2.roc
+3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu.0123456789abcdef.tmp/3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu.tar.zst

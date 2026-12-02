@@ -196,3 +196,48 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# L0-A7. R-ID5 R-DA4 R-FE3 Q658 (1) (3) TW24 (slice 279a, A6): the plan of a typed URL. A padded hash (`13vAU...`) is exit 2 with the text P1 (a proposal, R-OUT2), which names the
+# roc text of the same hash. A short hash (31 characters) is exit 2 with the old text (P3). The roc text `3vAU...` (43 characters, 1 zero byte) is a release: its dir is `<pkgs>/3vAU...`,
+# the dir that roc itself uses (research/zero-hash/RESULT.md 2).
+# Red before 279a: the padded and the short URL are accepted.
+expect {
+	sat = "3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"
+	at = |text| "https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/${text}.tar.zst"
+	view = |url| match Fetch.plan({ roots, url, hex: "0123456789abcdef" }) {
+		Ok(p) => Ok((p.hash, p.item, p.archive, p.what))
+		Err(fail) => Err((fail.kind.code(), fail.message))
+	}
+	short = "2222222222222222222222222222222"
+	padded = "1${sat}"
+	padded2 = "113dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"
+	z2 = "3dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"
+	short_url = at(short)
+	padded_url = at(padded)
+	padded2_url = at(padded2)
+	rows = [
+		(
+			"the roc text (43)",
+			at(sat),
+			Ok((sat, "/c/roc/packages/${sat}", "/c/roc/packages/${sat}.0123456789abcdef.tmp/${sat}.tar.zst", "lukewilliamboswell/rocsat 0.0.2")),
+		),
+		(
+			"P1: a padded text (44)",
+			padded_url,
+			Err((2, "${padded_url}: the hash ${padded} has leading 1 characters that roc does not write; the text of this hash is ${sat}")),
+		),
+		(
+			"P1: a padded text with 2 ones (43)",
+			padded2_url,
+			Err((2, "${padded2_url}: the hash ${padded2} has leading 1 characters that roc does not write; the text of this hash is ${z2}")),
+		),
+		(
+			"P3: a short text (31)",
+			short_url,
+			Err((2, "${short_url} is not a package release URL")),
+		),
+	]
+	bad = rows.keep_if(|(_, url, want)| view(url) != want).map(|(label, url, want)| (label, want, view(url)))
+	dbg bad
+	bad == []
+}

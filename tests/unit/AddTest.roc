@@ -6,7 +6,7 @@ AddTest :: [].{}
 
 # A release URL of a GitHub repo at a version. The hash text is not checked here.
 url : Str, Str -> Str
-url = |repo, ver| "https://github.com/${repo}/releases/download/${ver}/Hhash.tar.zst"
+url = |repo, ver| "https://github.com/${repo}/releases/download/${ver}/HhashHhashHhashHhashHhashHhashHhash.tar.zst"
 
 pf_old = { alias: "pf", url: url("roc-lang/basic-cli", "0.25.0"), is_platform: Bool.True }
 

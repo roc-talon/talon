@@ -1,0 +1,2 @@
+probe --smoke https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/13vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu.tar.zst
+probe --smoke https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/2222222222222222222222222222222.tar.zst

@@ -557,7 +557,10 @@ locked! = |fx, ctx, state, entry| {
 	}
 	ident = match Ident.of_url(url) {
 		Ok(found) => found
-		Err(Foreign) => return Err(Fail.new(Input, "tools.${entry.key}.url: '${url}' is not a release URL with a version and a hash"))
+		Err(Foreign) => {
+			why = Ident.padded_message(url) ?? "'${url}' is not a release URL with a version and a hash"
+			return Err(Fail.new(Input, "tools.${entry.key}.url: ${why}"))
+		}
 	}
 	facts = ToolsStep.facts_of(ctx, state.machine, name)
 	bin = ToolsStep.bin_of(ctx, entry.key)

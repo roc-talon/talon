@@ -4,10 +4,22 @@ import lib.Release
 
 ClosureTest :: [].{}
 
+# Slice 279a (R-ID5, Q658 (3)): the hash of a release URL is a roc hash text: at least 32 base58 characters, no leading `1`. A fixture hash is a readable name
+# (`<repo>x<version with x>`) with `0` as `o` and `l` as `L` (not base58), after `2` characters up to 32. `research/slice-279a/migrate_fixtures.py` has the same rule.
+fake_hash : Str -> Str
+fake_hash = |name| {
+	text = name.replace_each(".", "x").replace_each("0", "o").replace_each("l", "L")
+	pad = "2".repeat(U64.minus_saturated(32, text.count_utf8_bytes()))
+	"${pad}${text}"
+}
+
 file = "/p/app/main.roc"
 
 # A release URL of the fixture host. The hash is letters and digits only (a dot in it would be a second version in the URL).
-u = |repo, ver| "https://github.com/acme/${repo}/releases/download/${ver}/${repo}x${ver.replace_each(".", "x")}.tar.zst"
+u = |repo, ver| {
+	fixture_hash = fake_hash("${repo}x${ver}")
+	"https://github.com/acme/${repo}/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
 
 dep = |alias, value| { alias, value, is_platform: Bool.False }
 
@@ -187,7 +199,7 @@ expect {
 	n_mid = node(u("mid", "1.0.0"), [dep("text", u("text", "1.1.0"))])
 	n_text = node(u("text", "1.1.0"), [dep("core", u("core", "1.1.0"))])
 	roots = [dep("a", u("core", "1.0.0")), dep("b", u("core", "1.1.0"))]
-	other_hash = "https://github.com/acme/core/releases/download/1.0.0/otherhash.tar.zst"
+	other_hash = "https://github.com/acme/core/releases/download/1.0.0/otherhashotherhashotherhashotherhash.tar.zst"
 	content = [dep("web", u("web", "1.0.0")), dep("mid2", u("mid", "2.0.0"))]
 	n_web = node(u("web", "1.0.0"), [dep("core", u("core", "1.0.0"))])
 	n_mid2 = node(u("mid", "2.0.0"), [dep("core", other_hash)])
@@ -209,12 +221,12 @@ expect {
 	rows = [
 		(Cycle([u("web", "1.0.0"), u("core", "1.0.0")]), "${prefix}the closure has a cycle: acme/web 1.0.0 -> acme/core 1.0.0"),
 		(RootConflict([u("core", "1.0.0"), u("core", "1.1.0")]), "${prefix}the header names one package at 2 versions or more: acme/core 1.0.0, acme/core 1.1.0"),
-		(ContentConflict([u("core", "1.0.0"), "https://github.com/acme/core/releases/download/1.0.0/otherhash.tar.zst"]), "${prefix}one release has 2 hashes in the closure: acme/core 1.0.0 (corex1x0x0), acme/core 1.0.0 (otherhash)"),
+		(ContentConflict([u("core", "1.0.0"), "https://github.com/acme/core/releases/download/1.0.0/otherhashotherhashotherhashotherhash.tar.zst"]), "${prefix}one release has 2 hashes in the closure: acme/core 1.0.0 (2222222222222222222222corex1xoxo), acme/core 1.0.0 (otherhashotherhashotherhashotherhash)"),
 		(
 			VersionConflict([{ pinned: u("core", "1.0.0"), needed: u("core", "1.1.0"), by: u("text", "1.1.0") }, { pinned: u("core", "1.0.0"), needed: u("core", "1.2.0"), by: u("mid", "1.0.0") }]),
 			"${prefix}acme/text 1.1.0 needs acme/core 1.1.0, but the header names acme/core 1.0.0; acme/mid 1.0.0 needs acme/core 1.2.0, but the header names acme/core 1.0.0",
 		),
-		(PlatformMismatch([u("pfx", "0.1.0"), u("pfx", "0.1.1")]), "${prefix}the platforms in the closure are not one release: acme/pfx 0.1.0 (pfxx0x1x0), acme/pfx 0.1.1 (pfxx0x1x1)"),
+		(PlatformMismatch([u("pfx", "0.1.0"), u("pfx", "0.1.1")]), "${prefix}the platforms in the closure are not one release: acme/pfx 0.1.0 (22222222222222222222222pfxxox1xo), acme/pfx 0.1.1 (22222222222222222222222pfxxox1x1)"),
 	]
 	bad = rows.keep_if(|(problem, want)| view(problem) != want).map(|(problem, _)| view(problem))
 	dbg bad
@@ -307,4 +319,22 @@ expect {
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(name, got, _)| (name, got))
 	dbg bad
 	bad == []
+}
+
+# L0-A6. R-H4 R-ID5 Q658 (1) (3) (slice 279a, A5): a header entry whose hash is a padded text (`13vAU...`, a leading `1` that roc does not write) or a short text is foreign
+# (R-H4): its row is `Foreign`, it is never needed, and it is no group of Mvs. The roc text of the same hash (`3vAU...`) is a release URL, so the closure needs it.
+# Red before 279a: both entries are `Release` (the old rule checks only a safe path part), so the first round is `Need` with both URLs.
+expect {
+	sat = "3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"
+	at = |hash| "https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/${hash}.tar.zst"
+	padded = at("1${sat}")
+	short = at("2222222222222222222222222222222")
+	foreign_only = Closure.step({ file, entries: [dep("sat", padded), dep("short", short)], nodes: [] })
+	want_foreign = Done({
+		rows: [other(Foreign, padded, "sat", padded, Err(None)), other(Foreign, short, "short", short, Err(None))],
+		links: [link(Err(Header), "sat", padded), link(Err(Header), "short", short)],
+	})
+	roc_text = Closure.step({ file, entries: [dep("sat", at(sat))], nodes: [] })
+	dbg foreign_only
+	foreign_only == want_foreign and roc_text == Need([at(sat)])
 }

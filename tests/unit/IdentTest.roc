@@ -8,6 +8,10 @@ IdentTest :: [].{}
 expect {
 	cli_hash = "CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA"
 	uni_hash = "4W8SHzvwet9hH9qZewJ1J1CVQoH7YKA6zyijWFTB3y1w"
+	# Slice 279a (R-ID5): the hash of a release URL is a roc hash text of at least 32 characters, so the rows use real texts (they were `Aaa`, `Bbb`, `Ddd`).
+	a_hash = "6ZUwqYhCS8PU9Mo6MF7oV82ET2o7KYb57CLKDq4cq4sS"
+	b_hash = "7CLzCK6qUz7zmj6nvBxMEFu11HPwQTnCovKiyWzDSLTW"
+	d_hash = "2B3sC6U2dWkVUK2VY2gJS5Wej9YCDo3ZYq2e7tMWUCNp"
 	view = |url| match Ident.of_url(url) {
 		Ok(i) => Ok((i.name, i.version, i.series, i.group, i.label, i.hash))
 		Err(e) => Err(e)
@@ -22,12 +26,12 @@ expect {
 			Ok((Ok("roc-lang/unicode"), "4.2.0", "4", { form: "github.com/roc-lang/unicode/releases/download/{v}/", series: "4" }, Ok("roc-lang/unicode@4.2.0"), uni_hash)),
 		),
 		(
-			"https://github.com/roc-lang/http/releases/download/1.9.0/Aaa.tar.zst",
-			Ok((Ok("roc-lang/http"), "1.9.0", "1", { form: "github.com/roc-lang/http/releases/download/{v}/", series: "1" }, Ok("roc-lang/http@1.9.0"), "Aaa")),
+			"https://github.com/roc-lang/http/releases/download/1.9.0/${a_hash}.tar.zst",
+			Ok((Ok("roc-lang/http"), "1.9.0", "1", { form: "github.com/roc-lang/http/releases/download/{v}/", series: "1" }, Ok("roc-lang/http@1.9.0"), a_hash)),
 		),
 		(
-			"https://github.com/roc-lang/http/releases/download/2.0.0/Bbb.tar.zst",
-			Ok((Ok("roc-lang/http"), "2.0.0", "2", { form: "github.com/roc-lang/http/releases/download/{v}/", series: "2" }, Ok("roc-lang/http@2.0.0"), "Bbb")),
+			"https://github.com/roc-lang/http/releases/download/2.0.0/${b_hash}.tar.zst",
+			Ok((Ok("roc-lang/http"), "2.0.0", "2", { form: "github.com/roc-lang/http/releases/download/{v}/", series: "2" }, Ok("roc-lang/http@2.0.0"), b_hash)),
 		),
 		("../util/main.roc", Err(Foreign)),
 		("https://example.com/pkg/Ccc.tar.zst", Err(Foreign)),
@@ -37,8 +41,8 @@ expect {
 	bad = rows.keep_if(|(url, want)| view(url) != want).map(|(url, want)| (url, want, view(url)))
 	dbg bad
 	# A URL on another host has a group, a version and a hash. Its name is question Q6, so the row has no name.
-	other = match Ident.of_url("https://example.com/pkgs/json/2.1.0/Ddd.tar.zst") {
-		Ok(i) => (i.version, i.series, i.group, i.hash) == ("2.1.0", "2", { form: "example.com/pkgs/json/{v}/", series: "2" }, "Ddd")
+	other = match Ident.of_url("https://example.com/pkgs/json/2.1.0/${d_hash}.tar.zst") {
+		Ok(i) => (i.version, i.series, i.group, i.hash) == ("2.1.0", "2", { form: "example.com/pkgs/json/{v}/", series: "2" }, d_hash)
 		Err(_) => Bool.False
 	}
 	bad == [] and other
@@ -103,7 +107,8 @@ expect {
 	no_name = |hash| Ok((Err(NoName), Err(NoName), hash, "2.1.0"))
 	rows = [
 		("a safe URL", gh("acme", "json", h), Ok((Ok("acme/json"), Ok("acme/json@2.1.0"), h, "2.1.0"))),
-		("dots inside owner, repo and hash", gh("a..b", "j.s", "x..y"), Ok((Ok("a..b/j.s"), Ok("a..b/j.s@2.1.0"), "x..y", "2.1.0"))),
+		# Slice 279a (R-ID5): this row had the hash `x..y` (a safe part, so a release before 279a). A hash is now a roc hash text: the dots stay in owner and repo, and `x..y` is a row of L0-A3.
+		("dots inside owner and repo", gh("a..b", "j.s", h), Ok((Ok("a..b/j.s"), Ok("a..b/j.s@2.1.0"), h, "2.1.0"))),
 		("an owner that is ..", gh("..", "json", h), no_name(h)),
 		("an owner that is .", gh(".", "json", h), no_name(h)),
 		("a repo that is ..", gh("acme", "..", h), no_name(h)),
@@ -119,6 +124,121 @@ expect {
 		("a hash that is .. on another host", "https://example.com/pkgs/json/2.1.0/...tar.zst", Err(Foreign)),
 	]
 	bad = rows.keep_if(|(_, url, want)| view(url) != want).map(|(label, url, want)| (label, want, view(url)))
+	dbg bad
+	bad == []
+}
+
+# Slice 279a. Vectors from `research/slice-273a/gen_vectors.py` (Python, no value from the Roc code), and the real asset of `lukewilliamboswell/rocsat` 0.0.2
+# (`research/zero-hash/RESULT.md`, BLAKE3 `00bf460b...`). The roc text of a hash is the base58 of the NUMBER, with no leading `1` (Q658 (1)).
+z0 = "BCWdacxs1atELACZpt36zFoMX3FkzMAGcWJiLiSLp4NF"
+
+z0_43 = "FU6z6qx7Sb1LS1U3WboP5QnLUTuwnKJoj9daxY5MYc3"
+
+z1 = "QQDJPYyP6nNocYksRfv9W3qnQM8faJL8XgM6uJX178"
+
+z2 = "3dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"
+
+sat = "3vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"
+
+sat_url = |hash| "https://github.com/lukewilliamboswell/rocsat/releases/download/0.0.2/${hash}.tar.zst"
+
+# L0-A1. R-ID5 R-PK3 Q658 (1) (3): `of_url` takes the roc text of each hash, also with 1 or 2 zero bytes (42 and 41 characters) and a 43-character text with no zero byte (`z0_43`),
+# and the real `3vAU...` (43 characters, BLAKE3 `00bf...`). The hash of the identity is the text as written. No length rule other than "at least 32" (32 times `2` is a hash, a number
+# with many leading zero bytes). Green before 279a: a guard against a fix with a length rule (43 or 44 means a zero byte) or a pad to 44 characters.
+expect {
+	view = |url| match Ident.of_url(url) {
+		Ok(i) => Ok((i.name, i.version, i.hash))
+		Err(e) => Err(e)
+	}
+	rows = [
+		("z0 (44, no zero byte)", z0),
+		("z0_43 (43, no zero byte)", z0_43),
+		("z1 (42, 1 zero byte)", z1),
+		("z2 (41, 2 zero bytes)", z2),
+		("rocsat 0.0.2 (43, 1 zero byte)", sat),
+		("32 times 2 (32)", "22222222222222222222222222222222"),
+		("the highest hash, 2^256 - 1 (44)", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFG"),
+	]
+	bad = rows.keep_if(|(_, hash)| view(sat_url(hash)) != Ok((Ok("lukewilliamboswell/rocsat"), "0.0.2", hash))).map(|(label, hash)| (label, view(sat_url(hash))))
+	dbg bad
+	bad == []
+}
+
+# L0-A3. R-ID5 R-H4 Q658 (1) (3): a URL whose hash is not a roc hash text is foreign (R-H4), so no command makes a path, a fetch or a compare from it.
+# Padded (a leading `1` that roc does not write: U2), short (fewer than 32 characters, checked before any decode: U3), and not a hash (a character out of the alphabet,
+# more than 44 characters, a number of 2^256 or more). `zz<H>`: the `zz` is part of the hash text (U7); with a 44-character `<H>` it is 46 characters, so not a hash.
+# Red before 279a: each row is accepted (the old rule checks only a safe path part).
+expect {
+	rows = [
+		("padded rocsat (44)", "13vAUWAXKSUvBxELd63BG4FjmGjgrJoHscu2GVFQTHhu"),
+		("padded z1 (43)", "1QQDJPYyP6nNocYksRfv9W3qnQM8faJL8XgM6uJX178"),
+		("padded z2, 2 ones (43)", "113dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"),
+		("padded z2, 1 one (42)", "13dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"),
+		("padded z0_43, no zero byte (44)", "1FU6z6qx7Sb1LS1U3WboP5QnLUTuwnKJoj9daxY5MYc3"),
+		("32 times 1: hash 0, padded", "11111111111111111111111111111111"),
+		("31 characters", "2222222222222222222222222222222"),
+		("a short fixture hash", "Aaa"),
+		("1: the text of hash 0 is short", "1"),
+		("a 0 in the text", "0LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17"),
+		("45 characters", "222222222222222222222222222222222222222222222"),
+		("2^256 (44)", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFH"),
+		("zz and a 44-character hash", "zz${z0}"),
+		("zz and a 43-character hash (45)", "zz${sat}"),
+		("dots inside (the old row of slice 076)", "x..y"),
+	]
+	bad = rows.keep_if(|(_, hash)| Ident.of_url(sat_url(hash)).is_ok()).map(|(label, _)| label)
+	dbg bad
+	bad == []
+}
+
+# R-ID5 U7 (slice 279a): `zz` before a 41-character hash gives a 43-character text that IS a roc hash text (a number below 2^256 with no leading `1`): the hash of the URL is
+# `zz<H>`, as in roc (it then fails the BLAKE3 check of the download, not the identity). Green before 279a: a guard that a fix does not cut the text before the hash.
+expect {
+	text = "zz${z2}"
+	match Ident.of_url(sat_url(text)) {
+		Ok(i) => i.hash == text
+		Err(_) => Bool.False
+	}
+}
+
+# L0-A2. R-ID5 R-PK3 Q658 (1) (3) (slice 279a, moved from research/slice-279a/IdentHashText.roc.txt): the one hash rule. `0x` is `Short`: the length is checked first (A2). Each refusal has its own tag, so a caller can give the text P1 (the roc text of a padded hash).
+expect {
+	rows = [
+		# Ok: the roc text of the number.
+		("z0 (44)", z0, Ok(z0)),
+		("z0_43 (43, no zero byte)", z0_43, Ok(z0_43)),
+		("z1 (42)", z1, Ok(z1)),
+		("z2 (41)", z2, Ok(z2)),
+		("rocsat 3vAU (43)", sat, Ok(sat)),
+		("32 times 2", "22222222222222222222222222222222", Ok("22222222222222222222222222222222")),
+		("2^256 - 1", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFG", Ok("JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFG")),
+		("zz before a 41-character hash: a hash text of its own", "zz${z2}", Ok("zz${z2}")),
+		# Short: under 32 characters, before any decode. `1` is the roc text of hash 0, and it is short too.
+		("31 characters", "2222222222222222222222222222222", Err(Short)),
+		("docs", "docs", Err(Short)),
+		("x", "x", Err(Short)),
+		("empty", "", Err(Short)),
+		("hash 0", "1", Err(Short)),
+		("0x (short first, not NotHash)", "0x", Err(Short)),
+		("31 characters with a bad character", "000000000000000000000000000000l", Err(Short)),
+		# Padded: the roc text of the same number in the payload.
+		("padded rocsat (44)", "1${sat}", Err(Padded(sat))),
+		("padded z1 (43)", "1${z1}", Err(Padded(z1))),
+		("padded z2, 2 ones (43)", "11${z2}", Err(Padded(z2))),
+		("padded z2, 1 one (42)", "1${z2}", Err(Padded(z2))),
+		("padded z0_43, no zero byte (44)", "1${z0_43}", Err(Padded(z0_43))),
+		("32 times 1: hash 0", "11111111111111111111111111111111", Err(Padded("1"))),
+		("31 ones and a 2", "11111111111111111111111111111112", Err(Padded("2"))),
+		# NotHash: a character out of the alphabet, more than 44 characters, 2^256 or more.
+		("a 0 in the text (44)", "0LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17", Err(NotHash)),
+		("a dash in the text: engine-<H> before slice 279b", "engine-${z0}", Err(NotHash)),
+		("45 characters", "222222222222222222222222222222222222222222222", Err(NotHash)),
+		("2^256", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFH", Err(NotHash)),
+		("44 times z", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", Err(NotHash)),
+		("zz before a 44-character hash (46)", "zz${z0}", Err(NotHash)),
+		("33 dots", ".................................", Err(NotHash)),
+	]
+	bad = rows.keep_if(|(_, text, want)| Ident.hash_text(text) != want).map(|(label, _, want)| (label, want))
 	dbg bad
 	bad == []
 }
