@@ -129,3 +129,56 @@ jobs:
           name: logs-${{ matrix.os }}
           path: .work/logs
           if-no-files-found: ignore
+
+  # Slice 276 (Design Q656): the install tests on each push, with no path filter. Linux and macOS run install/test.sh (R-S7), Windows runs install/test.ps1 on PowerShell 7 and Windows PowerShell 5.1.
+  install:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y dash busybox-static
+
+      # install/test.sh uses sha256sum in its own helpers: GNU tools first on macOS, as in the fast job.
+      - name: macOS tools
+        if: runner.os == 'macOS'
+        run: |
+          brew install coreutils
+          echo "$(brew --prefix)/opt/coreutils/libexec/gnubin" >> "$GITHUB_PATH"
+
+      - name: install.sh (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: PWSH="$(command -v pwsh)" install/test.sh dash bash "busybox sh"
+
+      - name: install.sh (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 8
+        run: install/test.sh /bin/sh bash
+
+      - name: install.ps1, parse and truncation (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        shell: pwsh
+        run: ./install/test.ps1 -Only Parse
+
+      - name: install.ps1 on PowerShell 7
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        shell: pwsh
+        run: ./install/test.ps1
+
+      - name: install.ps1 on Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        shell: powershell
+        run: ./install/test.ps1

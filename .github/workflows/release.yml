@@ -82,7 +82,11 @@ jobs:
           merge-multiple: true
 
       - name: Check the install scripts
-        run: install/test.sh dash bash
+        run: PWSH="$(command -v pwsh)" install/test.sh dash bash
+
+      - name: Check install.ps1 (parse and truncation)
+        shell: pwsh
+        run: ./install/test.ps1 -Only Parse
 
       - name: Checksums
         run: |
