@@ -1,0 +1,1 @@
+Q647 R-DL2 R-CV6 B7 (slice 269b2): the world of roc/ri1-install-unlisted. The person answers n to the prompt of roc install: exit 13 with the text of Consent.roc_install_declined, no download, and NO first-seen row (the row is written only after the consent; the check, db_query, is before the prompt). The note is printed (it comes before the prompt). Red today: exit 2.

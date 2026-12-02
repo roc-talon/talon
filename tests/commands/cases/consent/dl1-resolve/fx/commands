@@ -16,8 +16,8 @@ env:TALON_AUTO_INSTALL=no update json --file u6/main.roc
 env:CI=true update json --file u7/main.roc --yes
 # R-EV6: another value of TALON_AUTO_INSTALL counts as not set (ask): no person, so the stop of run 3.
 env:CI=true env:TALON_AUTO_INSTALL=maybe update json --file u8/main.roc
-# R-NS2 (the rule of the proxy, Q2 of slice 023b): a release version is never downloaded, also with yes: the text of Compiler.require, no request.
-env:CI=true env:TALON_AUTO_INSTALL=yes update json --file u11/main.roc
+# R-DL5 (slice 269b3 B10, Q647; was R-NS2 "a release version is never downloaded"): the pin is the release 0.2.0. A release is downloaded as a nightly is, so TALON_AUTO_INSTALL=no gives the refusal of row 2 of Consent.required_want (no prompt, no request), the text of a nightly. The download: roc/ri11-use, proxy/ri9-pin-release.
+env:CI=true env:TALON_AUTO_INSTALL=no update json --file u11/main.roc
 # FD of slice 013 (R-SO22, R-RP3, R-SO19): no pin, ROC_TOOLCHAIN names a compiler that is a download. After the download the probes pass, and the header gets that compiler as its roc: pin (the held nightly of finish!, not the roc on PATH).
 env:CI=true env:ROC_TOOLCHAIN=nightly-2026-10-18-5349569 update json --file f1/main.roc --allow-downloads
 # R-NI5 R-FL12 R-DL7: the same flag for add (install and add are one command, one rule set for each command that downloads).

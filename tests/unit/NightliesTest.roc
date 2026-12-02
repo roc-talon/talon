@@ -62,6 +62,7 @@ ids_of = |list| list.map(|r| r.id)
 # R-CV1: the two tag forms that roc reads. `nightly-YYYY-MM-DD-<sha>`, and the month as an English name in full with a capital letter. The parts have the number of
 # the month (all 12 names), so the two forms of one date give the same date. A text that is not a nightly tag is `NotNightly`: no `nightly-latest`, a release version,
 # a tag with no sha, a sha that is not hex, a sha of fewer than 7 digits, a month name in lower case or short, a day that is not 2 digits.
+# Slice 269b1 B1 (R-CV2, Q647): `0.1.0` stays `NotNightly` here: it is no tag of `roc-lang/nightlies`. The release line has its own reader of `roc-lang/roc` (ReleasesTest).
 expect {
 	names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 	by_name = names.map_with_index(|name, i| ("nightly-2026-${name}-05-abcdef1", Ok({ year: 2026, month: i + 1, day: 5, sha: "abcdef1" })))

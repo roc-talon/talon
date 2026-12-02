@@ -1,0 +1,1 @@
+tln: error[no_tuple]: 0.1.0 is not in the registry log, so --snapshot log:30 cannot select it. A compiler that the registry does not list has no log index.

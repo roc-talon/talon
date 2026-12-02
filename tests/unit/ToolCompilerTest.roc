@@ -161,6 +161,7 @@ want_text = |run| match ToolCompiler.decide(run) {
 # R-T14 R-T15 R-T16 R-T30 R-NM5 R-NM9 R-DL4 R-DL5 (CLI 6.4: the flags answer R-NI8). Slice 079: `decide` is called after the try of R-T30 step 3 (no row changed). `TryInstalled` is `--roc installed`: no download, whatever the mode, `--yes` and `TALON_AUTO_INSTALL`
 # (D-E3: a download is not made by the try, so `TALON_AUTO_INSTALL=no` does not stop it): after a failed try a person gets the prompt of R-T20 and no person gets `ToolCompiler.all_failed`. `--roc pinned`, `--yes` and `TALON_AUTO_INSTALL=yes` are option 1, the default (R-NM9), also with no person.
 # A person is asked when no flag answers. With no person and no flag: exit 13 that names the flags. `TALON_AUTO_INSTALL=no` refuses the download, with no prompt, in both modes, unless a flag on the line answers. A pin that is not a nightly tag cannot be downloaded: exit 13 with `tln roc install`.
+# Q647 Q650-D3 R-DL2 (slice 269b3 B10): a release and a prerelease pin are downloaded; only git, link and copy builds keep the exit 13 text.
 expect {
 	run = |roc, auto, yes, mode| want_text({ roc, auto, yes, mode, id: pin })
 	consent = "tln: error[consent]: the compiler ${pin} is not installed. Pass --roc pinned or --yes, or set TALON_AUTO_INSTALL=yes. (--roc installed tries the installed compilers.)"
@@ -187,9 +188,15 @@ expect {
 		(run(Auto, No, Bool.False, NonInteractive), refused),
 		(run(Auto, No, Bool.False, Interactive), refused),
 		(run(Auto, No, Bool.False, NeedsTty), refused),
-		(want_text({ roc: Auto, auto: Ask, yes: Bool.False, mode: Interactive, id: "0.1.0" }), release),
-		(want_text({ roc: Pinned, auto: Ask, yes: Bool.False, mode: NonInteractive, id: "0.1.0" }), release),
+		# Slice 269b3 B10 (Q647, Q650 D3, R-DL2; the final rule ids are not written yet): the 2 old rows "a release pin: exit 13 with tln roc install" are replaced. A release or a prerelease pin
+		# is downloaded as a nightly pin is (source roc-lang/roc). A pin that no source gives (git, link, copy) keeps the old text.
+		(want_text({ roc: Auto, auto: Ask, yes: Bool.False, mode: Interactive, id: "0.1.0" }), "ask"),
+		(want_text({ roc: Pinned, auto: Ask, yes: Bool.False, mode: NonInteractive, id: "0.1.0" }), "download"),
+		(want_text({ roc: Auto, auto: Ask, yes: Bool.False, mode: NonInteractive, id: "0.1.0" }), "tln: error[consent]: the compiler 0.1.0 is not installed. Pass --roc pinned or --yes, or set TALON_AUTO_INSTALL=yes. (--roc installed tries the installed compilers.)"),
+		(want_text({ roc: Auto, auto: Yes, yes: Bool.False, mode: NonInteractive, id: "0.1.0-RC2" }), "download"),
 		(want_text({ roc: Installed, auto: Ask, yes: Bool.False, mode: Interactive, id: "0.1.0" }), "try"),
+		(want_text({ roc: Pinned, auto: Ask, yes: Bool.False, mode: NonInteractive, id: "git-0123abcd" }), release.replace_each("0.1.0", "git-0123abcd")),
+		(want_text({ roc: Auto, auto: Yes, yes: Bool.False, mode: Interactive, id: "link-dev" }), release.replace_each("0.1.0", "link-dev")),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad

@@ -35,7 +35,7 @@ resolved at 2026-10-22T12:00:00Z, 6 probes
 exit 0
 == env:CI=true env:TALON_AUTO_INSTALL=maybe update json --file u8/main.roc
 exit 13
-== env:CI=true env:TALON_AUTO_INSTALL=yes update json --file u11/main.roc
+== env:CI=true env:TALON_AUTO_INSTALL=no update json --file u11/main.roc
 exit 13
 == env:CI=true env:ROC_TOOLCHAIN=nightly-2026-10-18-5349569 update json --file f1/main.roc --allow-downloads
 check: passed

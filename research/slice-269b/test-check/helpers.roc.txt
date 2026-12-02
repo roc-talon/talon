@@ -1,0 +1,33 @@
+
+# TEST CHECK ONLY: helpers of proto.roc.txt (pasted at the end of the COPY of Nightlies.roc).
+proto_stable : Nightlies.Host, JsonDoc -> Try(Nightlies.Release, [Skip])
+proto_stable = |host, doc| match doc {
+	Obj(pairs) => {
+		tag = text_field(pairs, "tag_name")
+		if is_true(pairs, "draft") or is_true(pairs, "prerelease") or !PinOrder.is_release(tag) return Err(Skip)
+		published_at = Clock.parse_utc(text_field(pairs, "published_at")).map_err(|_| Skip)?
+		Ok({ id: tag, published_at, asset: proto_equal(host, tag, pairs) })
+	}
+	_ => Err(Skip)
+}
+
+proto_equal : Nightlies.Host, Str, List((Str, JsonDoc)) -> Try(Nightlies.Asset, [NoAsset, Several(U64)])
+proto_equal = |host, tag, pairs| {
+	extension = match host {
+		WindowsX64 | WindowsArm64 => ".zip"
+		_ => ".tar.gz"
+	}
+	want = "roc-${Nightlies.target(host)}-${tag}${extension}"
+	found = match field(pairs, "assets") {
+		Ok(Arr(items)) => items.keep_oks(|item| match item {
+			Obj(ps) if text_field(ps, "name") == want => read_asset(want, extension, item)
+			_ => Err(NotAsset)
+		})
+		_ => []
+	}
+	match found {
+		[one] => Ok(one)
+		[] => Err(NoAsset)
+		many => Err(Several(many.len()))
+	}
+}

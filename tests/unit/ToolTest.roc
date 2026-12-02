@@ -282,6 +282,7 @@ expect {
 # R-T11 R-T12 R-T6 R-T16 R-DL1 R-DL4 R-DL5 R-NM5 (question Q3: no pin; question Q5: no prompt in this slice): the compiler is the `roc:` pin of the app header (R-T11). The pin is installed: use it. Not installed: R-T6 decides. `--roc pinned`, `--yes` and
 # `TALON_AUTO_INSTALL=yes` are Yes: download. `TALON_AUTO_INSTALL=no` with no flag is `download_refused` (R-DL5). No answer is the stop of exit 13 that names the flags (R-NM5). A pin that is no nightly tag (a release version) has no source: `tln roc install <id>` text
 # (`Consent.required_want`, R-NS2). No pin: a failure of kind usage (proposal).
+# Q647 Q650-D3 R-DL2 (slice 269b3 B10): a release pin and a prerelease pin are downloaded; a git build pin keeps the text.
 expect {
 	compiler = |pin, installed| ToolInstall.compiler({ pin, installed })
 	want = |id, roc, auto, yes| match ToolInstall.want({ id, roc, auto, yes }) {
@@ -303,7 +304,12 @@ expect {
 		(want(pin, Pinned, No, Bool.False), "install"),
 		(want(pin, Auto, Ask, Bool.False), stop),
 		(want(pin, Auto, No, Bool.False), "tln: error[consent]: the compiler ${pin} is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install ${pin}, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes."),
-		(want("0.1.0", Pinned, Yes, Bool.True), "tln: error[consent]: the compiler 0.1.0 is not installed. Run: tln roc install 0.1.0."),
+		# Slice 269b3 B10 (Q647, Q650 D3, R-DL2; the final rule ids are not written yet): the old row "a release pin: exit 13 with tln roc install" is replaced. A release and a prerelease pin
+		# follow R-T6 as a nightly pin does. A git build pin still has no source.
+		(want("0.1.0", Pinned, Yes, Bool.True), "install"),
+		(want("0.1.0", Auto, Ask, Bool.False), stop.replace_each(pin, "0.1.0")),
+		(want("0.1.0-RC2", Auto, Yes, Bool.False), "install"),
+		(want("git-0123abcd", Pinned, Yes, Bool.True), "tln: error[consent]: the compiler git-0123abcd is not installed. Run: tln roc install git-0123abcd."),
 	]
 	bad = rows.keep_if(|(got, want_row)| got != want_row)
 	dbg bad

@@ -1,0 +1,2 @@
+# Q647 R-U3 R-NI6 RQ9-a B10 B11 (slice 269b3; audit F1, F2): `roc use 0.1.0` names a release that is not installed. TALON_REGISTRY=direct: one request by the tag (no list), the prompt of roc install (Enter), the first-seen row github-digest after the consent, the install, the baseline check on the pin, the candidate check and the build on 0.1.0, the pin written as `roc: "0.1.0"` with a span edit.
+roc use 0.1.0 --file p1/main.roc

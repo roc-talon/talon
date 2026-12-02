@@ -1,0 +1,34 @@
+# Slice 269b: the new signatures that the tests need (test agent, 2026-12-02). Proposed names: the code agent may change a name only together with
+# the test agent (TW18: the code agent does not edit tests). All are in `Nightlies` (cli/lib/Nightlies.roc), next to the reader of `roc-lang/nightlies`.
+# Tests: tests/unit/ReleasesTest.roc (driver tests/unit/l0-10.roc). A body that passes them (TEST CHECK ONLY, not a proposal of the code): test-check/.
+
+## B1 (R-CV2, R-CV3, R-CV4, R-DI3, D-ASSET, Q648): the releases of the pages of `GET /repos/roc-lang/roc/releases?per_page=100` (R-DI2), for one host.
+## A release: `tag_name` is `X.Y.Z` (`PinOrder.is_release`: no pre part, no build part), `draft` and `prerelease` are false. Every other entry is skipped and
+## is never a bad page (old Rust tags, `0.1.0_RC1`, `0.1.0-RC2`, `0.0.0-alpha1`, `nightly`, a null `published_at` of a skipped entry).
+## The asset: the one asset whose name is EQUAL to `roc-<target>-<tag>.tar.gz` (`.zip` on Windows). None: `Err(NoAsset)`, 2 with that name: `Err(Several(2))`.
+## The sha256 as `Nightlies.releases` (`sha256:<64 hex>`, else `Err(None)`). The order: by version, the oldest first (Q648, never by date).
+## A page that is not a JSON array: `Err(BadPage(n))`.
+stable_releases : { host : Host, pages : List(Str) } -> Try(List(Release), [BadPage(U64)])
+
+## RQ9 (a), Q647, Q650 D3: the answer of `GET /repos/<repo>/releases/tags/<id>` for a NAMED full id (a release, a prerelease or a nightly).
+## `prerelease` does not skip it (a named prerelease can be installed). The asset rule is that of the line of the id: equality for the release line,
+## R-CV2 (`roc_nightly-<target>-`) for a nightly. A body that is not a JSON object, a `tag_name` that is not `id`, or no `published_at`: `Err(BadAnswer)`.
+tag_release : { host : Host, id : Str, body : Str } -> Try(Release, [BadAnswer])
+
+## Q647, B7, B10: the repo of a full id: `roc-lang/roc` for `X.Y.Z` and `X.Y.Z-<pre>` (also over the limits of R-IK9), `roc-lang/nightlies` for a nightly
+## in each tag form. Any other text (git, link, copy builds, a build part, `0.1.0_RC1`, `v0.1.0`, a prefix): `Err(NoSource)`.
+repo_of : Str -> Try(Str, [NoSource])
+
+## Q647, Q650 D9 (TW24 text of the slice file): the note for a named compiler that the registry does not list. One line, no line end.
+## `note: <id> is not in the registry log: it comes from https://github.com/<repo>/releases/tag/<id> and only its GitHub digest is checked.`
+not_in_log : Str -> Str
+
+## Q647, Q651 (D), RQ10 (N3), Q650 D8 (B5 to B8): where a named full id comes from when a registry is set. `list`: `Read(tags)` (the tags of all rows
+## of `GET /v1/toolchains` read to the end in this run, each target, before each filter) or `Unread(fail)`. `seen`: the tag is in the kept rows of an
+## earlier read, or has a first-seen row with the source `registry`. `log`: `--snapshot log:N`. The table and the texts: tests/unit/ReleasesTest.roc, last expect.
+named_source : { id : Str, list : [Read(List(Str)), Unread(Fail)], seen : Bool, log : Try(U64, [None]) } -> Try([Listed, Github(Str)], Fail)
+
+# Not new, changed by the tests (no new signature):
+#   Nightlies.order          releases by version in a list with both lines (ToolchainTest, B2)
+#   Toolchain.domain/latest  the switch off gives the releases (ToolchainTest, B3)
+#   Proxy.want, Consent.required_want, ToolInstall.want, ToolCompiler (want_text)   a release and a prerelease pass the gate (B10)

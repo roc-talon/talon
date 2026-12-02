@@ -1,0 +1,2 @@
+roc install @latest --yes
+roc update --yes

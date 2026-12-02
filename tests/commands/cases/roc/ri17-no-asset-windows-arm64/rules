@@ -1,0 +1,1 @@
+R-CV2 X4 Q647 B1 (slice 269b1). Windows arm64: 0.1.0 has no windows_arm64 asset (X4). The tag is read (one request) and the release has no asset for the host: exit 2 with the text of Toolchain.pick_failed (`<id> has no asset for <target>`). No first-seen row, no prompt, no download. Red today: exit 2 with `no compiler matches 0.1.0`.

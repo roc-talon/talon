@@ -120,7 +120,8 @@ NoRank :: [].{
 		switch = Pin.switch({ env: Common.nightly_of(run.env), toml: run.toml.nightly, config: config.nightly })
 		entries = RocInstall.toolchain_entries!(fx, Text.join(roots.cache, "toolchains"))
 		list = run.?list ?? Direct
-		found = Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list })?
+		# Slice 269b (Q651 (D)): the list is for a compiler download: no fall back of R-RG9.
+		found = Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list, fall: Bool.False })?
 		for change in found.changed {
 			fx.err!("warning: ${Toolchain.changed_warning(change)}\n")
 		}
@@ -144,7 +145,7 @@ NoRank :: [].{
 		# R-C16 (slice 084): the pick of a young compiler that only a pattern kept gets the note, before the download line.
 		RocInstall.print_note!(fx, Bool.False, Toolchain.kept_note({ id, releases: found.releases, now, min_age, exclude }))
 		item = Roots.item(roots, Item.Toolchain(id))
-		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: id, id, item, asset, sha, system, source: Nightlies.digest_source(found.via) }
+		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: id, id, item, asset, sha, system, source: Nightlies.digest_source(found.via), first_seen: Err(None), github: Bool.False }
 		Ok(Download({ id, size: asset.size, ctx }))
 	}
 

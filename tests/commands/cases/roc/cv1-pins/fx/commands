@@ -27,6 +27,7 @@ env:HOME={w}/home2 update json --file p-range/main.roc
 # R-CC8 R-CV6: HOME is home3, which has one recorded row (2026-10-13, changed). The read works (call 17) and the write of the 9 new rows is busy (call 18): the warning says that the facts are not saved, and the install goes on. The change is known from the read, so the warning for 2026-10-13 is printed too.
 env:HOME={w}/home3 roc install nightly-2026-10-09-258ab27 --yes
 # R-TF3 R-CV6: a db with a newer format (call 19): exit 19, no list use, no install. The same for each command that reads the list.
+# Slice 269b (dispute D4; Q651 (E), RQ3 (a), RQ1 (a), Q650 D7, RQ14 (a)): home4 has no default and no compiler, so @latest is in the release line and also reads the release list of roc-lang/roc (fake: an empty list `[]`). Runs 5 to 14 hold a nightly default (run 1), so they never read it.
 env:HOME={w}/home4 roc install @latest --yes
 # R-CV6 R-SC10: HOME is home2 (the list is cached, call 20 reads the rows: nothing new). The text names no compiler and no changed tag (2030 is a prefix of no tag): the failure is the usual one (exit 2), and the warnings of the 3 changes come before it.
 env:HOME={w}/home2 roc install nightly-2030 --yes

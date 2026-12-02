@@ -1,0 +1,51 @@
+	# TEST CHECK ONLY (slice 269b test agent): a throw-away body of the staged signatures, so that the rows of tests/unit/ReleasesTest.roc are checked for type and value
+	# errors of the TEST. It is not a proposal of the code. run.sh pastes it at the end of the `Nightlies :: [].{` block of a COPY of cli/lib in .tmp/.
+
+	stable_releases : { host : Host, pages : List(Str) } -> Try(List(Release), [BadPage(U64)])
+	stable_releases = |facts| facts.pages
+		.map_with_index(|text, i| (i + 1, text))
+		.fold_try(
+			[],
+			|found, (n, text)| match JsonDoc.parse(text) {
+				Ok(Arr(items)) => Ok(found.concat(items.keep_oks(|doc| proto_stable(facts.host, doc))))
+				_ => Err(BadPage(n))
+			},
+		)
+		.map_ok(|list| list.sort_with(|a, b| PinOrder.by_version(a.id, b.id)))
+
+	tag_release : { host : Host, id : Str, body : Str } -> Try(Release, [BadAnswer])
+	tag_release = |facts| match JsonDoc.parse(facts.body) {
+		Ok(Obj(pairs)) => {
+			tag = text_field(pairs, "tag_name")
+			if tag != facts.id return Err(BadAnswer)
+			published_at = Clock.parse_utc(text_field(pairs, "published_at")).map_err(|_| BadAnswer)?
+			asset = if PinOrder.is_stable(tag) proto_equal(facts.host, tag, pairs) else asset_of(facts.host, "nightly-", pairs)
+			Ok({ id: tag, published_at, asset })
+		}
+		_ => Err(BadAnswer)
+	}
+
+	repo_of : Str -> Try(Str, [NoSource])
+	repo_of = |id| if PinOrder.is_stable(id) Ok("roc-lang/roc") else if Nightlies.parts(id).is_ok() Ok("roc-lang/nightlies") else Err(NoSource)
+
+	not_in_log : Str -> Str
+	not_in_log = |id| {
+		repo = Nightlies.repo_of(id) ?? "roc-lang/nightlies"
+		"note: ${id} is not in the registry log: it comes from https://github.com/${repo}/releases/tag/${id} and only its GitHub digest is checked."
+	}
+
+	named_source : { id : Str, list : [Read(List(Str)), Unread(Fail)], seen : Bool, log : Try(U64, [None]) } -> Try([Listed, Github(Str)], Fail)
+	named_source = |facts| match facts.list {
+		Unread(fail) => Err(fail)
+		Read(tags) =>
+			if tags.any(|t| t == facts.id or Nightlies.same_nightly(t, facts.id)) {
+				Ok(Listed)
+			} else if facts.seen {
+				Err(Fail.new(Integrity, "${facts.id} was in the registry list before, and the registry no longer lists it. Talon does not take it from GitHub."))
+			} else {
+				match facts.log {
+					Ok(n) => Err(Fail.new(NoTuple, "${facts.id} is not in the registry log, so --snapshot log:${n.to_str()} cannot select it. A compiler that the registry does not list has no log index."))
+					Err(None) => Ok(Github(Nightlies.repo_of(facts.id) ?? ""))
+				}
+			}
+	}

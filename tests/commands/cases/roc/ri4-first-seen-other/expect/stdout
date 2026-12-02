@@ -1,0 +1,4 @@
+== roc install 0.1.0 --yes
+exit 16
+== roc install nightly-2026-10-13-91fa0c2 --yes env:HOME={w}/home2
+exit 16

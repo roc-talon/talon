@@ -165,6 +165,25 @@ Facts :: [].{
 		}
 	}
 
+	## Slice 269b (B7, R-CV6, Q651 (D)): the recorded rows of one asset (tag and target), with no write. One `db_query!` with `Pinned([key])`. `Err(Busy)` and `Err(Failed)`: the warning of `pin_all!`, and no row.
+	## `Err(TooNew)`: `Err(fail)` (exit 19). A named compiler from GitHub reads its row before the consent and writes it after (`record!`).
+	recorded! : Fx, { roots : Roots, key : { tag : Str, target : Str } } => Try(List(Db.Pinned), Fail)
+	recorded! = |fx, run| {
+		open = open_of(run.roots)
+		match fx.db_query!(open, Pinned([run.key])) {
+			Ok(Pinned(rows)) => Ok(rows)
+			Ok(_) => Err(wrong_answer)
+			Err(err) => match settle!(fx, { err, what: Read, path: open.path }) {
+				Ok(_) => Ok([])
+				Err(fail) => Err(fail)
+			}
+		}
+	}
+
+	## Slice 269b (B7, R-CV6): one `db_write!` of the first-seen row `listed` (after the consent). A busy or failed write is the warning of `pin_all!`.
+	record! : Fx, { roots : Roots, listed : Db.Pinned } => Try({}, Fail)
+	record! = |fx, run| record_new!(fx, open_of(run.roots), [run.listed])
+
 	## R-CV6: record the first sha256 of an asset, or stop when it changed. See the table above. Slice 030b wires `pin_all!`, not this function, into the compiler list.
 	pin! : Fx, { roots : Roots, listed : Db.Pinned } => Try(Facts.Sighting, Fail)
 	pin! = |fx, run| {

@@ -1,2 +1,1 @@
-warning: the default registry https://registry.roc-talon.org does not answer (could not resolve host: registry.roc-talon.org): this run uses GitHub (direct)
-downloading nightly-2026-10-17-601b54c (73.1 MB)
+tln: error[network]: the registry https://registry.roc-talon.org (the built-in default) gave no answer: could not resolve host: registry.roc-talon.org. Use --registry direct, or registry = "direct" in config.toml, to read GitHub in place of it.

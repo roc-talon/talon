@@ -306,7 +306,7 @@ Consent :: [].{
 	##
 	## | # | Case | Result | Rule |
 	## | --- | --- | --- | --- |
-	## | 1 | `id` is not a nightly tag (`Pin.is_nightly`: a release version, a prefix, `git-<sha8>`, `link-<name>`, `copy-<name>`): no source of releases is known for it (the proxy has the same rule, `Proxy.want`, Q2 of slice 023b) | `Refuse` | R-NS2 |
+	## | 1 | `id` has no source (`Pin.has_source` is false: a prefix, `git-<sha8>`, `link-<name>`, `copy-<name>`). Slice 269b3 (B10, Q647): a release and a prerelease have a source (`roc-lang/roc`). The proxy has the same rule (`Proxy.want`) | `Refuse` | R-NS2, Q647 |
 	## | 2 | `auto` is `No`, `flag` is not set and `yes` is false | `AutoNo`, in each mode, with no prompt and with no request. A flag on the command line (`--allow-downloads`, `--yes`) wins over the variable (flag over environment, answer Q1 of the review), so rows 3 and following hold. | R-DL5 |
 	## | 3 | `auto` is `Yes`, or `flag` is `Ok(Yes)`, or `yes` is true (with `auto` not `No`) | `Install`: the answer is Yes with no prompt (the answer line, R-NM6). The run makes no `tty!` call. | R-DL5, R-NM10 |
 	## | 4 | `mode` is `Interactive` | `Ask`: the prompt `command_download` (the default is No) | R-DL3 |
@@ -317,7 +317,7 @@ Consent :: [].{
 	required_want : { id : Str, auto : [Ask, Yes, No], mode : Mode, yes : Bool, flag : Try(Answer, [NoFlag]) } -> [Refuse, AutoNo, NeedsConsent, Install, Ask, NeedTty]
 	required_want = |run| {
 		answered = run.yes or flag_is_yes(run.flag)
-		if !Pin.counts_as_nightly(run.id) {
+		if !Pin.has_source(run.id) {
 			Refuse
 		} else if run.auto == No and !answered {
 			AutoNo

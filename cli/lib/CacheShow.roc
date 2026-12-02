@@ -26,7 +26,7 @@ import Roots
 ## | 1 | `CacheView.read(args)`. | R-CM17 |
 ## | 2 | `env_all!`, `Roots.from_env`. | R-LY1 |
 ## | 3 | One `list_dirs!` with the one dir `roots.build`, `Gc.entries`: the build-cache dirs, as `clean --all`. | R-GC13 |
-## | 4 | `Clean.asks` with `all: true`, one `tree_info!` with the paths, `Clean.found`. A path that is missing is no item. An item that `tree_info!` cannot measure is an item with no size. | R-GC12, R-GC13 |
+## | 4 | `Clean.list_asks` (`Clean.asks` with `all: true`, and roc's `files-v2` dir: slice 269b3, Q669), one `tree_info!` with the paths, `Clean.found`. A path that is missing is no item. An item that `tree_info!` cannot measure is an item with no size. | R-GC12, R-GC13 |
 ## | 5 | The output: `CacheView.list_report` on stdout. With `--json`: only the envelope `CacheView.list_data` (`command` is `cache list`), no text. `--quiet` hides nothing. | R-OUT2, R-J3, R-FL4 |
 CacheShow :: [].{
 
@@ -47,7 +47,7 @@ CacheShow :: [].{
 		Ok(_) => match Roots.of_run!(fx, fx.env_all!()) {
 			Err(fail) => Common.failed!(fx, args, fail)
 			Ok(roots) => {
-				listed = CacheClean.measure!(fx, roots, Bool.True)
+				listed = CacheClean.measure_list!(fx, roots)
 				print!(fx, args, CacheView.list_report(listed), CacheView.list_data(listed))
 			}
 		}

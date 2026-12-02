@@ -1,0 +1,8 @@
+# Q669 RQ25 R-CM17 R-GC13 (slice 269b3 B12): `cache list` counts roc's build cache `files-v2/` (all compilers: 0.1.0 and the nightlies of 2026-11 write only it, slice file section 7). One item, the whole dir, with its size, in the order of the build-cache dirs (by path). Red today: files-v2 is not listed.
+cache list
+# Q669 R-J3 R-OUT4: the same with --json.
+cache list --json
+# Q669 R-GC2 R-GC3 (GUARD): a dry run of GC. compat-old (no compiler, old) goes. files-v2 is old too, and GC never removes it (it is roc's own cache).
+cache gc --dry-run
+# Q669 R-GC2 R-GC3 (GUARD): the real run: only compat-old is deleted, files-v2 stays (tree.diff).
+cache gc

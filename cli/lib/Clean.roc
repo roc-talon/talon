@@ -55,6 +55,15 @@ Clean :: [].{
 		paths.map(|path| { item: path, path })
 	}
 
+	## Slice 269b3 (B12, Q669, R-CM17): the items of `tln cache list`. The rows of `asks` with `all`, and roc's own build cache `<build root>/files-v2` (each compiler of 2026-11 and 0.1.0 writes only it) as one item:
+	## the whole dir, in the order of the build-cache dirs (by path). GC never removes it (`Gc.is_build_name` is false for it). `clean --all` does not use this list (RQ27 is open).
+	list_asks : { roots : Roots, builds : List({ path : Str, is_dir : Bool, mtime : U64 }) } -> List(Gc.Ask)
+	list_asks = |facts| {
+		always = [Roots.item(facts.roots, Index), Text.join(facts.roots.cache, "talon/x"), facts.roots.pkgs]
+		dirs = facts.builds.keep_if(|one| one.is_dir and (Gc.is_build_name(Text.last_segment(one.path)) or Text.last_segment(one.path) == "files-v2")).map(|one| one.path)
+		always.concat(Text.sorted_unique(dirs)).map(|path| { item: path, path })
+	}
+
 	## R-GC14: the items that exist, from the rows of `Fx.tree_info!` (`Gc.Measured`, the asks with the answers). A row with `Err(NotFound)` is no item (nothing to remove). A row with `Ok` is an item with a size.
 	## A row with `Err(Denied)` or `Err(Other(_))` is an item with no size: `clean` removes on request, so it still tries (question Q5). `paths` keeps the order of the rows. `sizes` has the rows with an `Ok` info (`Gc.sizes`).
 	found : Gc.Measured -> { paths : List(Str), sizes : List(Gc.Sized) }

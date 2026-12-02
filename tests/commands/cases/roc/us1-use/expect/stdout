@@ -116,7 +116,7 @@ exit 0
 == env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27 roc use nightly-2026-10-14-38a3029 --file p23/main.roc
 the roc pin is already nightly-2026-10-14-38a3029 in every member. Nothing was written.
 exit 0
-== roc use nightly-2026-10-14-38a3029 --file p28/main.roc
+== roc use nightly-2026-10-14-38a3029 --file p28/main.roc env:TALON_AUTO_INSTALL=no
 exit 13
 == roc use nightly-2026-10-14-38a3029 --file p29/main.roc
 check: passed

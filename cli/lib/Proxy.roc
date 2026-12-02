@@ -126,7 +126,7 @@ Proxy :: [].{
 	##
 	## | Case | Result |
 	## | --- | --- |
-	## | `id` is not a nightly tag (`Pin.is_nightly` is false: a prefix such as `nightly-2026-10`, `git-<sha8>`, `link-<name>`, `copy-<name>`, a release version, the empty text), whatever `auto` and `mode` are (question Q2: no source of compiler releases is known, R-NS2, and a build has no asset) | `Refuse` |
+	## | `id` has no source (`Pin.has_source` is false: a prefix such as `nightly-2026-10`, `git-<sha8>`, `link-<name>`, `copy-<name>`, the empty text), whatever `auto` and `mode` are (a build has no asset). Slice 269b3 (B10, Q647): a release and a prerelease have a source | `Refuse` |
 	## | `auto` is `No` | `Refuse`, in each mode (R-DL10) |
 	## | `auto` is `Yes` | `Install`, in each mode (R-DL9): the answer is Yes with no prompt |
 	## | `auto` is `Ask`, `mode` is `NonInteractive` | `Refuse` (R-DL8: the proxy never prompts in non-interactive mode, R-DL4) |
@@ -136,7 +136,7 @@ Proxy :: [].{
 	## `auto` `Yes` with `NeedsTty` never gives `NeedTty`: the answer needs no person, so the run makes no `tty!` call.
 	want : { id : Str, auto : [Ask, Yes, No], mode : Mode } -> [Refuse, Install, Ask, NeedTty]
 	want = |run| {
-		if !Pin.counts_as_nightly(run.id) or run.auto == No {
+		if !Pin.has_source(run.id) or run.auto == No {
 			Refuse
 		} else if run.auto == Yes {
 			Install

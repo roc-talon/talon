@@ -1,0 +1,4 @@
+Q669 RQ25 R-CM17 R-GC2 R-GC3 R-GC13 B12 (slice 269b3). roc 0.1.0 and the nightlies of 2026-11 keep their build cache in `<build root>/files-v2/<hash>/`, not in `compat-<id>/` (slice file section 7, RQ17). Q669: `tln cache list` counts its size, GC never removes it.
+Runs 1 and 2: `cache list` shows `$HOME/.cache/roc/files-v2` as one item with the size of the whole dir (500 B), after compat-old (the order of the build-cache dirs, by path; TW24 proposal). Red today: it is not listed and the total does not count it.
+Runs 3 and 4 (GUARDS, green today): GC removes the old compat-old (no compiler) and never files-v2, although its files are as old.
+Not in this case: `cache clean --all` (question RQ27 of the slice file: Q669 does not say if it removes files-v2).

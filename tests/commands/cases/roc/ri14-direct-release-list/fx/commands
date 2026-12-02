@@ -1,0 +1,2 @@
+roc install @latest --yes
+roc install @latest --yes env:HOME={w}/home2

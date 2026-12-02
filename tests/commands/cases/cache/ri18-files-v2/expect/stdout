@@ -1,0 +1,18 @@
+== cache list
+$HOME/.cache/roc/talon/index (11 B)
+$HOME/.cache/roc/compat-old (10 B)
+$HOME/.cache/roc/files-v2 (500 B)
+total 521 B
+exit 0
+== cache list --json
+{"schema":1,"command":"cache list","ok":true,"data":{"items":[{"path":"$HOME/.cache/roc/talon/index","bytes":11},{"path":"$HOME/.cache/roc/compat-old","bytes":10},{"path":"$HOME/.cache/roc/files-v2","bytes":500}],"total":521},"error":null}
+exit 0
+== cache gc --dry-run
+would remove $HOME/.cache/roc/compat-old (10 B)
+would free 10 B
+dry run: nothing was removed
+exit 0
+== cache gc
+removed $HOME/.cache/roc/compat-old (10 B)
+freed 10 B
+exit 0

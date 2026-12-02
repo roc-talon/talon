@@ -1,0 +1,14 @@
+M1: L0 [ReleasesTest] PASS; L2 [roc/ri1-install-unlisted roc/ri16-windows-zip roc/ri17-no-asset-windows-arm64]: commands: 3 passed, 0 failed 
+M2: killed by L0 [ReleasesTest]: FAIL(exit 1)  7 passed; 1 failed; 0 compiler errors; 
+M3: killed by L0 [ReleasesTest ToolchainTest]: FAIL(exit 1)  27 passed; 2 failed; 0 compiler errors; 
+M4: killed by L0 [ToolchainTest ReleasesTest]: FAIL(exit 1)  28 passed; 1 failed; 0 compiler errors; 
+M5: killed by L0 [ToolchainTest ReleasesTest]: FAIL(exit 1)  28 passed; 1 failed; 0 compiler errors; 
+M6: killed by L0 [ReleasesTest]: FAIL(exit 1)  7 passed; 1 failed; 0 compiler errors; 
+M7: L0 [ReleasesTest] PASS; L2 [roc/ri1-install-unlisted roc/ri3-digest-mismatch roc/ri4-first-seen-other registry/ri5-listed-hash-fails registry/ri7-named-nightly-unlisted]: commands: 5 passed, 0 failed 
+M8: L0 [ReleasesTest] PASS; L2 [roc/ri2-install-unlisted-no-consent roc/ri1-install-unlisted]: roc/ri1-install-unlisted roc/ri2-install-unlisted-no-consent commands: 0 passed, 2 failed 
+M9: L0 [ReleasesTest] PASS; L2 [registry/rg9-upgrade-list-then-closure registry/rg9-toolchains-down cache/cv1-view]: commands: 3 passed, 0 failed 
+M10: L0 [ReleasesTest] PASS; L2 [registry/rg9-toolchains-down registry/rg9-upgrade-list-then-closure]: registry/rg9-upgrade-list-then-closure commands: 1 passed, 1 failed 
+M11: L0 [ReleasesTest] PASS; L2 [roc/ri14-direct-release-list roc/cv1-pins roc/up1-update]: roc/ri14-direct-release-list commands: 2 passed, 1 failed 
+M12: killed by L0 [ConsentTest ProxyTest ToolTest ToolCompilerTest]: FAIL(exit 1)  49 passed; 4 failed; 0 compiler errors; 
+M13: L0 [GcTest] PASS; L2 [cache/ri18-files-v2 cache/cv1-view]: cache/ri18-files-v2 commands: 1 passed, 1 failed 
+done

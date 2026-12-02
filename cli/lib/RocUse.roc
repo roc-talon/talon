@@ -20,6 +20,7 @@ import Net
 import Nightlies
 import Out
 import Pin
+import PinOrder
 import Project
 import Prompt
 import ResolveBase
@@ -434,6 +435,14 @@ ops_of = |row| match row.op {
 install_all! : Fx, Args, Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } => Try(U64, Fail)
 install_all! = |fx, args, ctx, run| {
 	baselines = missing_baselines(ctx, run)?
+	# Slice 269b3 (B10, R-DL5, us1-use p28): a missing release baseline would cost one GitHub request by its tag (RQ9 (a)). `TALON_AUTO_INSTALL=no` with no flag refuses it before that request.
+	match baselines.find_first(|id| PinOrder.is_stable(id)) {
+		Ok(id) => match Consent.required_want({ id, auto: ctx.auto, mode: ctx.mode, yes: ctx.yes, flag: ctx.flag }) {
+			AutoNo => return Err(Consent.download_refused(id))
+			_ => {}
+		}
+		Err(_) => {}
+	}
 	var $offers = no_offers
 	for id in baselines {
 		match RocInstall.offer!(fx, { id, env: ctx.env, offline: ctx.offline, registry: ctx.registry })? {
@@ -481,13 +490,13 @@ install_all! = |fx, args, ctx, run| {
 no_offers : List(Offered)
 no_offers = []
 
-# R-U3, R-BL1, R-DL2: the baseline compilers that are not installed, in member order with no repeat (the other tag form of one nightly counts as one). The new compiler is not one. A baseline that is not a nightly
-# has no source: the failure of `Compiler.require` (R-NS2).
+# R-U3, R-BL1, R-DL2: the baseline compilers that are not installed, in member order with no repeat (the other tag form of one nightly counts as one). The new compiler is not one. A baseline with no source
+# (`Pin.has_source`: a git, link or copy build; slice 269b3 B10: a release has one) is the failure of `Compiler.require` (R-NS2).
 missing_baselines : Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } -> Try(List(Str), Fail)
 missing_baselines = |ctx, run| {
 	distinct = run.rows.map(|r| r.baseline).fold([], |found, id| if (found.any(|seen| Pin.same_id(seen, id))) found else found.append(id))
 	missing = distinct.keep_if(|id| !Pin.same_id(id, run.id) and Compiler.find({ id, installed: ctx.installed, path: ctx.path_roc }).is_err())
-	match missing.find_first(|id| !Pin.is_nightly(id)) {
+	match missing.find_first(|id| !Pin.has_source(id)) {
 		Ok(id) => Compiler.require({ id, installed: ctx.installed, path: ctx.path_roc }).map_ok(|_| missing)
 		Err(_) => Ok(missing)
 	}

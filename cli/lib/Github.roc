@@ -261,6 +261,26 @@ Github :: [].{
 		}
 	}
 
+	## Slice 269b (RQ9 (a), Q647, B7): the answer of one named tag: `GET <api>/repos/<owner>/<repo>/releases/tags/<tag>`. No cache page, no ETag. The token is that of the list requests (R-RG3: `token_of!`).
+	## 200 gives `Ok(Ok(body))`, 404 gives `Ok(Err(NotFound))`. A rate limit: `rate_limit_failure`. No answer: `network_failure`. Any other status: `status_failure`.
+	tag! : Fx, { net : Net.Settings, owner : Str, repo : Str, tag : Str, now : U64 } => Try(Try(Str, [NotFound]), Fail)
+	tag! = |fx, facts| {
+		url = "${facts.net.api}/repos/${facts.owner}/${facts.repo}/releases/tags/${facts.tag}"
+		(token, _) = token_of!(fx, facts.net, Unresolved)
+		answer = match fx.http_get!({ url, headers: Net.headers({ token, etag: Err(None) }) }) {
+			Ok(a) => a
+			Err(why) => return Err(Github.network_failure({ url, why }))
+		}
+		match Github.rate_limit({ status: answer.status, headers: answer.headers, now: facts.now }) {
+			Ok({ reset }) => Err(Github.rate_limit_failure({ reset: reset }))
+			Err(NotLimited) => match answer.status {
+				200 => Ok(Ok(answer.body))
+				404 => Ok(Err(NotFound))
+				status => Err(Github.status_failure({ url, status }))
+			}
+		}
+	}
+
 	## R-RG3 (slice 045: shared with the commit request of `GitInstall`): the token of `gh auth token`. One `programs!(["gh"])`, and when `gh` is there one `spawn_all!` of `gh auth token`.
 	ask_gh! : Fx => Try(Str, [None])
 	ask_gh! = |fx| match fx.programs!(["gh"]) {

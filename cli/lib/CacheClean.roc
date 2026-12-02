@@ -39,6 +39,15 @@ CacheClean :: [].{
 	}
 
 	## Steps 3 and 4: the items that exist and their sizes. With `all`: one `list_dirs!` of `roots.build` first (R-GC13). One `tree_info!` for all paths (R-GC12, R-GC14). `CacheShow.list!` calls it too.
+	## Slice 269b3 (B12, Q669): the items of `tln cache list` (`Clean.list_asks`: the items of `clean --all` and roc's `files-v2`). The same calls as `measure!` with `all`.
+	measure_list! : Fx, Roots => { paths : List(Str), sizes : List(Gc.Sized) }
+	measure_list! = |fx, roots| {
+		builds = Gc.entries({ dirs: [roots.build], listed: fx.list_dirs!([roots.build]) })
+		asks = Clean.list_asks({ roots, builds })
+		infos = fx.tree_info!(asks.map(|ask| ask.path))
+		Clean.found(asks.map2(infos, |ask, info| { item: ask.item, path: ask.path, info }))
+	}
+
 	measure! : Fx, Roots, Bool => { paths : List(Str), sizes : List(Gc.Sized) }
 	measure! = |fx, roots, all| {
 		builds = if (all) Gc.entries({ dirs: [roots.build], listed: fx.list_dirs!([roots.build]) }) else []

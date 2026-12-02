@@ -67,6 +67,11 @@ Pin :: [].{
 	counts_as_nightly : Str -> Bool
 	counts_as_nightly = |id| Pin.is_nightly(id) or Channel.parse_id(id).is_ok()
 
+	## Slice 269b3 (B10, Q647, Q650 D3, R-DL2, R-PX4): can a source give the compiler `id` for a download? A nightly tag, a user-channel build, a release `X.Y.Z` or a prerelease `X.Y.Z-<pre>` (source `roc-lang/roc`).
+	## A git, link or copy build, a prefix and any other text have no source.
+	has_source : Str -> Bool
+	has_source = |id| Pin.counts_as_nightly(id) or PinOrder.is_stable(id)
+
 	## R-NS5, R-NS7, R-RP2, R-NS1: does the range admit the compiler id? `Any` admits all. `Exactly(a)` admits the nightly `a` in either tag form (R-CV1: the date and the sha are equal) and no other
 	## id (slice 022, G1 of slice 020: `nightly-2026-July-23-abc1234` and `nightly-2026-07-23-abc1234` are one nightly). `AtLeast(a)` admits a nightly that `Pin.order` puts at or after `a`
 	## (`times`: the `published_at` that the caller knows, see `Pin.order`; with no time the same date is ordered by the tag text, `a` itself included). `Semver(range)` admits a

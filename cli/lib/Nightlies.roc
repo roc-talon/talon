@@ -10,6 +10,7 @@ import Github
 import Ident
 import JsonDoc
 import Net
+import PinOrder
 import RegistryToolchains
 import Roots
 import Selector
@@ -115,14 +116,114 @@ Nightlies :: [].{
 
 	## R-NS1: the order of the nightlies, the oldest first. The date of the tag first (year, month number, day: the month name is read as its number, not as text).
 	## On the same date: `published_at`, then the tag text in byte order. A later date is later also when its `published_at` is earlier.
-	## (A release of a compiler that is no nightly has the date of its `published_at`, and is newer on the same date. P0 has none.)
+	## Slice 269b1 (B2, Q648): each line has its own order. The ids of the release line (`PinOrder.is_stable`: `X.Y.Z`, `X.Y.Z-<pre>`) are in version order (`PinOrder.by_version`, never by date), then the tag text.
+	## They come before every other id (as before this slice: a release had no date key). The order between the lines means nothing (no order across lines, Q648).
 	order : List(Release) -> List(Release)
 	order = |list| list.sort_with(
-		|a, b| match compare_numbers(sort_key(a), sort_key(b)) {
-			Same => Text.compare(a.id, b.id)
-			other => other
+		|a, b| {
+			stable_a = PinOrder.is_stable(a.id)
+			stable_b = PinOrder.is_stable(b.id)
+			if stable_a and stable_b {
+				match PinOrder.by_version(a.id, b.id) {
+					Same => Text.compare(a.id, b.id)
+					other => other
+				}
+			} else if stable_a {
+				Before
+			} else if stable_b {
+				After
+			} else {
+				match compare_numbers(sort_key(a), sort_key(b)) {
+					Same => Text.compare(a.id, b.id)
+					other => other
+				}
+			}
 		},
 	)
+
+	## Slice 269b1 (B1; R-CV2, R-CV3, R-CV4, R-DI3, D-ASSET, Q648): the releases of the pages of the release list of `roc-lang/roc` (`GET /repos/roc-lang/roc/releases?per_page=100`, R-DI2), for one host.
+	##
+	## | Entry of a page | Result |
+	## | --- | --- |
+	## | `tag_name` is `X.Y.Z` (`PinOrder.is_release`), `draft` and `prerelease` are false, `published_at` is read by `Clock.parse_utc` | A release. `id` is the tag. |
+	## | Any other entry (a draft, a prerelease, `0.1.0_RC1`, `0.1.0-RC2`, an old Rust tag, `nightly`, a bad `published_at`, not an object) | Skipped, with no warning. It is never a bad page (mutant M9). |
+	##
+	## The asset (D-ASSET): the one asset whose name is EQUAL to `roc-<target>-<tag>.tar.gz` (`.zip` for `WindowsX64` and `WindowsArm64`). None: `Err(NoAsset)`. 2 with that name: `Err(Several(2))`.
+	## The release stays in the list in each case. The sha256 is that of `releases` (R-CV3: `sha256:<64 hex>`, else `Err(None)`). The order is by version, the oldest first (Q648). A page that is not a JSON array: `Err(BadPage(n))`.
+	stable_releases : { host : Host, pages : List(Str) } -> Try(List(Release), [BadPage(U64)])
+	stable_releases = |facts| facts.pages
+		.map_with_index(|text, i| (i + 1, text))
+		.fold_try(
+			[],
+			|found, (n, text)| match JsonDoc.parse(text) {
+				Ok(Arr(items)) => Ok(found.concat(items.keep_oks(|doc| read_stable(facts.host, doc))))
+				_ => Err(BadPage(n))
+			},
+		)
+		.map_ok(Nightlies.order)
+
+	## Slice 269b (RQ9 (a), Q647, Q650 D3): the answer of `GET /repos/<repo>/releases/tags/<id>` for a NAMED full id (a release, a prerelease or a nightly). `prerelease` does not skip it.
+	## The asset rule is that of the line of the id: equality for the release line (`stable_releases`), R-CV2 (`roc_nightly-<target>-`) for a nightly (`releases`).
+	## A body that is not a JSON object, a `tag_name` that is not `id`, or no `published_at` that `Clock.parse_utc` reads: `Err(BadAnswer)`.
+	tag_release : { host : Host, id : Str, body : Str } -> Try(Release, [BadAnswer])
+	tag_release = |facts| match JsonDoc.parse(facts.body) {
+		Ok(Obj(pairs)) => {
+			if (text_field(pairs, "tag_name") != facts.id) return Err(BadAnswer)
+			published_at = match field(pairs, "published_at") {
+				Ok(Text(t)) => Clock.parse_utc(t).map_err(|_| BadAnswer)?
+				_ => return Err(BadAnswer)
+			}
+			asset = if (PinOrder.is_stable(facts.id)) equal_asset(facts.host, facts.id, pairs) else asset_of(facts.host, "nightly-", pairs)
+			Ok({ id: facts.id, published_at, asset })
+		}
+		_ => Err(BadAnswer)
+	}
+
+	## Slice 269b (Q647, B7, B10, R-CV1): the repo of a full id. `roc-lang/roc` for `X.Y.Z` and `X.Y.Z-<pre>` (`PinOrder.is_stable`, also over the limits of R-IK9), `roc-lang/nightlies` for a nightly
+	## in each tag form (`parts`). Any other text (a git, link or copy build, a build part, `0.1.0_RC1`, `v0.1.0`, a prefix, the empty text): `Err(NoSource)`.
+	repo_of : Str -> Try(Str, [NoSource])
+	repo_of = |id| if PinOrder.is_stable(id) {
+		Ok("roc-lang/roc")
+	} else if Nightlies.parts(id).is_ok() {
+		Ok("roc-lang/nightlies")
+	} else {
+		Err(NoSource)
+	}
+
+	## Slice 269b (Q647, Q650 D9; TW24 text of the slice file): the note for a named compiler that the registry does not list. One line, no line end.
+	## `note: <id> is not in the registry log: it comes from https://github.com/<repo>/releases/tag/<id> and only its GitHub digest is checked.`
+	not_in_log : Str -> Str
+	not_in_log = |id| {
+		repo = Nightlies.repo_of(id) ?? "roc-lang/nightlies"
+		"note: ${id} is not in the registry log: it comes from https://github.com/${repo}/releases/tag/${id} and only its GitHub digest is checked."
+	}
+
+	## Slice 269b (Q647, Q651 (D), RQ10 (N3), Q650 D8; B5 to B8): where a named full id comes from when a registry is set. `list` is `Read(tags)` (the tags of all rows of `GET /v1/toolchains`
+	## that the run read to the end, each target, before each filter) or `Unread(fail)`. `seen`: the tag is in the kept rows of an earlier read, or has a first-seen row with the source `registry`.
+	## `log` is `--snapshot log:N`. The first row that holds wins:
+	##
+	## | # | Case | Result |
+	## | --- | --- | --- |
+	## | 1 | `Unread(fail)` | `Err(fail)` (exit 15): a list that was not read is never "not listed" (mutant M2) |
+	## | 2 | A tag of the list is `id`, or the same nightly in the other tag form (R-CV1) | `Ok(Listed)`: the registry row only, never GitHub (B6) |
+	## | 3 | `seen` | kind `Integrity` (exit 16): `<id> was in the registry list before, and the registry no longer lists it. Talon does not take it from GitHub.` |
+	## | 4 | `log` is `Ok(n)` | kind `NoTuple` (exit 10): `<id> is not in the registry log, so --snapshot log:<n> cannot select it. A compiler that the registry does not list has no log index.` |
+	## | 5 | Else | `Ok(Github(repo_of(id)))` |
+	named_source : { id : Str, list : [Read(List(Str)), Unread(Fail)], seen : Bool, log : Try(U64, [None]) } -> Try([Listed, Github(Str)], Fail)
+	named_source = |facts| match facts.list {
+		Unread(fail) => Err(fail)
+		Read(tags) =>
+			if tags.any(|t| t == facts.id or Nightlies.same_nightly(t, facts.id)) {
+				Ok(Listed)
+			} else if facts.seen {
+				Err(Fail.new(Integrity, "${facts.id} was in the registry list before, and the registry no longer lists it. Talon does not take it from GitHub."))
+			} else {
+				match facts.log {
+					Ok(n) => Err(Fail.new(NoTuple, "${facts.id} is not in the registry log, so --snapshot log:${n.to_str()} cannot select it. A compiler that the registry does not list has no log index."))
+					Err(None) => Ok(Github(Nightlies.repo_of(facts.id) ?? "roc-lang/nightlies"))
+				}
+			}
+	}
 
 	## R-C7 for compilers (R-NS3: where Talon selects a compiler by itself): hides the nightlies that are too new. A nightly is visible when it is at least
 	## `min_age` seconds old (`now - published_at >= min_age`: "at least 2 days old", R-RU1) and, when there is a `snapshot` time, it is not later than it (R-DT4: a
@@ -269,9 +370,58 @@ Nightlies :: [].{
 		}
 	}
 
+	## Slice 269b1 (B4; Q651 (E), Q650 D7, RQ1 (a), RQ3 (a), RQ14 (a)): does `@latest` in `direct` mode read the release list of `roc-lang/roc`? `@latest` follows the line of the default compiler (`default-roc`).
+	## With no default it follows the line of the installed compilers (`installed`: a release among them is the release line), and with none it is the release line.
+	##
+	## | `default` | `installed` | Result |
+	## | --- | --- | --- |
+	## | A release or prerelease | any | `True` |
+	## | Another id (a nightly, a user build) | any | `False` |
+	## | Unset | empty, or has an id of the release line | `True` |
+	## | Unset | only other ids | `False` |
+	reads_releases : { default : Try(Str, [Unset]), installed : List(Str) } -> Bool
+	reads_releases = |facts| match facts.default {
+		Ok(id) => PinOrder.is_stable(id)
+		Err(Unset) => facts.installed.is_empty() or facts.installed.any(PinOrder.is_stable)
+	}
+
+	## Slice 269b1 (B4; Q650 D7 (a), RQ14 (a), TW24 proposal of `roc/ri14-direct-release-list`): the note when the release list cannot be read. `why` is the failure text.
+	## `note: the release list of roc-lang/roc cannot be read (<why>): this run chooses from the nightlies only.`
+	releases_note : Str -> Str
+	releases_note = |why| "note: the release list of roc-lang/roc cannot be read (${why}): this run chooses from the nightlies only."
+
+	## Slice 269b1 (B4, R-DI2, Q650 D7): as `list!`, with the release list of `roc-lang/roc` read after the list of the nightlies (its own cache dir `talon/index/github/roc-lang/roc/`).
+	## A failure of the release list read, or a bad page of it, is the note `releases_note` on stderr, and the run goes on with the nightlies only (mutant M9). Then one `Facts.pin_all!` for the rows of both lists.
+	## `stable` is true when the release list was read.
+	list_lines! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), stable : Bool }, Fail)
+	list_lines! = |fx, facts| {
+		found = Github.releases!(fx, { net: facts.net, roots: facts.roots, owner: "roc-lang", repo: "nightlies", now: facts.now, offline: facts.offline })?
+		nightlies = match Nightlies.releases({ host: facts.host, pages: found.pages }) {
+			Ok(list) => list
+			Err(BadPage(n)) => return Err(Fail.new(Network, "page ${n.to_str()} of roc-lang/nightlies is not a release list"))
+		}
+		(stable, read) = match Github.releases!(fx, { net: facts.net, roots: facts.roots, owner: "roc-lang", repo: "roc", now: facts.now, offline: facts.offline }) {
+			Ok(got) => match Nightlies.stable_releases({ host: facts.host, pages: got.pages }) {
+				Ok(list) => (list, Bool.True)
+				Err(BadPage(n)) => {
+					fx.err!("${Nightlies.releases_note("page ${n.to_str()} of roc-lang/roc is not a release list")}\n")
+					([], Bool.False)
+				}
+			}
+			Err(fail) => {
+				fx.err!("${Nightlies.releases_note(fail.message)}\n")
+				([], Bool.False)
+			}
+		}
+		list = Nightlies.order(stable.concat(nightlies))
+		changed = Facts.pin_all!(fx, { roots: facts.roots, listed: Nightlies.pins({ host: facts.host, releases: list }) })?
+		kept = Nightlies.without_changed({ releases: list, changed })
+		Ok({ releases: kept, source: found.source, changed, dropped: list.keep_if(|release| !kept.any(|k| k.id == release.id)), stable: read })
+	}
+
 	## Slice 240 (R-CH4, R-CH16, R-CV3, R-CV6): the list of a user channel, as `list!`. The repo is the `source` of the table (`owner/repo`, as written). The pages are cached in `talon/index/github/<owner>/<repo>/`.
 	## The rows of `compat.db` have the channel name and its `source`. The list is always `direct`: no registry is read.
-	list_channel! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, channel : { name : Str, source : Str, tag_prefix : Str } } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), fell : Try(Fallback.Fell, [None]) }, Fail)
+	list_channel! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, channel : { name : Str, source : Str, tag_prefix : Str } } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), tags : List(Str), fell : Try(Fallback.Fell, [None]) }, Fail)
 	list_channel! = |fx, facts| {
 		(owner, repo) = match facts.channel.source.split_on("/") {
 			[o, r] => (o, r)
@@ -330,7 +480,8 @@ Nightlies :: [].{
 	## Slice 204: the registry source of the list, next to `list!` (the GitHub source). `origin` is the registry, `version` the `tln` version, `log` is `--snapshot log:N` (R-AP19). A command picks the source: slice 206.
 	## The calls: those of `RegistryToolchains.list!`, then (rows to releases with `RegistryToolchains.visible` and `from_rows`) `Facts.pin_all!` with `registry_pins`: the `compat.db` calls follow the registry calls, for the visible rows only (Q4 of slice 204: a hidden row is not seen), also for a list from the file.
 	## `releases`, `changed` and `dropped` are as in `list!` (R-CV6: a tag with a changed sha256 is no candidate, whatever the source of the first sha256 was). `source` is the one of `RegistryToolchains.list!`. The failure of `RegistryToolchains.list!` or of `pin_all!` is the failure.
-	list_registry! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, host : Host, log : Try(U64, [None]), source ?: Str } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), rows : List(RegistryToolchains.Row) }, Fail)
+	## Slice 269b (Q647, Q651 (D)): `tags` are the tags of all rows of the read, each target, before `visible` (the list of `Nightlies.named_source`).
+	list_registry! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, host : Host, log : Try(U64, [None]), source ?: Str } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), rows : List(RegistryToolchains.Row), tags : List(Str) }, Fail)
 	list_registry! = |fx, facts| {
 		got = RegistryToolchains.list!(fx, { roots: facts.roots, origin: facts.origin, version: facts.version, offline: facts.offline, source: facts.?source ?? "" })?
 		shown = RegistryToolchains.visible({ rows: got.rows, log: facts.log })
@@ -338,7 +489,7 @@ Nightlies :: [].{
 		pinned = Facts.pin_all!(fx, { roots: facts.roots, listed: Nightlies.registry_pins({ host: facts.host, releases: found }) })?
 		changed = pinned.concat(Nightlies.row_changes({ host: facts.host, rows: shown }))
 		kept = Nightlies.without_changed({ releases: found, changed })
-		Ok({ releases: kept, source: got.source, changed, dropped: found.keep_if(|release| !kept.any(|k| k.id == release.id)), rows: shown })
+		Ok({ releases: kept, source: got.source, changed, dropped: found.keep_if(|release| !kept.any(|k| k.id == release.id)), rows: shown, tags: got.rows.map(|row| row.tag) })
 	}
 
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): where a command reads its compiler list. `Direct`: the GitHub list (`list!`). `Registry`: the rows of a registry (`list_registry!`, `log` is `--snapshot log:N`).
@@ -351,27 +502,29 @@ Nightlies :: [].{
 
 	## Slice 206e2: the list of `source`: `list!` for `Direct`, `list_registry!` for `Registry` (offline when `kept`). The result and the failures are those of the function.
 	## Slice 225 (R-RG9): `via` is the source that gave the list, for the `digest` of its rows (`digest_source`): `Direct` after a fall back.
-	via : { releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release) }, Nightlies.Source, Try(Fallback.Fell, [None]) -> { releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), fell : Try(Fallback.Fell, [None]) }
-	via = |got, source, fell| { releases: got.releases, source: got.source, changed: got.changed, dropped: got.dropped, via: source, rows: [], fell }
+	via : { releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release) }, Nightlies.Source, Try(Fallback.Fell, [None]) -> { releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), tags : List(Str), fell : Try(Fallback.Fell, [None]) }
+	via = |got, source, fell| { releases: got.releases, source: got.source, changed: got.changed, dropped: got.dropped, via: source, rows: [], tags: [], fell }
 
 	## Slice 240 (R-CH16): with `channel` the list is that of the user channel (`list_channel!` when `source_for` gives `Direct`, which it always does for a user channel).
-	list_of! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, source : Nightlies.Source, channel ?: { name : Str, source : Str, tag_prefix : Str } } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), fell : Try(Fallback.Fell, [None]) }, Fail)
+	## Slice 269b (Q651 (D), RQ26): `fall` false: no fall back of R-RG9 (a list for a compiler download). Left out: true (a command that only reads the list keeps R-RG9).
+	list_of! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, source : Nightlies.Source, channel ?: { name : Str, source : Str, tag_prefix : Str }, fall ?: Bool } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), tags : List(Str), fell : Try(Fallback.Fell, [None]) }, Fail)
 	list_of! = |fx, facts| match facts.?channel {
 		Ok(channel) => match Nightlies.source_for(facts.source, channel.name) {
 			Direct => Nightlies.list_channel!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host, channel })
-			other => Nightlies.list_plain!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host, source: other })
+			other => Nightlies.list_plain!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host, source: other, fall: facts.?fall ?? Bool.True })
 		}
-		Err(_) => Nightlies.list_plain!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host, source: facts.source })
+		Err(_) => Nightlies.list_plain!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host, source: facts.source, fall: facts.?fall ?? Bool.True })
 	}
 
-	list_plain! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, source : Nightlies.Source } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), fell : Try(Fallback.Fell, [None]) }, Fail)
+	list_plain! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, source : Nightlies.Source, fall : Bool } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), tags : List(Str), fell : Try(Fallback.Fell, [None]) }, Fail)
 	list_plain! = |fx, facts| match facts.source {
 		Direct => Ok(Nightlies.via(Nightlies.list!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host })?, Direct, Err(None)))
 		Registry(r) => match Nightlies.list_registry!(fx, { roots: facts.roots, origin: r.origin, version: r.version, offline: facts.offline or r.kept, host: facts.host, log: r.log, source: r.source }) {
-			Ok(listed) => Ok({ ..Nightlies.via({ releases: listed.releases, source: listed.source, changed: listed.changed, dropped: listed.dropped }, facts.source, Err(None)), rows: listed.rows })
+			Ok(listed) => Ok({ ..Nightlies.via({ releases: listed.releases, source: listed.source, changed: listed.changed, dropped: listed.dropped }, facts.source, Err(None)), rows: listed.rows, tags: listed.tags })
 			Err(fail) => {
 				# R-RG9 (Design Q601): the first request of a run gives no answer from the built-in default: the list is the GitHub list. `--snapshot log:N` needs the registry.
-				if (r.log != Err(None) or !r.first) return Err(fail)
+				# Slice 269b (Q651 (D)): never for a compiler download (`fall` false): the failure of the read (exit 15).
+				if (r.log != Err(None) or !r.first or !facts.fall) return Err(fail)
 				fell = Fallback.decide!(fx, fail, r.origin)?
 				Ok(Nightlies.via(Nightlies.list!(fx, { net: facts.net, roots: facts.roots, now: facts.now, offline: facts.offline, host: facts.host })?, Direct, Ok(fell)))
 			}
@@ -582,5 +735,47 @@ by_name = |named, text| {
 				ids => Err(Ambiguous({ text, ids }))
 			}
 		}
+	}
+}
+
+# Slice 269b1 (B1): one entry of a page of `roc-lang/roc`: a release of the line, or `Skip` for every other entry (never a bad page, M9).
+read_stable : Nightlies.Host, JsonDoc -> Try(Nightlies.Release, [Skip])
+read_stable = |host, doc| match doc {
+	Obj(pairs) => {
+		tag = text_field(pairs, "tag_name")
+		if is_true(pairs, "draft") or is_true(pairs, "prerelease") or !PinOrder.is_release(tag) {
+			Err(Skip)
+		} else {
+			published_at = match field(pairs, "published_at") {
+				Ok(Text(t)) => Clock.parse_utc(t).map_err(|_| Skip)?
+				_ => return Err(Skip)
+			}
+			Ok({ id: tag, published_at, asset: equal_asset(host, tag, pairs) })
+		}
+	}
+	_ => Err(Skip)
+}
+
+# Slice 269b1 (D-ASSET, R-CV2): the one asset whose name is equal to `roc-<target>-<tag>.tar.gz` (`.zip` on Windows). Never a prefix (mutant M1).
+equal_asset : Nightlies.Host, Str, List((Str, JsonDoc)) -> Try(Nightlies.Asset, [NoAsset, Several(U64)])
+equal_asset = |host, tag, pairs| {
+	extension = match host {
+		WindowsX64 | WindowsArm64 => ".zip"
+		_ => ".tar.gz"
+	}
+	want = "roc-${Nightlies.target(host)}-${tag}${extension}"
+	found = match field(pairs, "assets") {
+		Ok(Arr(items)) => items.keep_oks(
+			|item| match item {
+				Obj(ps) if text_field(ps, "name") == want => read_asset(want, extension, item)
+				_ => Err(NotAsset)
+			},
+		)
+		_ => []
+	}
+	match found {
+		[one] => Ok(one)
+		[] => Err(NoAsset)
+		many => Err(Several(many.len()))
 	}
 }

@@ -1,0 +1,4 @@
+Q647 R-PX4 R-DL8 R-DL9 RQ9-a B10 B11 (slice 269b3; audit F2). TALON_REGISTRY=direct (the world of proxy/px2-install). p1 pins the release 0.1.0, which is not installed. The GitHub answer of the tag is a copy of tests/fixtures/releases/tag-0.1.0.json with the linux_x86_64 digest set to the sha256 of the fake download.
+Run 1 (guard): ask, no person: exit 13 with the text of Proxy.missing, which names `tln roc install 0.1.0` and TALON_AUTO_INSTALL=yes. No request.
+Run 2: the fix that the text names works (today it gives the same exit 13): one request by the tag (RQ9 (a)), the first-seen row github-digest, the answer line on stderr (R-NM6), the install, `default-roc = "0.1.0"` because no default is set (R-SO24, as proxy/px2-install), .last-use, the run of `roc check`. No compat warning in the proxy (as px2). No note: no registry is set (direct).
+Run 3: installed: no request, the compiler runs.

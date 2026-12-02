@@ -1,0 +1,4 @@
+Q650-D7 RQ14-a R-DI2 B4 (slice 269b1; mutant M9). TALON_REGISTRY=direct. RQ14 (a): with `direct` both GitHub lists are read where a release can be used (D7 (c)): `roc install @latest` can take a release (RQ1, RQ3), so it reads the list of roc-lang/nightlies AND the list of roc-lang/roc (R-DI2 form, its own cache dir talon/index/github/roc-lang/roc/).
+Run 1: the release list answers 500. D7 (a): the run goes on with the nightlies and a note (TW24 proposal: `note: the release list of roc-lang/roc cannot be read (<the failure text>): this run chooses from the nightlies only.`). The newest allowed nightly is installed.
+Run 2 (home2): the release list has a bad page: the same note with the BadPage text, the nightly list is not lost (F30, M9: a bad entry of one list does not fail the run).
+The order of the 2 list reads (nightlies first) is a proposal. Red today: no request to roc-lang/roc and no note.

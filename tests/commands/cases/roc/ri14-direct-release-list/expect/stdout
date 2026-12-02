@@ -1,0 +1,8 @@
+== roc install @latest --yes
+installed nightly-2026-10-18-5349569
+nightly-2026-10-18-5349569 is now the default compiler
+exit 0
+== roc install @latest --yes env:HOME={w}/home2
+installed nightly-2026-10-18-5349569
+nightly-2026-10-18-5349569 is now the default compiler
+exit 0

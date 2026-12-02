@@ -1,0 +1,6 @@
+# R-DL8 (guard, green today): the pin 0.1.0 is not installed, ask (the default), no person: exit 13 with the text that names the 2 fixes, no request.
+@roc check p1/main.roc env:CI=true
+# Q647 R-PX4 R-DL9 B10 B11 (slice 269b3; audit F2: today the fix fails with the same text): the fix of the text, TALON_AUTO_INSTALL=yes, works: the release is read by its tag from roc-lang/roc (direct mode, RQ9 (a)), installed with the answer line, and the compiler runs.
+@roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes
+# R-CC4 step 1: now it is installed: no request, the compiler runs.
+@roc check p1/main.roc

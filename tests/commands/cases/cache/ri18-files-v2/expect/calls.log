@@ -1,0 +1,34 @@
+args
+env_all
+tty
+env_all
+list_dirs $HOME/.cache/roc
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/packages $HOME/.cache/roc/compat-old $HOME/.cache/roc/files-v2
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/packages $HOME/.cache/roc/compat-old $HOME/.cache/roc/files-v2
+args
+env_all
+tty
+env_all
+clock
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains $HOME/.cache/roc/packages $HOME/.cache/roc/talon $HOME/.cache/roc/talon/tmp $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x
+list_dirs $HOME/.cache/roc
+read_files $HOME/.cache/roc/talon/projects.json
+tree_info $HOME/.cache/roc/compat-old
+args
+env_all
+tty
+env_all
+clock
+lock $HOME/.cache/roc/talon/gc nowait: held
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains $HOME/.cache/roc/packages $HOME/.cache/roc/talon $HOME/.cache/roc/talon/tmp $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x
+list_dirs $HOME/.cache/roc
+read_files $HOME/.cache/roc/talon/projects.json
+tree_info $HOME/.cache/roc/compat-old
+delete $HOME/.cache/roc/compat-old
+unlock $HOME/.cache/roc/talon/gc

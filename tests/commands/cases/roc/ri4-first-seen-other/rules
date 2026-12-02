@@ -1,0 +1,2 @@
+R-CV6 RQ12-a Q647 B7 B9 (slice 269b2). Run 1: compat.db has a first-seen row of 0.1.0 linux_x86_64 with another sha256 (source github-digest). The registry does not list 0.1.0, GitHub gives another digest: exit 16 with the text of R-CV6 (Facts), before any prompt or download, no new row. Red today: exit 2.
+Run 2 (home2, guard, green today): RQ12 (a), the other direction for a nightly: first seen from GitHub (cccc), the registry lists it with another sha256: exit 16 with the text of R-CV6, no GitHub request. (A listed RELEASE row is slice 269d1.)

@@ -6,6 +6,10 @@
 +{"tag_name":"nightly-2026-10-14-38a3029","draft":false,"prerelease":false,"published_at":"2026-10-14T15:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz","size":454,"digest":"sha256:3fa1627ea0da7c60c350ddbb16c199eca26d4162f38e0593f9d858f5dbda893d","content_type":"application/gzip","browser_download_url":"http://127.0.0.1:$PORT/dl/nightly-2026-10-14-38a3029/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz"}]},
 +{"tag_name":"nightly-2026-10-09-258ab27","draft":false,"prerelease":false,"published_at":"2026-10-09T15:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-10-09-258ab27.tar.gz","size":453,"digest":"sha256:ff21969c0cd5a03c63e0ad890bc09f0926a4981ec6e01681bcca87b03e99f813","content_type":"application/gzip","browser_download_url":"http://127.0.0.1:$PORT/dl/nightly-2026-10-09-258ab27/roc_nightly-linux_x86_64-2026-10-09-258ab27.tar.gz"}]}
 +]
+--- home/.cache/roc/talon/index/github/roc-lang/roc/1.json
++++ home/.cache/roc/talon/index/github/roc-lang/roc/1.json
+@@ -0,0 +1 @@
++[]
 --- home/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.talon.json
 +++ home/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.talon.json
 @@ -0,0 +1 @@
@@ -102,6 +106,10 @@
 +{"tag_name":"nightly-2026-10-14-38a3029","draft":false,"prerelease":false,"published_at":"2026-10-14T15:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz","size":454,"digest":"sha256:3fa1627ea0da7c60c350ddbb16c199eca26d4162f38e0593f9d858f5dbda893d","content_type":"application/gzip","browser_download_url":"http://127.0.0.1:$PORT/dl/nightly-2026-10-14-38a3029/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz"}]},
 +{"tag_name":"nightly-2026-10-09-258ab27","draft":false,"prerelease":false,"published_at":"2026-10-09T15:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-10-09-258ab27.tar.gz","size":453,"digest":"sha256:ff21969c0cd5a03c63e0ad890bc09f0926a4981ec6e01681bcca87b03e99f813","content_type":"application/gzip","browser_download_url":"http://127.0.0.1:$PORT/dl/nightly-2026-10-09-258ab27/roc_nightly-linux_x86_64-2026-10-09-258ab27.tar.gz"}]}
 +]
+--- project/c3/roc/talon/index/github/roc-lang/roc/1.json
++++ project/c3/roc/talon/index/github/roc-lang/roc/1.json
+@@ -0,0 +1 @@
++[]
 --- project/cfg2/talon/config.toml
 +++ project/cfg2/talon/config.toml
 @@ -0,0 +1 @@

@@ -1,0 +1,8 @@
+== roc install 0.1.0 --yes
+exit 15
+== roc install 0.1.0 --yes --offline
+exit 15
+== roc install 0.1.0 --yes
+exit 15
+== roc install 0.1.0 --yes env:HOME={w}/home2
+exit 15

@@ -1,0 +1,10 @@
+== roc install 0.1.0
+installed 0.1.0
+0.1.0 is now the default compiler
+exit 0
+== roc install 0.1.0
+0.1.0 is already installed
+exit 0
+== roc install 0.1.0 --json --yes env:HOME={w}/home2
+{"schema":1,"command":"roc install","ok":true,"data":{"id":"0.1.0","path":"$HOME2/.cache/roc/toolchains/0.1.0","installed":true,"default":false,"compiler":{"source":"github","in_log":false}},"error":null}
+exit 0

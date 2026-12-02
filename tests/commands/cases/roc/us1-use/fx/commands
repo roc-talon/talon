@@ -50,7 +50,7 @@ env:HOME={w}/home13 roc use nightly-2026-10-14-38a3029 --file p25/main.roc
 env:ROC_TOOLCHAIN=nightly-2026-October-14-38a3029 roc use nightly-2026-10-14-38a3029 --file p26/main.roc --json
 # R-U6 (gap row): ROC_TOOLCHAIN is set, but p23 has the pin already: nothing is written, so there is no note. One line, exit 0.
 env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27 roc use nightly-2026-10-14-38a3029 --file p23/main.roc
-# R-NS2 R-U3 (gap row): the pin of p28 is the release 0.1.0, which is not installed. No list has a release compiler, so the command stops before any offer (no list request): the failure of Compiler.require, no probe, no write.
-roc use nightly-2026-10-14-38a3029 --file p28/main.roc
+# R-U3 R-DL5 (slice 269b3 B10, Q647; was R-NS2 "no list has a release compiler"): the pin of p28 is the release 0.1.0, which is not installed. A release is downloaded as a nightly is, so TALON_AUTO_INSTALL=no is the refusal (no prompt, no request, no probe, no write): the text names the 3 ways, as for a nightly (row of home9). The download itself: roc/ri11-use.
+roc use nightly-2026-10-14-38a3029 --file p28/main.roc env:TALON_AUTO_INSTALL=no
 # R-CC7 R-H6 (gap row): the header of p29 changes between the first read and the write (a hook after the first probe round changes the text of the roc entry, which the command edits). The write sees it: exit 17, nothing is written. A change outside the span of the edit is no stop (R-H1).
 roc use nightly-2026-10-14-38a3029 --file p29/main.roc

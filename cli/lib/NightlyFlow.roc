@@ -84,7 +84,8 @@ is_free = |request| request.command == Upgrade and NightlyPlan.scope(request.nam
 listed! : Fx, ResolveBase.Request => Try({ releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]) }, Fail)
 listed! = |fx, request| {
 	host = Toolchain.host(fx.platform!())?
-	found = Nightlies.list_of!(fx, { net: request.net, roots: request.roots, now: request.?real ?? request.now, offline: request.offline, host, source: ResolveBase.list_first(request) })?
+	# Slice 269b (Q651 (D)): the list is for a compiler download: no fall back of R-RG9.
+	found = Nightlies.list_of!(fx, { net: request.net, roots: request.roots, now: request.?real ?? request.now, offline: request.offline, host, source: ResolveBase.list_first(request), fall: Bool.False })?
 	if (found.source == Missing) return Err(Toolchain.offline_no_list({}))
 	Ok({ releases: found.releases, fell: found.fell })
 }
@@ -105,7 +106,7 @@ known! = |fx, request, ctx, run| {
 	}
 	missing = |id| Compiler.find({ id, installed: toolchains, path: request.compiler }).is_err()
 	baselines = if (missing(run.held) and !Pin.same_id(run.held, newest)) [run.held] else []
-	if !baselines.is_empty() and !Pin.is_nightly(run.held) {
+	if !baselines.is_empty() and !Pin.has_source(run.held) {
 		_ = Compiler.require({ id: run.held, installed: toolchains, path: request.compiler })?
 	}
 	new_offers = offers!(fx, request, if (missing(newest)) [newest] else [])?

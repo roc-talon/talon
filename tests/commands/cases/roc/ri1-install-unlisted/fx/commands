@@ -1,0 +1,3 @@
+roc install 0.1.0
+roc install 0.1.0
+roc install 0.1.0 --json --yes env:HOME={w}/home2

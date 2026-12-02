@@ -199,14 +199,30 @@ expect {
 		("a link build", want("link-dev", Yes, Interactive), Refuse),
 		("a git build", want("git-0123abcd", Yes, NonInteractive), Refuse),
 		("a copy build", want("copy-x", Ask, Interactive), Refuse),
-		("a release version", want("0.1.0", Yes, Interactive), Refuse),
 		("the empty text", want("", Yes, Interactive), Refuse),
+		("not an id: 0.1.0_RC1 (269b3)", want("0.1.0_RC1", Yes, Interactive), Refuse),
+		("not an id: 0.1.0+x (269b3)", want("0.1.0+x", Yes, Interactive), Refuse),
+		("not an id: a version prefix 0.1 (269b3)", want("0.1", Yes, Interactive), Refuse),
+	]
+	# Slice 269b3 B10 (Q647, Q650 D3, R-PX4; the final rule ids are not written yet): the old row "a release version: Refuse" is replaced. A release and a prerelease that a pin names
+	# follow `TALON_AUTO_INSTALL` and the mode as a nightly does (audit F2: today both fixes of the text fail).
+	release_rows = [
+		("a release, yes (269b3)", want("0.1.0", Yes, Interactive), Install),
+		("a release, yes, no person (269b3)", want("0.1.0", Yes, NonInteractive), Install),
+		("a release, ask, a person (269b3)", want("0.1.0", Ask, Interactive), Ask),
+		("a release, ask, not known yet (269b3)", want("0.1.0", Ask, NeedsTty), NeedTty),
+		("a release, ask, no person (269b3, R-DL8)", want("0.1.0", Ask, NonInteractive), Refuse),
+		("a release, no (269b3, R-DL10)", want("0.1.0", No, Interactive), Refuse),
+		("a prerelease, yes (269b3, Q650 D3)", want("0.1.0-RC2", Yes, NonInteractive), Install),
+		("a prerelease, ask, a person (269b3)", want("0.1.0-RC2", Ask, Interactive), Ask),
 	]
 	bad_nightly = nightly_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
 	bad_other = other_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
+	bad_release = release_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
 	dbg bad_nightly
 	dbg bad_other
-	bad_nightly == [] and bad_other == []
+	dbg bad_release
+	bad_nightly == [] and bad_other == [] and bad_release == []
 }
 
 # R-PX5 R-PD6 R-PD7 R-WS5 R-SO3 R-SO4 R-SO5 (slice 070): the files that `Base.load!` reads. `Patches` is for `roc +<id>` and `ROC_TOOLCHAIN`: only the project file and the nearest `talon.toml` of the target file (the `[patch]`

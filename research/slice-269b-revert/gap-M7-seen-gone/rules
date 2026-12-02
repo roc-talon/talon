@@ -1,0 +1,1 @@
+GAP of mutant M7 (slice 269b). Q647 Q651-D R-CV6. compat.db has a row of 0.1.0 linux_x86_64 with the source `registry` and the same sha256 that GitHub gives now. The registry list does not have 0.1.0 any more: exit 16, "was in the registry list before", no download, no new row. Talon does not take a listed compiler from GitHub.

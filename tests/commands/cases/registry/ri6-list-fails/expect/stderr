@@ -1,0 +1,4 @@
+tln: error[network]: the registry http://127.0.0.1:9 (config.toml) answered 500: internal error. Use --registry direct, or registry = "direct" in config.toml, to read GitHub in place of it.
+tln: error[network]: no cached list of compilers and --offline is set
+tln: error[network]: the answer of the registry http://127.0.0.1:9 is not a toolchain list: InvalidJson("Missing field: asset_name")
+tln: error[network]: the registry https://registry.roc-talon.org (the built-in default) gave no answer: no DNS. Use --registry direct, or registry = "direct" in config.toml, to read GitHub in place of it.

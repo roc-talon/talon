@@ -1,0 +1,7 @@
+== roc use 0.1.0 --file p1/main.roc
+check: passed
+build: passed
+$PROJECT/p1/main.roc
+  ~ roc: nightly-2026-10-09-258ab27 -> 0.1.0
+the roc pin is now 0.1.0
+exit 0

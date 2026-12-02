@@ -1,0 +1,3 @@
+Q647 Q651-D RQ10-N3 RQ21-a R-RG9 B8 (slice 269b2; mutant M2). A list that could not be read is not "not listed": no GitHub request, no install.
+Run 1: GET /v1/toolchains answers 500: exit 15 (the text of R-RG9 for a registry that config.toml sets). Run 2: --offline and no kept list: exit 15. Run 3: a bad body (the 2nd answer): exit 15. Runs 1 to 3 are guards (green today).
+Run 4 (home2, no registry setting: the built-in default) has no answer. Q651 (D): R-RG9 does not apply to a compiler download, so no fall back to GitHub: exit 15 with the stop text that names --registry direct (Registry.stop_text). Red today: the warning, the fall back to the GitHub nightlies list, exit 2.

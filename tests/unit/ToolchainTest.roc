@@ -123,6 +123,69 @@ expect {
 		and latest(list, 0, Bool.False) == Err(Empty)
 }
 
+# R-NS2 R-NS3 Q648 Q649 (slice 269b1 B3; audit F7; the final rule ids of Q648 are not written yet): with the `nightly` switch off the domain is the releases of the list, not empty. `named` and `auto` keep the list order
+# (the order of `Nightlies.order`: releases by version, Q648). `min-release-age` hides a young release. A prerelease is never in `auto` (Q650 D3: it can only be named). A version over the limits of R-IK9 is named only (RQ22 (a)).
+# `latest` with the switch off is the newest release by version, never a nightly. With the switch on and both lines the choice is RQ1 and RQ3 (slice 269c1): not asserted here.
+expect {
+	now = 1_000_000_000
+	day = 86400
+	rel_asset = |id| Ok({ name: "roc-linux_x86_64-${id}.tar.gz", url: "https://github.com/roc-lang/roc/releases/download/${id}/roc-linux_x86_64-${id}.tar.gz", size: 95_016_159, sha256: Ok(sha_a) })
+	n09 = "nightly-2026-10-09-258ab27"
+	n14 = "nightly-2026-10-14-38a3029"
+	list = [
+		rel({ id: "0.1.0", at: now - 9 * day, asset: rel_asset("0.1.0") }),
+		rel({ id: "0.1.0-RC2", at: now - 12 * day, asset: rel_asset("0.1.0-RC2") }),
+		rel({ id: "0.1.9", at: now - 3 * day, asset: rel_asset("0.1.9") }),
+		rel({ id: "0.1.10", at: now - 30 * day, asset: rel_asset("0.1.10") }),
+		rel({ id: "0.1.11", at: now - 5 * day, asset: Err(NoAsset) }),
+		rel({ id: "0.2.0", at: now - day, asset: rel_asset("0.2.0") }),
+		rel({ id: "4096.0.0", at: now - 9 * day, asset: rel_asset("4096.0.0") }),
+		rel({ id: n09, at: now - 9 * day, asset: Ok(one_asset(n09)) }),
+		rel({ id: n14, at: now - 3 * day, asset: Ok(one_asset(n14)) }),
+	]
+	off = Toolchain.domain({ releases: list, now, min_age: 2 * day, nightly: Bool.False, exclude: [] })
+	off_no_age = Toolchain.domain({ releases: list, now, min_age: 0, nightly: Bool.False, exclude: [] })
+	latest = |releases, min_age, nightly| Toolchain.latest({ releases, now, min_age, nightly, exclude: [] })
+	rows = [
+		("off: auto is the old enough releases, not empty (F7)", off.auto, ["0.1.0", "0.1.9", "0.1.10"]),
+		("off: named is each candidate, also a prerelease, a young release and a nightly (R-NS4)", off.named, ["0.1.0", "0.1.0-RC2", "0.1.9", "0.1.10", "0.2.0", "4096.0.0", n09, n14]),
+		("off, min_age 0: the young release too", off_no_age.auto, ["0.1.0", "0.1.9", "0.1.10", "0.2.0"]),
+		("off, roc-lang/roc excluded from the age: the young release too (R-C15)", Toolchain.domain({ releases: list, now, min_age: 2 * day, nightly: Bool.False, exclude: ["roc-lang/roc"] }).auto, ["0.1.0", "0.1.9", "0.1.10", "0.2.0"]),
+	]
+	latest_rows = [
+		("latest, off: the newest old enough release by version", latest(list, 2 * day, Bool.False), Ok("0.1.10")),
+		("latest, off, min_age 0: 0.2.0", latest(list, 0, Bool.False), Ok("0.2.0")),
+		("latest, off, only a prerelease and nightlies: Empty", latest([rel({ id: "0.1.0-RC2", at: now - 12 * day, asset: rel_asset("0.1.0-RC2") }), rel({ id: n09, at: now - 9 * day, asset: Ok(one_asset(n09)) })], 0, Bool.False), Err(Empty)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
+	bad_latest = latest_rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
+	dbg bad
+	dbg bad_latest
+	bad == [] and bad_latest == []
+}
+
+# Q648 (slice 269b1 B2; audit F8; the final rule id is not written yet): `Nightlies.order` of a list with both lines. Each line is in its own order: releases by version (never by date, also when
+# a later version has an earlier `published_at`), nightlies by date (R-NS1, as today). Where the lines go relative to each other is not asserted (no order between the lines).
+# Today a release has the key of its `published_at` and goes before every nightly (F8), so 2 releases are ordered by date.
+expect {
+	t = |text| Clock.parse_utc(text) ?? 0
+	n09 = "nightly-2026-10-09-258ab27"
+	n14 = "nightly-2026-10-14-38a3029"
+	input = [
+		rel({ id: "0.1.10", at: t("2026-10-02T12:00:00Z"), asset: Err(NoAsset) }),
+		rel({ id: n14, at: t("2026-10-14T12:00:00Z"), asset: Err(NoAsset) }),
+		rel({ id: "0.1.9", at: t("2026-10-20T12:00:00Z"), asset: Err(NoAsset) }),
+		rel({ id: "0.2.0", at: t("2026-10-01T12:00:00Z"), asset: Err(NoAsset) }),
+		rel({ id: n09, at: t("2026-10-09T12:00:00Z"), asset: Err(NoAsset) }),
+		rel({ id: "0.1.0", at: 0, asset: Err(NoAsset) }),
+	]
+	ids = Nightlies.order(input).map(|r| r.id)
+	releases = ids.keep_if(|id| Pin.line(id) == Stable)
+	nightlies = ids.keep_if(|id| Pin.line(id) == Nightly)
+	dbg ids
+	releases == ["0.1.0", "0.1.9", "0.1.10", "0.2.0"] and nightlies == [n09, n14] and ids.len() == 6
+}
+
 # R-CV2, R-SC10, R-NS2 (review of slice 021, Q6): why `pick` found no compiler. The exact id of a nightly that has no asset for the host names the host: `<id> has no asset for <target>` (kind `Usage`, exit 2).
 # A prefix of that id, an id that is not in the list, an id with an asset, and every other error keep the text of `Nightlies.failure`.
 # Slice 022 (Q5 of slice 020, R-NS2): `Empty` with the switch off names the switch and its source (exit 10). With the switch on it is the text of `Nightlies.failure`.
@@ -260,6 +323,10 @@ expect {
 		({ before: base, after: base.concat([file("compat-new-file")]) }, Err(Unknown)),
 		({ before: base, after: base.concat([dir("other", 9)]) }, Err(Unknown)),
 		({ before: [], after: [] }, Err(Unknown)),
+		# Q669 RQ25 (slice 269b3 B12, GUARD): roc's build cache `files-v2/` (0.1.0 and the nightlies of 2026-11 write only it) is ignored: new, or with a later time
+		({ before: base, after: base.concat([dir("files-v2", 9)]) }, Err(Unknown)),
+		({ before: base.concat([dir("files-v2", 5)]), after: base.concat([dir("files-v2", 9)]) }, Err(Unknown)),
+		({ before: base, after: base.concat([dir("files-v2", 9), dir("compat-abc", 7)]) }, Ok("abc")),
 		# 2 or more: the names, in byte order (another process made one too)
 		({ before: base, after: base.concat([dir("compat-b", 7), dir("compat-a", 7)]) }, Err(Several(["a", "b"]))),
 		({ before: base, after: [dir("compat-old", 9), dir("compat-new", 9)] }, Err(Several(["new", "old"]))),
@@ -414,8 +481,8 @@ expect {
 		("a semver range takes releases only", pick(list, Semver("0.1.*"), 0, Err(None), Bool.True), Err(NoneKnown)),
 		("a semver range: not the newer series", pick(mixed, Semver("0.1.*"), 0, Err(None), Bool.True), Ok("0.1.1")),
 		("2 nightlies of one day: published_at, not the sha (R-NS1)", pick(same_day, Any, 0, Err(None), Bool.True), Ok("nightly-2026-10-12-0000001")),
-		("a release is newer than a nightly of its day, early in the day (R-NS1)", pick(early, Any, 0, Err(None), Bool.True), Ok("0.1.1")),
-		("a release is newer than a nightly of its day, late in the day (R-NS1)", pick(late, Any, 0, Err(None), Bool.True), Ok("0.1.1")),
+		("a release before a nightly of its day, early in the day (slice 269b2 B2: Q648 and RQ1 (a), releases first; was R-NS1 by date)", pick(early, Any, 0, Err(None), Bool.True), Ok("0.1.1")),
+		("a release before a nightly of its day, late in the day (slice 269b2 B2: Q648 and RQ1 (a), releases first; was R-NS1 by date)", pick(late, Any, 0, Err(None), Bool.True), Ok("0.1.1")),
 		("Any: the newest release of all", pick(mixed, Any, 0, Err(None), Bool.True), Ok("0.2.0")),
 		("the switch is off: the newest release", pick(mixed, Any, 0, Err(None), Bool.False), Ok("0.2.0")),
 		("the switch is off: no nightly even when it is the newest", pick(early, Any, 0, Err(None), Bool.False), Ok("0.1.1")),

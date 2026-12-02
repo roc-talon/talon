@@ -25,5 +25,5 @@ $PROJECT/p26/main.roc
   + roc: nightly-2026-10-14-38a3029
 the roc pin is now nightly-2026-10-14-38a3029
 note: ROC_TOOLCHAIN is nightly-2026-October-14-38a3029. It has a higher priority than the new pin nightly-2026-10-14-38a3029, so it still selects the compiler. The pin is used when ROC_TOOLCHAIN is not set.
-tln: error[consent]: the compiler 0.1.0 is not installed. Run: tln roc install 0.1.0.
+tln: error[consent]: the compiler 0.1.0 is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install 0.1.0, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
 tln: error[conflict]: $PROJECT/p29/main.roc changed while tln ran. Nothing was written. Run the command again.

@@ -1,0 +1,3 @@
+M1: killed by L0 [ReleasesTest]: FAIL(exit 1)  7 passed; 1 failed; 0 compiler errors; 
+M9: L0 [ReleasesTest] PASS; L2 [registry/rg9-add-full-down registry/rg9-closure-429 registry/rg9-closure-503 registry/rg9-default-down registry/rg9-install-note registry/rg9-later-down registry/rg9-list-then-closure registry/rg9-login-down registry/rg9-logout-down registry/rg9-outdated-note registry/rg9-set-down registry/rg9-short-down registry/rg9-toolchains-down registry/rg9-upgrade-list-then-closure]: registry/rg9-list-then-closure commands: 13 passed, 1 failed 
+done

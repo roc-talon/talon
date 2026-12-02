@@ -1,0 +1,7 @@
+== roc install @latest --yes
+installed nightly-2026-10-17-601b54c
+nightly-2026-10-17-601b54c is now the default compiler
+exit 0
+== roc update --yes
+nightly-2026-10-17-601b54c is the newest
+exit 0

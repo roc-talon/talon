@@ -238,6 +238,7 @@ expect {
 # `--yes` and `TALON_AUTO_INSTALL=yes` give the answer Yes with no prompt and no `tty!` call. `TALON_AUTO_INSTALL=no` refuses with no prompt in each mode. With none of them: a person is asked (the default is No), the terminal is asked when that is
 # not known, and a run with no person needs consent (`NeedsConsent`: exit 13, `download_stop` gives the text, so the caller reads the list first). A text that is not a nightly tag is never downloaded (as the proxy: Q2 of slice 023b), also with `yes`, and it never asks the terminal.
 # `TALON_AUTO_INSTALL=no` refuses with no prompt, unless a flag on the command line (`--allow-downloads`, `--yes`) answers: flag over environment (answer Q1 of the review).
+# Q647 Q650-D3 R-DL2 R-PX4 (slice 269b3 B10, the final rule ids are not written yet): a release `X.Y.Z` and a prerelease `X.Y.Z-<pre>` are downloaded as a nightly is. Only a text that is not a full id stays refused.
 expect {
 	a2 = "nightly-2026-10-09-258ab27"
 	jul = "nightly-2026-July-31-123c5d7"
@@ -285,15 +286,33 @@ expect {
 		("a link build", want("link-dev", Ask, Interactive, Bool.False, flagged), "refuse"),
 		("a git build, no person", want("git-0123abcd", Yes, NonInteractive, Bool.False, none), "refuse"),
 		("a copy build", want("copy-x", Ask, Interactive, Bool.True, none), "refuse"),
-		("a release version", want("0.1.0", Yes, Interactive, Bool.False, none), "refuse"),
-		("a release version, auto no: the P0 refusal, not the variable", want("0.1.0", No, Interactive, Bool.False, none), "refuse"),
 		("the empty text", want("", Yes, Interactive, Bool.False, none), "refuse"),
+		# Slice 269b3 B10 (Q647, Q650 D3, R-DL2; the final rule id is not written yet): an id of the release line is downloaded as a nightly is (R-CV1 source: roc-lang/roc).
+		# Text that is not a full id stays refused: no source can give it.
+		("not an id: 0.1.0_RC1 (269b3)", want("0.1.0_RC1", Yes, Interactive, Bool.False, none), "refuse"),
+		("not an id: a build part 0.1.0+x (269b3)", want("0.1.0+x", Yes, Interactive, Bool.False, none), "refuse"),
+		("not an id: v0.1.0 (269b3)", want("v0.1.0", Yes, Interactive, Bool.False, none), "refuse"),
+		("not an id: a version prefix 0.1 (269b3)", want("0.1", Yes, Interactive, Bool.False, none), "refuse"),
 	]
+	# Slice 269b3 B10: the old rows "a release version: refuse" and "a release version, auto no: the P0 refusal" are replaced by these rows (Q647: a named release comes from roc-lang/roc).
+	release_rows = [
+		("a release, yes (269b3)", want("0.1.0", Yes, Interactive, Bool.False, none), "install"),
+		("a release, auto no: the variable, not a refusal (269b3)", want("0.1.0", No, Interactive, Bool.False, none), "auto-no"),
+		("a release, ask, a person (269b3)", want("0.1.0", Ask, Interactive, Bool.False, none), "ask"),
+		("a release, ask, not known yet (269b3)", want("0.1.0", Ask, NeedsTty, Bool.False, none), "need-tty"),
+		("a release, ask, no person (269b3, R-DL4)", want("0.1.0", Ask, NonInteractive, Bool.False, none), stop),
+		("a release, --allow-downloads, no person (269b3)", want("0.1.0", Ask, NonInteractive, Bool.False, flagged), "install"),
+		("a prerelease, yes (269b3, Q650 D3: it can be named)", want("0.1.0-RC2", Yes, Interactive, Bool.False, none), "install"),
+		("a prerelease, ask, no person (269b3)", want("0.1.0-RC2", Ask, NonInteractive, Bool.False, none), stop),
+		("a patch release, yes (269b3)", want("0.1.10", Yes, NonInteractive, Bool.False, none), "install"),
+	]
+	bad_release = release_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
+	dbg bad_release
 	bad_nightly = nightly_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
 	bad_other = other_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
 	dbg bad_nightly
 	dbg bad_other
-	bad_nightly == [] and bad_other == []
+	bad_nightly == [] and bad_other == [] and bad_release == []
 }
 
 # R-DL1 R-DL4 R-NI5 R-NM5 R-EC13 (slice 025): the stop of a run with no person and no answer for a required download. Kind Consent (exit 13). The text is the text of the design example of `--json` (CLI 3): the count, the size, the flags.

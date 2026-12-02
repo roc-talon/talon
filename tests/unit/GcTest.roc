@@ -395,6 +395,19 @@ expect {
 			]
 }
 
+# Q669 RQ25 R-GC2 R-GC3 (slice 269b3 B12, GUARD): roc's build cache `files-v2/` (0.1.0 and the nightlies of 2026-11 write only it, slice file 269b section 7) is never a GC candidate,
+# in the build root (`ROC_CACHE_DIR`) or in the cache root, also when no compiler is installed. It is roc's own cache. `compat-old` next to it goes as before.
+expect {
+	roots = match Roots.from_env([("HOME", "/h"), ("XDG_CACHE_HOME", "/c"), ("ROC_CACHE_DIR", "/b")]) {
+		Ok(r) => r
+		Err(_) => crash "the test roots do not parse"
+	}
+	e = |path| { path, is_dir: Bool.True, mtime: 0 }
+	found = Gc.candidates({ roots, entries: [], builds: [e("/b/files-v2"), e("/b/compat-old"), e("/c/roc/files-v2")], protected: [], owned: [] })
+	dbg found
+	found == { pkgs: [], builds: ["/b/compat-old"] } and !Gc.is_build_name("files-v2")
+}
+
 # R-GC11, R-OUT2, R-OUT4 (slice 028b, proposal): the sizes in the report, the total, and the `data`. `Toolchain.size_text` writes a size (`999 B`, `2.0 KB`, `1.5 MB`, `3.1 GB`).
 # An item with no size has no suffix. A skipped toolchain and a project have no size, and a skipped toolchain is not in the total. The total is on the line before the dry run line, and is not there when no removed item has a size.
 # `freed` counts an item once (2 compilers with one compat id list one path twice) and an item with no size 0.
