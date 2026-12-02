@@ -1,0 +1,8 @@
+== probe json --file apps/a/main.roc
+unit check of acme/json 2.0.0 on nightly-2026-10-14-38a3029-safe: pass
+exit 0
+== probe --file apps/a/main.roc
+$PROJECT/apps/a/main.roc on nightly-2026-10-14-38a3029-safe
+check: passed
+build: passed
+exit 0

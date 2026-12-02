@@ -25,6 +25,7 @@ import PrivacyGuard
 import Prompt
 import Ref
 import ResolveBase
+import SafeRoc
 import Scope
 import SuccessorFlow
 import UnknownValues
@@ -307,7 +308,8 @@ held_nightly! = |fx, request, ready, stuck| {
 		Ok(list) => list
 		Err(NotRead) => PickLoop.releases!(fx, request)
 	}
-	values = NightlyFlow.movable!(fx, request, { loaded: ready.loaded, settings: ready.settings }, { held: ready.setup.held ?? "", snapshot: ready.snapshot, releases })
+	# Slice 277b2: the nightly moves read the plain id of a held twin (the line of the pin, Q277-6 (a)).
+	values = NightlyFlow.movable!(fx, request, { loaded: ready.loaded, settings: ready.settings }, { held: SafeRoc.written(ready.setup.held ?? ""), snapshot: ready.snapshot, releases })
 	{ setup: { ..ready.setup, movable: Ok(values) }, probed: { ..stuck.probed, listed: Ok(releases) } }
 }
 
@@ -320,7 +322,7 @@ roc_moves : PickFlow.Ready, { slots : List(Pick.Slot), setup : PickLoop.Setup },
 roc_moves = |ready, second, looped| match second.setup.movable {
 	Err(None) => []
 	Ok(_) => {
-		held = ready.setup.held ?? ""
+		held = SafeRoc.written(ready.setup.held ?? "")
 		why = Lags.blame({ releases: chosen_rows(second.slots, looped.chosen), compiler: held, checks: looped.probed.checks, inferred: looped.probed.inferred, used: looped.probed.used }) ?? "it does not fit the closure of the tuple"
 		match NightlyPlan.roc_move({ held, nightly: looped.nightly, why, members: ready.loaded.members.map(|m| m.file) }) {
 			Ok(move) => [move]

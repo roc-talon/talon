@@ -1,0 +1,7 @@
+== add acme/util --file app/main.roc
+check: passed
+build: passed
+$PROJECT/app/main.roc
+  + util: acme/util 1.1.0
+resolved at 2026-10-15T12:00:00Z, 6 probes
+exit 0

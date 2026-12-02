@@ -467,3 +467,57 @@ User, 2026-12-02 (Design Q667): no fallback to two requests and no backward comp
 | Q277b-2 | (a) `tln roc update` with the setting on, candidates but none with a twin for the host: exit 10 with the no-twin text |
 | Q277b-3 | (b) NOT the recommendation: a mapped twin that is not on the first page of the direct list is asked by tag (`GET /repos/roc-lang/nightlies/releases/tags/X-safe`, as R-SO14 for a named id). Exit 10 with the no-twin text only when that tag is not there or has no `-safe` asset for the host |
 | Q277b-4 | (a) The proxy install of a mapped twin writes `default-roc = X` (the plain id) when none is set, as `proxy/px2-install` |
+
+## 9c. 277b2 tests
+
+State: tests (red), 2026-12-02. Questions Q277b2-1 (a) and Q277b2-2 (a) are answered (end of this file). Tools: `research/slice-277b2/` (`gen.py`, `fix.py`). Recipe: `gen.py <root> stand` writes the given and fx files with a stand-in nightly S (`nightly-2026-10-14-38a302a`, pins are S, the setting is a comment). Bake with `UPDATE=1 CASES=<root> tests/commands/run.sh` (from a worktree of HEAD). `gen.py tests/commands/cases final` writes the final given and fx files. `fix.py <stand root> tests/commands/cases` turns S into `X-safe` (the header pin `roc: "S"` becomes the plain X) and does the by-hand parts (sf23 body, sf25 tag request and text, sf26 text).
+
+| Case | Checks | Rules | State |
+| --- | --- | --- | --- |
+| L2 `verify/sf20-verify-twin` | probes on `toolchains/X-safe/roc`, `.last-use` and facts of the twin, pins stay X, run 2 skips the build by twin facts | Q277-6 (a), U4, R-SO19, R-SO21 | red |
+| L2 `verify/sf21-twin-facts-not-plain` | setting off, twin facts never count for X | U4 | green guard |
+| L2 `verify/sf22-plain-facts-not-twin` | setting on, plain facts never count for X-safe | U4, Q277-6 (a) | red |
+| L2 `registry/sf23-verify-closure-twin` | one POST, `compilers` list, twin first, then plain | Q667, Q663, R-AP16 | red |
+| L2 `probe/sf24-probe-twin` | `probe json` and `probe` on the twin, twin fact | Q277-6 (a), R-PB1 | red |
+| L2 `verify/sf25-no-twin` | list has X, no X-safe: tag request, exit 10, no-twin text; `TALON_SAFE_ROC=0` runs X | Q277-3 (a), Q277b-3 (b) | red |
+| L2 `verify/sf26-twin-refused` | `verify`, `probe`, `update`, twin not installed, `TALON_AUTO_INSTALL=no`: exit 13, text names X-safe and `, mapped by safe-roc` | Q277b2-1 (a), R-DL2, R-DL10, R-NI5 | red |
+| L2 `update/sf27-update-twin` | `update` and `upgrade` probe on the twin, facts of the twin, header keeps `roc: X`; `outdated` probes nothing | Q277-6 (a), R-SO19, R-H6, R-RU1 | red |
+| L2 `add/sf28-add-twin` | `add` ladder probes on the twin, header keeps `roc: X` | Q277-6 (a), R-SO19, R-H1, R-H6 | red |
+| L0 `SafeAgeTest` (driver `l0-14.roc`) | `Nightlies.visible`: a twin 10 s younger than its plain is visible at the age edge, hidden one second before, shown by a snapshot at the plain time | Q277-12 (a), Q277b2-2 (a), R-C7 | red |
+
+Q277b2-2 (a) is also tested by `SafeAgeTest` only, not by an L2 case (the case would need a registry list with twin rows: deferred, 269d1 and 278). Q277-12 class and switch: not tested (deferred as in 9b). The code agent wires `SafeRoc.age_time` or `gate_id` into `Nightlies.visible` (and `ClosureRequest` line 88, `Pick`, if they see twin rows).
+
+Mutation check (research/slice-277b2-revert/RESULT.md): 11 mutants, 6 killed, 2 equivalent, 2 gap tests added to `SafeAgeTest` (a twin with no plain row keeps its own time; the plain row in the other tag form), M9 waits for 269d1.
+
+Gaps, said plainly: `install` has no case, because with nothing to change it holds no compiler (`nothing to change`, no probe). The refusal of `upgrade` is not tested, because the list read of `upgrade roc` is another path (note `the compiler list could not be read; roc stays X`, the plain id in the note: sf27 expects it). `outdated` shows no twin evidence difference in sf27 (the output is the same). All expected files were read: no `/home/` path and no baked failure (the paths `talon/tmp/<id>` are under `$HOME`).
+
+Proposed text (TW24), sf26: `tln: error[consent]: the compiler X-safe (the roc: entry of the header, mapped by safe-roc) is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install X-safe, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.` Other proposed texts: as 9b and sf25 (section 5 no-twin text; the `note: platform changes` line comes before it).
+
+### Answers 277b2 (the user, 2026-12-02)
+
+| Id | Answer |
+| --- | --- |
+| Q277b2-1 | (a) A command (verify, probe, install, ...) that holds a mapped twin that is not installed, download refused: exit 13 with the command's own consent text, naming `X-safe` and `, mapped by safe-roc` (as `SafeRoc.missing`) |
+| Q277b2-2 | (a) The age gate of a twin uses its plain row (`SafeRoc.age_time`, Q277-12 (a)). Wire it into the list readers; an L0 row at the age edge |
+
+## 9d. 277b2 code
+
+No dispute: the code agent did not edit a test (TW18), and every 277b2 test is green.
+
+| Where | Change |
+| --- | --- |
+| `Nightlies.visible` (`gate_time`) | A twin row reads the time of its plain row for the age and the snapshot; no plain row in the list: its own time (Q277-12 (a), Q277b2-2 (a)) |
+| `SafeRoc.held` | The held compiler of a command under the setting (as `map`, no installed list); `mapped` is the source text for the consent text |
+| `ResolveBase.safe_held!`, `probe_id`, `Request.safe`, `ladder_downloads` | After `check_pin` (the gate of the plain id), `decision.held` becomes the twin; `request.safe` is `Mapped` |
+| `VerifyFlow`, `ProbeFlow.started!`, `InstallFlow.resolve!`, `InstallWrite.ladder!` | The probes, `.last-use`, facts and the `Held` window are of the twin. `decision.writes`, `NightlyFlow.plan!` and the pin of a move stay plain (`SafeRoc.written`) |
+| `PickFlow.held_nightly!`, `roc_moves` | The nightly moves read the plain id of a held twin |
+| `Start.Downloads.safe`, `Consent.mapped_refused` | Refused download of a mapped twin: exit 13 with `, mapped by safe-roc` (Q277b2-1 (a)). The offer asks the twin by tag, else exit 10 (Q277b-3 (b)) |
+
+Gaps (not tested, not built): a free nightly candidate of `upgrade` and a held move probe on the plain candidate in the oracle loop (the domain has no twin rows: 269d1, 278); the pick of R-SO14 in a command (no compiler selected) is not mapped; the Q277-4 (b) note of a local build is not printed by `tln` commands.
+
+| Step | Result |
+| --- | --- |
+| `scripts/test.sh check fmt l0` | pass (l0 over its time budget: WARN only) |
+| L2 `sf20` to `sf28` | 10 of 10 pass |
+| L2 full (933 cases) | 933 pass |
+| L3 `compilers/sf17-safe-setting` | pass |

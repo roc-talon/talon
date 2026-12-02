@@ -1,0 +1,3 @@
+env:TALON_AUTO_INSTALL=no verify --file p1/main.roc
+env:TALON_AUTO_INSTALL=no probe json --file p1/main.roc
+env:TALON_AUTO_INSTALL=no update json --file p1/main.roc

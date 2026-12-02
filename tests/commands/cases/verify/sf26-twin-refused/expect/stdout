@@ -1,0 +1,7 @@
+== env:TALON_AUTO_INSTALL=no verify --file p1/main.roc
+note: platform changes: acme/pfx 0.1.0 -> acme/pfx 0.1.1
+exit 13
+== env:TALON_AUTO_INSTALL=no probe json --file p1/main.roc
+exit 13
+== env:TALON_AUTO_INSTALL=no update json --file p1/main.roc
+exit 13

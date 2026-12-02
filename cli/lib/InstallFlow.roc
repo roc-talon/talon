@@ -31,6 +31,7 @@ import Report
 import ResolveBase
 import ResolveLoad
 import ResolveSelect
+import SafeRoc
 import ShareHook
 import ToolsPlan
 import ToolsStep
@@ -238,11 +239,11 @@ frozen! = |fx, request, loaded, built, decision, with_tools| {
 
 # `install`, `update` and `add`: the steps of the flow in the slice file.
 resolve! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, { decision : Pin.Decision, fresh : Bool, range_note : Try(Str, [None]) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]) }, Fail)
-resolve! = |fx, request, loaded, built, start| {
+resolve! = |fx, asked, loaded, built, start| {
 	decision = start.decision
-	settings = ResolveBase.settings_of(request, loaded)
+	settings = ResolveBase.settings_of(asked, loaded)
 	# Slice 039 (R-UP6, D6): the range and the switch do not stop a free nightly. A run with no compiler does.
-	free_nightly = request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Free
+	free_nightly = asked.command == Upgrade and NightlyPlan.scope(asked.names).nightly == Free
 	if free_nightly {
 		match decision.held {
 			Err(NoCompiler) => return Err(Compiler.failure(NoCompiler))
@@ -250,8 +251,13 @@ resolve! = |fx, request, loaded, built, start| {
 		}
 	} else {
 		# R-SO22, R-SO19: a run with no compiler here picked none, because no probe will run (`will_probe`).
-		ResolveBase.check_pin(loaded, settings, decision, if (request.no_check or decision.held.is_err()) LockNoCheck else Lock)?
+		ResolveBase.check_pin(loaded, settings, decision, if (asked.no_check or decision.held.is_err()) LockNoCheck else Lock)?
 	}
+	# Slice 277b2 (Q277-6 (a), R-SO19): with the setting `safe-roc` the probes run on the twin of the held compiler (`probe`), after the gate of the plain id (Q277-12 (a)).
+	# The nightly plan, the notes and the pins keep the plain id (`decision`).
+	safe = ResolveBase.safe_held!(fx, asked, loaded, decision)?
+	request = safe.request
+	probe = safe.decision
 	# R-C16 (slice 084): the note of a new rank 4 pick that only a pattern kept comes after the note of the pin (R-SO20).
 	pin_notes = ResolveBase.pin_notes(decision).concat(start.range_note.map_ok(|text| [text]) ?? [])
 	for note in pin_notes {
@@ -266,7 +272,7 @@ resolve! = |fx, request, loaded, built, start| {
 		_ => ResolveSelect.snapshot_of(request, loaded.intent)?
 	}
 	# R-SO22, U3: `--no-check` runs no probe and no lookup. Else the probe rounds use the held compiler.
-	held = if (request.no_check) Err(None) else decision.held.map_err(|_| None)
+	held = if (request.no_check) Err(None) else probe.held.map_err(|_| None)
 	plan = match decision.held {
 		Ok(id) if free_nightly and !request.no_check => NightlyFlow.plan!(fx, request, loaded, settings, { held: id, snapshot })?
 		_ => { free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Err(None), fell: Err(None) }
@@ -286,7 +292,7 @@ resolve! = |fx, request, loaded, built, start| {
 				Err(_) => None
 				Ok(id) => match plan.releases {
 					Ok(list) if !list.is_empty() => Free(ResolveBase.compiler_domain(request, loaded, settings, { releases: list, snapshot: query.snapshot }))
-					_ => Held(id)
+					_ => Held(ResolveBase.probe_id(request, id))
 				}
 			}
 			{ ..after_plan, registry: Read({ ..query, window, listed: query.listed or plan.releases.is_ok() }) }
@@ -433,7 +439,8 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 	# Slice 039c (R-RP4): a held move of the nightly (the row `roc` of the moves) writes the new pin with the other moves.
 	moved = match moves.find_first(|m| m.alias == "roc") {
 		Ok(held_move) => Ok(held_move.to)
-		Err(_) => match NightlyFlow.moved_to(request, unified.differ, decision.held, after.nightly) {
+		# Slice 277b2 (Q277-6 (a), F4): the nightly of a run on a twin is written as its plain id.
+		Err(_) => match NightlyFlow.moved_to(request, unified.differ, decision.held, after.nightly.map_ok(SafeRoc.written)) {
 			Ok(id) => Ok(id)
 			Err(Same) => fresh_pin(after.fresh, decision.held)
 		}

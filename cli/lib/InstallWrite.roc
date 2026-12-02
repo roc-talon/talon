@@ -107,10 +107,14 @@ InstallWrite :: [].{
 					roots: request.roots,
 					now: request.now,
 					path_roc: request.compiler,
-					held: match facts.candidate {
-						Ok(id) => id
-						Err(None) => facts.decision.held ?? ""
-					},
+					# Slice 277b2 (Q277-6 (a)): the probes of a run that the setting `safe-roc` mapped run on the twins.
+					held: ResolveBase.probe_id(
+						request,
+						match facts.candidate {
+							Ok(id) => id
+							Err(None) => facts.decision.held ?? ""
+						},
+					),
 					members,
 					owners: rows.map(|r| r.owner),
 					moved: rows.keep_if(|r| r.moved).map(|r| r.owner),
@@ -119,7 +123,7 @@ InstallWrite :: [].{
 					probe: ResolveBase.probe_settings(request, loaded),
 					no_probe: request.probe.no_probe,
 					closures: facts.closures,
-					loop: { started: facts.probed.started, looked: facts.probed.looked, checks: facts.probed.checks, count: facts.probed.count, base: loop_base(facts.candidate, facts.decision), answer: ResolveBase.answer_of(request), share: ShareHook.ran_of(request, { notes: Bool.False, second: facts.probed.second }).map_ok(|ran| { ..ran, headers: facts.headers }) },
+					loop: { started: facts.probed.started, looked: facts.probed.looked, checks: facts.probed.checks, count: facts.probed.count, base: loop_base(facts.candidate, facts.decision).map_ok(|id| ResolveBase.probe_id(request, id)), answer: ResolveBase.answer_of(request), share: ShareHook.ran_of(request, { notes: Bool.False, second: facts.probed.second }).map_ok(|ran| { ..ran, headers: facts.headers }) },
 				},
 			)?
 			# Slice 218 (R-SM1): the builds of step 3 for the smoke build, in `built`.

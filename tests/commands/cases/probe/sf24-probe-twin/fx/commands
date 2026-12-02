@@ -1,0 +1,2 @@
+probe json --file apps/a/main.roc
+probe --file apps/a/main.roc

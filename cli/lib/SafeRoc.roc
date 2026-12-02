@@ -13,6 +13,7 @@ import Pin
 ## | `written`, `default_to_set` | The pin and the default that Talon writes: always the plain id | Q277-6 (a), Q277-9 (a) |
 ## | `update_pick` | The pick of `tln roc update` | Q277-13 (a), Q277b-2 (a) |
 ## | `gate_id`, `age_time` | The gates of a twin are the gates of its plain id | Q277-12 (a) |
+## | `held` | The compiler that a command holds and probes (slice 277b2) | Q277-6 (a) |
 SafeRoc :: [].{
 
 	## Where the setting comes from (for the texts).
@@ -62,6 +63,16 @@ SafeRoc :: [].{
 				}
 			}
 		}
+	}
+
+	## Slice 277b2 (Q277-6 (a), Q277-2 (b)): the compiler that a command holds and probes (R-SO19: `install`, `add`, `update`, `upgrade`, `verify`, `probe`, `outdated`). `from` is the rank of the held id.
+	## As `map` with no installed list (the start of the probes finds the twin or downloads it): rank `Env` (`ROC_TOOLCHAIN`) is named and stays, a nightly gives its twin, a local or user-channel build stays, a release stops (exit 10).
+	## `mapped` is the source text of the held id (`Base.rank_text`) for the consent text of a twin download (Q277b2-1 (a)). `Err(None)` when the id did not change.
+	held : { on : Bool, source : SafeRoc.Source, host : Str, id : Str, from : Base.Rank } -> Try({ id : Str, mapped : Try(Str, [None]) }, Fail)
+	held = |run| {
+		done = SafeRoc.map({ on: run.on, source: run.source, host: run.host, selected: { id: run.id, rank: run.from, state: Installed }, installed: [] })?
+		id = done.selected.id
+		Ok({ id, mapped: if (id == run.id) Err(None) else Ok(Base.rank_text({ id: run.id, rank: run.from })) })
 	}
 
 	## Q277-3 (a), A16: the stop when the setting is on and the selected compiler has no twin for the host. Kind `NoTuple` (exit 10). `id` is the PLAIN id.

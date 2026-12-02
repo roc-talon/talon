@@ -1,0 +1,22 @@
+== update json --file p1/main.roc
+check: passed
+build: passed
+$PROJECT/p1/main.roc
+  ~ json: acme/json 2.0.0 -> 2.1.0
+resolved at 2026-10-15T12:00:00Z, 5 probes
+exit 0
+== upgrade --file p2/main.roc
+note: the compiler list could not be read; roc stays nightly-2026-10-14-38a3029
+note: platform changes: acme/pfx 0.1.0 -> acme/pfx 0.1.1
+check: passed
+build: passed
+$PROJECT/p2/main.roc
+  ~ json: acme/json 2.0.0 -> 2.1.0
+  ~ pf: acme/pfx 0.1.0 -> 0.1.1
+resolved at 2026-10-15T12:00:00Z, 4 probes
+exit 0
+== outdated --file p1/main.roc
+$PROJECT/p1/main.roc
+  package  current  wanted  latest  nightly range
+  pf       0.1.0    0.1.1   0.1.1   -
+exit 0

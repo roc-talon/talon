@@ -92,8 +92,10 @@ ProbeFlow :: [].{
 		prepared = ResolveLoad.prepared!(fx, request, Verify)?
 		settings = ResolveBase.settings_of(request, prepared.loaded)
 		ResolveBase.check_pin(prepared.loaded, settings, prepared.decision, Verify)?
-		held = HeldRoc.held!(fx, request, prepared.loaded, prepared.decision.held)?
-		started = Start.run!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads: ResolveBase.ladder_downloads(request) })?
+		# Slice 277b2 (Q277-6 (a)): with the setting `safe-roc` the probe runs on the twin of the held compiler.
+		safe = ResolveBase.safe_held!(fx, request, prepared.loaded, prepared.decision)?
+		held = HeldRoc.held!(fx, safe.request, prepared.loaded, safe.decision.held)?
+		started = Start.run!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads: ResolveBase.ladder_downloads(safe.request) })?
 		run = { roots: request.roots, now: request.now, started, probe: ResolveBase.probe_settings(request, prepared.loaded), url: "", offline: request.offline, downloader: request.net.downloader }
 		Ok({ loaded: prepared.loaded, started, run, rows: rows_of(prepared.loaded, request.project) })
 	}

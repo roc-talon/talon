@@ -346,6 +346,11 @@ Consent :: [].{
 	download_refused : Str -> Fail
 	download_refused = |id| Fail.new(Consent, "the compiler ${id} is not installed. TALON_AUTO_INSTALL=no refuses the download. ${ways(id)}")
 
+	## Slice 277b2 (Q277b2-1 (a), R-DL2, R-DL10, R-NI5): `download_refused` for a twin that the setting `safe-roc` mapped. `source` is the source text of the held id (`Base.rank_text`). Kind `Consent` (exit 13):
+	## `the compiler <id> (<source>, mapped by safe-roc) is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install <id>, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.`
+	mapped_refused : { id : Str, source : Str } -> Fail
+	mapped_refused = |run| Fail.new(Consent, "the compiler ${run.id} (${run.source}, mapped by safe-roc) is not installed. TALON_AUTO_INSTALL=no refuses the download. ${ways(run.id)}")
+
 	## R-NI5, R-NM8 (slice 025, answer Q4 of the review): the failure when the person answers No to `command_download`. Kind `Consent` (exit 13), a proposal (TW24):
 	## `<id> is not installed. Nothing was downloaded. Run: tln roc install <id>, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.` (`roc_install_declined` stays as it is for `roc install`.)
 	command_declined : Str -> Fail

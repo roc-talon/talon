@@ -35,9 +35,13 @@ VerifyFlow :: [].{
 	verify! = |fx, asked| {
 		start = ResolveLoad.prepared!(fx, asked, Verify)?
 		# Slice 206e (R-AL2, R-RG1): the registry setting after the load, as `install`.
-		request = { ..InstallFlow.setting_of(asked, start.loaded)?, selected: Fetch.selected({ held: start.decision.held ?? "", default: start.loaded.config.default_roc ?? "" }), none: ResolveBase.no_rank(asked, start.loaded) }
-		settings = ResolveBase.settings_of(request, start.loaded)
+		set = { ..InstallFlow.setting_of(asked, start.loaded)?, selected: Fetch.selected({ held: start.decision.held ?? "", default: start.loaded.config.default_roc ?? "" }), none: ResolveBase.no_rank(asked, start.loaded) }
+		settings = ResolveBase.settings_of(set, start.loaded)
 		ResolveBase.check_pin(start.loaded, settings, start.decision, Verify)?
+		# Slice 277b2 (Q277-6 (a)): with the setting `safe-roc` the command holds the twin of the held compiler (after the gate of the plain id, Q277-12 (a)).
+		safe = ResolveBase.safe_held!(fx, set, start.loaded, start.decision)?
+		request = safe.request
+		decision = safe.decision
 		# Slice 206e (R-DT4, R-AP19): with a registry the time form is the cutoff of the pick, and `log:N` hides the answer (`PickFlow.prepare!`).
 		snapshot = match request.registry {
 			Read(query) => match query.snapshot {
@@ -49,7 +53,7 @@ VerifyFlow :: [].{
 		# Slice 206e (R-AP16): the window of the query is the held pin.
 		queried = match request.registry {
 			Read(query) => {
-				window = match start.decision.held {
+				window = match decision.held {
 					Ok(id) => Held(id)
 					Err(_) => None
 				}
@@ -62,7 +66,7 @@ VerifyFlow :: [].{
 		# Slice 206e4 (R-SH4, Design Q533, Q537): `verify` prints no index note, and a failure after the closure answer carries the run for the send.
 		ran = ShareHook.ran_of(ready.request, { notes: Bool.False, second: Err(NotRead) })
 		picked = PickFlow.search!(fx, ready.request, ready, PickLoop.start(ready.setup, ready.prepared.facts)).map_err(|fail| AuditResolve.explain(Fail.with_fell(ShareHook.attach(fail, ran, Bool.False), ResolveBase.fell_of(ready.request)), { project: ready.request.project, loaded: start.loaded }))?
-		done = verified!(fx, ready.request, start.loaded, picked, start.decision, picked.found).map_err(|fail| AuditResolve.explain(ShareHook.attach(fail, ran, Bool.False), { project: ready.request.project, loaded: start.loaded }))?
+		done = verified!(fx, ready.request, start.loaded, picked, decision, picked.found).map_err(|fail| AuditResolve.explain(ShareHook.attach(fail, ran, Bool.False), { project: ready.request.project, loaded: start.loaded }))?
 		outcome = done.outcome
 		# Slice 218 (R-SM1): the builds of ladder step 3 go to the run for the smoke build before the send.
 		sent = ran.map_ok(|found| { ..found, built: done.built, audit: done.audit })

@@ -9,7 +9,9 @@ import Nightlies
 import NoRankPure
 import Prompt
 import RocInstall
+import Pin
 import Roots
+import SafeRoc
 
 ## The start of a ladder run (slice 025, `Ladder.run!` and `Ladder.verify!`): the compiler that runs the first probe, with its program and its variables (R-SO22, R-PH7, R-PX2, R-PX6).
 ## The compiler is found in `<cache>/toolchains` or on `PATH` (`Compiler.find`). A compiler that is not installed is a required download (R-DL2, R-BL3: the baseline and the candidate run on the same compiler).
@@ -27,7 +29,9 @@ Start :: [].{
 
 	## The facts of the consent rules (R-DL5). `auto` is `TALON_AUTO_INSTALL`. `allow` is `--allow-downloads`. `yes`, `mode` and `quiet` are the facts of the prompt. `offline` is `--offline`. `env` is the environment of the process.
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list of the offer (`RocInstall.offer!`). Left out: `Direct`.
-	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)] }
+	## Slice 277b2 (Q277-6 (a), Q277b2-1 (a), Q277b-3 (b)): `safe` is `Mapped` when the setting `safe-roc` mapped the held compiler of the command to its twin: `source` is where the setting comes from, `text` the source text of the held id (`Base.rank_text`).
+	## A twin that is not installed is then a required download as any compiler: the refusal is `Consent.mapped_refused`, and the offer asks the twin by its tag (`SafeRoc.no_twin`, exit 10, when no twin is there). Left out: `Off`.
+	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })] }
 
 	## `id` is the compiler that runs. `installed` has the ids of `<cache>/toolchains` (also the id of a download), so `Ladder` writes `.last-use` for it (R-CC9). `downloads` is 1 after a download, else 0.
 	Started : { id : Str, installed : List(Str), program : Str, env : List((Str, Str)), downloads : U64 }
@@ -81,7 +85,11 @@ download! = |fx, run, listed, picked| {
 offered! : Fx, Run, List(Str), { decided : [Refuse, AutoNo, NeedsConsent, Install, Ask, NeedTty], mode : Mode, picked : Bool } => Try(Have, Fail)
 offered! = |fx, run, listed, how| {
 	facts = run.downloads
-	match RocInstall.offer!(fx, { id: run.held, env: facts.env, offline: facts.offline, list: facts.?list ?? Direct })? {
+	safe = match mapped_of(run) {
+		Ok(m) => Mapped(m.source)
+		Err(None) => Off
+	}
+	match RocInstall.offer!(fx, { id: run.held, env: facts.env, offline: facts.offline, list: facts.?list ?? Direct, safe })? {
 		Present(found) => Ok({ id: found.id, installed: listed.append(found.id), downloads: 0 })
 		Download(offer) => {
 			if (how.decided == NeedsConsent) return Err(Consent.download_stop({ count: 1, size: offer.size }))
@@ -100,8 +108,16 @@ refused : Run, Bool -> Fail
 refused = |run, picked| {
 	facts = run.downloads
 	gate = NoRankPure.gate({ auto: facts.auto, yes: facts.yes, flag: facts.allow, offline: facts.offline })
-	match gate {
-		Stop(fail) if picked => fail
+	match (gate, mapped_of(run)) {
+		(Stop(fail), _) if picked => fail
+		(_, Ok(m)) => Consent.mapped_refused({ id: run.held, source: m.text })
 		_ => Consent.download_refused(run.held)
 	}
+}
+
+# Slice 277b2: the facts of the setting when `held` is a twin that the setting mapped (a named twin, `ROC_TOOLCHAIN=X-safe`, has `Off`).
+mapped_of : Run -> Try({ source : SafeRoc.Source, text : Str }, [None])
+mapped_of = |run| match run.downloads.?safe ?? Off {
+	Mapped(m) if Pin.plain_of(run.held).is_ok() => Ok(m)
+	_ => Err(None)
 }

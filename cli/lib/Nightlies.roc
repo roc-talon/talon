@@ -230,14 +230,16 @@ Nightlies :: [].{
 	## release published after that time is hidden). `min_age` 0 hides nothing (`"0d"`). A release whose name (`Age.compiler_name`) a pattern of `exclude` matches is not hidden by the age (R-C15); the snapshot still hides it. `keep` are ids that are never hidden (R-C9: the value that a pin has now).
 	## The order of `list` stays. A user that names a compiler is not limited by this (R-NS4, R-C7): `pick` takes the full list for names.
 	## R-CH9, R-C15: `channels` are the tables that give the name of a user-channel build (its `source`). `recorded` are the `source` values of the `.talon.json` of installed builds, used when no table has the name.
+	## Slice 277b2 (Q277-12 (a), Q277b2-2 (a)): a twin row takes the time of its plain row (as `SafeRoc.age_time`) for the age and the snapshot; a twin with no plain row in `list` keeps its own time.
 	visible : { list : List(Release), now : U64, min_age : U64, snapshot : Try(U64, [None]), keep : List(Str), exclude : List(Str), channels ?: List({ name : Str, source : Str, tag_prefix : Str }), recorded ?: List({ id : Str, source : Str }) } -> List(Release)
 	visible = |facts| facts.list.keep_if(
 		|r| {
+			at_time = gate_time(facts.list, r)
 			not_after = match facts.snapshot {
-				Ok(at) => r.published_at <= at
+				Ok(at) => at_time <= at
 				Err(None) => Bool.True
 			}
-			hidden = Age.hides({ now: facts.now, min_age: facts.min_age, published_at: r.published_at, exclude: facts.exclude, name: Age.compiler_name_in({ tables: facts.?channels ?? [], recorded: note_of(facts.?recorded ?? [], r.id) }, r.id) })
+			hidden = Age.hides({ now: facts.now, min_age: facts.min_age, published_at: at_time, exclude: facts.exclude, name: Age.compiler_name_in({ tables: facts.?channels ?? [], recorded: note_of(facts.?recorded ?? [], r.id) }, r.id) })
 			facts.keep.contains(r.id) or (!hidden and not_after)
 		},
 	)
@@ -580,6 +582,16 @@ is_sha256 : Str -> Bool
 is_sha256 = |text| text.count_utf8_bytes() == 64 and text.to_utf8().all(|b| (b >= '0' and b <= '9') or (b >= 'a' and b <= 'f'))
 
 # The source that was recorded for an id, if any.
+# Slice 277b2 (Q277-12 (a), Q277b2-2 (a)): the time that the age gate and the snapshot read for `r`: the time of the plain row for a twin (the same nightly in either tag form), else the own time. The list has no plain row: the own time.
+gate_time : List(Nightlies.Release), Nightlies.Release -> U64
+gate_time = |list, r| match PinOrder.plain_of(r.id) {
+	Ok(plain) => match list.find_first(|one| one.id == plain or Nightlies.same_nightly(one.id, plain)) {
+		Ok(found) => found.published_at
+		Err(_) => r.published_at
+	}
+	Err(NotTwin) => r.published_at
+}
+
 note_of : List({ id : Str, source : Str }), Str -> Try(Str, [None])
 note_of = |recorded, id| match recorded.find_first(|r| r.id == id) {
 	Ok(r) => Ok(r.source)

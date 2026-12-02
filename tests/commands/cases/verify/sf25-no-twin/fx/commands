@@ -1,0 +1,2 @@
+env:TALON_AUTO_INSTALL=yes verify --file p1/main.roc
+env:TALON_SAFE_ROC=0 env:TALON_AUTO_INSTALL=yes verify --file p2/main.roc

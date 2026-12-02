@@ -1,0 +1,1 @@
+tln: error[no_tuple]: nightly-2026-10-14-38a3029 has no -safe build for linux_x86_64, and safe-roc = true (config.toml). Pin a newer nightly (tln roc use <id>), or run this once with TALON_SAFE_ROC=0.

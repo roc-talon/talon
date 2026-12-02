@@ -36,10 +36,12 @@ import Project
 import Release
 import Report
 import Roots
+import SafeRoc
 import Selector
 import Setting
 import Start
 import Text
+import Toolchain
 import Vars
 import Walk
 
@@ -90,6 +92,9 @@ ResolveBase :: [].{
 		prompt : { mode : Mode, yes : Bool, quiet : Bool, rename_keys : Try(Answer, [NoFlag]), allow_moves : Try(Answer, [NoFlag]) },
 		downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), probe : Try(Answer, [NoFlag]), env : List((Str, Str)) },
 		probe : { no_probe : Bool, slots : Try(U64, [Unset]) },
+
+		## Slice 277b2 (Q277-6 (a)): `Mapped` when the setting `safe-roc` mapped the held compiler of the command to its twin (`safe_held!`). It goes to the consent facts of the probes (`ladder_downloads`). Not set: `Off`.
+		safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })],
 	}
 
 	## Slice 031 (R-P5, R-LY4, R-FL11): the probe settings of the run. `Probe.settings` with the flag `--slots` (`request.probe.slots`), the `[resolution] probe` keys of the `talon.toml` of the run
@@ -117,6 +122,47 @@ ResolveBase :: [].{
 		env: request.downloads.env,
 		list: ResolveBase.list_later(request),
 		downloader: request.net.downloader,
+		safe: request.?safe ?? Off,
+	}
+
+	## Slice 277b2 (Q277-6 (a), Q277-2 (b), Q277-3 (a), R-SO19): the setting `safe-roc` (`TALON_SAFE_ROC` over `config.toml`) and the held compiler of a command that probes. The caller runs it after `check_pin`: the gates of a twin are the gates of its plain id (Q277-12 (a)).
+	## With the setting on, the held id of ranks 3 to 7 is mapped (`SafeRoc.held`): `decision.held` becomes the twin, so the probes, `.last-use`, the facts and the window of the closure query are those of the twin. `decision.writes` stay plain (the pin that Talon writes is the plain id).
+	## `request.safe` becomes `Mapped` for the consent text and the offer of the twin. A release stops with exit 10 (`SafeRoc.no_twin`: `platform!` is read only for that text). Setting off, no held id, or `ROC_TOOLCHAIN`: both stay.
+	safe_held! : Fx, ResolveBase.Request, ResolveBase.Loaded, Pin.Decision => Try({ request : ResolveBase.Request, decision : Pin.Decision }, Fail)
+	safe_held! = |fx, request, loaded, decision| {
+		switch = SafeRoc.switch({ env: SafeRoc.env_of(request.downloads.env), config: loaded.config.safe_roc })
+		match decision.held {
+			Ok(id) if switch.on => {
+				from = match decision.held_from {
+					Pin => Pin
+					Env => Env
+					Range => Range
+					VersionFile => VersionFile
+					Default => Default
+					Path => Path
+				}
+				run = { on: switch.on, source: switch.source, host: "", id, from }
+				done = match SafeRoc.held(run) {
+					Ok(found) => found
+					Err(_) => {
+						host = Nightlies.target(Toolchain.host(fx.platform!())?)
+						SafeRoc.held({ ..run, host })?
+					}
+				}
+				match done.mapped {
+					Ok(text) => Ok({ request: { ..request, safe: Mapped({ source: switch.source, text }) }, decision: { ..decision, held: Ok(done.id) } })
+					Err(None) => Ok({ request, decision })
+				}
+			}
+			_ => Ok({ request, decision })
+		}
+	}
+
+	## Slice 277b2 (Q277-6 (a)): the compiler that runs the probes for `id` in a run whose held compiler the setting mapped (`request.safe` is `Mapped`): the twin of a plain nightly. Else `id`.
+	probe_id : ResolveBase.Request, Str -> Str
+	probe_id = |request, id| match request.?safe ?? Off {
+		Mapped(_) => Pin.twin_of(id) ?? id
+		Off => id
 	}
 
 	## R-SO14, R-FE4, R-LF1 (slice 072b): what a fetch does when no compiler is installed and none is on `PATH`. `Download` with the scope `Project` and the hashes of the release entries of the headers of the members

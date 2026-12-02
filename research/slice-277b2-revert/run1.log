@@ -1,0 +1,11 @@
+M1: killed by L0: FAIL l0-14 (exit 1)  0 passed; 1 failed; 0 compiler errors;
+M2: L0 PASS; L2 narrow [commands: 9 passed, 0 failed ]; L2 wide [commands: 295 passed, 0 failed ]
+M3: L0 PASS; L2 narrow [commands: 9 passed, 0 failed ]; L2 wide [commands: 295 passed, 0 failed ]
+M4: L0 PASS; L2 narrow [commands: 9 passed, 0 failed ]; L2 wide [commands: 295 passed, 0 failed ]
+M5: L0 PASS; L2 narrow [commands: 9 passed, 0 failed ]; L2 wide [commands: 295 passed, 0 failed ]
+M6: L0 PASS; L2 narrow [verify/sf26-twin-refused commands: 8 passed, 1 failed ]; L2 wide [verify/sf26-twin-refused commands: 294 passed, 1 failed ]
+M7: L0 PASS; L2 narrow [verify/sf25-no-twin commands: 8 passed, 1 failed ]; L2 wide [verify/sf25-no-twin commands: 294 passed, 1 failed ]
+M8: L0 PASS; L2 narrow [update/sf27-update-twin commands: 8 passed, 1 failed ]; L2 wide [update/sf27-update-twin commands: 294 passed, 1 failed ]
+M9: L0 PASS; L2 narrow [commands: 9 passed, 0 failed ]; L2 wide [commands: 295 passed, 0 failed ]
+M10: L0 PASS; L2 narrow [probe/sf24-probe-twin verify/sf26-twin-refused commands: 7 passed, 2 failed ]; L2 wide [probe/sf24-probe-twin verify/sf26-twin-refused commands: 293 passed, 2 failed ]
+M11: L0 PASS; L2 narrow [registry/sf23-verify-closure-twin commands: 8 passed, 1 failed ]; L2 wide [registry/sf23-verify-closure-twin commands: 294 passed, 1 failed ]

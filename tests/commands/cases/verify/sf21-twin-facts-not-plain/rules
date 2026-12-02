@@ -1,0 +1,1 @@
+U4 R-SO19 (slice 277b2, guard, green today and after): no setting. compat.tsv has the passes of the TWIN X-safe for the tuple. The plain X does not read them: the check and the build run on X (`passed`, not `skipped (recorded pass)`), and the new facts are keyed X. Baked from the code of today.
