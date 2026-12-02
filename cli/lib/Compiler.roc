@@ -38,7 +38,7 @@ Compiler :: [].{
 	## Any other text (a prefix such as `nightly-2026-10`, `link-` with no name) is a failure of kind `Usage` (exit 2, as a bad `TALON_NOW`): `ROC_TOOLCHAIN is not a full compiler id: <text>`.
 	toolchain_of : List((Str, Str)) -> Try(Try(Str, [Unset]), Fail)
 	toolchain_of = |env| match env.find_first(|(name, _)| name == "ROC_TOOLCHAIN") {
-		Ok((_, text)) if !text.is_empty() => if Pin.is_id(text) or is_named_build(text) or Channel.user_parts(text).is_ok() {
+		Ok((_, text)) if !text.is_empty() => if Pin.is_name(text) or is_named_build(text) or Channel.user_parts(text).is_ok() {
 			Ok(Ok(text))
 		} else {
 			Err(Fail.new(Usage, "ROC_TOOLCHAIN is not a full compiler id: ${text}"))
@@ -157,6 +157,9 @@ Compiler :: [].{
 			Ok(Err(Empty))
 		} else if Pin.is_id(id) {
 			Ok(Ok(id))
+		} else if Pin.plain_of(id).is_ok() {
+			# Slice 277a (F4, Q277-11 (a)): `.roc-version` is a project file, so it never names a twin.
+			Err(Fail.new(Input, "${facts.path}: .roc-version names the -safe build ${id}, and roc reads only the plain id. Use ${Pin.plain_of(id) ?? ""}. To run the -safe build, set safe-roc = true in config.toml."))
 		} else {
 			Err(Fail.new(Input, "${facts.path}: .roc-version is not a full compiler id: ${id}"))
 		}
@@ -254,7 +257,7 @@ is_safe_name = |name| !name.is_empty() and !name.contains("/") and !name.contain
 is_compiler_dir : Str -> Bool
 is_compiler_dir = |name| {
 	named = ["git-", "link-", "copy-"].any(|prefix| name.starts_with(prefix) and !name.drop_prefix(prefix).is_empty())
-	!name.ends_with(".lock") and !name.ends_with(".tmp") and (Pin.is_id(name) or named)
+	!name.ends_with(".lock") and !name.ends_with(".tmp") and (Pin.is_name(name) or named)
 }
 
 # R-NS1: the `published_at` of a `.talon.json` text. A file that is missing or does not read, text that is not JSON, and a missing or bad time have none.

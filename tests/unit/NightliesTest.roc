@@ -552,7 +552,8 @@ expect {
 	mixed = view([page([one(plain_id, [asset({ name: safe_asset, size: 99, digest: "\"sha256:${hex64}\"" }), asset({ name: plain_asset, size: 22, digest: "\"sha256:${hex64}\"" })])])])
 	# 3: the plain release has only a -safe asset of the host: it is not the asset of the plain id.
 	only_safe = view([page([one(plain_id, [asset({ name: safe_asset, size: 99, digest: "\"sha256:${hex64}\"" })])])])
-	picked_safe = |rows| rows.any(|(_, a)| a == Ok(safe_asset))
+	# Slice 277a: the row of the twin tag has the -safe asset on purpose (tests/unit/SafeTwinTest.roc), so only the rows of the plain id are looked at.
+	picked_safe = |rows| rows.any(|(id, a)| id == plain_id and a == Ok(safe_asset))
 	dbg (both_tags, mixed, only_safe)
 	rows_of_plain == [(plain_id, Ok(plain_asset))] and !picked_safe(both_tags) and !picked_safe(mixed) and !picked_safe(only_safe)
 }

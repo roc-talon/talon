@@ -1,0 +1,3 @@
+roc default nightly-2026-10-14-38a3029-safe
+roc default nightly-2026-10-14
+roc use nightly-2026-10-14-38a3029-safe --file p1/main.roc

@@ -192,6 +192,100 @@ All names (`safe-roc`, `TALON_SAFE_ROC`, `twin_of`) follow Q277-1.
 
 Old tests that assert the old rule: `ChannelreleaseTest.roc:63`, `:162` (`parts_of` of a `-safe` tag is `Err(NotNightly)`: stays for `parts_of`, a new twin parse is added), `ChannelidTest.roc:45` (stays: a user-channel id with `-safe` is not an id). The test agent searches `-safe` in `tests/` before the hand-off.
 
+## 9a. 277a tests (test agent, 2026-12-02)
+
+State: tests (red). All Q277-1 to Q277-18 take the recommended option. Plain rows for a twin (Q663, Q667) are 277b/277c and not tested here. Prototype tool: `research/slice-277a/` (`gen_cases.py`, `README.txt`).
+
+### Signatures for the code agent (new, in `cli/lib/Pin.roc`)
+
+| Function | Signature | Meaning |
+| --- | --- | --- |
+| `Pin.twin_of` | `Str -> Try(Str, [NoTwin])` | A plain nightly id (both tag forms, R-CV1) gives `Ok(id-safe)`. A release, a prerelease, a user build, a local build, a twin, a prefix and the empty text give `Err(NoTwin)` (Q277a-1 (b)) |
+| `Pin.plain_of` | `Str -> Try(Str, [NotTwin])` | A twin id (a nightly tag of Q277-15 (a) and `-safe`, in either tag form) gives the plain id with the same form. A plain id, `X-safe-safe`, `Xsafe`, `X-Safe`, a prefix or a date with no sha plus `-safe`, `X.Y.Z-safe` (Q277-17 (a)), a user build, a local build and the empty text give `Err(NotTwin)` |
+| `Pin.is_name` | `Str -> Bool` | A text a user can type as a full compiler id: `Pin.is_id` or a twin id. `Pin.is_id` stays false for a twin (F4: a twin is never a pin) |
+| `Pin.line` | `Str -> [Nightly, Stable, User(Str), NightlySafe, StableSafe, Other]` | A twin id is `NightlySafe`. `StableSafe` is made by no text in 0.0.2 (Q277-17 (a)). `X.Y.Z-safe` is `Other` and `Pin.is_id`, `Pin.is_name`, `Pin.has_source` are false for it |
+| existing | `Pin.is_nightly`, `Pin.selectable` | False for a twin. `Pin.has_source`, `Nightlies.repo_of`: true, `roc-lang/nightlies` for a twin |
+| existing | `Pin.order`, `Pin.same_id` | Twin against plain: `Apart`, not the same id. A twin in the 2 tag forms: `Same`, one id. 2 twins: the order of their plain nightlies (Q277a-2 (a)) |
+
+Other behaviour the tests demand:
+
+| Area | Behaviour |
+| --- | --- |
+| `Nightlies.releases` | A `-safe` tag is the row of the twin id. Its asset: the host prefix `roc_nightly-<target>-` and the end `-safe.tar.gz` (`-safe.zip` for Windows). A plain id never takes an asset that ends with `-safe.<ext>`. A twin with 2 assets of the host: `Several(2)`. A twin with only a plain-named asset: `NoAsset`. A draft twin and `X-safe-safe` are skipped. The row of a twin has its own `published_at`, size and digest |
+| `Nightlies.tag_release` | The answer of the plain tag for the name `X-safe` (and the reverse) is `BadAnswer` |
+| `Nightlies.pick` (prefix, Q277-10 (a)) | A prefix matches plain ids only. The exact id of X stays exact. The exact twin id and the other tag form of a twin give the twin. `X-`, `X-s`, `X-saf` match nothing. With only the twin installed, a date prefix and the plain id match nothing |
+| Header pin, `.roc-version`, `[toolchain] roc` (`=X-safe`, `>=X-safe`) | Exit 19, one text that names the setting (section 5 and 9a texts below). `X-safe-safe` and `X.Y.Z-safe` keep the text "is not a full compiler id" |
+| `ROC_TOOLCHAIN=X-safe`, `roc +X-safe` | A name: accepted, the twin runs, outranks a bad header pin. `X-safe-safe` and `X.Y.Z-safe`: exit 2 "is not a full compiler id" |
+| `roc install X-safe` | Reads the GitHub list, downloads `...-safe.tar.gz`, installs `toolchains/X-safe/`, writes the first-seen row of the twin tag, sets no default, prints a note |
+| `roc remove X-safe` | Removes only the twin. The plain X and the default stay |
+| `roc default X-safe`, `roc use X-safe` | Exit 2 before any list or project read (as the frozen `rl6-safe`, and as `roc use link-dev`), nothing written |
+| `X.Y.Z-safe` at `install`, `default`, `remove` | Exit 2, one text, before any list or request |
+
+### Tests
+
+| # | Level | Test | Rules | State |
+| --- | --- | --- | --- | --- |
+| T1 | L0 | `SafeTwinTest` 1: `twin_of`, `plain_of` (25 rows, `twin_of` gives `Try`) | A1, R-CV1, R-IK9, Q277-15, Q277-17 | red (missing functions) |
+| T2 | L0 | `SafeTwinTest` 2: `Pin.line`, `is_nightly`, `is_id`, `is_name`, `has_source`, `selectable` of a twin | A1, R-CH5, F4, U6, Q277-17 | red |
+| T3 | L0 | `SafeTwinTest` 3: `Pin.order`, `Pin.same_id` plain against twin, twin in 2 forms, 2 twins in order (Q277a-2) | A1, R-NS1, R-CV1 | red (2 rows: twin in 2 forms) |
+| T4 | L0 | `SafeTwinTest` 4: `Nightlies.releases`, 14 rows (2 ids, 2 assets, windows zip, no windows arm64, twin only, plain only, 2 assets, plain-named asset, no host asset, plain with twin asset (guard), plain with only a twin asset (guard), month name, draft, `-safe-safe`) | A4, A6, R-CV2, R-DI3 | red (rows for the twin), guard rows green |
+| T5 | L0 | `SafeTwinTest` 5: digest and size of twin and plain apart, twin with no digest | A4, R-CV3, R-CV4 | red |
+| T6 | L0 | `SafeTwinTest` 6: `tag_release` of a named twin, wrong-tag answers, `repo_of` | A4, A8, Q647, R-CV1, U3 | red |
+| T7 | L0 | `SafeTwinTest` 7: `Nightlies.pick` with X and X-safe (12 rows) | A10, R-SC10, R-SC11, R-CV1, Q277-10 | red (8 rows) |
+| T8 | L0 | `SafeTwinTest` 8: `Locked.read` header pin | A11, F4, Q650 D11, Q277-11, Q277-17 | red |
+| T9 | L0 | `SafeTwinTest` 9: `Compiler.version_file`, `Compiler.toolchain_of` | A11, R-SO2, R-SO5, Q277-11, Q277-17 | red |
+| T10 | L0 | `SafeTwinTest` 10: `Intent.read` `[toolchain] roc` `=X-safe`, `>=X-safe` | A11, Q277-11, R-TF8 | red |
+| T11 | L0 | `NightliesTest` (269a4 guard, line 552): `picked_safe` looks only at rows of the plain id, because the twin row has the `-safe` asset on purpose. The meaning of the guard is the same | A6 | green |
+| T12 | L2 | `roc/sf1-named-twin`: install X-safe (list with both), second install, remove X-safe; X and the default stay | A3, A8, A9, R-CV2, R-RR1, Q277-8, Q277-9 | red |
+| T13 | L2 | `roc/sf2-twin-default-use`: `default X-safe`, `use X-safe` exit 2 with the texts; the date prefix gives the plain id | A9, A10, A11, Q277-7, Q277-8, Q277-10 | red |
+| T14 | L2 | `roc/sf3-twin-no-default`: named install with no default sets none, note | A8, Q277-9, R-SO24 | red |
+| T15 | L2 | `roc/sf4-auto-never-twin`: the list has X-safe as the newest tag: `@latest` installs X, the date prefix names X | A4, A10, U6 | green (guard: must stay green) |
+| T16 | L2 | `roc/sf5-first-seen-twin`: first-seen row of the twin tag with another sha256 gives exit 16 for the twin; a plain row with another sha256 does not stop the twin | A7, R-CV6, U4 | red |
+| T17 | L2 | `roc/sf6-release-twin-text`: `X.Y.Z-safe` at install, default, remove: exit 2, one text, no request | A11, Q277-17 | red |
+| T18 | L2 | `proxy/sf7-bad-pin-twin`: header pin and `.roc-version` with a twin: exit 19, nothing runs; guard p3: the plain pin runs | A11, F4, Q277-11 | red (p1, p2), p3 green |
+| T19 | L2 | `proxy/sf8-named-twin-runs`: `roc +X-safe` and `ROC_TOOLCHAIN=X-safe` run the twin and outrank a bad pin; a plain pin runs the plain compiler | A11, R-SO1, R-SO2 | red (exit 13 and exit 2 today) |
+
+Revived frozen tests (section 7): `rl2-project-p5` and `p11` are `sf7` (a new case, so the `rl2-bad-pin` of 269a4 stays untouched); `rl3-bad-pin-outranked` twin rows are `sf8`; `rl6-safe` is `sf1`, `sf2`, `sf6`; `L0-safe-rows` rows are T1, T2, T8, T9. Case ids: section 9 names `sf2` to `sf9` for 277b and 277c. The 277a cases took `sf1` to `sf8`; 277b and 277c start at `sf11` (the user, 2026-12-02: the ids `sf2` to `sf9` in section 9 are renamed to `sf11` and up). The old `rl2-bad-pin` and `rl3-bad-pin-outranked` are not edited.
+
+The expected files of T12, T14, T16, T19 were made with a plain stand-in nightly and changed to the twin form (`research/slice-277a/README.txt`). T13, T17, T18 are written by hand from the design. T15 is baked from the code of today.
+
+Mutation check of 277a: 10 mutants, 8 killed, gap tests G2 (2 twins of one day follow the times, Q277a-2, Q648) and G3 (`Pin.admits` with `Any` never admits a twin, U6, A1) are in `SafeTwinTest`.
+
+### Deferred
+
+| Row | Why | Needs |
+| --- | --- | --- |
+| A5 (registry list, "not listed" per id) | The registry client does not read `GET /v1/toolchains` for the twin tags yet | slice 269d1 and registry slice 278 |
+| A8 "log check when listed (Q647)" for a twin | Same | 269d1, 278 |
+| A2 (the numeric R-IK9 id is never in the client) | Nothing to test: no function makes it. The L0 rows show that the id is the tag text | none |
+| `--json` of the refusals | The envelope of an error is as for each exit 2 or 19 today | none |
+
+### Questions (TW17), all answered by the user 2026-12-02 (see the end of this file: Q277a-1 (b), Q277a-2 (a), Q277a-3 (a))
+
+| Id | Question | Options | Recommendation | Blocks |
+| --- | --- | --- | --- | --- |
+| Q277a-1 | `Pin.twin_of(id)` for an id with no twin (a release, a user build, a local build, a twin) | (a) The id and `-safe` for any text (a pure string function). (b) `Try(Str, [NoTwin])` | (b) is safer, but the doc (A1) gives `-> Str`. Pick (a) and let the caller check `Pin.line(id) == Nightly` | not tested, the code agent waits for the answer |
+| Q277a-2 | The order of 2 twins (one line `NightlySafe`) | (a) As 2 plain nightlies (date, times, sha). (b) `Apart` | (a): a line has its own order (Q648). Needed by 277c (`Matrix`, `Epochs`) | not tested here |
+| Q277a-3 | When does the note of Q277-9 (a) print? | (a) After each named twin install that downloads (also when a default is set). (b) Only when no default is set. (c) Also for "already installed" | (a). The tests sf1, sf3, sf5 expect it after each download, never at "already installed" | T12, T14, T16 follow (a) |
+
+### Proposed texts (TW24), added to section 5
+
+| Case | Text |
+| --- | --- |
+| Header pin `X-safe` (exit 19) | As section 5, with the id: `<file>:<line>: the roc pin X-safe names a -safe build, and roc reads only the plain id. Pin X. To run the -safe build, set safe-roc = true in config.toml.` (tested in T8, T18) |
+| `.roc-version` with a twin (exit 19) | `<file>: .roc-version names the -safe build X-safe, and roc reads only the plain id. Use X. To run the -safe build, set safe-roc = true in config.toml.` (T9, T18) |
+| `[toolchain] roc` with a twin (exit 19) | `tln: error[input]: <file>:<line>: toolchain.roc: '=X-safe' names a -safe build, and roc reads only the plain id. Use X. To run the -safe build, set safe-roc = true in config.toml.` No "A newer tln" line (T10) |
+| `roc use X-safe`, `roc default X-safe` (exit 2) | As section 5 (T13). The check is before any list or project read |
+| `X.Y.Z-safe` at install, default, remove (exit 2, Q277-17 (a)) | `tln: error[usage]: 0.1.0-safe is not a compiler id: a release has no -safe build. Use 0.1.0, or a -safe nightly.` (T17). A header pin, `.roc-version`, `ROC_TOOLCHAIN` and `[toolchain] roc` with such a text keep the text "is not a full compiler id" (T8, T9, T10) |
+| Named twin install (Q277-9 (a)) | Stderr, after the download lines: `note: X-safe is installed and is not the default. To run -safe builds, set safe-roc = true in config.toml.` (T12, T14, T16) |
+| Twin install, compat id | As a plain nightly (A3): `warning: the compat id of X-safe is not known: roc check touched no compat dir` when the fake check touches no dir |
+
+Proposed rule group (human decides the name): R-SF1 header pin, R-SF2 `.roc-version`, R-SF3 `[toolchain] roc`, R-SF4 `use` and `default`, R-SF5 release twin text, R-SF6 named install and note, R-SF7 prefixes, R-SF8 asset rule.
+
+### Coverage (`MISSING=1 scripts/rules.sh R-CV R-LY R-SC R-CS R-U`)
+
+No row is missing: the output is the header line only (the groups of the 277a rows of section 2 have a test; the new tests name R-CV1, R-CV2, R-CV6, R-LY1 (through the `toolchains/X-safe/` rows), R-SC10 to R-SC12, R-CS1, R-U1 as well). Run results are in section "Verify results" after the code step.
+
 ## 10. Mutation targets (about 8, TW: tricky only)
 
 | # | Mutant | Must fail |
@@ -219,10 +313,42 @@ Each part is under the TW19 limit. 277a can start on the `direct` path when its 
 
 ## Disputes (from the code agent)
 
+Section "277a code". The code agent did not edit any test (TW18). 3 tests stay red on purpose, 1 L0 test.
+
+| # | Test | Rule | Why the test looks wrong |
+| --- | --- | --- | --- |
+| D1 | `tests/unit/ChannelreleaseTest.roc:155` (the `-safe` tag with a PLAIN-named asset, list of `nightly` through `releases` and `releases_of`) | A4, R-CV2 | It expects no row for the tag `nightly-2026-11-09-9e85de7-safe`. `SafeTwinTest` 4 (row "a twin with a plain asset name has no asset") expects a twin row with `Err(NoAsset)` for the same input. Both cannot pass. The code follows `SafeTwinTest` (a `-safe` tag is the row of the twin). Fix: the `ids` of line 170 must contain the twin id, or the plain-named twin asset must be dropped in `SafeTwinTest` |
+| D2 | `roc/sf4-auto-never-twin` calls.log and `compat.tsv` | A7, R-CV6 | The list has 3 tags (X-safe, X, Y) as in `sf1` and `sf5`. `sf4` expects `pinned=2` and no first-seen row for the twin. `sf1` and `sf5` expect `pinned=3` and a twin row for the same list. The code pins each row that has an asset and a digest, so `pinned=3` for `sf4` too. Fix: `sf4` expects `pinned=3` and the row `pinned nightly-2026-10-14-38a3029-safe ...` in `compat.tsv` (stdout and stderr of `sf4` pass: `@latest` gives X, the prefix gives X) |
+| D3 | `roc/sf1-named-twin` and `roc/sf5-first-seen-twin` calls.log | A8, Q277-9 (a) | They expect `lock/read_files/unlock` of `config.toml` around the rename of a twin install, and in `sf1` also at "already installed". `sf3` (no default file) expects no such calls. A twin install sets no default (Q277-9 (a)), so the code does not touch `config.toml` at all. The lines in `sf1` and `sf5` look like the leftover of the plain stand-in (the default X is set). Fix: remove these 3 lines at 2 places in `sf1` and 1 place in `sf5` (stdout, stderr, tree of both pass) |
+
 ## Verify results
+
+| Step | Result |
+| --- | --- |
+| `scripts/test.sh check fmt` | pass |
+| `scripts/test.sh l0` | 1 file fails: `l0-9` (`ChannelreleaseTest:155`, D1). `l0-11` (`SafeTwinTest`, 10 tests) passes |
+| L2 `roc/sf1..sf6`, `proxy/sf7`, `proxy/sf8` | `sf2`, `sf3`, `sf6`, `sf7`, `sf8` pass. `sf1`, `sf4`, `sf5` fail on calls.log and `compat.tsv` only (D2, D3) |
+| L2 `roc/`, `proxy/`, `consent/` (66 cases) | 63 pass, 3 fail (`sf1`, `sf4`, `sf5`) |
 
 ## Answer of the user (2026-12-02): plain rows for a twin
 
 Design Q663 parts 4 and 5: a twin uses its own evidence where present, else the rows of its plain compiler. The user wants the twin window and the plain window in ONE registry request ("batched into one, one way or another"): a list of windows in `compilers` (an additive /v1 change, registry slice, TalonRegistry). The registry path of 277 waits for it.
 
 User, 2026-12-02 (Design Q667): no fallback to two requests and no backward compatibility with an older Worker ("there should not be an older server"). tln sends one request with a list of windows; registry slice 283 must be live before tln 0.0.2.
+
+### Answers (the user, 2026-12-02)
+
+| Id | Answer |
+| --- | --- |
+| Q277a-1 | (b) `Pin.twin_of : Str -> Try(Str, [NoTwin])`. Only a plain nightly id (both tag forms) has a twin. A release, a user build, a local build, a twin and any other text give `Err(NoTwin)` |
+| Q277a-2 | (a) Two twins have the order of their 2 plain nightlies (date, times, sha). A twin and a plain id are `Apart` |
+| Q277a-3 | (a) The note prints after each named twin install that downloads, also when a default is set. Never at "already installed" |
+| Case ids | 277a uses `sf1` to `sf8`. 277b and 277c start at `sf11` |
+
+### Rulings on D1 to D3 (the lead, 2026-12-02)
+
+| Id | Ruling | Why |
+| --- | --- | --- |
+| D1 | Code is right. `ChannelreleaseTest.roc:155` changes: the `-safe` tag is the twin row (with `Err(NoAsset)` for a plain-named asset); the plain id never takes it | A4: a `-safe` tag gives a twin row. The old 269a guard was "a `-safe` tag is not the plain row", not "no row" |
+| D2 | Code is right. `roc/sf4` expects `pinned=3` and the twin first-seen row | A7, R-CV6: first seen is per tag and target; sf1 and sf5 already expect 3 for the same list. sf4 still checks that no automatic choice gives a twin |
+| D3 | Code is right. `sf1` and `sf5` expect no `config.toml` lock, read or unlock for a twin install or "already installed" | Q277-9 (a): a twin install sets no default; sf3 already expects no config.toml access |

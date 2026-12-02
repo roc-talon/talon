@@ -1,0 +1,6 @@
+== @roc +nightly-2026-10-14-38a3029-safe check p1/main.roc
+exit 0
+== @roc check p1/main.roc env:ROC_TOOLCHAIN=nightly-2026-10-14-38a3029-safe
+exit 0
+== @roc check p2/main.roc
+exit 0

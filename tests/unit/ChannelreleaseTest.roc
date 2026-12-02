@@ -151,7 +151,7 @@ expect {
 }
 
 # R-CH4 main guard (R-CV1, R-CV2): the `nightly` table through the generic code gives the same list as `releases`: the id is the tag text, a reify tag is skipped, the month name tag
-# stays in its form, the asset is `roc_nightly-<target>-`.
+# stays in its form, the asset is `roc_nightly-<target>-`. Slice 277a (A4, R-CV2): the `-safe` tag is the row of the twin; its plain-named asset is no twin asset (`NoAsset`), and no plain id takes it.
 expect {
 	l = |date_sha| [linux("roc_nightly-", date_sha)]
 	pages = [
@@ -168,8 +168,12 @@ expect {
 		Ok(list) => list.map(|r| r.id)
 		Err(_) => []
 	}
+	twin_asset = match via_table {
+		Ok(list) => list.keep_if(|r| r.id == "nightly-2026-11-09-9e85de7-safe").map(|r| r.asset)
+		Err(_) => []
+	}
 	dbg ids
-	via_old == via_table and ids == ["nightly-2026-July-31-f5556d8", "nightly-2026-10-14-38a3029"]
+	via_old == via_table and ids == ["nightly-2026-July-31-f5556d8", "nightly-2026-10-14-38a3029", "nightly-2026-11-09-9e85de7-safe"] and twin_asset == [Err(NoAsset)]
 }
 
 # R-CH4 (BadPage, as `releases`): a page that is not a list, and a build with a bad time, are `BadPage(n)` for a user channel too. A tag of another prefix has its time unread.

@@ -1,0 +1,3 @@
+@roc check p1/main.roc
+@roc check p2/main.roc
+@roc check p3/main.roc

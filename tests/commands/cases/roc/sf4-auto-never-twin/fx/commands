@@ -1,0 +1,2 @@
+roc install @latest --yes
+env:HOME={w}/home2 roc install nightly-2026-10-14 --yes

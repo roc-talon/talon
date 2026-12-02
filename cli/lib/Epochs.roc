@@ -111,7 +111,7 @@ modules_at = |cells, p| match cells.get(p) {
 	_ => []
 }
 
-infer_hash : List(Str), List(U64), { lines : List([Nightly, Stable, User(Str), Other]), direct : List(Bool) }, Str, List(Db.Fact) -> List(Epochs.Inferred)
+infer_hash : List(Str), List(U64), { lines : List([Nightly, Stable, User(Str), NightlySafe, StableSafe, Other]), direct : List(Bool) }, Str, List(Db.Fact) -> List(Epochs.Inferred)
 infer_hash = |ids, groups, ctx, hash, facts| {
 	cells = ids.map(|id| cell_at(facts, id))
 	places = ids.map_with_index(|_, p| p)
@@ -119,7 +119,7 @@ infer_hash = |ids, groups, ctx, hash, facts| {
 }
 
 # R-EP6 for the release at place r: case (a) the results in its epoch, case (b) the nearest results before and after.
-infer_at : { ids : List(Str), groups : List(U64), cells : List(Cell), places : List(U64), hash : Str, lines : List([Nightly, Stable, User(Str), Other]), direct : List(Bool) }, U64 -> Try(Epochs.Inferred, [Unknown])
+infer_at : { ids : List(Str), groups : List(U64), cells : List(Cell), places : List(U64), hash : Str, lines : List([Nightly, Stable, User(Str), NightlySafe, StableSafe, Other]), direct : List(Bool) }, U64 -> Try(Epochs.Inferred, [Unknown])
 infer_at = |ctx, r| match ctx.cells.get(r) {
 	Ok(Gap) if !(ctx.direct.get(r) ?? Bool.False) => {
 		# Slice 269a3 (B7, D5 (a)): a source is of the line of r, and is not a direct-only release.

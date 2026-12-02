@@ -623,11 +623,13 @@ Ctx : { roots : Roots, net : Net.Settings, now : U64, published_at : U64, typed 
 flow! : Fx, Args, Str => Try(Done, Fail)
 flow! = |fx, args, typed| {
 	env = fx.env_all!()
+	# Slice 277a (Q277-17 (a)): `X.Y.Z-safe` names a build that does not exist.
+	Pin.twin_refusal(typed, Install)?
 	noted = RocInstall.offer_noted!(fx, { id: typed, env, offline: args.offline, registry: First(args.registry) })?
 	match noted.offer {
 		Present(found) => {
 			roots = Roots.of_run!(fx, env)?
-			default = if (Channel.parse_id(found.id).map_ok(|parts| parts.name != "nightly") == Ok(Bool.True)) Kept else set_default!(fx, roots, found.id)?
+			default = if (Channel.parse_id(found.id).map_ok(|parts| parts.name != "nightly") == Ok(Bool.True) or Pin.plain_of(found.id).is_ok()) Kept else set_default!(fx, roots, found.id)?
 			Ok({ ..present(roots, found.id), default })
 		}
 		Download(offer) => {
@@ -676,6 +678,8 @@ install! = |fx, ctx, dir| {
 			# R-SO24: the default is set under the lock of the item, before the final rename. Slice 240 (R-CH15, Design Q615 item 6): a user build never sets it.
 			default = match ctx.source {
 				GithubChannel(_) => Kept
+				# Slice 277a (Q277-9 (a)): a named twin install sets no default.
+				_ if Pin.plain_of(ctx.id).is_ok() => Kept
 				_ => match set_default!(fx, ctx.roots, ctx.id) {
 					Ok(kind) => kind
 					Err(fail) => {
@@ -806,6 +810,13 @@ print! = |fx, shown, args, done| {
 	# Slice 269b (TW24, roc/ri1-install-unlisted run 3): the warnings come before the result lines (with `--json` both go to stderr).
 	for line in lines.stderr {
 		fx.err!(line)
+	}
+	# Slice 277a (Q277a-3 (a)): the note after each twin download, also when a default is set.
+	if done.how == Installed {
+		match Toolchain.twin_note(done.id) {
+			Ok(note) => fx.err!("${note}\n")
+			Err(None) => {}
+		}
 	}
 	for line in lines.stdout {
 		shown.out!(line)

@@ -1,0 +1,6 @@
+== roc install 0.1.0-safe
+exit 2
+== roc default 0.1.0-safe
+exit 2
+== roc remove 0.1.0-safe
+exit 2

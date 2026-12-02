@@ -59,6 +59,9 @@ Locked := {
 				roc = match entries.find_first(|e| e.name == "roc") {
 					Ok(e) => {
 						# R-SC12, R-EC19: a pin is a full compiler id, not a prefix.
+						place = "${facts.path}:${line_of(facts.text, e.span.start).to_str()}"
+						# Slice 277a (F4, Q277-11 (a)): roc reads only the plain id, so a twin is never a pin.
+						if (Pin.plain_of(e.value).is_ok()) return Err(BadPin(Fail.new(Input, "${place}: the roc pin ${e.value} names a -safe build, and roc reads only the plain id. Pin ${Pin.plain_of(e.value) ?? ""}. To run the -safe build, set safe-roc = true in config.toml.")))
 						if (!Pin.is_id(e.value)) return Err(BadPin(Fail.new(Input, "${facts.path}:${line_of(facts.text, e.span.start).to_str()}: the roc pin ${e.value} is not a full compiler id")))
 						Ok(e.value)
 					}

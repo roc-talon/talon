@@ -1,0 +1,1 @@
+R-CV2 R-SO15 R-SO24 R-DL4 Q277-9 (slice 277a, A8): HOME has nothing installed and no default. `roc install X-safe --yes` installs the twin and sets NO default (Q277-9 (a): a twin does not count as a nightly or release for R-SO24), with the note. Red today: the twin tag is not in the list. The expected files were made by a plain stand-in and changed (no default write).

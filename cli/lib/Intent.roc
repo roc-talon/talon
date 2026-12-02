@@ -111,7 +111,7 @@ Intent := {
 				[first, ..] => {
 					fail = Fail.new(Input, "${facts.path}:${first.line.to_str()}: ${first.message}")
 					# R-TF8: a table that the role does not allow is no value of a known key.
-					if (first.message.starts_with("the table [") or Channel.hintless(first.message)) Err(fail) else Err(Fail.with_hint(fail))
+					if (first.message.starts_with("the table [") or first.message.contains("names a -safe build") or Channel.hintless(first.message)) Err(fail) else Err(Fail.with_hint(fail))
 				}
 				[] => Ok({ intent: scan.intent, warnings: by_line(scan.warnings).map(|w| "${facts.path}:${w.line.to_str()}: ${w.message}") })
 			}
@@ -324,6 +324,13 @@ check_tables = |doc, role, text| {
 	{ issues: rows.join_map(|r| r.issues), warnings: rows.join_map(|r| r.warnings) }
 }
 
+# Slice 277a: the plain id of `=<twin>` and `>=<twin>`.
+twin_bound : Str -> Try(Str, [NoTwin])
+twin_bound = |text| {
+	bound = if (text.starts_with(">=")) text.drop_prefix(">=") else if (text.starts_with("=")) text.drop_prefix("=") else ""
+	Pin.plain_of(bound).map_err(|NotTwin| NoTwin)
+}
+
 read_toolchain : Toml -> { value : { roc : Try(Pin.Req, [Unset]), roc_text : Try(Str, [Unset]), nightly : Try(Bool, [Unset]) }, issues : List(Note), warnings : List(Note) }
 read_toolchain = |doc| {
 	roc = field(
@@ -331,7 +338,11 @@ read_toolchain = |doc| {
 		"toolchain",
 		"roc",
 		|v| match v {
-			Value.String(text) => Pin.parse_req(text).map_err(|BadReq| "'${text}' is not a compiler range")
+			Value.String(text) => match twin_bound(text) {
+				# Slice 277a (F4, Q277-11 (a)): a project file never names a twin.
+				Ok(plain) => Err("'${text}' names a -safe build, and roc reads only the plain id. Use ${plain}. To run the -safe build, set safe-roc = true in config.toml.")
+				Err(NoTwin) => Pin.parse_req(text).map_err(|BadReq| "'${text}' is not a compiler range")
+			}
 			_ => Err("must be a string")
 		},
 	)

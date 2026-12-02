@@ -1,0 +1,2 @@
+tln: error[input]: $PROJECT/p1/main.roc:3: the roc pin nightly-2026-10-14-38a3029-safe names a -safe build, and roc reads only the plain id. Pin nightly-2026-10-14-38a3029. To run the -safe build, set safe-roc = true in config.toml.
+tln: error[input]: $PROJECT/p2/.roc-version: .roc-version names the -safe build nightly-2026-10-14-38a3029-safe, and roc reads only the plain id. Use nightly-2026-10-14-38a3029. To run the -safe build, set safe-roc = true in config.toml.

@@ -91,7 +91,8 @@ Toolchain :: [].{
 	domain = |facts| {
 		found = Nightlies.candidates(facts.releases)
 		shown = Nightlies.visible({ list: found, now: facts.now, min_age: facts.min_age, snapshot: Err(None), keep: [], exclude: facts.exclude })
-		chosen = |id| !PinOrder.is_prerelease(id) and !PinOrder.over_limit(id) and (facts.nightly or !Pin.counts_as_nightly(id))
+		# Slice 277a (U6): a twin is a named choice, never in `auto`.
+		chosen = |id| PinOrder.plain_of(id).is_err() and !PinOrder.is_prerelease(id) and !PinOrder.over_limit(id) and (facts.nightly or !Pin.counts_as_nightly(id))
 		{ named: found.map(|r| r.id), auto: shown.map(|r| r.id).keep_if(chosen) }
 	}
 
@@ -102,6 +103,10 @@ Toolchain :: [].{
 		Ok(id) => Ok(id)
 		Err(_) => Err(Empty)
 	}
+
+	## Slice 277a (Q277-9 (a), Q277a-3 (a), TW24 proposal): the note after a twin download. No `note: `-less form and no line end. A plain id: `Err(None)`.
+	twin_note : Str -> Try(Str, [None])
+	twin_note = |id| if (Pin.plain_of(id).is_ok()) Ok("note: ${id} is installed and is not the default. To run -safe builds, set safe-roc = true in config.toml.") else Err(None)
 
 	## R-C16: the note for the compiler `id` when it is young and only a pattern of `exclude` keeps it visible. The text has no version. `Err(None)` when the id is not in `releases`.
 	kept_note : { id : Str, releases : List(Nightlies.Release), now : U64, min_age : U64, exclude : List(Str) } -> Try(Str, [None])

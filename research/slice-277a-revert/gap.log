@@ -1,0 +1,9 @@
+== unchanged copy
+L0 exit 0: 
+L2 none
+== mutant M2
+L0 L0 exit 1:  1 passed; 1 failed;
+L2 none
+== mutant M3
+L0 L0 exit 1:  1 passed; 1 failed;
+L2 none

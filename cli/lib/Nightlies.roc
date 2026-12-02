@@ -173,7 +173,7 @@ Nightlies :: [].{
 				Ok(Text(t)) => Clock.parse_utc(t).map_err(|_| BadAnswer)?
 				_ => return Err(BadAnswer)
 			}
-			asset = if (PinOrder.is_stable(facts.id)) equal_asset(facts.host, facts.id, pairs) else asset_of(facts.host, "nightly-", pairs)
+			asset = if (PinOrder.is_stable(facts.id)) equal_asset(facts.host, facts.id, pairs) else asset_of(facts.host, "nightly-", PinOrder.plain_of(facts.id).is_ok(), pairs)
 			Ok({ id: facts.id, published_at, asset })
 		}
 		_ => Err(BadAnswer)
@@ -184,7 +184,7 @@ Nightlies :: [].{
 	repo_of : Str -> Try(Str, [NoSource])
 	repo_of = |id| if PinOrder.is_stable(id) {
 		Ok("roc-lang/roc")
-	} else if Nightlies.parts(id).is_ok() {
+	} else if Nightlies.parts(id).is_ok() or PinOrder.plain_of(id).is_ok() {
 		Ok("roc-lang/nightlies")
 	} else {
 		Err(NoSource)
@@ -323,7 +323,8 @@ Nightlies :: [].{
 	same_nightly : Str, Str -> Bool
 	same_nightly = |a, b| match (Nightlies.parts(a), Nightlies.parts(b)) {
 		(Ok(x), Ok(y)) => x == y
-		_ => Bool.False
+		# Slice 277a (R-CV1): 2 twins in the 2 tag forms are one twin. A twin is never its plain nightly.
+		_ => PinOrder.plain_of(a).is_ok() and PinOrder.plain_of(b).is_ok() and PinOrder.same_id(a, b)
 	}
 
 	## R-CV6 (slice 030b): the rows to record for a list. One row for each release that has an asset for the host (`Ok(asset)`) and a sha256 (`asset.sha256` is `Ok`), in the order of `releases`:
@@ -587,7 +588,7 @@ note_of = |recorded, id| match recorded.find_first(|r| r.id == id) {
 
 # R-NS1: the date of the tag, then `published_at`.
 sort_key : Nightlies.Release -> List(U64)
-sort_key = |r| match Channel.parse_id(r.id) {
+sort_key = |r| match Channel.parse_id(PinOrder.plain_of(r.id) ?? r.id) {
 	Ok(p) => [p.year, p.month, p.day, r.published_at]
 	Err(NotChannelId) => [0, 0, 0, r.published_at]
 }
@@ -624,7 +625,9 @@ read_release = |host, channel, found, doc| match doc {
 			Ok(Text(t)) => t
 			_ => return Err(Bad)
 		}
-		id = Nightlies.id_of({ name: channel.name, tag_prefix: channel.tag_prefix, tag })
+		# Slice 277a (A4, U3): a `-safe` tag of the `nightly` channel is the row of the twin id (the tag text).
+		twin = channel.name == "nightly" and PinOrder.plain_of(tag).is_ok() and Nightlies.parts(PinOrder.plain_of(tag) ?? "").is_ok()
+		id = if (twin) Ok(tag) else Nightlies.id_of({ name: channel.name, tag_prefix: channel.tag_prefix, tag })
 		if is_true(pairs, "draft") or is_true(pairs, "prerelease") or id.is_err() {
 			Ok(found)
 		} else {
@@ -632,22 +635,22 @@ read_release = |host, channel, found, doc| match doc {
 				Ok(Text(t)) => Clock.parse_utc(t).map_err(|BadTime| Bad)?
 				_ => return Err(Bad)
 			}
-			Ok(found.append({ id: id ?? tag, published_at, asset: asset_of(host, channel.tag_prefix, pairs) }))
+			Ok(found.append({ id: id ?? tag, published_at, asset: asset_of(host, channel.tag_prefix, twin, pairs) }))
 		}
 	}
 	_ => Err(Bad)
 }
 
 # R-CV2: the one asset of the host, or the reason that there is none.
-asset_of : Nightlies.Host, Str, List((Str, JsonDoc)) -> Try(Nightlies.Asset, [NoAsset, Several(U64)])
-asset_of = |host, tag_prefix, pairs| {
+asset_of : Nightlies.Host, Str, Bool, List((Str, JsonDoc)) -> Try(Nightlies.Asset, [NoAsset, Several(U64)])
+asset_of = |host, tag_prefix, twin, pairs| {
 	prefix = Nightlies.asset_prefix({ tag_prefix, host })
 	extension = match host {
 		WindowsX64 | WindowsArm64 => ".zip"
 		_ => ".tar.gz"
 	}
 	found = match field(pairs, "assets") {
-		Ok(Arr(items)) => items.keep_oks(|item| read_asset(prefix, extension, item))
+		Ok(Arr(items)) => items.keep_oks(|item| read_asset(prefix, extension, twin, item))
 		_ => []
 	}
 	match found {
@@ -657,12 +660,13 @@ asset_of = |host, tag_prefix, pairs| {
 	}
 }
 
-read_asset : Str, Str, JsonDoc -> Try(Nightlies.Asset, [NotAsset])
-read_asset = |prefix, extension, doc| match doc {
+read_asset : Str, Str, Bool, JsonDoc -> Try(Nightlies.Asset, [NotAsset])
+read_asset = |prefix, extension, twin, doc| match doc {
 	Obj(pairs) => {
 		name = text_field(pairs, "name")
-		# Slice 269a4 (D11, F19): a `-safe` asset is never the asset of a plain id.
-		if name.starts_with(prefix) and name.ends_with(extension) and !name.ends_with("-safe${extension}") and Ident.safe_part(name) {
+		# Slice 269a4 (D11, F19): a `-safe` asset is never the asset of a plain id. Slice 277a (R-CV2): a twin takes only a `-safe` asset.
+		safe_name = name.ends_with("-safe${extension}")
+		if name.starts_with(prefix) and name.ends_with(extension) and safe_name == twin and Ident.safe_part(name) {
 			size = match field(pairs, "size") {
 				Ok(Num(n)) => if (n >= 0) n.to_u64_wrap() else 0
 				_ => 0
@@ -729,7 +733,8 @@ by_name = |named, text| {
 	} else {
 		match named.find_first(|id| Nightlies.same_nightly(id, text)) {
 			Ok(id) => Ok(id)
-			Err(NotFound) => match named.keep_if(|id| prefix_of(text, id)) {
+			# Slice 277a (Q277-10 (a)): a prefix matches plain ids only. A twin needs its full id.
+			Err(NotFound) => match named.keep_if(|id| PinOrder.plain_of(id).is_err() and prefix_of(text, id)) {
 				[] => Err(NoMatch(text))
 				[one] => Ok(one)
 				ids => Err(Ambiguous({ text, ids }))
@@ -767,7 +772,7 @@ equal_asset = |host, tag, pairs| {
 	found = match field(pairs, "assets") {
 		Ok(Arr(items)) => items.keep_oks(
 			|item| match item {
-				Obj(ps) if text_field(ps, "name") == want => read_asset(want, extension, item)
+				Obj(ps) if text_field(ps, "name") == want => read_asset(want, extension, Bool.False, item)
 				_ => Err(NotAsset)
 			},
 		)

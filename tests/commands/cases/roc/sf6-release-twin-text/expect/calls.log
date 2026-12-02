@@ -1,0 +1,15 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all

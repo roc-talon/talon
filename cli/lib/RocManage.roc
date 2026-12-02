@@ -168,6 +168,8 @@ Defaulted : { id : Str, installed : Bool, compat : Try(Str, [Unknown, Several(Li
 default_flow! : Fx, Args, Str => Try(Defaulted, Fail)
 default_flow! = |fx, args, text| {
 	env = fx.env_all!()
+	# Slice 277a (Q277-8 (a), Q277-17 (a)): `default-roc` is a plain id.
+	Pin.twin_refusal(text, Default)?
 	roots = Roots.of_run!(fx, env)?
 	installed = Launch.toolchains!(fx, roots)
 	got = fetched!(fx, args, { env, installed, text })?
@@ -370,6 +372,7 @@ Removed : { id : Str, item : Str, was_default : Bool, default : Try(Str, [None])
 remove_flow! : Fx, Str => Try(Removed, Fail)
 remove_flow! = |fx, text| {
 	env = fx.env_all!()
+	Pin.twin_refusal(text, Remove)?
 	roots = Roots.of_run!(fx, env)?
 	config = RocInstall.read_config!(fx, roots)?
 	switch = Pin.switch({ env: Common.nightly_of(env), toml: Err(Unset), config: config.nightly })

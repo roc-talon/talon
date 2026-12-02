@@ -1,0 +1,9 @@
+== roc install nightly-2026-10-14-38a3029-safe --yes
+installed nightly-2026-10-14-38a3029-safe
+exit 0
+== roc install nightly-2026-10-14-38a3029-safe
+nightly-2026-10-14-38a3029-safe is already installed
+exit 0
+== roc remove nightly-2026-10-14-38a3029-safe
+removed nightly-2026-10-14-38a3029-safe
+exit 0

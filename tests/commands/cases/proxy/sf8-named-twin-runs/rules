@@ -1,0 +1,1 @@
+R-PX2 R-SO1 R-SO2 R-SO3 R-SC12 Q650 D11 Q277-2 (slice 277a, A11, revives rl3-bad-pin-outranked): the twin is installed. `roc +X-safe` (rank 1) and ROC_TOOLCHAIN=X-safe (rank 2) run the twin and outrank a bad header pin (p1). A header pin of the plain id (p2) runs the plain compiler: the twin is never run for a plain pin (no setting in 277a).

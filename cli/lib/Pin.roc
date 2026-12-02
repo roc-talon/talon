@@ -52,8 +52,20 @@ Pin :: [].{
 	is_id = |text| Pin.is_nightly(text) or PinOrder.is_stable(text)
 
 	## Slice 269a2 (Q648, R-CH5, R-CH7): the channel of an id: `Nightly` (both tag forms), `Stable` (`X.Y.Z`, `X.Y.Z-<pre>`), `User(name)` (a build of a user channel), else `Other`.
-	line : Str -> [Nightly, Stable, User(Str), Other]
+	line : Str -> [Nightly, Stable, User(Str), NightlySafe, StableSafe, Other]
 	line = PinOrder.line
+
+	## Slice 277a (A1, R-IK9, Q277a-1 (b)): the `-safe` twin id of a plain nightly id. Any other text: `Err(NoTwin)`.
+	twin_of : Str -> Try(Str, [NoTwin])
+	twin_of = PinOrder.twin_of
+
+	## Slice 277a (A1, Q277-15 (a)): the plain nightly id of a twin id. Any other text: `Err(NotTwin)`.
+	plain_of : Str -> Try(Str, [NotTwin])
+	plain_of = PinOrder.plain_of
+
+	## Slice 277a (A11, F4): a text that a user can type as a full compiler id: `is_id`, or a twin id. A twin is a name, never a pin (`is_id` is false for it).
+	is_name : Str -> Bool
+	is_name = |text| Pin.is_id(text) or Pin.plain_of(text).is_ok()
 
 	## Q650 D3, RQ22 (slice 269a2): can Talon select the id by itself (a range, `*`, the newest installed)? A nightly, or a release inside the limits of the registry id. Not a prerelease, not a version over the limits, not a build.
 	selectable : Str -> Bool
@@ -70,7 +82,23 @@ Pin :: [].{
 	## Slice 269b3 (B10, Q647, Q650 D3, R-DL2, R-PX4): can a source give the compiler `id` for a download? A nightly tag, a user-channel build, a release `X.Y.Z` or a prerelease `X.Y.Z-<pre>` (source `roc-lang/roc`).
 	## A git, link or copy build, a prefix and any other text have no source.
 	has_source : Str -> Bool
-	has_source = |id| Pin.counts_as_nightly(id) or PinOrder.is_stable(id)
+	has_source = |id| Pin.counts_as_nightly(id) or PinOrder.is_stable(id) or Pin.plain_of(id).is_ok()
+
+	## Slice 277a (Q277-7, Q277-8, Q277-17 (a)): the refusal of an operand that names a twin where only a plain id fits (`Default`: `tln roc default`, `Use`: `tln roc use`), and of a release twin text `X.Y.Z-safe` (any verb: no such build).
+	## Kind `Usage` (exit 2). Any other text is `Ok({})`. The texts are a proposal (TW24).
+	twin_refusal : Str, [Install, Default, Remove, Use] -> Try({}, Fail)
+	twin_refusal = |text, verb| match Pin.plain_of(text) {
+		Ok(plain) => match verb {
+			Default => Err(Fail.new(Usage, "${text} is a -safe build, and default-roc names a plain compiler. Run: tln roc default ${plain}, and set safe-roc = true in config.toml."))
+			Use => Err(Fail.new(Usage, "${text} is a -safe build, and a header pin cannot name it. Run: tln roc use ${plain}, and set safe-roc = true in config.toml."))
+			Install | Remove => Ok({})
+		}
+		Err(NotTwin) => if text.ends_with("-safe") and PinOrder.is_release(text.drop_suffix("-safe")) {
+			Err(Fail.new(Usage, "${text} is not a compiler id: a release has no -safe build. Use ${text.drop_suffix("-safe")}, or a -safe nightly."))
+		} else {
+			Ok({})
+		}
+	}
 
 	## R-NS5, R-NS7, R-RP2, R-NS1: does the range admit the compiler id? `Any` admits all. `Exactly(a)` admits the nightly `a` in either tag form (R-CV1: the date and the sha are equal) and no other
 	## id (slice 022, G1 of slice 020: `nightly-2026-July-23-abc1234` and `nightly-2026-07-23-abc1234` are one nightly). `AtLeast(a)` admits a nightly that `Pin.order` puts at or after `a`
@@ -82,7 +110,7 @@ Pin :: [].{
 	admits = |facts| match facts.req {
 		# Slice 241 (R-CH7, Design Q612 item 3): `*`, a semver range and `>=<nightly>` never admit a user build. `=<user id>` and `>=<user id>` are over that channel only.
 		# Slice 269a2 (Q650 D3, RQ22): `*`, `>=` and a semver range never admit a prerelease or a version over the limits. `=` names it.
-		Any => Channel.user_parts(facts.id).is_err() and !PinOrder.is_prerelease(facts.id) and !PinOrder.over_limit(facts.id)
+		Any => Channel.user_parts(facts.id).is_err() and Pin.plain_of(facts.id).is_err() and !PinOrder.is_prerelease(facts.id) and !PinOrder.over_limit(facts.id)
 		Exactly(a) => Pin.same_id(a, facts.id)
 		AtLeast(a) => if (Channel.user_parts(a).is_ok()) Channel.user_at_least(a, facts.id, facts.times) else PinOrder.at_least(a, facts.id, facts.times)
 		Semver(range) => !Pin.is_nightly(facts.id) and Channel.user_parts(facts.id).is_err() and !PinOrder.over_limit(facts.id) and Ranges.admits({ ranges: [range], version: facts.id })

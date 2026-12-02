@@ -21,7 +21,7 @@ ManageUse :: [].{
 	read_use : Args -> Try(Str, Fail)
 	read_use = |args| match args.operands {
 		[] => Err(Fail.new(Usage, "tln roc use needs one compiler: a full id, a prefix, @latest or a step like @-1"))
-		[one] => if (is_local_build(one)) Err(use_refused(one)) else Ok(one)
+		[one] => if (is_local_build(one)) Err(use_refused(one)) else Pin.twin_refusal(one, Use).map_ok(|_| one)
 		many => Err(Fail.new(Usage, "tln roc use takes one compiler, got ${many.len().to_str()}"))
 	}
 

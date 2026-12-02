@@ -16,9 +16,20 @@ PinOrder :: [].{
 	same_id = |a, b| a == b or (
 		match (nightly_key(a), nightly_key(b)) {
 			(Ok(x), Ok(y)) => x == y
-			_ => Bool.False
+			_ => match (plain_of(a), plain_of(b)) {
+				(Ok(x), Ok(y)) => same_id(x, y)
+				_ => Bool.False
+			}
 		}
 	)
+
+	## Slice 277a (A1, R-IK9, Q277a-1 (b)): the `-safe` twin id of a plain nightly id (both tag forms). Any other text has no twin.
+	twin_of : Str -> Try(Str, [NoTwin])
+	twin_of = |id| if (is_nightly(id)) Ok("${id}-safe") else Err(NoTwin)
+
+	## Slice 277a (A1, Q277-15 (a), Q277-17 (a)): the plain nightly id of a twin id (the tag form is kept). `X-safe-safe`, `Xsafe`, a release twin text and any other text: `Err(NotTwin)`.
+	plain_of : Str -> Try(Str, [NotTwin])
+	plain_of = |id| if (id.ends_with("-safe") and is_nightly(id.drop_suffix("-safe"))) Ok(id.drop_suffix("-safe")) else Err(NotTwin)
 
 	# Q648 (slice 269a2, B5): a lower bound admits an id of its own line (2 nightlies, or 2 releases with no pre-release part) that `order_of` puts at or after it. RQ22: never an id over the limits.
 	at_least : Str, Str, List({ id : Str, published_at : U64 }) -> Bool
@@ -33,9 +44,12 @@ PinOrder :: [].{
 	}
 
 	## Slice 269a2 (Q648, R-CH5, R-CH7): the channel of an id. `Nightly`: both tag forms. `Stable`: `X.Y.Z` and `X.Y.Z-<pre>` (no build part). `User(name)`: a build of a user channel. `Other`: any other text.
-	line : Str -> [Nightly, Stable, User(Str), Other]
+	## Slice 277a (A1): a twin (`<nightly tag>-safe`) is `NightlySafe`. `StableSafe` is made by no text in 0.0.2 (Q277-17 (a)).
+	line : Str -> [Nightly, Stable, User(Str), NightlySafe, StableSafe, Other]
 	line = |id| if is_nightly(id) {
 		Nightly
+	} else if plain_of(id).is_ok() {
+		NightlySafe
 	} else if is_stable(id) {
 		Stable
 	} else {
@@ -53,6 +67,11 @@ PinOrder :: [].{
 	} else {
 		match (line(a), line(b)) {
 			(Nightly, Nightly) => nightly_order(a, b, times)
+			# Slice 277a (Q277a-2 (a)): 2 twins have the order of their plain nightlies. The times of the twin rows are read as times of the plain ids.
+			(NightlySafe, NightlySafe) => match (plain_of(a), plain_of(b)) {
+				(Ok(x), Ok(y)) => nightly_order(x, y, times.keep_oks(|row| plain_of(row.id).map_ok(|id| { id, published_at: row.published_at })))
+				_ => Apart
+			}
 			(Stable, Stable) if is_release(a) and is_release(b) => by_version(a, b)
 			(User(x), User(y)) if x == y => match Channel.user_order(a, b, times) {
 				Ok(Before) => Before
@@ -175,7 +194,8 @@ PinOrder :: [].{
 	## Q650 D3 (B9): an id of the stable line: a release or a prerelease `X.Y.Z-<pre>`. No build part.
 	is_stable : Str -> Bool
 	is_stable = |text| match Semver.parse(text) {
-		Ok(v) => v.build().is_empty()
+		# Slice 277a (Q277-17 (a)): `X.Y.Z-safe` is a refused twin text, not a prerelease.
+		Ok(v) => v.build().is_empty() and !text.ends_with("-safe")
 		Err(_) => Bool.False
 	}
 

@@ -1,0 +1,2 @@
+tln: error[usage]: nightly-2026-10-14-38a3029-safe is a -safe build, and default-roc names a plain compiler. Run: tln roc default nightly-2026-10-14-38a3029, and set safe-roc = true in config.toml.
+tln: error[usage]: nightly-2026-10-14-38a3029-safe is a -safe build, and a header pin cannot name it. Run: tln roc use nightly-2026-10-14-38a3029, and set safe-roc = true in config.toml.
