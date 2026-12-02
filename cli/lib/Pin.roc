@@ -47,9 +47,17 @@ Pin :: [].{
 		}
 	}
 
-	## R-SC12: is the text a full compiler id, a nightly tag or a release version? A prefix (`nightly-2026-10`) is not.
+	## R-SC12, Q650 D3 (slice 269a4, B9): is the text a full compiler id that can be named: a nightly tag, a release `X.Y.Z` or a prerelease `X.Y.Z-<pre>`? A prefix (`nightly-2026-10`) and a build part (`0.1.0+x`) are not.
 	is_id : Str -> Bool
-	is_id = |text| is_compiler_id(text)
+	is_id = |text| Pin.is_nightly(text) or PinOrder.is_stable(text)
+
+	## Slice 269a2 (Q648, R-CH5, R-CH7): the channel of an id: `Nightly` (both tag forms), `Stable` (`X.Y.Z`, `X.Y.Z-<pre>`), `User(name)` (a build of a user channel), else `Other`.
+	line : Str -> [Nightly, Stable, User(Str), Other]
+	line = PinOrder.line
+
+	## Q650 D3, RQ22 (slice 269a2): can Talon select the id by itself (a range, `*`, the newest installed)? A nightly, or a release inside the limits of the registry id. Not a prerelease, not a version over the limits, not a build.
+	selectable : Str -> Bool
+	selectable = |id| Pin.is_nightly(id) or (PinOrder.is_release(id) and !PinOrder.over_limit(id))
 
 	## Is the id a nightly tag (`nightly-` and 3 parts, the form of Design 2)? A release is not.
 	is_nightly : Str -> Bool
@@ -68,24 +76,45 @@ Pin :: [].{
 	admits : { req : Req, id : Str, times : List({ id : Str, published_at : U64 }) } -> Bool
 	admits = |facts| match facts.req {
 		# Slice 241 (R-CH7, Design Q612 item 3): `*`, a semver range and `>=<nightly>` never admit a user build. `=<user id>` and `>=<user id>` are over that channel only.
-		Any => Channel.user_parts(facts.id).is_err()
+		# Slice 269a2 (Q650 D3, RQ22): `*`, `>=` and a semver range never admit a prerelease or a version over the limits. `=` names it.
+		Any => Channel.user_parts(facts.id).is_err() and !PinOrder.is_prerelease(facts.id) and !PinOrder.over_limit(facts.id)
 		Exactly(a) => Pin.same_id(a, facts.id)
 		AtLeast(a) => if (Channel.user_parts(a).is_ok()) Channel.user_at_least(a, facts.id, facts.times) else PinOrder.at_least(a, facts.id, facts.times)
-		Semver(range) => !Pin.is_nightly(facts.id) and Channel.user_parts(facts.id).is_err() and Ranges.admits({ ranges: [range], version: facts.id })
+		Semver(range) => !Pin.is_nightly(facts.id) and Channel.user_parts(facts.id).is_err() and !PinOrder.over_limit(facts.id) and Ranges.admits({ ranges: [range], version: facts.id })
 	}
 
-	## R-NS1 (slice 022): the order of 2 compiler ids, for the newest installed compiler of rank 4 (R-SO4) and for `AtLeast`. The key of an id is its day, then its kind, then its time, then its text:
+	## Slice 269a2 (Q648, B3, B4, R-CH7, replaces the R-NS1 order of slice 022): the order of 2 compiler ids. The lines have no order between them:
 	##
-	## | Part | Value |
+	## | Pair | Order |
 	## | --- | --- |
-	## | day | A nightly: the date of its tag (both tag forms). A release: the UTC day of its `published_at` in `times`. A release with no time has no day. |
-	## | kind | On the same day a release is newer than a nightly (R-NS1) |
-	## | time | Two nightlies of one day: the `published_at` in `times` when both are known (R-NS1: it is Talon's own order, roc gives them one rank) |
-	## | text | Else (and for equal times): nightlies by the tag text in byte order, releases by version (`Semver`) |
-	##
-	## An id with no day (a release with no time) is older than every id that has a day. Two ids with no day: by version. `order` is total on ids that are a nightly or a release. For any other id the result is `Same`.
-	order : { a : Str, b : Str, times : List({ id : Str, published_at : U64 }) } -> [Before, Same, After]
+	## | The same id (`same_id`: both tag forms of a nightly) | `Same` |
+	## | 2 nightlies | The date of the tag, then `published_at` in `times` when both are known and differ, then the tag text (R-NS1) |
+	## | 2 releases `X.Y.Z` | The version. A date in `times` changes nothing |
+	## | 2 builds of one user channel | `Channel.user_order` |
+	## | Any other pair: 2 lines or channels, a prerelease, an id of no line | `Apart` |
+	order : { a : Str, b : Str, times : List({ id : Str, published_at : U64 }) } -> [Before, Same, After, Apart]
 	order = |facts| PinOrder.order_of(facts.a, facts.b, facts.times)
+
+	## `order` for a caller whose rule across the 2 lines is not decided yet (RQ1, RQ2, RQ7 of slice 269a): across a nightly and a release, the date order of R-NS1 of slice 022. Any other pair with no order is `Same`.
+	sort_order : { a : Str, b : Str, times : List({ id : Str, published_at : U64 }) } -> [Before, Same, After]
+	sort_order = |facts| PinOrder.sort_order(facts.a, facts.b, facts.times)
+
+	## RQ1, RQ2 (slice 269a2, the user, 2026-12-02): the newest of `ids` (the candidates that the caller allows) when nothing names a line.
+	## The line of `held` first (when it has an id in the list), then the releases, then the nightlies, then the user builds. In a line: the newest by `order`.
+	newest : { ids : List(Str), held : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) } -> Try(Str, [None])
+	newest = |facts| {
+		of_line = |want| facts.ids.keep_if(|id| PinOrder.line(id) == want)
+		last = |ids| match ids {
+			[first, .. as rest] => Ok(rest.fold(first, |best, id| if (PinOrder.order_of(id, best, facts.times) == After) id else best))
+			[] => Err(None)
+		}
+		users = facts.ids.keep_if(|id| Channel.user_parts(id).is_ok())
+		held = match facts.held {
+			Ok(id) => last(of_line(PinOrder.line(id)))
+			Err(None) => Err(None)
+		}
+		first_ok([held, last(of_line(Stable)), last(of_line(Nightly)), last(users)])
+	}
 
 	## R-CV1 (slice 022): are the 2 ids one compiler? Equal texts, or two nightlies with the same date and the same sha (the two tag forms: `nightly-2026-July-23-abc1234` and `nightly-2026-07-23-abc1234`).
 	same_id : Str, Str -> Bool
@@ -364,3 +393,7 @@ outside_pin = |texts, facts| match texts {
 	}
 	_ => Err(None)
 }
+
+# The first `Ok` of the list, else `Err(None)`.
+first_ok : List(Try(Str, [None])) -> Try(Str, [None])
+first_ok = |tries| tries.keep_oks(|t| t).first().map_err(|_| None)

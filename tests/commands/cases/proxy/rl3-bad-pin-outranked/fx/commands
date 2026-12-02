@@ -1,0 +1,8 @@
+# F14, Q650 D3 (slice 269a4): the bad pin is rank 3. A name of rank 1 or rank 2 outranks it, so the pin is never read as a failure and the named compiler runs. Guard: M8 (the bad pin checked before ranks 1 and 2) fails here.
+@roc +nightly-2026-10-09-258ab27 check p1/main.roc
+@roc check p1/main.roc env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27
+# a prerelease is named at rank 1 and rank 2 (it is installed)
+@roc +0.1.0-RC2 check p2/main.roc
+@roc check p2/main.roc env:ROC_TOOLCHAIN=0.1.0-RC2
+# rank 2 with a text that is not an id: the failure is of the name, not of the pin (exit 2, as today). Rank 1 with such a text is not pinned here (it is exit 13 today: not decided)
+@roc check p1/main.roc env:ROC_TOOLCHAIN=0.1.0_RC1

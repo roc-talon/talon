@@ -1,0 +1,6 @@
+== publish
+published acme/json 2.1.0: 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq, 2 facts sent
+exit 0
+== env:HOME={w}/home2 publish
+acme/json 2.1.0 is published already: 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq, no facts sent
+exit 0

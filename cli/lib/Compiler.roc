@@ -91,7 +91,7 @@ Compiler :: [].{
 	## | Rank | Rule | Result |
 	## | --- | --- | --- |
 	## | 1, 2 | The id as it is | `state` is `Installed` when the id is in `installed` (or is the id of `path`: R-SO10), else `Missing` (R-SO12: a required download, slice 025) |
-	## | 4 | `req` is set. The candidates are the ids of `installed` and the id of `path` that are a nightly or a release (not `git-`, `link-`, `copy-`: R-NS6, they are chosen by name only), that `Pin.admits` with `times`, and, with `nightly` false, that are no nightly (R-NS3). The newest by `Pin.order` wins. | `state` is `Installed`. No candidate: `Err(NoneInRange)` (R-SO13: slice 025 downloads the newest in range). It does not go on to rank 5. |
+	## | 4 | `req` is set. The candidates are the ids of `installed` and the id of `path` that are a nightly or a release (not `git-`, `link-`, `copy-`: R-NS6, they are chosen by name only), that `Pin.admits` with `times`, and, with `nightly` false, that are no nightly (R-NS3). The newest by `Pin.newest` wins (slice 269a2: the line of `default` first, else releases first). | `state` is `Installed`. No candidate: `Err(NoneInRange)` (R-SO13: slice 025 downloads the newest in range). It does not go on to rank 5. |
 	## | 5 | `has_toml` is false and `version_file` is set | The id, as ranks 1 and 2 |
 	## | 6 | `default` is set | The id, as ranks 1 and 2. A `git-` id is allowed (the user named it). |
 	## | 6 | `default` is not set and a nightly or a release is installed (R-SO24 case 3) | The newest one (`newest_installed`), rank `Newest`. A build is never chosen |
@@ -118,12 +118,11 @@ Compiler :: [].{
 	}
 
 	## R-SO6, R-SO24 case 3, R-ST16 (slice 080): the newest installed nightly or release, for a run with no `default-roc` and for `tln setup` (the repair). `installed` are the ids of `<cache>/toolchains` (`installed`). A `git-`, `link-` or `copy-` build is never chosen (R-NS6).
-	## The order is `Pin.order` with `times`, as rank 4 and `Manage.next_default`: a release with a date in `times` is ordered by its date. No nightly and no release: `Err(None)`. `select` calls it for rank 6 when `default` is not set, before rank 7.
+	## No nightly and no release: `Err(None)`. `select` calls it for rank 6 when `default` is not set, before rank 7.
 	newest_installed : { installed : List(Str), times : List({ id : Str, published_at : U64 }) } -> Try(Str, [None])
-	newest_installed = |facts| match facts.installed.keep_if(Pin.is_id) {
-		[first, .. as rest] => Ok(rest.fold(first, |best, id| if (Pin.order({ a: id, b: best, times: facts.times }) == After) id else best))
-		[] => Err(None)
-	}
+
+	## Slice 269a2 (RQ1, RQ22): the newest release by version first, a nightly only when no release is installed. A prerelease and a version over the limits are never chosen (`Pin.selectable`).
+	newest_installed = |facts| Pin.newest({ ids: facts.installed.keep_if(Pin.selectable), held: Err(None), times: facts.times })
 
 	## R-SO24 case 3 (slice 080, a proposal, TW24): the note of a run that used rank 6 with no `default-roc`. No `note: ` and no line end (the command adds them). The text is `default-roc is not set, so <id>, the newest installed compiler, is used. Run: tln setup, or tln roc default <id>`.
 	newest_note : Str -> Str
@@ -233,10 +232,14 @@ in_range = |req, facts| {
 	}
 	# Slice 241 (R-CH7, R-CH9): a user build is a candidate for `=<user id>` and `>=<user id>` (`Pin.admits`), and counts as a nightly for the switch.
 	fits = |id| (Pin.is_id(id) or Channel.user_parts(id).is_ok()) and Pin.admits({ req, id, times: facts.times }) and (facts.nightly or !Pin.counts_as_nightly(id))
-	newest = |best, id| if (Pin.order({ a: id, b: best, times: facts.times }) == After) id else best
-	match facts.installed.concat(on_path).keep_if(fits) {
-		[first, .. as rest] => Ok({ id: rest.fold(first, newest), rank: Range, state: Installed })
-		[] => Err(NoneInRange)
+	# Slice 269a2 (RQ1, RQ2): the pick stays in the line of the held compiler (the default, rank 6), else releases first.
+	held = match facts.default {
+		Ok(id) => Ok(id)
+		Err(Unset) => Err(None)
+	}
+	match Pin.newest({ ids: facts.installed.concat(on_path).keep_if(fits), held, times: facts.times }) {
+		Ok(id) => Ok({ id, rank: Range, state: Installed })
+		Err(None) => Err(NoneInRange)
 	}
 }
 

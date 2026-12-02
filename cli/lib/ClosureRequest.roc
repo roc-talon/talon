@@ -99,7 +99,7 @@ ClosureRequest :: [].{
 		[] => Err(NoCompiler)
 		[first, .. as rest] => {
 			times = all.map(|r| { id: r.id, published_at: r.published_at })
-			ordered = |a, b| Pin.order({ a, b, times })
+			ordered = |a, b| Pin.sort_order({ a, b, times })
 			Ok(
 				rest.fold(
 					{ oldest: first.id, newest: first.id },

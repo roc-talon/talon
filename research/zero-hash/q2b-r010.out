@@ -1,0 +1,81 @@
+== case 101: http://127.0.0.1:18765/0.0.1/4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst http://127.0.0.1:18765/0.0.1/engine-14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 9ms for main.roc
+   cache dirs:
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 102: http://127.0.0.1:18765/0.0.1/engine-4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst http://127.0.0.1:18765/0.0.1/x9-14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 8ms for main.roc
+   cache dirs:
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 103: http://127.0.0.1:18765/0.0.1/NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst http://127.0.0.1:18765/0.0.1/v9-11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst
+   rc=1
+   ── ✗ package download failed ───────────────────────────────────────────────────
+   Failed to download and extract this package:
+       http://127.0.0.1:18765/0.0.1/v9-11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.
+       tar.zst
+   Error: DownloadFailed.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:
+     NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+     NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.deps
+== case 104: http://127.0.0.1:18765/0.0.1/Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst http://127.0.0.1:18765/0.0.1/Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 7ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== unbundle 105: 4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst (43 chars)
+   Extracted: 4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   rc=0
+   dirs: 4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn 
+== unbundle 106: 14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst (44 chars)
+   Extracted: 14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   rc=0
+   dirs: 14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn 
+== unbundle 107: 114LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst (45 chars)
+   Error: Invalid filename format for 114LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=1
+   dirs: 114LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn 
+== unbundle 108: NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst (41 chars)
+   Extracted: NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+   rc=0
+   dirs: NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE 
+== unbundle 109: 1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst (42 chars)
+   Extracted: 1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+   rc=0
+   dirs: 1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE 
+== unbundle 110: 11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst (43 chars)
+   Extracted: 11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+   rc=0
+   dirs: 11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE 
+== unbundle 111: 111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst (44 chars)
+   Extracted: 111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+   rc=0
+   dirs: 111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE 
+== unbundle 112: 1111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst (45 chars)
+   Error: Invalid filename format for 1111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst
+   rc=1
+   dirs: 1111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE 
+== unbundle 113: Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst (44 chars)
+   Extracted: Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+   rc=0
+   dirs: Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY 
+== unbundle 114: engine-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst (51 chars)
+   Error: Invalid filename format for engine-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=1
+   dirs: engine-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY 
+== unbundle 115: 1Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst (45 chars)
+   Error: Invalid filename format for 1Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=1
+   dirs: 1Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY 
+== unbundle 116: engine-4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst (50 chars)
+   Error: Invalid filename format for engine-4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=1
+   dirs: engine-4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn 

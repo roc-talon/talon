@@ -4,7 +4,7 @@ import Selector
 import Text
 import semver.Semver
 
-## The order and the identity of compiler ids (slice 039s: split from `Pin`; rules R-NS1, R-CV1, Q9). A compiler id is a nightly tag or a release version. Pure. `Pin.order`, `Pin.same_id`, `Pin.is_nightly` and `Pin.admits` use it.
+## The order and the identity of compiler ids (slice 039s: split from `Pin`; rules R-NS1, R-CV1, Q648 of slice 269a2). A compiler id is of a line (`line`): a nightly, a release or prerelease, a user channel build. 2 lines have no order. Pure. `Pin.order`, `Pin.same_id`, `Pin.is_nightly` and `Pin.admits` use it.
 PinOrder :: [].{
 
 	## Is the id a nightly tag (`nightly-` and 3 parts, the form of Design 2)? A release is not.
@@ -20,38 +20,89 @@ PinOrder :: [].{
 		}
 	)
 
-	# Q9: a lower bound admits an id of its own kind (a nightly or a release) that `order_of` does not put before it.
+	# Q648 (slice 269a2, B5): a lower bound admits an id of its own line (2 nightlies, or 2 releases with no pre-release part) that `order_of` puts at or after it. RQ22: never an id over the limits.
 	at_least : Str, Str, List({ id : Str, published_at : U64 }) -> Bool
 	at_least = |bound, id, times| {
 		both_nightly = is_nightly(bound) and is_nightly(id)
-		both_release = is_release(bound) and is_release(id)
-		(both_nightly or both_release) and order_of(id, bound, times) != Before
+		both_release = is_release(bound) and is_release(id) and !over_limit(id)
+		ordered = match order_of(id, bound, times) {
+			After | Same => Bool.True
+			_ => Bool.False
+		}
+		(both_nightly or both_release) and ordered
 	}
 
-	# R-NS1: the key is the day, then the kind, then the time of 2 nightlies, then the text.
-	order_of : Str, Str, List({ id : Str, published_at : U64 }) -> [Before, Same, After]
-	order_of = |a, b, times| match (id_kind(a), id_kind(b)) {
-		# Slice 241 (R-CH9): two builds of one user channel are ordered as nightlies. Other pairs of user builds have no order (`Same`).
-		(Other, _) | (_, Other) => Channel.user_order(a, b, times) ?? Same
-		_ => if same_id(a, b) {
-			Same
-		} else {
-			day_a = day_of(a, times)
-			day_b = day_of(b, times)
-			match (day_a, day_b) {
+	## Slice 269a2 (Q648, R-CH5, R-CH7): the channel of an id. `Nightly`: both tag forms. `Stable`: `X.Y.Z` and `X.Y.Z-<pre>` (no build part). `User(name)`: a build of a user channel. `Other`: any other text.
+	line : Str -> [Nightly, Stable, User(Str), Other]
+	line = |id| if is_nightly(id) {
+		Nightly
+	} else if is_stable(id) {
+		Stable
+	} else {
+		match Channel.user_parts(id) {
+			Ok(p) => User(p.name)
+			Err(_) => Other
+		}
+	}
+
+	## Slice 269a2 (Q648, B2, B3, B4, R-CH7): the order of 2 ids. The same id (`same_id`) is `Same`. 2 nightlies: the day, then the times, then the sha (R-NS1). 2 releases: the version, never a date.
+	## 2 builds of one user channel: `Channel.user_order`. Any other pair (2 lines or channels, a prerelease, an id of no line) is `Apart`: it has no order.
+	order_of : Str, Str, List({ id : Str, published_at : U64 }) -> [Before, Same, After, Apart]
+	order_of = |a, b, times| if same_id(a, b) {
+		Same
+	} else {
+		match (line(a), line(b)) {
+			(Nightly, Nightly) => nightly_order(a, b, times)
+			(Stable, Stable) if is_release(a) and is_release(b) => by_version(a, b)
+			(User(x), User(y)) if x == y => match Channel.user_order(a, b, times) {
+				Ok(Before) => Before
+				Ok(Same) => Same
+				Ok(After) => After
+				Err(_) => Apart
+			}
+			_ => Apart
+		}
+	}
+
+	## The order of `order_of` for a caller whose rule across the 2 lines is not decided yet (RQ1, RQ2, RQ7 of slice 269a): the same in one line, and across a nightly and a release the date order of
+	## R-NS1 before slice 269a (a release with a day in `times` is newer than a nightly of that day; a release with no day is older than each id with a day). Any other pair with no order is `Same`.
+	sort_order : Str, Str, List({ id : Str, published_at : U64 }) -> [Before, Same, After]
+	sort_order = |a, b, times| match order_of(a, b, times) {
+		Before => Before
+		Same => Same
+		After => After
+		Apart => if (is_nightly(a) and is_release(b)) or (is_release(a) and is_nightly(b)) {
+			match (day_of(a, times), day_of(b, times)) {
 				(Ok(x), Ok(y)) => match compare_dates(x, y) {
-					Same => same_day(a, b, times)
+					Same => if (is_release(a)) After else Before
 					other => other
 				}
 				(Err(_), Ok(_)) => Before
 				(Ok(_), Err(_)) => After
-				(Err(_), Err(_)) => by_version(a, b)
+				(Err(_), Err(_)) => Same
 			}
+		} else {
+			Same
 		}
 	}
 
-	id_kind : Str -> [Nightly, Release, Other]
-	id_kind = |id| if (is_nightly(id)) Nightly else if (is_release(id)) Release else Other
+	# R-NS1: 2 nightlies. The day of the tag, then the times when both are known and differ, then the sha text.
+	nightly_order : Str, Str, List({ id : Str, published_at : U64 }) -> [Before, Same, After, Apart]
+	nightly_order = |a, b, times| match (nightly_key(a), nightly_key(b)) {
+		(Ok(x), Ok(y)) => match compare_dates(x.date, y.date) {
+			Same => match (published(a, times), published(b, times)) {
+				(Ok(p), Ok(q)) if p != q => if (p < q) Before else After
+				_ => match Text.compare(x.sha, y.sha) {
+					Before => Before
+					Same => Same
+					After => After
+				}
+			}
+			Before => Before
+			After => After
+		}
+		_ => Apart
+	}
 
 	# The day as `[year, month, day]`: the date of a tag, or the UTC day of the `published_at` of a release.
 	day_of : Str, List({ id : Str, published_at : U64 }) -> Try(List(U64), [NoDay])
@@ -73,21 +124,6 @@ PinOrder :: [].{
 	published = |id, times| match times.find_first(|row| same_id(row.id, id)) {
 		Ok(row) => Ok(row.published_at)
 		Err(_) => Err(NoTime)
-	}
-
-	# Both ids have one day. A release is newer than a nightly. Two nightlies: the times when both are known and differ, else the sha text.
-	same_day : Str, Str, List({ id : Str, published_at : U64 }) -> [Before, Same, After]
-	same_day = |a, b, times| match (id_kind(a), id_kind(b)) {
-		(Nightly, Release) => Before
-		(Release, Nightly) => After
-		(Release, _) => by_version(a, b)
-		_ => match (published(a, times), published(b, times)) {
-			(Ok(x), Ok(y)) if x != y => if (x < y) Before else After
-			_ => match (nightly_key(a), nightly_key(b)) {
-				(Ok(x), Ok(y)) => Text.compare(x.sha, y.sha)
-				_ => Same
-			}
-		}
 	}
 
 	by_version : Str, Str -> [Before, Same, After]
@@ -129,9 +165,28 @@ PinOrder :: [].{
 	months : List((Str, U64))
 	months = [("January", 1), ("February", 2), ("March", 3), ("April", 4), ("May", 5), ("June", 6), ("July", 7), ("August", 8), ("September", 9), ("October", 10), ("November", 11), ("December", 12)]
 
+	## Q648 (B2b, IR-B3): a release of the stable line: `X.Y.Z`, no pre-release part and no build part (`0.1.0+x` is not one).
 	is_release : Str -> Bool
 	is_release = |text| match Semver.parse(text) {
-		Ok(v) => v.pre_release().is_empty()
+		Ok(v) => v.pre_release().is_empty() and v.build().is_empty()
+		Err(_) => Bool.False
+	}
+
+	## Q650 D3 (B9): an id of the stable line: a release or a prerelease `X.Y.Z-<pre>`. No build part.
+	is_stable : Str -> Bool
+	is_stable = |text| match Semver.parse(text) {
+		Ok(v) => v.build().is_empty()
+		Err(_) => Bool.False
+	}
+
+	## Q650 D3 (B9): a prerelease `X.Y.Z-<pre>`. It can be named, and is never selected.
+	is_prerelease : Str -> Bool
+	is_prerelease = |text| is_stable(text) and !is_release(text)
+
+	## RQ22 (the user, 2026-12-02): a version over the limits of the registry id (major <= 4095, minor <= 8191, patch < 2^25). It can be named, and is never selected.
+	over_limit : Str -> Bool
+	over_limit = |text| match Semver.parse(text) {
+		Ok(v) => v.major() > 4095 or v.minor() > 8191 or v.patch() >= 33554432
 		Err(_) => Bool.False
 	}
 }

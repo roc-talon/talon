@@ -1,0 +1,6 @@
+tln: error[input]: $PROJECT/p1/main.roc:3: the roc pin 0.2.0+x is not a full compiler id
+tln: error[input]: $PROJECT/p2/main.roc:3: the roc pin v0.1.0 is not a full compiler id
+tln: error[input]: $PROJECT/p3/main.roc:3: the roc pin alpha4-rolling is not a full compiler id
+tln: error[input]: $PROJECT/p4/main.roc:3: the roc pin 0.1 is not a full compiler id
+tln: error[input]: $PROJECT/p8/main.roc:3: the roc pin 0.1.0_RC1 is not a full compiler id
+tln: error[input]: $PROJECT/p12/.roc-version: .roc-version is not a full compiler id: 0.1.0+x

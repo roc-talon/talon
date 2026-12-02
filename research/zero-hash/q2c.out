@@ -1,0 +1,36 @@
+== n1113 case 103b
+rc=1
+── ✗ conflicting package contents ──────────────────────────────────────────────
+The same package version is being served with two different content hashes:
+    http://127.0.0.1:18765/0.0.1/1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.
+    zst
+appears with hash NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE and also with hash
+1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.
+This is very suspicious! A given version of a package should never change. The
+host serving this package may not be trustworthy.
+── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+cache dirs:
+== n1127 case 103b
+rc=1
+── ✗ conflicting package contents ──────────────────────────────────────────────
+The same package version is being served with two different content hashes:
+    http://127.0.0.1:18765/0.0.1/1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.
+    zst
+appears with hash NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE and also with hash
+1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.
+This is very suspicious! A given version of a package should never change. The
+host serving this package may not be trustworthy.
+── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+cache dirs:
+== r010 case 103b
+rc=1
+── ✗ conflicting package contents ──────────────────────────────────────────────
+The same package version is being served with two different content hashes:
+    http://127.0.0.1:18765/0.0.1/1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.
+    zst
+appears with hash NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE and also with hash
+1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.
+This is very suspicious! A given version of a package should never change. The
+host serving this package may not be trustworthy.
+── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+cache dirs:

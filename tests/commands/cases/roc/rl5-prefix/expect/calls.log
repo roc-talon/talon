@@ -1,0 +1,38 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+args
+env_all
+tty
+read_files $HOME2/.config/talon/config.toml
+env_all
+read_files $HOME2/.config/talon/config.toml
+list_dirs $HOME2/.cache/roc/toolchains
+read_files $HOME2/.cache/roc/talon/projects.json
+read_files $HOME2/.cache/roc/toolchains/0.1.1/.talon.json $HOME2/.cache/roc/toolchains/0.1.10/.talon.json
+lock $HOME2/.cache/roc/toolchains/0.1.1 nowait: held
+random
+rename $HOME2/.cache/roc/toolchains/0.1.1 $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.trash
+delete $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.trash
+unlock $HOME2/.cache/roc/toolchains/0.1.1
+args
+env_all
+tty
+read_files $HOME3/.config/talon/config.toml
+env_all
+list_dirs $HOME3/.cache/roc/toolchains
+args
+env_all
+tty
+read_files $HOME4/.config/talon/config.toml
+env_all
+list_dirs $HOME4/.cache/roc/toolchains
+lock $HOME4/.config/talon/config.toml nowait: held
+read_files $HOME4/.config/talon/config.toml
+read_files $HOME4/.config/talon/config.toml
+write_atomic $HOME4/.config/talon/config.toml
+unlock $HOME4/.config/talon/config.toml

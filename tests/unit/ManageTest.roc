@@ -249,10 +249,7 @@ expect {
 	]
 	installed = ["0.1.0", "copy-fix-1", "git-dd03c09e", "link-dev", "nightly-2026-10-09-258ab27", "nightly-2026-10-14-0abcdef", "nightly-2026-10-14-38a3029"]
 	next = |removed, nightly, list| Manage.next_default({ installed: list, removed, nightly, times })
-	# R-RR1 (review, G2): a release with a date (the `published_at` of its `.talon.json`) is ordered by its date, as in rank 4. A newer release wins over the nightlies, an older one loses.
-	newer = times.append({ id: "0.1.0", published_at: 1792022400 })
-	older = times.append({ id: "0.1.0", published_at: 1790812800 })
-	dated = |list, at| Manage.next_default({ installed: list, removed: "nightly-2026-10-09-258ab27", nightly: Bool.True, times: at })
+	# Slice 269a2 (Q648, B4): CHANGED. The rows `a newer release wins over the nightlies` and `an older release loses` ordered a release against a nightly by date. Their successors (RQ1, RQ2: the line of the removed default first, then releases) are the expect `Slice 269a2 (RQ1, R-RR1)` after this one.
 	rows = [
 		("the newest nightly by `published_at`", next("nightly-2026-10-09-258ab27", Bool.True, installed), Ok("nightly-2026-10-14-38a3029")),
 		("the removed one is never chosen", next("nightly-2026-10-14-38a3029", Bool.True, installed), Ok("nightly-2026-10-14-0abcdef")),
@@ -263,8 +260,37 @@ expect {
 		("only builds are left (R-NS6)", next("nightly-2026-10-14-38a3029", Bool.True, ["git-dd03c09e", "link-dev", "copy-fix-1", "nightly-2026-10-14-38a3029"]), Err(None)),
 		("nothing is left", next("nightly-2026-10-09-258ab27", Bool.True, ["nightly-2026-10-09-258ab27"]), Err(None)),
 		("the removed id is a build", next("link-dev", Bool.True, ["link-dev", "nightly-2026-10-09-258ab27"]), Ok("nightly-2026-10-09-258ab27")),
-		("a newer release wins over the nightlies", dated(installed, newer), Ok("0.1.0")),
-		("an older release loses", dated(installed, older), Ok("nightly-2026-10-14-38a3029")),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a2 (RQ1, R-RR1; decided by the user 2026-12-02; the rule text is not written yet: mark the final id): the compiler that takes the default after a removal. The line of the removed default first (nightly: the newest nightly by date;
+# release: the newest version, never by date). When that line has none left: the releases first, then the nightlies. A prerelease and a build are never chosen. old row -> new row: `a newer release wins over the nightlies` -> row 1 (a nightly was removed,
+# so a nightly), `an older release loses` -> row 2 (the same). Both orders, with and without a time for the release.
+expect {
+	times = [
+		{ id: "nightly-2026-10-14-0abcdef", published_at: 1791968400 },
+		{ id: "nightly-2026-10-14-38a3029", published_at: 1791982800 },
+	]
+	n_old = "nightly-2026-10-09-258ab27"
+	newer = times.append({ id: "0.1.0", published_at: 1792022400 })
+	older = times.append({ id: "0.1.0", published_at: 1790812800 })
+	next = |installed, removed, at| Manage.next_default({ installed, removed, nightly: Bool.True, times: at })
+	all = ["0.1.0", "0.1.3", "nightly-2026-10-09-258ab27", "nightly-2026-10-14-0abcdef", "nightly-2026-10-14-38a3029"]
+	rows = [
+		("a nightly is removed, a newer release is installed: a nightly (old: the release won)", next(["0.1.0", n_old, "nightly-2026-10-14-38a3029"], n_old, newer), Ok("nightly-2026-10-14-38a3029")),
+		("a nightly is removed, an older release: a nightly", next(["0.1.0", n_old, "nightly-2026-10-14-38a3029"], n_old, older), Ok("nightly-2026-10-14-38a3029")),
+		("a nightly is removed, a release with no time: a nightly", next(["0.1.0", n_old, "nightly-2026-10-14-38a3029"], n_old, times), Ok("nightly-2026-10-14-38a3029")),
+		("a release is removed, a nightly is newer by date: the newest release by version", next(all, "0.1.0", newer), Ok("0.1.3")),
+		("a release is removed, the other release is dated earlier: still the newest version", next(["0.1.0", "0.1.3", n_old], "0.1.0", times.append({ id: "0.1.3", published_at: 1790812800 })), Ok("0.1.3")),
+		("the removed release was the newest version: the older release, not a nightly", next(all, "0.1.3", newer), Ok("0.1.0")),
+		("the last release is removed: the newest nightly by date", next(["0.1.0", n_old, "nightly-2026-10-14-0abcdef", "nightly-2026-10-14-38a3029"], "0.1.0", newer), Ok("nightly-2026-10-14-38a3029")),
+		("the last nightly is removed, releases are left: the newest release", next(["0.1.0", "0.1.3", n_old], n_old, times), Ok("0.1.3")),
+		("the last nightly is removed, 2 releases, the older one has the later date: the newest version", next(["0.1.0", "0.1.3", n_old], n_old, times.append({ id: "0.1.0", published_at: 1792022400 })), Ok("0.1.3")),
+		("the last nightly is removed, only a prerelease is left: none", next(["0.1.0-RC2", n_old], n_old, times), Err(None)),
+		("a release is removed, a prerelease and a nightly are left: the nightly", next(["0.1.0", "0.1.0-RC2", n_old], "0.1.0", times), Ok(n_old)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

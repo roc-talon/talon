@@ -50,7 +50,7 @@ NightlyPlan :: [].{
 		times = f.releases.map(|r| { id: r.id, published_at: r.published_at })
 		newest = Toolchain.range_pick({ releases: f.releases, req: f.req, now: f.now, min_age: f.min_age, snapshot: f.snapshot, nightly: f.nightly, exclude: f.exclude })
 		have = |id| f.installed.any(|i| Pin.same_id(i, id))
-		fit = |id| Pin.order({ a: id, b: f.held, times }) != Before and !have(id) and newest != Ok(id) and !Pin.same_id(id, f.held)
+		fit = |id| Pin.sort_order({ a: id, b: f.held, times }) != Before and !have(id) and newest != Ok(id) and !Pin.same_id(id, f.held)
 		listed = Toolchain.range_allowed({ releases: f.releases, req: f.req, now: f.now, min_age: f.min_age, snapshot: f.snapshot, nightly: f.nightly, exclude: f.exclude }).keep_if(|r| fit(r.id))
 		{ ids: listed.map(|r| r.id), sizes: listed.keep_oks(|r| r.asset.map_ok(|asset| { id: r.id, size: asset.size })) }
 	}
@@ -77,7 +77,7 @@ NightlyPlan :: [].{
 		texts = f.members.keep_oks(|m| m.pin).fold([], |found, text| if (found.contains(text)) found else found.append(text))
 		differ = f.free and texts.len() >= 2
 		newest = match texts {
-			[first, .. as rest] => rest.fold(first, |best, text| if (Pin.order({ a: text, b: best, times: [] }) == After) text else best)
+			[first, .. as rest] => rest.fold(first, |best, text| if (Pin.sort_order({ a: text, b: best, times: [] }) == After) text else best)
 			[] => ""
 		}
 		members = if (differ) f.members.map(|m| { ..m, pin: m.pin.map_ok(|_| newest) }) else f.members
@@ -108,7 +108,7 @@ askable_of = |f, extra| {
 	times = f.releases.map(|r| { id: r.id, published_at: r.published_at })
 	allowed = Toolchain.range_allowed({ releases: f.releases, req: f.req, now: f.now, min_age: f.min_age, snapshot: f.snapshot, nightly: f.nightly, exclude: f.exclude }).map(|r| r.id)
 	have = |id| f.installed.any(|i| Pin.same_id(i, id))
-	not_older = |id| Pin.order({ a: id, b: f.held, times }) != Before
+	not_older = |id| Pin.sort_order({ a: id, b: f.held, times }) != Before
 	fit = |id| Pin.same_id(id, f.held) or (not_older(id) and (have(id) or extra == Ok(id)))
 	listed = allowed.keep_if(fit)
 	if (listed.any(|id| Pin.same_id(id, f.held))) listed else listed.append(f.held)

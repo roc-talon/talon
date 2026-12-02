@@ -218,6 +218,18 @@ Base :: [].{
 		}
 	}
 
+	## R-TF5, slice 269a4 (B8, Q650 D3): the header pin of the project file. `header` is the check of the header (`Project`). A header that does not parse, or no text: `Err(NoPin)` (the pin and the patches are dropped).
+	## A header that the parser reads with a `roc:` pin that is not a full compiler id: `Err(BadPin(fail))`, the failure of `Locked.read` (kind Input, exit 19, with the file and the line).
+	locked_of : List((Str, Try(Str, [NotFound, Denied, Other(Str)]))), Str, Try({}, Fail) -> Try(Locked, [NoPin, BadPin(Fail)])
+	locked_of = |read, file, header| match (header, text_of(read, file)) {
+		(Ok({}), Ok(text)) => match Locked.read_checked({ path: file, text }) {
+			Ok(locked) => Ok(locked)
+			Err(BadPin(fail)) => Err(BadPin(fail))
+			Err(Header(_)) => Err(NoPin)
+		}
+		_ => Err(NoPin)
+	}
+
 	# Step 6, R-SO3 to R-SO6, R-TF4, R-TF5: one `read_files!`: the project file, the `talon.toml`, `config.toml` (only for `Read`) and the `.roc-version`, those that exist.
 	# Slice 070 (R-PX5): `Patches` is for the ranks 1 and 2 (`Proxy.go!`, not opted out, a project that has a `talon.toml`): the paths of `load_paths`, and the result is `Base.no_facts` with `patch` only (the pin, the range, the config
 	# and the `.roc-version` do not count there: the compiler is given). The `patch` of every source comes from the `[patch]` table of the nearest `talon.toml` (`Intent.read` with the role `Root` for the root file, `Member` for another file).
@@ -253,8 +265,18 @@ Base :: [].{
 		}
 		paths = Base.load_paths({ source: kind, files, root: tomls, nearest, config: config_path, versions })
 		read = if (kind == Patches and paths.is_empty()) [] else paths.map2(fx.read_files!(paths), |path, result| (path, result))
+		# Slice 269a4 (B8, Q650 D3): a pin that is not a full id stops a run that reads the pin (`Read`: the proxy with no rank 1 or 2), exit 19. Else it is no pin, as a header that does not parse (R-TF5).
 		locked = match (found, files) {
-			(Ok(project), [file]) => locked_of(read, file, project.header)
+			(Ok(project), [file]) => match Base.locked_of(read, file, project.header) {
+				Ok(l) => Ok(l)
+				Err(BadPin(fail)) => {
+					if kind == Read {
+						return Err(fail)
+					}
+					Err(NoPin)
+				}
+				Err(NoPin) => Err(NoPin)
+			}
 			_ => Err(NoPin)
 		}
 		pin = match locked {
@@ -366,16 +388,6 @@ no_toolchain : TomlToolchain
 no_toolchain = { roc: Err(Unset), roc_text: Err(Unset), nightly: Err(Unset) }
 
 Reads : List((Str, Try(Str, [NotFound, Denied, Other(Str)])))
-
-# R-TF5: the header of the project file. A header that does not parse is no header: the pin and the patches are dropped (a pin that is not a full id is no pin, `Locked.roc`).
-locked_of : Reads, Str, Try({}, Fail) -> Try(Locked, [NoPin])
-locked_of = |read, file, header| match (header, text_of(read, file)) {
-	(Ok({}), Ok(text)) => match Locked.read({ path: file, text }) {
-		Ok(locked) => Ok(locked)
-		Err(_) => Err(NoPin)
-	}
-	_ => Err(NoPin)
-}
 
 text_of : Reads, Str -> Try(Str, [NotFound, Denied, Other(Str)])
 text_of = |read, path| match read.find_first(|(file, _)| file == path) {

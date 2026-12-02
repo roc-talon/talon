@@ -1,0 +1,16 @@
+# B8 (F14, Q650 D3, R-SC12): a header pin that the parser reads and that is not a full id is exit 19 with file and line, the same text as `tln`. Nothing runs (no exec). Each of p1 to p4 is red today: the default compiler runs with no message.
+@roc check p1/main.roc
+@roc check p2/main.roc
+@roc check p3/main.roc
+@roc check p4/main.roc
+# B9: a prerelease is an id that can be named. It is installed here, so it runs
+@roc check p6/main.roc
+# guards: a pin of an installed nightly runs
+@roc check p7/main.roc
+# 0.1.0_RC1 is not an id (as today): exit 19
+@roc check p8/main.roc
+# R-TF5: a header that the parser cannot read drops the pin: the default runs (guard)
+@roc check p9/main.roc
+# .roc-version: a prerelease runs, build metadata is exit 19 (B9, F33)
+@roc check p10/main.roc
+@roc check p12/main.roc

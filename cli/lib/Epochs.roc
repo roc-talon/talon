@@ -1,5 +1,6 @@
 import Db
 import Nightlies
+import PinOrder
 import Text
 
 ## Epochs and inferred facts (slice 033, Resolution 4, R-EP10 to R-EP14). Part A (pure) of TESTING.md 2.2: no `Fx`, no clock, the same inputs give the same output (R-EP10, G3).
@@ -52,12 +53,16 @@ Epochs :: [].{
 	partition = |domain| domain.map(|r| { from: r.id, to: r.id })
 
 	## R-EP5, R-EP6, R-EP14: the inferred facts for the given epochs (a partition of D, as `partition` or the matrix of P2 gives it). See the table above.
-	infer : { domain : List(Nightlies.Release), epochs : List(Epochs.Interval), facts : List(Db.Fact) } -> List(Epochs.Inferred)
+	##
+	## Slice 269a3 (Q648, Q650 D5 (a), B7): the epochs, "adjacent" (R-EP1) and the "before and after" of case (b) are made in one line (`PinOrder.line`): a source is always of the line of r.
+	## `direct_only` are the ids of the releases that the registry does not list: such a release is never a target and never a source.
+	infer : { domain : List(Nightlies.Release), epochs : List(Epochs.Interval), facts : List(Db.Fact), direct_only ?: List(Str) } -> List(Epochs.Inferred)
 	infer = |run| {
 		ids = run.domain.map(|r| r.id)
 		groups = groups_of(ids, run.epochs)
 		units = run.facts.keep_if(|f| f.target == "any")
-		Text.sorted_unique(units.map(|f| f.hash)).join_map(|hash| infer_hash(ids, groups, hash, units.keep_if(|f| f.hash == hash)))
+		ctx = { lines: ids.map(PinOrder.line), direct: ids.map(|id| (run.?direct_only ?? []).contains(id)) }
+		Text.sorted_unique(units.map(|f| f.hash)).join_map(|hash| infer_hash(ids, groups, ctx, hash, units.keep_if(|f| f.hash == hash)))
 	}
 }
 
@@ -106,18 +111,19 @@ modules_at = |cells, p| match cells.get(p) {
 	_ => []
 }
 
-infer_hash : List(Str), List(U64), Str, List(Db.Fact) -> List(Epochs.Inferred)
-infer_hash = |ids, groups, hash, facts| {
+infer_hash : List(Str), List(U64), { lines : List([Nightly, Stable, User(Str), Other]), direct : List(Bool) }, Str, List(Db.Fact) -> List(Epochs.Inferred)
+infer_hash = |ids, groups, ctx, hash, facts| {
 	cells = ids.map(|id| cell_at(facts, id))
 	places = ids.map_with_index(|_, p| p)
-	places.keep_oks(|r| infer_at({ ids, groups, cells, places, hash }, r))
+	places.keep_oks(|r| infer_at({ ids, groups, cells, places, hash, lines: ctx.lines, direct: ctx.direct }, r))
 }
 
 # R-EP6 for the release at place r: case (a) the results in its epoch, case (b) the nearest results before and after.
-infer_at : { ids : List(Str), groups : List(U64), cells : List(Cell), places : List(U64), hash : Str }, U64 -> Try(Epochs.Inferred, [Unknown])
+infer_at : { ids : List(Str), groups : List(U64), cells : List(Cell), places : List(U64), hash : Str, lines : List([Nightly, Stable, User(Str), Other]), direct : List(Bool) }, U64 -> Try(Epochs.Inferred, [Unknown])
 infer_at = |ctx, r| match ctx.cells.get(r) {
-	Ok(Gap) => {
-		is_code = |p| result_at(ctx.cells, p).is_ok()
+	Ok(Gap) if !(ctx.direct.get(r) ?? Bool.False) => {
+		# Slice 269a3 (B7, D5 (a)): a source is of the line of r, and is not a direct-only release.
+		is_code = |p| result_at(ctx.cells, p).is_ok() and ctx.lines.get(p) == ctx.lines.get(r) and !(ctx.direct.get(p) ?? Bool.False)
 		group = |p| ctx.groups.get(p) ?? 0
 		between = match (ctx.places.keep_if(|p| p < r and is_code(p)).last(), ctx.places.keep_if(|p| p > r and is_code(p)).first()) {
 			(Ok(b), Ok(a)) => match (result_at(ctx.cells, b), result_at(ctx.cells, a)) {

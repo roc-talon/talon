@@ -13,7 +13,7 @@ import resolve.Solver
 ## | --- | --- | --- |
 ## | D | The compilers of the command, in R-NS1 order (`Nightlies.order`), as `Epochs` reads them | R-EP11 |
 ## | A compiler tag of the answer in D | The release of D that is `PinOrder.same_id` with it (R-CV1) | R-CV1 |
-## | An interval `[from, to]` of the answer (a run, an epoch) | Each release `c` of D with `from` <= `c` <= `to` in R-NS1 order (`PinOrder.order_of` with the `published_at` of D). An end that D does not have (a hidden compiler, R-AP19) is placed by that order too, so the interval holds only the compilers that the client knows | R-AP17, R-AP19 |
+## | An interval `[from, to]` of the answer (a run, an epoch) | Each release `c` of D with `from` <= `c` <= `to` in the order of one line (`PinOrder.order_of` with the `published_at` of D, `covers`). An end that D does not have (a hidden compiler, R-AP19) is placed by that order too, so the interval holds only the compilers that the client knows. Slice 269a3 (B6, B6b): an id of the other line, and an id with no place, is covered only when it is equal to an end | R-AP17, R-AP19, Q648 |
 ## | `error_digest` | `Err(None)` for `null`, `Ok("")` for an empty text: 2 different digests (R-AP58) | R-AP58 |
 ##
 ## Design Q393 (Resolution R-EF3): a rank 2 `fail` has an unknown set of failing modules (the wire has only an `error_digest`). An unknown set touches each module that the app uses, and such a fail does not decide alone, as an inferred fact (R-EP8): `unknown_sets` marks its check. The tests do not read `modules` of a registry fact in `real`.
@@ -35,10 +35,9 @@ Matrix :: [].{
 	## | 4 | `hash`, `target`, `source`, `result` and `error_digest` are those of the item. Each target (a smoke row of a host target too, R-SM6) |
 	rows : { runs : List(Wire.Run), nearest : List(Wire.Nearest), domain : List(Nightlies.Release) } -> List(Matrix.Row)
 	rows = |run| {
-		times = run.domain.map(|r| { id: r.id, published_at: r.published_at })
-		inside = |r, from, to| PinOrder.order_of(from, r.id, times) != After and PinOrder.order_of(r.id, to, times) != After
+		times = times_of(run.domain)
 		of_run = |x| run.domain
-			.keep_if(|r| inside(r, x.from, x.to))
+			.keep_if(|r| covers({ from: x.from, to: x.to }, r.id, times))
 			.map(|r| { hash: x.hash, nightly: r.id, target: x.target, source: x.source, result: x.result, error_digest: x.error_digest })
 		near = run.nearest.map(|x| { hash: x.hash, nightly: x.nightly, target: x.target, source: x.source, result: x.result, error_digest: x.error_digest })
 		run.runs.join_map(of_run).concat(near)
@@ -78,11 +77,10 @@ Matrix :: [].{
 	## | 6 | No epoch of the answer (no registry): `Epochs.partition` (R-EP15) |
 	intervals : { domain : List(Nightlies.Release), epochs : List(Wire.Epoch), facts : List(Db.Fact) } -> List(Epochs.Interval)
 	intervals = |x| {
-		times = x.domain.map(|r| { id: r.id, published_at: r.published_at })
+		times = times_of(x.domain)
 		spans = x.epochs.keep_if(|e| e.target == "any")
 		ids = x.domain.map(|r| r.id)
-		inside = |id, e| PinOrder.order_of(e.from, id, times) != After and PinOrder.order_of(id, e.to, times) != After
-		group = |p, id| match spans.find_first_index(|e| inside(id, e)) {
+		group = |p, id| match spans.find_first_index(|e| covers({ from: e.from, to: e.to }, id, times)) {
 			Ok(g) => Epoch(g)
 			Err(_) => Own(p)
 		}
@@ -119,10 +117,11 @@ Matrix :: [].{
 	}
 
 	## R-EP10 with the matrix (R-EP15): `intervals`, and `Epochs.infer` with them. With no epoch of the answer it is `Epochs.epochs(domain, facts)`.
-	found : { domain : List(Nightlies.Release), epochs : List(Wire.Epoch), facts : List(Db.Fact) } -> Epochs.Found
+	## Slice 269a3 (Q650 D5 (a)): `direct_only` are the releases that the registry does not list (`Epochs.infer`).
+	found : { domain : List(Nightlies.Release), epochs : List(Wire.Epoch), facts : List(Db.Fact), direct_only ?: List(Str) } -> Epochs.Found
 	found = |x| {
-		parts = Matrix.intervals(x)
-		{ epochs: parts, inferred: Epochs.infer({ domain: x.domain, epochs: parts, facts: x.facts }) }
+		parts = Matrix.intervals({ domain: x.domain, epochs: x.epochs, facts: x.facts })
+		{ epochs: parts, inferred: Epochs.infer({ domain: x.domain, epochs: parts, facts: x.facts, direct_only: x.?direct_only ?? [] }) }
 	}
 
 	## R-EF1 rank 6, R-EF3, R-SE5: the hint of a pair from the `hints` of the answer: the first row with the `hash`, the `target` and a `nightly` that is `PinOrder.same_id` with the given one. Equal counts, or no row: `Err(None)`.
@@ -212,4 +211,25 @@ close : { done : List({ from : Str, to : Str }), open : Try({ from : Str, to : S
 close = |acc| match acc.open {
 	Ok(cur) => acc.done.append({ from: cur.from, to: cur.to })
 	Err(None) => acc.done
+}
+
+# Slice 269a3 (B6b, IR-B2): the times of D. A `published_at` of 0 is no time (a caller that does not know it).
+times_of : List(Nightlies.Release) -> List({ id : Str, published_at : U64 })
+times_of = |domain| domain.keep_if(|r| r.published_at != 0).map(|r| { id: r.id, published_at: r.published_at })
+
+# Slice 269a3 (B6, B6b, R-AP17, Q648): does the interval cover the id? An id equal to an end, or an id that is at or after `from` and at or before `to` in the order of one line.
+# An id of another line has no order (`Apart`). 2 different nightlies of one day, one with no time, have no order either: the client cannot know the order of the Worker (by time).
+covers : { from : Str, to : Str }, Str, List({ id : Str, published_at : U64 }) -> Bool
+covers = |iv, id, times| {
+	not_after = |a, b| match placed(a, b, times) {
+		Before | Same => Bool.True
+		_ => Bool.False
+	}
+	PinOrder.same_id(id, iv.from) or PinOrder.same_id(id, iv.to) or (not_after(iv.from, id) and not_after(id, iv.to))
+}
+
+placed : Str, Str, List({ id : Str, published_at : U64 }) -> [Before, Same, After, Apart]
+placed = |a, b, times| match (PinOrder.nightly_key(a), PinOrder.nightly_key(b)) {
+	(Ok(x), Ok(y)) if x.date == y.date and !PinOrder.same_id(a, b) and (PinOrder.published(a, times).is_err() or PinOrder.published(b, times).is_err()) => Apart
+	_ => PinOrder.order_of(a, b, times)
 }

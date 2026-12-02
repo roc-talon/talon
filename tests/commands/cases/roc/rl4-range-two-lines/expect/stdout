@@ -1,0 +1,4 @@
+== @roc check p1/main.roc env:TALON_AUTO_INSTALL=no env:HOME={w}/home2
+exit 13
+== @roc check p2/main.roc
+exit 0

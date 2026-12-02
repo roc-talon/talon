@@ -202,3 +202,32 @@ expect {
 	dbg spans
 	bad_edits == [] and bad_refusals == [] and spans == ["../util/main.roc", path_pf, odd, ""]
 }
+
+# Slice 269a4 (B8, B9, B10, F14, F33): the `roc:` pin of a header that the parser reads. A prerelease (`0.1.0-RC2`) is a full id that can be named, so it is the pin. `0.2.0+x`, `0.1.0_RC1`, `v0.1.0`, `0.1`, `alpha4-rolling` are not ids:
+# the failure `<file>:<line>: the roc pin <text> is not a full compiler id` (kind Input, exit 19), which the proxy now shows too (L2 `proxy/rl2-bad-pin`). # Rules: Q650 D3, R-SC12, R-TF5.
+expect {
+	with_pin = |pin| "app [main!] {\n\tpf: platform \"${cli_url}\",\n\troc: \"${pin}\",\n}\n\nmain! = |_args| Ok({})\n"
+	shown = |pin| match Locked.read({ path: "/p/main.roc", text: with_pin(pin) }) {
+		Ok(locked) => match locked.roc {
+			Ok(id) => "pin ${id}"
+			Err(NoPin) => "no pin"
+		}
+		Err(fail) => "${fail.kind.code().to_str()} ${fail.message}"
+	}
+	not_id = |pin| "19 /p/main.roc:3: the roc pin ${pin} is not a full compiler id"
+	rows = [
+		("a nightly", shown(n1), "pin ${n1}"),
+		("a release", shown("0.1.0"), "pin 0.1.0"),
+		("a prerelease is an id that can be named", shown("0.1.0-RC2"), "pin 0.1.0-RC2"),
+		("a prerelease with a dot", shown("1.0.0-rc.1"), "pin 1.0.0-rc.1"),
+		("build metadata is not an id (F33)", shown("0.2.0+x"), not_id("0.2.0+x")),
+		("the underscore of RC1", shown("0.1.0_RC1"), not_id("0.1.0_RC1")),
+		("a v prefix", shown("v0.1.0"), not_id("v0.1.0")),
+		("a prefix of a version", shown("0.1"), not_id("0.1")),
+		("alpha4-rolling", shown("alpha4-rolling"), not_id("alpha4-rolling")),
+		("a nightly prefix", shown("nightly-2026-10"), not_id("nightly-2026-10")),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

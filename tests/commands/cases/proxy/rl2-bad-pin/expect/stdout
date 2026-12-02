@@ -1,0 +1,20 @@
+== @roc check p1/main.roc
+exit 19
+== @roc check p2/main.roc
+exit 19
+== @roc check p3/main.roc
+exit 19
+== @roc check p4/main.roc
+exit 19
+== @roc check p6/main.roc
+exit 0
+== @roc check p7/main.roc
+exit 0
+== @roc check p8/main.roc
+exit 19
+== @roc check p9/main.roc
+exit 0
+== @roc check p10/main.roc
+exit 0
+== @roc check p12/main.roc
+exit 19

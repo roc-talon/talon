@@ -215,7 +215,7 @@ Manage :: [].{
 	}
 
 	## R-RR1, R-NS3, R-NS6: the compiler that takes the global default when the default `removed` goes. The newest by `Pin.order` (with `times`) of the ids in `installed` except `removed`, that are a release, or a nightly when `nightly`
-	## (the `nightly` switch) is true. Review (G2): the order is `Pin.order` with `times`, as rank 4: a release with a date in `times` is ordered by its date, so a release newer than every nightly wins. A `git-`, `link-` or `copy-` id is never chosen (R-NS6: chosen by name only). None: `Err(None)` and the default is not set.
+	## (the `nightly` switch) is true. Slice 269a2 (RQ1, R-RR1): the line of `removed` first, then the releases (by version, never by date), then the nightlies (`Pin.newest`). A `git-`, `link-` or `copy-` id, a prerelease and a version over the limits are never chosen (R-NS6, Q650 D3, RQ22). None: `Err(None)` and the default is not set.
 	next_default : { installed : List(Str), removed : Str, nightly : Bool, times : List({ id : Str, published_at : U64 }) } -> Try(Str, [None])
 	next_default = |facts| match Channel.user_parts(facts.removed) {
 		# Slice 243 (R-RR1, R-CH15, R-CH9, Design Q619 R1): a user-channel default moves only inside its channel, to the newest other build (`Channel.user_order`). With none, no default is set: never a nightly, never another channel. The switch does not matter (a user build counts as a nightly, so none is admitted when it is off, and the newest still takes it).
@@ -228,16 +228,14 @@ Manage :: [].{
 			}
 		}
 		Err(_) => {
-			other = |id| id != facts.removed and Pin.is_id(id)
+			# Slice 269a2 (RQ1, R-RR1): the line of the removed default first, then the releases, then the nightlies (`Pin.newest`). A prerelease, a version over the limits and a build are never chosen.
+			other = |id| id != facts.removed and Pin.selectable(id)
 			admitted = |id| other(id) and (facts.nightly or Manage.kind_of(id) != Nightly)
-			newest = |best, id| if (Pin.order({ a: id, b: best, times: facts.times }) == After) id else best
+			newest = |ids| Pin.newest({ ids, held: Ok(facts.removed), times: facts.times })
 			# R-RR1: no admitted compiler is left, so the newest of any kind takes the default (a note tells that the switch rejects it).
-			match facts.installed.keep_if(admitted) {
-				[first, .. as rest] => Ok(rest.fold(first, newest))
-				[] => match facts.installed.keep_if(other) {
-					[first, .. as rest] => Ok(rest.fold(first, newest))
-					[] => Err(None)
-				}
+			match newest(facts.installed.keep_if(admitted)) {
+				Ok(id) => Ok(id)
+				Err(None) => newest(facts.installed.keep_if(other))
 			}
 		}
 	}

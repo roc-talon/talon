@@ -13,6 +13,7 @@ n3 = "nightly-2026-10-14-38a3029"
 # R-NS7 R-NS5 R-SC12: the compiler range of `[toolchain] roc`. R-SC12: a bound that is a prefix of a nightly id (`>=nightly-2026-10-09`, no hash part) is `BadReq`: only a full id is allowed. `*` is any compiler. A lower bound `>=<id>` and an exact `=<id>` name a compiler id. A semver range
 # (`0.1.*`, `^1`) is for releases only, so it never admits a nightly. The order of two nightlies is the date, then the text of the tag (R-NS1).
 # A release has no date in P0, so a lower bound that is a nightly admits no release, and a lower bound that is a release admits no nightly (question Q9).
+# Slice 269a2 (B5): the rows of `>=` with an id of the other line stay. Only the rule id changes: Q648 replaces Q9 (`>=` admits its own line only: a release by version, a nightly by date).
 # Q9: a pre-release id (`0.1.0-rc1`) is not a release. `>=0.1.0-rc1` is read as a semver range (it admits `0.1.0`). A bound or an id with a pre-release part gives no order in `AtLeast`, so it admits nothing.
 expect {
 	parsed = [
@@ -182,6 +183,8 @@ expect {
 	bad == []
 }
 
+# Slice 269a2 (Q648, B3, B4): CHANGED. The rows that ordered a release against a nightly (a release newer than a nightly of its day, older on an earlier day, older with no time) are gone: the 2 lines have no order
+# (the rows of `research/slice-269a/PinApart.roc.txt` give them the result `Apart`). The rows of 2 releases stay: 2 releases are in version order (the new expects at the end of this file).
 # R-NS1 R-NS7 R-CV1 (slice 022, G1 of slice 020): the order of 2 compiler ids, and `admits` and `same_id` that use it. The day comes first (a nightly: the date of its tag in both tag forms; a release: the UTC day of its
 # `published_at`). A release is newer than a nightly of the same day, and 2 releases of one day are in the order of the versions. Two nightlies of one day are in the order of `published_at` when `times` has both (a row of `times` is found with `same_id`, so the other tag form finds it),
 # else of the tag text. A release with no time has no day: it is older than each id that has a day. The real pair of 2026-07-23 (`fdd77c3` at 06:04, `306abd6` at 11:30) has the order of the times, which is the reverse of the tag text.
@@ -192,7 +195,6 @@ expect {
 	f7 = "nightly-2026-07-23-fdd77c3"
 	e7 = "nightly-2026-07-23-306abd6"
 	times = [{ id: f, published_at: t("2026-07-23T06:04:47Z") }, { id: e, published_at: t("2026-07-23T11:30:53Z") }]
-	with_releases = times.concat([{ id: "0.1.0", published_at: t("2026-07-23T20:00:00Z") }, { id: "0.2.0", published_at: t("2026-07-22T08:00:00Z") }, { id: "0.10.0", published_at: t("2026-07-01T08:00:00Z") }])
 	one_day = [{ id: "0.1.0", published_at: t("2026-07-23T08:00:00Z") }, { id: "0.2.0", published_at: t("2026-07-23T09:00:00Z") }, { id: "0.10.0", published_at: t("2026-07-23T10:00:00Z") }]
 	order_rows = [
 		("the date first, no times", Pin.order({ a: n1, b: n2, times: [] }), Before),
@@ -202,13 +204,9 @@ expect {
 		("one day, both times: the times (the reverse of the tag text)", Pin.order({ a: f7, b: e7, times }), Before),
 		("the other tag form of a row of times finds it", Pin.order({ a: e, b: f7, times }), After),
 		("one day, a time for one id only: the tag text", Pin.order({ a: f7, b: e7, times: [{ id: f, published_at: 1 }] }), After),
-		("a release is newer than a nightly of its day", Pin.order({ a: "0.1.0", b: e7, times: with_releases }), After),
-		("a nightly is older than a release of its day (the other order)", Pin.order({ a: e7, b: "0.1.0", times: with_releases }), Before),
 		("2 releases of one day with times: by version (0.1.0 before 0.2.0)", Pin.order({ a: "0.1.0", b: "0.2.0", times: one_day }), Before),
 		("2 releases of one day with times, the reverse", Pin.order({ a: "0.2.0", b: "0.1.0", times: one_day }), After),
 		("2 releases of one day with times: by version, not by text (0.10.0 after 0.2.0)", Pin.order({ a: "0.10.0", b: "0.2.0", times: one_day }), After),
-		("a release of an earlier day is older", Pin.order({ a: "0.2.0", b: e7, times: with_releases }), Before),
-		("a release with no time is older than a nightly", Pin.order({ a: "0.3.0", b: n1, times: with_releases }), Before),
 		("2 releases with no day: by version, not by text (0.10.0 is after 0.2.0)", Pin.order({ a: "0.2.0", b: "0.10.0", times: [] }), Before),
 	]
 	bad_order = order_rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
@@ -345,4 +343,137 @@ expect {
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad
 	bad == []
+}
+
+# Slice 269a2 (B3, B5, F3): two releases are compared by version, never by date. The date of a release changes nothing, and a release with no date has its place by version. 0.1.10 is after 0.1.9. 0.1.5 with a later date than 0.2.0 is older.
+# Rules: Q648 (rule text of Q648 is not written yet: mark the final id), R-NS1 (replaced by Q648).
+expect {
+	t = |text| Clock.parse_utc(text) ?? 0
+	dated = [{ id: "0.1.5", published_at: t("2026-12-01T08:00:00Z") }, { id: "0.2.0", published_at: t("2026-11-01T08:00:00Z") }, { id: "0.10.0", published_at: t("2026-07-01T08:00:00Z") }]
+	only_old = [{ id: "0.1.5", published_at: t("2026-12-01T08:00:00Z") }]
+	rows = [
+		("0.1.10 is after 0.1.9", Pin.order({ a: "0.1.10", b: "0.1.9", times: [] }), After),
+		("0.1.9 is before 0.1.10", Pin.order({ a: "0.1.9", b: "0.1.10", times: [] }), Before),
+		("0.1.5 with a later date than 0.2.0 is older", Pin.order({ a: "0.1.5", b: "0.2.0", times: dated }), Before),
+		("0.2.0 is newer than 0.1.5, the reverse", Pin.order({ a: "0.2.0", b: "0.1.5", times: dated }), After),
+		("0.10.0 with an earlier date than 0.2.0 is newer", Pin.order({ a: "0.10.0", b: "0.2.0", times: dated }), After),
+		("a missing date changes nothing: 0.2.0 has no date, 0.1.5 has one", Pin.order({ a: "0.1.5", b: "0.2.0", times: only_old }), Before),
+		("a missing date changes nothing: the reverse", Pin.order({ a: "0.2.0", b: "0.1.5", times: only_old }), After),
+		("the same release", Pin.order({ a: "0.1.0", b: "0.1.0", times: dated }), Same),
+		("2 nightlies as today: the date first", Pin.order({ a: n1, b: n2, times: [] }), Before),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a2 (B5, F3, F9): `>=<release>` admits only releases at or after it, by version, with or without dates. `>=<nightly>` admits only nightlies. `=`, a semver range and `*` as before: `*` admits both lines.
+# The cross pairs are the other line: refused. Rules: Q648 (replaces R-NS7 and Q9), R-NS7 (the old text), R-RP2.
+expect {
+	t = |text| Clock.parse_utc(text) ?? 0
+	old_dated = [{ id: "0.1.0", published_at: t("2026-11-30T02:25:48Z") }]
+	both_dated = [{ id: "0.1.0", published_at: t("2026-11-30T02:25:48Z") }, { id: "0.2.0", published_at: t("2026-10-01T00:00:00Z") }]
+	rows = [
+		(">=0.2.0 refuses 0.1.0 that has a date (today it runs: F3)", Pin.admits({ req: AtLeast("0.2.0"), id: "0.1.0", times: old_dated }), Bool.False),
+		(">=0.2.0 refuses 0.1.0 with no date", Pin.admits({ req: AtLeast("0.2.0"), id: "0.1.0", times: [] }), Bool.False),
+		(">=0.1.0 admits 0.2.0 that has no date, 0.1.0 has one", Pin.admits({ req: AtLeast("0.1.0"), id: "0.2.0", times: old_dated }), Bool.True),
+		(">=0.1.0 admits 0.1.0 itself", Pin.admits({ req: AtLeast("0.1.0"), id: "0.1.0", times: old_dated }), Bool.True),
+		(">=0.1.9 admits 0.1.10", Pin.admits({ req: AtLeast("0.1.9"), id: "0.1.10", times: [] }), Bool.True),
+		(">=0.2.0 refuses 0.1.0 when 0.2.0 is dated before it", Pin.admits({ req: AtLeast("0.2.0"), id: "0.1.0", times: both_dated }), Bool.False),
+		(">=nightly never admits a release", Pin.admits({ req: AtLeast(n1), id: "0.2.0", times: old_dated }), Bool.False),
+		(">=release never admits a nightly, also a newer one", Pin.admits({ req: AtLeast("0.1.0"), id: n3, times: old_dated }), Bool.False),
+		("* admits a nightly", Pin.admits({ req: Any, id: n1, times: [] }), Bool.True),
+		("* admits a release", Pin.admits({ req: Any, id: "0.1.0", times: [] }), Bool.True),
+		("= a release", Pin.admits({ req: Exactly("0.1.0"), id: "0.1.0", times: [] }), Bool.True),
+		("= a release does not admit another", Pin.admits({ req: Exactly("0.1.0"), id: "0.1.1", times: [] }), Bool.False),
+		("0.1.* admits 0.1.5 and not a nightly", Pin.admits({ req: Semver("0.1.*"), id: "0.1.5", times: [] }), Bool.True),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a4 (B9, B2b, F14, F33): `X.Y.Z-<pre>` (the semver grammar that roc reads) is an id that can be named: `Pin.is_id` is true, so a pin, `.roc-version`, `ROC_TOOLCHAIN` and `roc +` take it. It is never selected
+# (`admits` with `*`, a range, or `>=`). `0.1.0+x` (build metadata), `0.1.0_RC1`, `v0.1.0`, `0.1` and 4 parts are not ids. Rules: Q650 D3, R-DI3, R-SC12, Q648 (B2b: the release line is the grammar of D-ID).
+expect {
+	ids = [
+		("a release", "0.1.0", Bool.True),
+		("a prerelease with a hyphen and capitals (the real tag of RC2)", "0.1.0-RC2", Bool.True),
+		("a prerelease, lower case", "0.1.0-rc1", Bool.True),
+		("a prerelease with a dot", "1.0.0-rc.1", Bool.True),
+		("a nightly", n1, Bool.True),
+		("build metadata is not an id (F33, B3)", "0.1.0+x", Bool.False),
+		("build metadata of a prerelease", "0.1.0-rc1+x", Bool.False),
+		("the underscore of RC1 is not semver", "0.1.0_RC1", Bool.False),
+		("a v prefix", "v0.1.0", Bool.False),
+		("a prefix of a version", "0.1", Bool.False),
+		("4 parts", "0.1.0.1", Bool.False),
+		("alpha4-rolling", "alpha4-rolling", Bool.False),
+		("a nightly prefix", "nightly-2026-10", Bool.False),
+	]
+	bad = ids.keep_if(|(_, id, want)| Pin.is_id(id) != want).map(|(label, id, want)| (label, id, want))
+	dbg bad
+	never_selected = [
+		("* does not admit a prerelease", Pin.admits({ req: Any, id: "0.1.0-RC2", times: [] }), Bool.False),
+		("^0.1 does not admit it", Pin.admits({ req: Semver("^0.1"), id: "0.1.0-RC2", times: [] }), Bool.False),
+		(">=0.1.0 does not admit it", Pin.admits({ req: AtLeast("0.1.0"), id: "0.1.0-RC2", times: [] }), Bool.False),
+		(">=0.0.1 does not admit 0.1.0-RC2", Pin.admits({ req: AtLeast("0.0.1"), id: "0.1.0-RC2", times: [] }), Bool.False),
+		("= names it, so it is admitted", Pin.admits({ req: Exactly("0.1.0-RC2"), id: "0.1.0-RC2", times: [] }), Bool.True),
+	]
+	bad_never = never_selected.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad_never
+	bad == [] and bad_never == []
+}
+
+# Slice 269a2 (RQ22, decided by the user 2026-12-02; the rule text is not written yet: mark the final id): the registry id takes major <= 4095, minor <= 8191, patch < 2^25 (33,554,432). A larger X.Y.Z can be named (it is an id: pin, `.roc-version`, `ROC_TOOLCHAIN`, `roc +`)
+# and is never chosen: no range, `*`, `>=` and no step takes it. The tests use `Pin` only (no `records` function).
+expect {
+	over = ["4096.0.0", "0.8192.0", "0.0.33554432", "4097.1.0"]
+	inside = ["4095.0.0", "0.8191.0", "0.0.33554431", "0.1.1023", "15.0.0", "16.0.0", "2026.12.0"]
+	named = over.map(|id| ("is_id ${id}", Pin.is_id(id), Bool.True))
+	exact = over.map(|id| ("= ${id} admits it (it is named)", Pin.admits({ req: Exactly(id), id, times: [] }), Bool.True))
+	star_over = over.map(|id| ("* does not admit ${id}", Pin.admits({ req: Any, id, times: [] }), Bool.False))
+	star_in = inside.map(|id| ("* admits ${id}", Pin.admits({ req: Any, id, times: [] }), Bool.True))
+	at_least = over.map(|id| (">=0.0.1 does not admit ${id}", Pin.admits({ req: AtLeast("0.0.1"), id, times: [] }), Bool.False))
+	at_least_in = inside.map(|id| (">=0.0.1 admits ${id}", Pin.admits({ req: AtLeast("0.0.1"), id, times: [] }), Bool.True))
+	semver = [("0.1.* does not admit 0.1.33554432", Pin.admits({ req: Semver("0.1.*"), id: "0.1.33554432", times: [] }), Bool.False), ("0.1.* admits 0.1.1023", Pin.admits({ req: Semver("0.1.*"), id: "0.1.1023", times: [] }), Bool.True)]
+	rows = named.concat(exact).concat(star_over).concat(star_in).concat(at_least).concat(at_least_in).concat(semver)
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a2 (R-CH7, R-CH9, guard; no new behaviour): 2 builds of ONE user channel are ordered by the day, then `published_at`, then the sha (`Channel.user_order`). The rows of 2 DIFFERENT channels (no order: the result `Apart`) are in `research/slice-269a/PinApart.roc.txt`.
+expect {
+	acme = "acme-2026-10-09-abc1234"
+	acme2 = "acme-2026-10-10-abc1235"
+	same_day_low = "acme-2026-10-09-0000000"
+	rows = [
+		("an earlier day", Pin.order({ a: acme, b: acme2, times: [] }), Before),
+		("a later day", Pin.order({ a: acme2, b: acme, times: [] }), After),
+		("the same build", Pin.order({ a: acme, b: acme, times: [] }), Same),
+		("one day, the sha text", Pin.order({ a: same_day_low, b: acme, times: [] }), Before),
+		("one day, both times: the times", Pin.order({ a: acme, b: same_day_low, times: [{ id: acme, published_at: 1 }, { id: same_day_low, published_at: 2 }] }), Before),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a (gap of mutant M4, Q648 B2b, Q650 D3): `Pin.selectable` never takes a build part. `0.1.0+x` is no release, so it is not selectable; `0.1.0` is.
+# `sort_order` of a nightly and `0.1.0+x` is `Same` (no line: no date order), as for any id of no line.
+expect {
+	rows = [
+		("0.1.0", Bool.True),
+		("0.1.0+x", Bool.False),
+		("0.1.0-rc1+x", Bool.False),
+		("0.1.0-rc1", Bool.False),
+		(n1, Bool.True),
+	]
+	rows.all(|(id, want)| Pin.selectable(id) == want)
+}
+
+expect {
+	dated = [{ id: "0.1.0+x", published_at: 1_760_000_000 }, { id: n1, published_at: 1_760_000_000 }]
+	Pin.sort_order({ a: n1, b: "0.1.0+x", times: dated }) == Same and Pin.sort_order({ a: "0.1.0+x", b: n1, times: dated }) == Same
 }

@@ -1,0 +1,201 @@
+== case 1: http://127.0.0.1:18765/0.0.1/4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 14ms for main.roc
+   cache dirs:
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 2: http://127.0.0.1:18765/0.0.1/14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 14ms for main.roc
+   cache dirs:
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 3: http://127.0.0.1:18765/0.0.1/114LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=1
+   ── ✗ package download failed ───────────────────────────────────────────────────
+   Failed to download and extract this package:
+       http://127.0.0.1:18765/0.0.1/114LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.t
+       ar.zst
+   Error: DownloadFailed.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:
+== case 4: http://127.0.0.1:18765/0.0.1/NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+     NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.deps
+== case 5: http://127.0.0.1:18765/0.0.1/1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst
+   rc=0
+   No errors found in 16ms for main.roc
+   cache dirs:
+     1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+     1NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.deps
+== case 6: http://127.0.0.1:18765/0.0.1/11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst
+   rc=0
+   No errors found in 14ms for main.roc
+   cache dirs:
+     11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+     11NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.deps
+== case 7: http://127.0.0.1:18765/0.0.1/111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.tar.zst
+   rc=0
+   No errors found in 17ms for main.roc
+   cache dirs:
+     111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE
+     111NH5EiEz8BWQmpwjqFRaZKMPAoQ3XW4qHrvYnKRhLE.deps
+== case 8: http://127.0.0.1:18765/0.0.1/24LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=1
+   ── ✗ package download failed ───────────────────────────────────────────────────
+   Failed to download and extract this package:
+       http://127.0.0.1:18765/0.0.1/24LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.ta
+       r.zst
+   Error: DownloadFailed.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:
+== case 9: http://127.0.0.1:18765/0.0.1/z4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=1
+   ── ✗ package download failed ───────────────────────────────────────────────────
+   Failed to download and extract this package:
+       http://127.0.0.1:18765/0.0.1/z4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.ta
+       r.zst
+   Error: DownloadFailed.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:
+== case 10: http://127.0.0.1:18765/0.0.1/4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst http://127.0.0.1:18765/0.0.1/14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=1
+   ── ✗ conflicting package contents ──────────────────────────────────────────────
+   The same package version is being served with two different content hashes:
+       http://127.0.0.1:18765/0.0.1/14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.ta
+       r.zst
+   appears with hash 4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn and also with
+   hash 14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.
+   This is very suspicious! A given version of a package should never change. The
+   host serving this package may not be trustworthy.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:
+== case 11 (two runs, one cache): http://127.0.0.1:18765/0.0.1/4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst THEN http://127.0.0.1:18765/0.0.1/14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   1: rc=0
+   1: No errors found in 16ms for main.roc
+   1: cache dirs:
+   1:   4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   1:   4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+   2: rc=0
+   2: No errors found in 9ms for main.roc
+   2: cache dirs:
+   2:   14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   2:   14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+   2:   4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   2:   4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 12 (two runs, one cache): http://127.0.0.1:18765/0.0.1/14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst THEN http://127.0.0.1:18765/0.0.1/4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   1: rc=0
+   1: No errors found in 15ms for main.roc
+   1: cache dirs:
+   1:   14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   1:   14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+   2: rc=0
+   2: No errors found in 10ms for main.roc
+   2: cache dirs:
+   2:   14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   2:   14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+   2:   4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+   2:   4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 13: http://127.0.0.1:18765/0.0.1/engine-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 14ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 14: http://127.0.0.1:18765/0.0.1/roc_x_Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 15: http://127.0.0.1:18765/0.0.1/a.b.Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 16: http://127.0.0.1:18765/0.0.1/-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 17: http://127.0.0.1:18765/0.0.1/roc-blueprint-core-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 18: http://127.0.0.1:18765/0.0.1/v9-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 16ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 19: http://127.0.0.1:18765/0.0.1/x9-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 20: http://127.0.0.1:18765/0.0.1/zzCd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=1
+   ── ✗ package download failed ───────────────────────────────────────────────────
+   Failed to download and extract this package:
+       http://127.0.0.1:18765/0.0.1/zzCd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.
+       tar.zst
+   Error: DownloadFailed.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:
+== case 21: http://127.0.0.1:18765/0.0.1/Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst http://127.0.0.1:18765/0.0.1/engine-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+     Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 22 (two runs, one cache): http://127.0.0.1:18765/0.0.1/engine-Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst THEN http://127.0.0.1:18765/0.0.1/roc_x_Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.tar.zst
+   1: rc=0
+   1: No errors found in 15ms for main.roc
+   1: cache dirs:
+   1:   Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+   1:   Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+   2: rc=0
+   2: No errors found in 8ms for main.roc
+   2: cache dirs:
+   2:   Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+   2:   Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY.deps
+== case 23: http://127.0.0.1:18765/0.0.1/engine-4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 16ms for main.roc
+   cache dirs:
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 24: http://127.0.0.1:18765/0.0.1/engine-14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 17ms for main.roc
+   cache dirs:
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 25: http://127.0.0.1:18765/0.0.1/v9-4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     4LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 26: http://127.0.0.1:18765/0.0.1/x9-14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.tar.zst
+   rc=0
+   No errors found in 15ms for main.roc
+   cache dirs:
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn
+     14LaiHGS8qsmwD2BoCzQ8axZhAknh56U8w6CrYwA28pn.deps
+== case 27: http://127.0.0.1:18765/0.0.1/Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+   rc=1
+   ── ✗ package download failed ───────────────────────────────────────────────────
+   Failed to download and extract this package:
+       http://127.0.0.1:18765/0.0.1/Cd1SEf68CyCSosLFx9DmPmUp7h5phQ96c4SYnskTQULY
+   Error: DownloadFailed.
+   ── 1 error and 0 warnings ───────────────────────────────────────────── main.roc
+   cache dirs:

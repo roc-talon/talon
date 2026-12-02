@@ -43,22 +43,30 @@ Locked := {
 	## `<path>:<line>: the header is not valid`. A `roc:` pin that is not a full compiler id (R-SC12) is kind `Input` (exit 19, R-EC19): `<path>:<line>: the roc pin <text> is not a full compiler id`. A platform header gives its `packages` record. A package header is read as an app header is (R-H8): its
 	## versions are minimums for the apps that use it, and Talon reads and writes them in the same way.
 	read : { path : Str, text : Str } -> Try(Locked, Fail)
-	read = |facts| {
-		kind = Project.check_header(facts)?
+	read = |facts| match Locked.read_checked(facts) {
+		Ok(locked) => Ok(locked)
+		Err(Header(fail)) => Err(fail)
+		Err(BadPin(fail)) => Err(fail)
+	}
+
+	## `read`, with the 2 kinds of failure apart (slice 269a4, B8, R-TF5): `BadPin` for a header that the parser reads with a `roc:` pin that is not a full compiler id, `Header` for any other failure.
+	read_checked : { path : Str, text : Str } -> Try(Locked, [Header(Fail), BadPin(Fail)])
+	read_checked = |facts| {
+		kind = Project.check_header(facts).map_err(|fail| Header(fail))?
 		match Header.parse(facts.text) {
 			Ok(header) => {
 				entries = header.entries()
 				roc = match entries.find_first(|e| e.name == "roc") {
 					Ok(e) => {
 						# R-SC12, R-EC19: a pin is a full compiler id, not a prefix.
-						if (!Pin.is_id(e.value)) return Err(Fail.new(Input, "${facts.path}:${line_of(facts.text, e.span.start).to_str()}: the roc pin ${e.value} is not a full compiler id"))
+						if (!Pin.is_id(e.value)) return Err(BadPin(Fail.new(Input, "${facts.path}:${line_of(facts.text, e.span.start).to_str()}: the roc pin ${e.value} is not a full compiler id")))
 						Ok(e.value)
 					}
 					Err(_) => Err(NoPin)
 				}
 				Ok({ kind, rows: entries.keep_if(|e| e.name != "roc").map(row_of), roc })
 			}
-			Err(_) => Err(Fail.new(Internal, "${facts.path}: the header changed while it was read"))
+			Err(_) => Err(Header(Fail.new(Internal, "${facts.path}: the header changed while it was read")))
 		}
 	}
 

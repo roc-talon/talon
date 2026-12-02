@@ -1,0 +1,8 @@
+# F15, Q650 D6, R-SC10 (slice 269a5, B11): HOME has 0.1.10 and a nightly. 0.1.1 is a full version, so it is not the prefix of 0.1.10: exit 2, nothing is removed. Today it removes 0.1.10.
+roc remove 0.1.1
+# guard: 0.1.1 and 0.1.10 are installed: the exact id wins, 0.1.10 stays
+env:HOME={w}/home2 roc remove 0.1.1
+# guard: 0.1 is the prefix of 0.1.0 and 0.1.10 (at a dot): ambiguous, exit 2, nothing changes
+env:HOME={w}/home3 roc default 0.1
+# B11: 0.1 matches 0.1.x only, not 0.10.0: the default is 0.1.0. Today it is ambiguous (exit 2)
+env:HOME={w}/home4 roc default 0.1

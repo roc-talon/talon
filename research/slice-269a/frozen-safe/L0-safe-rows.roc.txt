@@ -1,0 +1,11 @@
+# FROZEN (the user, 2026-12-02): the refusal or the acceptance of a -safe build is not decided (upstream: ReleaseSafe, a security reason; the user will think about supporting them).
+# These rows were removed from the active tests. They pin the refusal text of the proposal `<id> is a -safe build, and Talon does not support it. Use <plain id>.` Do not restore them before the user decides.
+# Where they were: CompilerTest (version_file, toolchain_of; vars `safe`, `text`), LockedTest, PinTest (`Pin.is_id`), PinApart.roc.txt (`Pin.line`), BaseLockedOf.roc.txt.
+	safe = "${n1}-safe"
+	text = "${safe} is a -safe build, and Talon does not support it. Use ${n1}."
+		("file: a -safe tag, one clear text (exit 19)", file("${safe}\n"), "19 /p/.roc-version: ${text}"),
+		("variable: a -safe tag, one clear text (exit 2)", viaenv(safe), "2 ROC_TOOLCHAIN: ${text}"),
+		("a -safe nightly: one clear text", shown("${n1}-safe"), "19 /p/main.roc:3: the roc pin ${n1}-safe is a -safe build, and Talon does not support it. Use ${n1}."),
+		("a -safe nightly is not an id", "${n1}-safe", Bool.False),
+		("a -safe nightly is no id", Pin.line("${n1}-safe"), Other),
+		("a -safe tag: exit 19, one clear text (B10, proposal)", shown(header("nightly-2026-10-09-258ab27-safe")), "19 /p/main.roc:3: the roc pin nightly-2026-10-09-258ab27-safe is a -safe build, and Talon does not support it. Use nightly-2026-10-09-258ab27."),

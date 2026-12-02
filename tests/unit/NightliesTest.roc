@@ -505,3 +505,53 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 269a5 (B11, F15, D6): a text that parses as a full version is never a prefix, and a shorter version text matches only at a `.` (`0.1` is `0.1.x`, not `0.10.x`; `1` is `1.x.y`, not `10.0.0`).
+# The same function is used by `install`, `default`, `remove` and `use` (L2 `roc/rl5-prefix`). Nightly prefixes do not change (the expects above). Rules: Q650 D6, R-SC10, R-SC12.
+expect {
+	pick = |named, text| Nightlies.pick({ text, named, auto: named, base: Err(None) })
+	rows = [
+		("0.1.1 with only 0.1.10: a full version is not a prefix (F15)", pick(["0.1.10"], "0.1.1"), Err(NoMatch("0.1.1"))),
+		("0.1.1 with 0.1.0 and 0.1.10: no match", pick(["0.1.0", "0.1.10"], "0.1.1"), Err(NoMatch("0.1.1"))),
+		("0.1.1 with 0.1.1 and 0.1.10: the exact id", pick(["0.1.1", "0.1.10"], "0.1.1"), Ok("0.1.1")),
+		("0.1.10 with 0.1.1 and 0.1.10: the exact id", pick(["0.1.1", "0.1.10"], "0.1.10"), Ok("0.1.10")),
+		("0.1.0 with only its prerelease 0.1.0-RC2: no match", pick(["0.1.0-RC2"], "0.1.0"), Err(NoMatch("0.1.0"))),
+		("a prerelease is named by its full id", pick(["0.1.0", "0.1.0-RC2"], "0.1.0-RC2"), Ok("0.1.0-RC2")),
+		("0.1 is 0.1.x: 2 ids", pick(["0.1.0", "0.1.10"], "0.1"), Err(Ambiguous({ text: "0.1", ids: ["0.1.0", "0.1.10"] }))),
+		("0.1 is not 0.10.0", pick(["0.1.0", "0.10.0"], "0.1"), Ok("0.1.0")),
+		("0.1 with 0.10.0 only: no match", pick(["0.10.0"], "0.1"), Err(NoMatch("0.1"))),
+		("0.1 with 0.1.0, 0.1.5 and 0.10.0: the 2 of 0.1.x", pick(["0.1.0", "0.10.0", "0.1.5"], "0.1"), Err(Ambiguous({ text: "0.1", ids: ["0.1.0", "0.1.5"] }))),
+		("1 is 1.x.y, not 10.0.0", pick(["1.0.0", "10.0.0"], "1"), Ok("1.0.0")),
+		("1 with 1.0.0 and 1.2.0 and 10.0.0", pick(["1.0.0", "10.0.0", "1.2.0"], "1"), Err(Ambiguous({ text: "1", ids: ["1.0.0", "1.2.0"] }))),
+		("0.2 with 0.2.0 and 0.2.10: both, at a dot", pick(["0.2.0", "0.2.10"], "0.2"), Err(Ambiguous({ text: "0.2", ids: ["0.2.0", "0.2.10"] }))),
+		("a nightly prefix is as before", pick(["nightly-2026-10-09-258ab27", "nightly-2026-10-13-91fa0c2"], "nightly-2026-10-09"), Ok("nightly-2026-10-09-258ab27")),
+		("a nightly prefix is still a byte prefix, with no dot", pick(["nightly-2026-10-09-258ab27", "nightly-2026-10-13-91fa0c2"], "nightly-2026-10"), Err(Ambiguous({ text: "nightly-2026-10", ids: ["nightly-2026-10-09-258ab27", "nightly-2026-10-13-91fa0c2"] }))),
+		("a build name prefix is as before", pick(["link-dev", "link-dev2"], "link-de"), Err(Ambiguous({ text: "link-de", ids: ["link-dev", "link-dev2"] }))),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a4 (D11, F19; the user froze the decision on -safe builds, 2026-12-02): only the facts that hold whether Talon refuses or supports a -safe build. The list reader never takes the tag of a -safe release for the plain nightly,
+# and a -safe asset is never the asset of a plain id. Nothing here says that a -safe build is refused or accepted.
+expect {
+	plain_id = "nightly-2026-10-21-5349569"
+	plain_asset = "roc_nightly-linux_x86_64-2026-10-21-5349569.tar.gz"
+	safe_asset = "roc_nightly-linux_x86_64-2026-10-21-5349569-safe.tar.gz"
+	one = |tag, assets| plain({ tag, published: "2026-10-21T15:01:06Z", assets })
+	view = |pages| match Nightlies.releases({ host: LinuxX64, pages }) {
+		Ok(list) => list.map(|r| (r.id, r.asset.map_ok(|a| a.name)))
+		Err(_) => []
+	}
+	# 1: a release whose tag has the suffix -safe, and the plain release of the same date: the id of the plain nightly has one row, with the plain asset.
+	both_tags = view([page([one("${plain_id}-safe", [asset({ name: safe_asset, size: 99, digest: "\"sha256:${hex64}\"" })]), one(plain_id, [asset({ name: plain_asset, size: 22, digest: "\"sha256:${hex64}\"" })])])])
+	rows_of_plain = both_tags.keep_if(|(id, _)| id == plain_id)
+	# 2: the plain release has the plain asset and a -safe asset of the host: the safe asset is not the pick.
+	mixed = view([page([one(plain_id, [asset({ name: safe_asset, size: 99, digest: "\"sha256:${hex64}\"" }), asset({ name: plain_asset, size: 22, digest: "\"sha256:${hex64}\"" })])])])
+	# 3: the plain release has only a -safe asset of the host: it is not the asset of the plain id.
+	only_safe = view([page([one(plain_id, [asset({ name: safe_asset, size: 99, digest: "\"sha256:${hex64}\"" })])])])
+	picked_safe = |rows| rows.any(|(_, a)| a == Ok(safe_asset))
+	dbg (both_tags, mixed, only_safe)
+	rows_of_plain == [(plain_id, Ok(plain_asset))] and !picked_safe(both_tags) and !picked_safe(mixed) and !picked_safe(only_safe)
+}

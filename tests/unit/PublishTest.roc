@@ -201,6 +201,32 @@ expect {
 		and Publish.facts({ hash: h1, stored: [fact(h1, n1, "linux_x86_64", Pass, "abc")] }) == { list: [], warning: Err(None) }
 }
 
+# R-PUB3 R-AP71 R-CH16 Q431 (slice 269a1, B1, F6): `Publish.facts` sends only the facts whose compiler is an official nightly tag. A release (also a prerelease), a `git-`, a `link-`, a `copy-` build and a user-channel build stay local:
+# the Worker answers 400 for the whole publish when one fact has such a compiler. The new rule of the filter: Q431 filter 3, R-CH16 (no local id leaves the machine).
+expect {
+	local = ["0.1.0", "0.1.0-RC2", "0.1.1", "git-0123abcd", "link-dev", "copy-fix-1", "acme-2026-10-09-abc1234"]
+	stored = [fact(h1, n2, "any", Pass, "")].concat(local.map(|id| fact(h1, id, "any", Pass, ""))).append(fact(h1, n1, "any", Fail, ""))
+	mixed = Publish.facts({ hash: h1, stored })
+	only_local = Publish.facts({ hash: h1, stored: local.map(|id| fact(h1, id, "any", Pass, "")) })
+	mixed.list == [wire(n1, "fail"), wire(n2, "pass")]
+		and mixed.warning == Err(None)
+		and only_local == { list: [], warning: Err(None) }
+		and local.all(|id| Publish.facts({ hash: h1, stored: [fact(h1, id, "any", Pass, "")] }) == { list: [], warning: Err(None) })
+}
+
+# R-PUB3 R-PUB4 Q510 (slice 269a1, B1): a fact that stays local does not count for the 500 limit. 500 nightlies and one release: all 500 go, with no warning. 501 nightlies and a release: the warning counts 501, not 502.
+expect {
+	tags = nights(501)
+	nightlies = tags.take_first(500).map(|n| fact(h1, n, "any", Pass, ""))
+	with_release = nightlies.append(fact(h1, "0.1.0", "any", Pass, ""))
+	exact = Publish.facts({ hash: h1, stored: with_release })
+	over = Publish.facts({ hash: h1, stored: with_release.append(fact(h1, tags.get(500) ?? "", "any", Pass, "")) })
+	exact.list.len() == 500
+		and exact.warning == Err(None)
+		and over.list.len() == 500
+		and over.warning == Ok("sent 500 of 501 facts for ${h1}: the registry takes at most 500 for a publish")
+}
+
 # R-AP8, R-AP26, R-AP45, R-AP71, R-PU2: `POST <origin>/v1/releases` with the headers `User-Agent`, `Content-Type`, `Authorization: Bearer <JWT>` (in this order) and the body `{compat, url}` (the members of `records.Compat.encode_publish`, in its order). 20 s.
 expect {
 	got = Publish.request({ origin, version: "0.0.1", token: "jwt1", url: asset_url, facts: [wire(n1, "pass"), wire(n3, "fail")] })

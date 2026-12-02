@@ -1,0 +1,5 @@
+== why json --file u1/main.roc
+$PROJECT/u1/main.roc
+  acme/json 2.0.0 (direct)
+    json
+exit 0

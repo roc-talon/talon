@@ -1,0 +1,27 @@
+== $WORK/launch/roc check a/main.roc
+ran 0.1.0: check a/main.roc
+XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+exit 0
+== $WORK/launch/roc check b/main.roc
+ran 0.1.0-RC2: check b/main.roc
+XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+exit 0
+== $WORK/launch/roc check c/main.roc
+exit 19
+== $WORK/launch/roc check d/main.roc
+exit 19
+== $WORK/launch/roc check e/main.roc
+exit 19
+== $WORK/launch/roc check f/main.roc
+exit 19
+== $WORK/launch/roc check h/main.roc
+exit 19
+== a pin outranked by roc +<id> and by ROC_TOOLCHAIN still runs the named compiler
+== $WORK/launch/roc +0.1.0-RC2 check c/main.roc
+ran 0.1.0-RC2: check c/main.roc
+XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+exit 0
+== env ROC_TOOLCHAIN=0.1.0 $WORK/launch/roc check c/main.roc
+ran 0.1.0: check c/main.roc
+XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+exit 0

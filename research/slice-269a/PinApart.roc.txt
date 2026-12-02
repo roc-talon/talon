@@ -1,0 +1,99 @@
+# Staged for tests/unit/PinTest.roc (slice 269a2, B2, B4, F5, F10). Needs:
+#   Pin.order : { a : Str, b : Str, times : List({ id : Str, published_at : U64 }) } -> [Before, Same, After, Apart]
+#   Pin.line  : Str -> [Nightly, Stable, User(Str), Other]   the CHANNEL of an id (user decision 2026-12-02: the compiler id is a channel number and a payload). `Nightly`: both tag forms. `Stable`: X.Y.Z and X.Y.Z-pre.
+#                `User(name)`: a build of a user channel, by name (R-CH5, R-CH7). `Other`: git, link, copy builds, `0.1.0+x`, a bad text. `Apart` is the order of 2 ids of different channels (R-CH7: no order across channels).
+# `Apart` is a proposal for the name of "no order between the 2 lines". Any other tag is fine if a caller cannot read it as older, same or newer: change the tag in this file only.
+# These rows replace the 4 rows that were removed from the big expect of "R-NS1 R-NS7 R-CV1 (slice 022...)": a release newer than a nightly of its day, older than a nightly of its day, older on an earlier day, older with no time.
+# Rules: Q648 (the rule text of Q648 is not written yet: mark the final id).
+
+# B4: each cross pair has no order, in both directions, with times, with no times, with the same day, with a later date, with a missing date.
+expect {
+	t = |text| Clock.parse_utc(text) ?? 0
+	e7 = "nightly-2026-07-23-306abd6"
+	times = [
+		{ id: e7, published_at: t("2026-07-23T11:30:53Z") },
+		{ id: "0.1.0", published_at: t("2026-07-23T20:00:00Z") },
+		{ id: "0.2.0", published_at: t("2026-07-22T08:00:00Z") },
+		{ id: "0.10.0", published_at: t("2026-07-01T08:00:00Z") },
+	]
+	pairs = [
+		("0.1.0", e7),
+		("0.2.0", e7),
+		("0.10.0", e7),
+		("0.3.0", e7),
+		("0.1.0", n1),
+		("0.1.0", "nightly-2026-July-23-fdd77c3"),
+	]
+	forward = pairs.map(|(a, b)| ("${a} then ${b}", Pin.order({ a, b, times }), Apart))
+	backward = pairs.map(|(a, b)| ("${b} then ${a}", Pin.order({ a: b, b: a, times }), Apart))
+	no_times = pairs.map(|(a, b)| ("${a} then ${b}, no times", Pin.order({ a, b, times: [] }), Apart))
+	rows = forward.concat(backward).concat(no_times)
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
+	dbg bad
+	bad == []
+}
+
+# B4: the same line keeps its order, and the same id is `Same`. A prerelease has no order against anything (it is never in an order of selectable compilers), only `Same` with itself.
+expect {
+	rows = [
+		("2 nightlies", Pin.order({ a: n1, b: n2, times: [] }), Before),
+		("2 releases", Pin.order({ a: "0.1.9", b: "0.1.10", times: [] }), Before),
+		("the same release", Pin.order({ a: "0.1.0", b: "0.1.0", times: [] }), Same),
+		("the other tag form of a nightly", Pin.order({ a: "nightly-2026-July-23-fdd77c3", b: "nightly-2026-07-23-fdd77c3", times: [] }), Same),
+		("a prerelease and its release", Pin.order({ a: "0.1.0-RC2", b: "0.1.0", times: [] }), Apart),
+		("a prerelease and a nightly", Pin.order({ a: "0.1.0-RC2", b: n1, times: [] }), Apart),
+		("a prerelease and itself", Pin.order({ a: "0.1.0-RC2", b: "0.1.0-RC2", times: [] }), Same),
+		("build metadata and its release: not an id of the release line (B2b, F33)", Pin.order({ a: "0.1.0+x", b: "0.1.0", times: [] }), Apart),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# B2, R-CH5, R-CH7: the channel of an id. The 2 tag forms of a nightly are one channel. A prerelease is of the stable channel (for text and pins). `0.1.0+x`, a version of another form, a git, link and copy build are `Other`.
+# A build of a user channel is `User(name)`, the name read from the right (Channel.parse_id).
+expect {
+	rows = [
+		("a nightly", Pin.line(n1), Nightly),
+		("the other tag form of a nightly", Pin.line("nightly-2026-July-23-fdd77c3"), Nightly),
+		("a release", Pin.line("0.1.0"), Stable),
+		("a release, 2 digits", Pin.line("0.1.10"), Stable),
+		("a prerelease with a hyphen", Pin.line("0.1.0-RC2"), Stable),
+		("a prerelease with a dot", Pin.line("1.0.0-rc.1"), Stable),
+		("build metadata", Pin.line("0.1.0+x"), Other),
+		("the underscore of RC1", Pin.line("0.1.0_RC1"), Other),
+		("a prefix of a version", Pin.line("0.1"), Other),
+		("a v prefix", Pin.line("v0.1.0"), Other),
+		("a git build", Pin.line("git-0123abcd"), Other),
+		("a link build", Pin.line("link-dev"), Other),
+		("a copy build", Pin.line("copy-fix-1"), Other),
+		("a build of the user channel acme", Pin.line("acme-2026-10-09-abc1234"), User("acme")),
+		("a build of the user channel acme, another day", Pin.line("acme-2026-10-10-abc1235"), User("acme")),
+		("a build of a user channel with a hyphen in the name", Pin.line("my-chan-2026-10-09-abc1234"), User("my-chan")),
+		("a nightly prefix", Pin.line("nightly-2026-10"), Other),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# R-CH7, Q648 (no new behaviour beyond R-CH7): 2 ids of different channels have no order, in both directions, with and without times: 2 user channels, a user channel and a nightly, a user channel and a release.
+# 2 builds of one user channel are ordered (the day, then `published_at`, then the sha: `Channel.user_order`). The same build is `Same`.
+expect {
+	acme = "acme-2026-10-09-abc1234"
+	acme2 = "acme-2026-10-10-abc1235"
+	other = "zed-2026-10-09-abc1234"
+	pairs = [(acme, other), (acme, n1), (acme, "0.1.0"), (other, n1), (acme, "git-0123abcd")]
+	apart = pairs.join_map(|(a, b)| [("${a} then ${b}", Pin.order({ a, b, times: [] }), Apart), ("${b} then ${a}", Pin.order({ a: b, b: a, times: [] }), Apart)])
+	ordered = [
+		("one channel, an earlier day", Pin.order({ a: acme, b: acme2, times: [] }), Before),
+		("one channel, a later day", Pin.order({ a: acme2, b: acme, times: [] }), After),
+		("one channel, the same build", Pin.order({ a: acme, b: acme, times: [] }), Same),
+	]
+	rows = apart.concat(ordered)
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# B5, RQ2 (open: pin nothing). Not staged: what `>=<release>` does for an id of the other line is decided (it never admits it), and is in PinTest.roc (`Pin.admits`).

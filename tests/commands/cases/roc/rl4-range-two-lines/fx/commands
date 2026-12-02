@@ -1,0 +1,4 @@
+# F3, Q648, Q650 D5 (slice 269a2, B3, B5): `[toolchain] roc = ">=0.2.0"`, with 0.1.0 installed (it has a date: .talon.json) and a nightly (HOME is home2: 0.2.0 is not installed there; home has it for run 2). The range is of the release line: 0.1.0 is below it by version, whatever its date, and a nightly is never in it. The proxy runs no compiler: rank 4 has none in the range, and TALON_AUTO_INSTALL=no refuses the download (exit 13, R-SO13). Today 0.1.0 runs: its date is later than the bound, which has none.
+@roc check p1/main.roc env:TALON_AUTO_INSTALL=no env:HOME={w}/home2
+# B3: `>=0.1.0` admits 0.1.0 and 0.2.0 (and not the nightly). 0.2.0 is dated EARLIER than 0.1.0 here (an installed copy that was built before): rank 4 takes the newest by version, 0.2.0. Today the date wins and 0.1.0 runs.
+@roc check p2/main.roc

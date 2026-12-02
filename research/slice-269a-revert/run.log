@@ -1,0 +1,16 @@
+base units: PASS
+base L2 (/rl): commands: 6 passed, 0 failed 
+M1: killed by L0 [PinTest CompilerTest MatrixTest]: FAIL(exit 1) expect { expect { expect {     3 failed 
+M2: killed by L0 [PinTest CompilerTest]: FAIL(exit 1) expect { expect {     2 failed 
+M3: killed by L0 [PinTest CompilerTest]: FAIL(exit 1) expect {     1 failed 
+M4: L0 [PinTest CompilerTest LockedTest] PASS; L2 [/rl]: commands: 6 passed, 0 failed 
+M5: killed by L0 [CompilerTest ManageTest PinTest]: FAIL(exit 1) expect { expect {     # Slice 269a2 (Q648, B4): CHANGED. The rows `a newer release wins over the nightlies` and `an older release loses` ordered a release against a nightly by date. Their successors (RQ1, RQ2: the line of the removed default first, then releases) are the expect `Slice 269a2 (RQ1, R-
+M6: killed by L0 [ManageTest]: FAIL(exit 1) expect {     # Slice 269a2 (Q648, B4): CHANGED. The rows `a newer release wins over the nightlies` and `an older release loses` ordered a release against a nightly by date. Their successors (RQ1, RQ2: the line of the removed default first, then releases) are the expect `Slice 269a2 (RQ1, R-RR1)` aft
+M7: killed by L0 [MatrixTest]: FAIL(exit 1) expect { expect { expect { expect { 
+M8: killed by L0 [MatrixTest]: FAIL(exit 1) expect {     1 failed 
+M9: killed by L0 [EpochsTest]: FAIL(exit 1) expect {     1 failed 
+M10: killed by L0 [NightliesTest]: FAIL(exit 1) expect {     1 failed 
+M11: killed by L0 [NightliesTest]: FAIL(exit 1) expect {     1 failed 
+M12: killed by L0 [NightliesTest]: FAIL(exit 1) expect {     1 failed 
+M13: L0 [LockedTest] PASS; L2 [/rl]: commands: 6 passed, 0 failed 
+M14: killed by L0 [PublishTest]: FAIL(exit 1) expect { expect {     2 failed 

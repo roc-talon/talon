@@ -121,6 +121,8 @@ a5 = "nightly-2026-10-14-0abcdef"
 
 g1 = "git-0123abcd"
 
+# Slice 269a2 (Q648, B4): CHANGED. 3 rows are gone from the table below: a release of the same day newer than a nightly, a release of an earlier day older, and `R-SO24 case 3: a release of a later day is newer than a nightly`.
+# They gave one order to 2 lines. Their successors (RQ1, RQ2, decided by the user 2026-12-02: releases first, a nightly only with no release; `*` stays in the line of the held compiler) are the expect `Slice 269a2 (RQ1, RQ2)` at the end of the file.
 # R-SO1 R-SO2 R-SO4 R-SO5 R-SO6 R-SO7 R-SO10 R-SO12 R-SO13 R-SO14 R-NS3 R-NS6 R-NS1 (slice 022): the compiler that the ranks select. The first rank with a value wins: 1 argument, 2 `ROC_TOOLCHAIN`, 4 the newest installed
 # compiler in `[toolchain] roc`, 5 `.roc-version` (only with no `talon.toml`), 6 `default-roc`, 7 the `roc` on `PATH`. Rank 4 never goes on to rank 5 when no installed compiler is in the range (R-SO13: a download of slice 025).
 # The `roc` on `PATH` counts as installed (R-SO10). With the switch off no nightly is a candidate of rank 4 (R-NS3). `git-`, `link-` and `copy-` builds are chosen by name only (R-NS6), so never by rank 4. Two nightlies of
@@ -161,14 +163,11 @@ expect {
 		("rank 2 may name a link build", Compiler.select({ ..base, env: Ok("link-dev"), installed: ["link-dev"] }), Ok(("link-dev", Env, Installed))),
 		("2 nightlies of one date, no times: the tag text (R-NS1)", Compiler.select({ ..base, req: all, installed: [a4, a5] }), Ok((a4, Range, Installed))),
 		("2 nightlies of one date: `published_at` (R-NS1)", Compiler.select({ ..base, req: all, installed: [a4, a5], times: late_times }), Ok((a5, Range, Installed))),
-		("a release of the same day is newer than a nightly (R-NS1)", Compiler.select({ ..base, req: all, installed: [a4, "0.1.0"], times: [{ id: "0.1.0", published_at: t("2026-10-14T20:00:00Z") }] }), Ok(("0.1.0", Range, Installed))),
-		("a release of an earlier day is older", Compiler.select({ ..base, req: all, installed: [a4, "0.1.0"], times: [{ id: "0.1.0", published_at: t("2026-10-13T20:00:00Z") }] }), Ok((a4, Range, Installed))),
 		("an older nightly (a1) and a newer one", Compiler.select({ ..base, req: all, installed: [a1, a3] }), Ok((a3, Range, Installed))),
 		("R-SO24 case 3: no default, compilers installed: the newest installed one (rank 6)", Compiler.select({ ..base, installed: [a2, a4, a3] }), Ok((a4, Newest, Installed))),
 		("R-SO24 case 3: rank 6 comes before rank 7 (R-SO6): the newest installed, not the roc on PATH", Compiler.select({ ..base, installed: [a2], path: Ok(a4) }), Ok((a2, Newest, Installed))),
 		("R-SO24 case 3: a git, a link and a copy build are never the newest (R-NS6)", Compiler.select({ ..base, installed: [g1, "link-dev", "copy-x"] }), Err(NoCompiler)),
 		("R-SO24 case 3: only builds installed, a roc on PATH: rank 7", Compiler.select({ ..base, installed: [g1], path: Ok(a4) }), Ok((a4, Path, Installed))),
-		("R-SO24 case 3: a release of a later day is newer than a nightly (R-NS1)", Compiler.select({ ..base, installed: [a4, "0.1.0"], times: [{ id: "0.1.0", published_at: t("2026-10-14T20:00:00Z") }] }), Ok(("0.1.0", Newest, Installed))),
 		("R-SO24 case 3: a build is skipped, the newest nightly or release is used", Compiler.select({ ..base, installed: [g1, a2, a3] }), Ok((a3, Newest, Installed))),
 		("R-SO24 case 4: default-roc names an id that is not installed: Missing, never the newest (R-SO12)", Compiler.select({ ..base, default: Ok(a3), installed: [a2, a4] }), Ok((a3, Default, Missing))),
 		("R-SO24: rank 5 over the newest installed", Compiler.select({ ..base, version_file: Ok(a2), installed: [a2, a4] }), Ok((a2, VersionFile, Installed))),
@@ -310,6 +309,7 @@ expect {
 	bad == []
 }
 
+# Slice 269a2 (Q648, B4): CHANGED. 2 rows are gone from the table below: `a release is older than every nightly with no times` and `a release with a later published_at wins`. They gave one order to 2 lines. Their successors (RQ1: releases first) are in the expect `Slice 269a2 (RQ1, RQ2)` at the end of the file.
 # R-SO6 R-SO24 R-ST16 (slice 080): the newest installed nightly or release, for a run with no `default-roc` (case 3) and for `tln setup` (the repair). The order is `Pin.order` with `times` (as rank 4, R-NS1). A `git-`, `link-` and `copy-` build is never chosen (R-NS6).
 # The note of the run (a proposal, TW24) names the compiler and the two ways to write the default (R-ST16, `tln roc default`).
 expect {
@@ -321,11 +321,150 @@ expect {
 		("no compiler", newest([], []), Err(None)),
 		("only builds", newest([g1, "link-dev", "copy-x"], []), Err(None)),
 		("a build is skipped", newest([g1, a2], []), Ok(a2)),
-		("a release is older than every nightly with no times (R-NS1)", newest(["0.1.0", a1], []), Ok(a1)),
-		("a release with a later `published_at` wins", newest([a4, "0.1.0"], [{ id: "0.1.0", published_at: t("2026-10-15T00:00:00Z") }]), Ok("0.1.0")),
 		("2 nightlies of one date: `published_at`", newest([a4, a5], [{ id: a4, published_at: t("2026-10-14T09:00:00Z") }, { id: a5, published_at: t("2026-10-14T13:00:00Z") }]), Ok(a5)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
 	dbg bad
 	bad == [] and Compiler.newest_note(a4) == "default-roc is not set, so ${a4}, the newest installed compiler, is used. Run: tln setup, or tln roc default ${a4}"
+}
+
+# Slice 269a2 (B3, B5, F3, F13): one line at a time. 2 releases are in version order, never by date. `>=<release>` admits releases only. No row here puts a release against a nightly (RQ1, RQ2 are open).
+# Rules: Q648 (rule text of Q648 is not written yet: mark the final id), R-SO4, R-SO13, R-SO24.
+expect {
+	t = |text| Clock.parse_utc(text) ?? 0
+	base = { argument: Err(Unset), env: Err(Unset), req: Err(Unset), nightly: Bool.True, has_toml: Bool.False, version_file: Err(None), default: Err(Unset), path: Err(NoCompiler), installed: [], times: [] }
+	shown = |r| match r {
+		Ok(sel) => Ok((sel.id, sel.rank, sel.state))
+		Err(e) => Err(e)
+	}
+	# 0.1.0 is the later by date. 0.1.3 is the later by version.
+	later_old = [{ id: "0.1.0", published_at: t("2026-12-01T00:00:00Z") }, { id: "0.1.3", published_at: t("2026-11-01T00:00:00Z") }]
+	dated_old = [{ id: "0.1.0", published_at: t("2026-11-30T02:25:48Z") }]
+	newest = |installed, times| Compiler.newest_installed({ installed, times })
+	rows = [
+		("rank 4: 2 releases, the newer version wins over the later date", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["0.1.0", "0.1.3"], times: later_old })), Ok(("0.1.3", Range, Installed))),
+		("rank 6: no default, 2 releases: the newer version", shown(Compiler.select({ ..base, installed: ["0.1.0", "0.1.3"], times: later_old })), Ok(("0.1.3", Newest, Installed))),
+		("rank 4 `>=0.2.0`, an installed 0.1.0 that has a date, and a nightly: none (F3)", shown(Compiler.select({ ..base, req: Ok(AtLeast("0.2.0")), installed: ["0.1.0", n1], times: dated_old })), Err(NoneInRange)),
+		("rank 4 `>=0.2.0`, an installed 0.1.0 with no date", shown(Compiler.select({ ..base, req: Ok(AtLeast("0.2.0")), installed: ["0.1.0"] })), Err(NoneInRange)),
+		("rank 4 `>=0.1.0`: 0.2.0 has no date, and is admitted", shown(Compiler.select({ ..base, req: Ok(AtLeast("0.1.0")), installed: ["0.1.0", "0.2.0"], times: dated_old })), Ok(("0.2.0", Range, Installed))),
+		("rank 4 `>=nightly`: a release is never in it, also a newer one", shown(Compiler.select({ ..base, req: Ok(AtLeast(n2)), installed: ["0.5.0"], times: [{ id: "0.5.0", published_at: t("2026-12-01T00:00:00Z") }] })), Err(NoneInRange)),
+		("rank 4 `>=0.1.0`: a nightly is never in it", shown(Compiler.select({ ..base, req: Ok(AtLeast("0.1.0")), installed: [n1] })), Err(NoneInRange)),
+		("rank 4 `*`: a prerelease is never selected", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["0.1.0-RC2"] })), Err(NoneInRange)),
+		("rank 4 `*`: the release, not its prerelease", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["0.1.0-RC2", "0.1.0"] })), Ok(("0.1.0", Range, Installed))),
+		("rank 1 names a prerelease: it is used", shown(Compiler.select({ ..base, argument: Ok("0.1.0-RC2"), installed: ["0.1.0-RC2"] })), Ok(("0.1.0-RC2", Argument, Installed))),
+		("rank 2 names a prerelease: it is used", shown(Compiler.select({ ..base, env: Ok("0.1.0-RC2"), installed: ["0.1.0-RC2"] })), Ok(("0.1.0-RC2", Env, Installed))),
+		("rank 6 names a prerelease: it is used", shown(Compiler.select({ ..base, default: Ok("0.1.0-RC2"), installed: ["0.1.0-RC2"] })), Ok(("0.1.0-RC2", Default, Installed))),
+		("rank 6 without a default: a prerelease is never the newest", shown(Compiler.select({ ..base, installed: ["0.1.0-RC2"] })), Err(NoCompiler)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	newest_rows = [
+		("the newer version, not the later date", newest(["0.1.0", "0.1.3"], later_old), Ok("0.1.3")),
+		("a prerelease is never the newest", newest(["0.1.0-RC2"], []), Err(None)),
+		("a prerelease is not the newest of 2", newest(["0.1.0-RC2", "0.1.0"], []), Ok("0.1.0")),
+	]
+	bad_newest = newest_rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad_newest
+	bad == [] and bad_newest == []
+}
+
+# Slice 269a4 (B9, B10, F14, D3, D11): `.roc-version` and `ROC_TOOLCHAIN` take a prerelease id (it can be named). `0.1.0+x` and `0.1.0_RC1` are not ids: exit 19 for the file, exit 2 for the variable, as today for a bad text.
+# Rules: Q650 D3, R-SC12, R-SO2, R-SO5.
+expect {
+	shown = |r| match r {
+		Ok(Ok(id)) => "id ${id}"
+		Ok(Err(Empty)) => "empty"
+		Ok(Err(Unset)) => "unset"
+		Err(fail) => "${fail.kind.code().to_str()} ${fail.message}"
+	}
+	file = |content| shown(Compiler.version_file({ path: "/p/.roc-version", text: content }))
+	viaenv = |content| shown(Compiler.toolchain_of([("ROC_TOOLCHAIN", content)]))
+	not_id_file = |content| "19 /p/.roc-version: .roc-version is not a full compiler id: ${content}"
+	not_id_var = |content| "2 ROC_TOOLCHAIN is not a full compiler id: ${content}"
+	rows = [
+		("file: a prerelease is an id", file("0.1.0-RC2\n"), "id 0.1.0-RC2"),
+		("file: a prerelease with a dot", file("1.0.0-rc.1"), "id 1.0.0-rc.1"),
+		("file: build metadata is not an id (F33)", file("0.1.0+x"), not_id_file("0.1.0+x")),
+		("file: the underscore of RC1 is not an id", file("0.1.0_RC1"), not_id_file("0.1.0_RC1")),
+		("file: a prefix of a version", file("0.1"), not_id_file("0.1")),
+		("file: a v prefix", file("v0.1.0"), not_id_file("v0.1.0")),
+		("variable: a prerelease is an id", viaenv("0.1.0-RC2"), "id 0.1.0-RC2"),
+		("variable: build metadata is not an id", viaenv("0.1.0+x"), not_id_var("0.1.0+x")),
+		("variable: the underscore of RC1 is not an id", viaenv("0.1.0_RC1"), not_id_var("0.1.0_RC1")),
+		("variable: a prefix of a version", viaenv("0.1"), not_id_var("0.1")),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a2 (RQ1, RQ2; decided by the user 2026-12-02; the rule text is not written yet: mark the final id). Both lines are installed:
+# RQ1: nothing selects a line (rank 6 with no default, rank 4 `*` with no held compiler): the newest RELEASE (by version, never by date), a nightly only when no release is installed. A prerelease is never chosen.
+# RQ2: `*` and no range admit both lines, and the pick stays in the line of the held compiler (here `default`, rank 6 value). The successors of the 5 rows that were removed above are marked (old row -> new row).
+expect {
+	t = |text| Clock.parse_utc(text) ?? 0
+	base = { argument: Err(Unset), env: Err(Unset), req: Err(Unset), nightly: Bool.True, has_toml: Bool.False, version_file: Err(None), default: Err(Unset), path: Err(NoCompiler), installed: [], times: [] }
+	shown = |r| match r {
+		Ok(sel) => Ok((sel.id, sel.rank, sel.state))
+		Err(e) => Err(e)
+	}
+	same_day = [{ id: "0.1.0", published_at: t("2026-10-14T20:00:00Z") }]
+	earlier = [{ id: "0.1.0", published_at: t("2026-10-13T20:00:00Z") }]
+	later = [{ id: "0.1.0", published_at: t("2026-11-30T00:00:00Z") }]
+	newest = |installed, times| Compiler.newest_installed({ installed, times })
+	rows = [
+		("rank 4 `*`, none held, release of the same day (old: newer than the nightly): the release", shown(Compiler.select({ ..base, req: Ok(Any), installed: [n1, "0.1.0"], times: same_day })), Ok(("0.1.0", Range, Installed))),
+		("rank 4 `*`, none held, release of an earlier day (old: older, the nightly won): the release", shown(Compiler.select({ ..base, req: Ok(Any), installed: [n1, "0.1.0"], times: earlier })), Ok(("0.1.0", Range, Installed))),
+		("rank 4 `*`, none held, a release with no time: the release", shown(Compiler.select({ ..base, req: Ok(Any), installed: [n1, "0.1.0"] })), Ok(("0.1.0", Range, Installed))),
+		("rank 4 `*`, none held, 2 releases and a nightly: the newest version", shown(Compiler.select({ ..base, req: Ok(Any), installed: [n1, "0.1.0", "0.1.3"], times: later })), Ok(("0.1.3", Range, Installed))),
+		("rank 4 `*`, a nightly default is held: the pick stays in the nightly line", shown(Compiler.select({ ..base, req: Ok(Any), default: Ok(n2), installed: [n1, n2, "0.1.0"], times: later })), Ok((n1, Range, Installed))),
+		("rank 4 `*`, a release default is held: the pick stays in the release line", shown(Compiler.select({ ..base, req: Ok(Any), default: Ok("0.1.0"), installed: [n1, "0.1.0", "0.1.3"], times: later })), Ok(("0.1.3", Range, Installed))),
+		("rank 4 `*`, the held line has none installed: RQ1 (releases first)", shown(Compiler.select({ ..base, req: Ok(Any), default: Ok("0.2.0"), installed: [n1, "0.1.0"] })), Ok(("0.1.0", Range, Installed))),
+		("rank 4 `*`, only a prerelease and a nightly: the nightly", shown(Compiler.select({ ..base, req: Ok(Any), installed: [n1, "0.1.0-RC2"] })), Ok((n1, Range, Installed))),
+		("rank 6, no default, same day (old: R-SO24 case 3 a release of a later day is newer): the release", shown(Compiler.select({ ..base, installed: [n1, "0.1.0"], times: same_day })), Ok(("0.1.0", Newest, Installed))),
+		("rank 6, no default, an earlier release: still the release", shown(Compiler.select({ ..base, installed: [n1, "0.1.0"], times: earlier })), Ok(("0.1.0", Newest, Installed))),
+		("rank 6, no default, a release with no time: the release", shown(Compiler.select({ ..base, installed: [n1, "0.1.0"] })), Ok(("0.1.0", Newest, Installed))),
+		("rank 6, no default, nightlies only: the newest nightly", shown(Compiler.select({ ..base, installed: [n1, n2] })), Ok((n1, Newest, Installed))),
+		("rank 6, no default, a prerelease and a nightly: the nightly", shown(Compiler.select({ ..base, installed: ["0.1.0-RC2", n2] })), Ok((n2, Newest, Installed))),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	newest_rows = [
+		("old: a release is older than every nightly with no times -> the release", newest(["0.1.0", n2], []), Ok("0.1.0")),
+		("the reverse list order", newest([n2, "0.1.0"], []), Ok("0.1.0")),
+		("old: a release with a later published_at wins -> the release, also with an earlier date", newest([n1, "0.1.0"], earlier), Ok("0.1.0")),
+		("the release with a later date", newest([n1, "0.1.0"], later), Ok("0.1.0")),
+		("2 releases and a nightly: the newest version", newest([n1, "0.1.3", "0.1.0"], later), Ok("0.1.3")),
+		("only a prerelease and a nightly: the nightly", newest(["0.1.0-RC2", n2], []), Ok(n2)),
+	]
+	bad_newest = newest_rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad_newest
+	bad == [] and bad_newest == []
+}
+
+# Slice 269a2 (RQ22, decided by the user 2026-12-02; the rule text is not written yet: mark the final id): a version over the limits of the registry id (major <= 4095, minor <= 8191, patch < 2^25) is named only: rank 1, 2 and 6 use it, and no automatic choice takes it
+# (rank 4, the newest installed). `Compiler.kind` still calls it a release (its text is an id).
+expect {
+	base = { argument: Err(Unset), env: Err(Unset), req: Err(Unset), nightly: Bool.True, has_toml: Bool.False, version_file: Err(None), default: Err(Unset), path: Err(NoCompiler), installed: [], times: [] }
+	shown = |r| match r {
+		Ok(sel) => Ok((sel.id, sel.rank, sel.state))
+		Err(e) => Err(e)
+	}
+	rows = [
+		("rank 4 `*`: an over-limit release is never chosen", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["4096.0.0"] })), Err(NoneInRange)),
+		("rank 4 `*`: the release inside the limits wins over the larger one", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["4096.0.0", "0.1.0"] })), Ok(("0.1.0", Range, Installed))),
+		("rank 4 `*`: a patch of 33554432 is over", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["0.0.33554432", "0.0.33554431"] })), Ok(("0.0.33554431", Range, Installed))),
+		("rank 4 `>=0.1.0`: an over-limit release is not in it", shown(Compiler.select({ ..base, req: Ok(AtLeast("0.1.0")), installed: ["0.8192.0"] })), Err(NoneInRange)),
+		("rank 4 `*`: a year major (2026.12.0) is inside the limits and is chosen", shown(Compiler.select({ ..base, req: Ok(Any), installed: ["2026.12.0"] })), Ok(("2026.12.0", Range, Installed))),
+		("rank 6, no default: an over-limit release is never the newest", shown(Compiler.select({ ..base, installed: ["4096.0.0"] })), Err(NoCompiler)),
+		("rank 1 names an over-limit release: it is used", shown(Compiler.select({ ..base, argument: Ok("4096.0.0"), installed: ["4096.0.0"] })), Ok(("4096.0.0", Argument, Installed))),
+		("rank 2 names it: it is used", shown(Compiler.select({ ..base, env: Ok("0.8192.0"), installed: ["0.8192.0"] })), Ok(("0.8192.0", Env, Installed))),
+		("rank 6 names it: it is used", shown(Compiler.select({ ..base, default: Ok("0.0.33554432"), installed: ["0.0.33554432"] })), Ok(("0.0.33554432", Default, Installed))),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	newest = |installed| Compiler.newest_installed({ installed, times: [] })
+	bad_newest = [("only an over-limit release", newest(["4096.0.0"]), Err(None)), ("an over-limit and a release inside", newest(["4096.0.0", "0.1.0"]), Ok("0.1.0"))].keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad_newest
+	bad == [] and bad_newest == []
 }

@@ -1,0 +1,23 @@
+# Staged for tests/unit/EpochsTest.roc (slice 269a3, B7, F12, Q650 D5 (a)). Needs a new field in the input of `Epochs.infer`:
+#   direct_only : List(Str)      the ids of the releases that the registry does not list (a release that comes from GitHub only, slice 269b)
+# A direct-only release is never a target and never a source of an inferred fact, also next to another release. An id that is not in the list is a listed release (or a nightly).
+# `Epochs.epochs` and `Matrix.found` pass the field on the same way. The name `direct_only` is a proposal: change it in this file only.
+# Rules: Q650 D5 (a), R-EP6, Q648 (the rule text of Q648 is not written yet: mark the final id).
+expect {
+	c2 = "nightly-2026-10-03-ccccccc"
+	dom = |ids| List.map(ids, no_asset)
+	infer = |ids, facts, direct_only| Epochs.infer({ domain: dom(ids), epochs: List.map(ids, |id| iv(id, id)), facts, direct_only }).map(|i| (i.hash, i.nightly, i.from))
+	both = [pass_at(h1, "0.1.0"), pass_at(h1, "0.1.2")]
+	cases = [
+		("pass on 0.1.0 and 0.1.2, all listed: 0.1.1 gets it", infer(["0.1.0", "0.1.1", "0.1.2"], both, []), [(h1, "0.1.1", ["0.1.0", "0.1.2"])]),
+		("0.1.1 is direct-only: it gets no fact", infer(["0.1.0", "0.1.1", "0.1.2"], both, ["0.1.1"]), []),
+		("0.1.0 is direct-only: it is not a source, so 0.1.1 gets none (0.1.2 alone is one side)", infer(["0.1.0", "0.1.1", "0.1.2"], both, ["0.1.0"]), []),
+		("the 2 ends are direct-only: no source", infer(["0.1.0", "0.1.1", "0.1.2"], both, ["0.1.0", "0.1.2"]), []),
+		("a direct-only release between 2 listed ones is skipped: 0.1.2 gets the fact of 0.1.0 and 0.1.3", infer(["0.1.0", "0.1.1", "0.1.2", "0.1.3"], [pass_at(h1, "0.1.0"), pass_at(h1, "0.1.1"), pass_at(h1, "0.1.3")], ["0.1.1"]), [(h1, "0.1.2", ["0.1.0", "0.1.3"])]),
+		("a direct-only release with a real fact is left alone (a real fact of rank 1 is not changed)", infer(["0.1.0", "0.1.1"], [pass_at(h1, "0.1.1")], ["0.1.1"]), []),
+		("a nightly is never direct-only: nightlies as before", infer([c2], [], ["0.1.0"]), []),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

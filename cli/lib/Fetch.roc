@@ -69,7 +69,7 @@ Fetch :: [].{
 	## `selected` is `""` when the run selects no compiler. The program of the id is `Launch.program!` (a `link-` build reads its `.talon.json`, R-LK4).
 	unbundler : { selected : Str, installed : List(Str), path : Try({ id : Str, path : Str }, [NoCompiler]) } -> Try(Str, [NoCompiler])
 	unbundler = |x| {
-		newest = x.installed.keep_if(Pin.is_id).sort_with(|a, b| Pin.order({ a, b, times: [] })).last()
+		newest = x.installed.keep_if(Pin.is_id).sort_with(|a, b| Pin.sort_order({ a, b, times: [] })).last()
 		if x.installed.contains(x.selected) {
 			Ok(x.selected)
 		} else {

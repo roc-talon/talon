@@ -197,3 +197,31 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 269a3 (B7, F12, Q650 D5 (a)): the epochs, "adjacent" (R-EP1) and the "before and after" of R-EP6 (b) are made in one line. A pass on the nightlies around a release gives the release no fact. A pass on 2 releases gives no fact to the nightly
+# between them in D. An epoch that holds ids of 2 lines gives its inferred facts to the line of its source only (R-EP6 (a)). The ids here are real ones (an id of no line, as `n1` above, has no line). The rule text of Q648 is not written yet: mark the final id.
+# The cases of a direct-only release (a release that the registry does not list) need the list of such ids: `research/slice-269a/EpochsDirectOnly.roc.txt`.
+expect {
+	c1 = "nightly-2026-10-01-aaaaaaa"
+	c2 = "nightly-2026-10-03-ccccccc"
+	c3 = "nightly-2026-10-05-eeeeeee"
+	dom = |ids| ids.map(no_asset)
+	ids_of = |found| found.inferred.map(|i| (i.hash, i.nightly, i.from))
+	around = Epochs.epochs(dom([c1, "0.1.0", c3]), [pass_at(h1, c1), pass_at(h1, c3)])
+	between = Epochs.epochs(dom(["0.1.0", c2, "0.1.2"]), [pass_at(h1, "0.1.0"), pass_at(h1, "0.1.2")])
+	same_line = Epochs.epochs(dom(["0.1.0", "0.1.1", "0.1.2"]), [pass_at(h1, "0.1.0"), pass_at(h1, "0.1.2")])
+	nightlies = Epochs.epochs(dom([c1, c2, c3]), [pass_at(h1, c1), pass_at(h1, c3)])
+	mixed_epoch = Epochs.infer({ domain: dom([c1, c2, "0.1.0"]), epochs: [iv(c1, "0.1.0")], facts: [pass_at(h1, c1)] })
+	mixed_epoch_release = Epochs.infer({ domain: dom(["0.1.0", c2, c1]), epochs: [iv("0.1.0", c1)], facts: [pass_at(h1, "0.1.0")] })
+	cases = [
+		("pass on 2 nightlies around a release date: no fact for the release", ids_of(around), []),
+		("pass on 2 releases around a nightly in D: no fact for the nightly", ids_of(between), []),
+		("pass on 0.1.0 and 0.1.2 (all in one line): 0.1.1 gets it", ids_of(same_line), [(h1, "0.1.1", ["0.1.0", "0.1.2"])]),
+		("pass on 2 nightlies: the nightly between gets it, as before", ids_of(nightlies), [(h1, c2, [c1, c3])]),
+		("one epoch of 2 lines, a pass on its nightly: the nightly of the epoch gets it, the release does not", mixed_epoch.map(|i| (i.hash, i.nightly, i.from)), [(h1, c2, [c1])]),
+		("one epoch of 2 lines, a pass on its release: the release only has the fact, so the nightlies get none", mixed_epoch_release.map(|i| (i.hash, i.nightly, i.from)), []),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

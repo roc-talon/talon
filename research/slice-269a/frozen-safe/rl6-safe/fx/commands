@@ -1,0 +1,6 @@
+# D11, B10 (slice 269a4): a -safe tag is refused with one clear text, exit 2, at each place that takes an id as an argument. The plain nightly is installed. Nothing is installed, removed or written (a proposal of the text, TW24).
+roc install nightly-2026-10-14-38a3029-safe
+roc default nightly-2026-10-14-38a3029-safe
+roc remove nightly-2026-10-14-38a3029-safe
+# guard: the plain nightly is a name that works
+roc default nightly-2026-10-14-38a3029

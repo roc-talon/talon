@@ -7,6 +7,7 @@ import Github
 import Ident
 import Index
 import JsonDoc
+import PinOrder
 import ProbeShare
 import QueueSend
 import Registry
@@ -198,9 +199,11 @@ Publish :: [].{
 	## target is 400). Each outcome goes (`pass`, `fail`, `hang`, `crash`: R-AP71 `result`). A row of another `hash` is ignored. `error_digest` is `Err(None)` (null) for each fact (Q509).
 	## `list` is sorted by `nightly` (text order, the oldest tag first). More than 500 facts (Q510, R-PUB4 item 4): `list` has the 500 facts of the newest nightlies (the largest tags) and `warning` is
 	## `Ok("sent 500 of <n> facts for <hash>: the registry takes at most 500 for a publish")` with `<n>` the number of facts that can go; else `Err(None)`.
+	##
+	## Slice 269a1 (R-PUB3, R-CH16, Q431 filter 3, B1): only a fact whose compiler is an official nightly tag goes. A fact on a release, a prerelease, a `git-`, `link-` or `copy-` build or a user-channel build stays local, and does not count for the 500 limit.
 	facts : { hash : Str, stored : List(Db.Fact) } -> { list : List(Publish.Fact), warning : Try(Str, [None]) }
 	facts = |input| {
-		mine = input.stored.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.target == "any")
+		mine = Publish.units(input).keep_if(|f| PinOrder.is_nightly(f.nightly))
 		sorted = mine.sort_with(|a, b| ProbeShare.by_text(a.nightly, b.nightly))
 		count = sorted.len()
 		list = sorted.map(|f| { nightly: f.nightly, target: f.target, result: Db.outcome_word(f.outcome), error_digest: Err(None) })
@@ -225,6 +228,24 @@ Publish :: [].{
 			headers: Registry.headers({ version: input.version, body: Json }).append(("Authorization", "Bearer ${input.token}")),
 			body: Compat.encode_publish({ url: input.url, compat }),
 			timeout_s: 20,
+		}
+	}
+
+	## R-PU5, R-AP71: the stored unit facts of the hash (closure empty, target `any`), before the filter of slice 269a1.
+	units : { hash : Str, stored : List(Db.Fact) } -> List(Db.Fact)
+	units = |input| input.stored.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.target == "any")
+
+	## Slice 269a1 (B1, TW24 proposal): the text about the unit facts that stay local. `stored` is the number of `units`, `sent` the number that the filter of `facts` keeps (before the 500 limit).
+	## No stored fact, or all sent: `Err(None)`. None sent: a `Warning`. Else a `Note`.
+	skipped : { hash : Str, sent : U64, stored : U64 } -> Try({ kind : [Note, Warning], text : Str }, [None])
+	skipped = |x| {
+		why = "a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build."
+		if x.stored == 0 or x.sent >= x.stored {
+			Err(None)
+		} else if x.sent == 0 {
+			Ok({ kind: Warning, text: "none of the ${x.stored.to_str()} facts for ${x.hash} was sent. They are on ${why}" })
+		} else {
+			Ok({ kind: Note, text: "${x.sent.to_str()} of ${x.stored.to_str()} facts for ${x.hash} were sent. The other ${(x.stored - x.sent).to_str()} are on ${why}" })
 		}
 	}
 

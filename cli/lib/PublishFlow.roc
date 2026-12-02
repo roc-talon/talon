@@ -141,7 +141,17 @@ facts! = |fx, roots, hash| {
 				Ok(text) => fx.err!("warning: ${text}\n")
 				Err(None) => {}
 			}
-			if chosen.list.is_empty() {
+			# Slice 269a1 (B1): the facts that stay local. The R-PUB3 text is only for no stored fact.
+			units = Publish.units({ hash, stored })
+			sent = units.keep_if(|f| Compiler.kind(f.nightly) == Nightly).len()
+			match Publish.skipped({ hash, sent, stored: units.len() }) {
+				Ok(line) => match line.kind {
+					Warning => fx.err!("warning: ${line.text}\n")
+					Note => fx.err!("note: ${line.text}\n")
+				}
+				Err(None) => {}
+			}
+			if units.is_empty() {
 				fx.err!("warning: ${Publish.no_facts(hash)}\n")
 			}
 			Ok({ list: chosen.list })

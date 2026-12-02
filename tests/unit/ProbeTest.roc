@@ -249,3 +249,10 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 269a (guard, X8, F14): the real output of `roc check` of the compiler 0.1.0 (2026-12-02, research/roc-0.1.0/probe_headers.sh) for a header that pins another compiler: the warning `roc version mismatch`, exit 2, `0 errors and 1 warning`.
+# `Probe.classify` reads the summary, not the exit code, so it is `Pass` (R-RC1 row 7). No change in 269a: this row must stay green. The path of the file is `/p/main.roc` here.
+expect {
+	mismatch = "── ● roc version mismatch ─ /p/main.roc:1:15\n\nThis header pins Roc version nightly-2026-11-30-67e986d, but you are running\n0.1.0.\n\napp [main!] { roc: \"nightly-2026-11-30-67e986d\" }\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nRun roc fmt to update the pin, or switch to the pinned version of the compiler.\n\n── 0 errors and 1 warning ─ /p/main.roc\n\n"
+	Probe.classify(out(Exited(2), "", mismatch)) == Pass
+}

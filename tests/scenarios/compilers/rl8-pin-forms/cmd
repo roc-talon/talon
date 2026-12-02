@@ -1,0 +1,14 @@
+# Q650 D3, D11, Q648 (slice 269a4, B8, B9, B10, F14, F33; the final rule ids are not written yet): the pin forms on the real binary, with fake compilers. The launcher is a copy of tln with the name roc.
+# The store has the default nightly, 0.1.0 and its prerelease 0.1.0-RC2. A pin that is installed runs (a release, a prerelease). A pin that is not a full id is exit 19 (file and line), and no compiler runs, not the default either.
+TLN=$(command -v tln)
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+chmod +x $T/*/roc
+mkdir -p $D/launch
+cp "$TLN" $D/launch/roc
+L=$D/launch/roc
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+for p in a b c d e f h; do st $L check $p/main.roc; done
+echo "== a pin outranked by roc +<id> and by ROC_TOOLCHAIN still runs the named compiler"
+st $L +0.1.0-RC2 check c/main.roc
+st env ROC_TOOLCHAIN=0.1.0 $L check c/main.roc

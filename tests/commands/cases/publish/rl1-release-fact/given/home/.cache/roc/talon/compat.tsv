@@ -1,0 +1,9 @@
+format	1
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	nightly-2026-10-14-38a3029	any	fail	Foo.roc	
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	0.1.0	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	nightly-2026-10-12-2664a27	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	0.1.0-RC2	any	fail	Foo.roc	
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	link-dev	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	git-0123abcd	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	copy-fix-1	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	acme-2026-10-13-abc1234	any	pass		

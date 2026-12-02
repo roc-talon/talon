@@ -55,7 +55,7 @@ Lags :: [].{
 	## No lag when `got` is N, when `got` is newer than N (H outside the range or the age window stays in the search, R-C9), when there is no N, and when there is no compiler. Print it as the other lags: `note: <Lags.note>` (a proposal, TW24), after the lags of the packages (the compiler is the last slot).
 	nightly : { newest : Try(Str, [NoneKnown]), got : Try(Str, [None]), releases : List({ alias : Str, url : Str, version : Str }), checks : List(Db.Fact), inferred : List(Epochs.Inferred), used : List({ id : Str, modules : List(Str) }) } -> Try(Lags.Lag, [NoLag])
 	nightly = |f| match (f.newest, f.got) {
-		(Ok(newest), Ok(got)) => if !Pin.same_id(got, newest) and Pin.order({ a: got, b: newest, times: [] }) == Before {
+		(Ok(newest), Ok(got)) => if !Pin.same_id(got, newest) and Pin.sort_order({ a: got, b: newest, times: [] }) == Before {
 			why = blame({ releases: f.releases, compiler: newest, checks: f.checks, inferred: f.inferred, used: f.used }) ?? "it does not fit the closure of the tuple"
 			Ok({ alias: "roc", newest, got, why })
 		} else {

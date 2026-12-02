@@ -57,7 +57,7 @@ ToolCompiler :: [].{
 	candidates : List(Str) -> List(Str)
 	candidates = |installed| Text.sorted_unique(installed)
 		.keep_if(|id| Compiler.kind(id) != Local)
-		.sort_with(|x, y| Pin.order({ a: y, b: x, times: [] }))
+		.sort_with(|x, y| Pin.sort_order({ a: y, b: x, times: [] }))
 
 	## R-T13, R-T21, R-BS2: the digest of the closure of a tool, for the key of a build fact (`BuildSkip.digest`). The closure is the hash of the app bundle and the `hashes` of its header (D-E1 of the slice file). The order and the repeats do not matter.
 	digest : { bundle : Str, hashes : List(Str) } -> Str

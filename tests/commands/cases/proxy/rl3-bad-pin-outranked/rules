@@ -1,0 +1,1 @@
+R-PX2 R-SO1 R-SO2 R-SO3 R-SC12 R-TF5 Q650 (slice 269a4, B8, F14, D3; the final rule id of D3 is not written yet): a bad header pin is rank 3, so `roc +<id>` (rank 1) and ROC_TOOLCHAIN (rank 2) outrank it and the named compiler runs, also a prerelease. A bad name at rank 1 or 2 is exit 2.

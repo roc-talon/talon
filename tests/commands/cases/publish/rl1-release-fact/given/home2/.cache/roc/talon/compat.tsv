@@ -1,0 +1,5 @@
+format	1
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	0.1.0	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	0.1.0-RC2	any	fail	Foo.roc	
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	link-dev	any	pass		
+fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	git-0123abcd	any	pass		

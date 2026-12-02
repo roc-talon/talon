@@ -1,0 +1,10 @@
+== @roc +nightly-2026-10-09-258ab27 check p1/main.roc
+exit 0
+== @roc check p1/main.roc env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27
+exit 0
+== @roc +0.1.0-RC2 check p2/main.roc
+exit 0
+== @roc check p2/main.roc env:ROC_TOOLCHAIN=0.1.0-RC2
+exit 0
+== @roc check p1/main.roc env:ROC_TOOLCHAIN=0.1.0_RC1
+exit 2

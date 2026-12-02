@@ -1,0 +1,32 @@
+# Staged (slice 269a4, B8, F14, Q650 D3, R-SC12, R-TF5). `Base.locked_of` (cli/lib/Base.roc) is the read of the header pin by the proxy and the other commands. Today it turns EACH failure of `Locked.read`
+# into `Err(NoPin)`, so the proxy runs the default compiler with no message for a pin that is not an id (F14). The new rule: a header that the parser reads, with a pin that is not a full id, is a failure of kind Input
+# (exit 19) with the text of `Locked.read`. A header that the parser cannot read (R-TF5) stays `NoPin`. The proposed result type:
+#   locked_of : Reads, Str, Try({}, Fail) -> Try(Locked, [NoPin, BadPin(Fail)])
+# `BadPin` is a proposal for the name. The L2 cases `proxy/rl2-bad-pin` and `proxy/rl3-bad-pin-outranked` check the whole command; this block checks the pure decision.
+expect {
+	file = "/p/main.roc"
+	header = |pin| "app [main!] {\n\tpf: platform \"https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst\",\n\troc: \"${pin}\",\n}\n\nmain! = |_args| Ok({})\n"
+	read = |text| [(file, Ok(text))]
+	shown = |text| match Base.locked_of(read(text), file, Ok({})) {
+		Ok(locked) => match locked.roc {
+			Ok(id) => "pin ${id}"
+			Err(NoPin) => "no pin"
+		}
+		Err(NoPin) => "no pin"
+		Err(BadPin(fail)) => "${fail.kind.code().to_str()} ${fail.message}"
+	}
+	rows = [
+		("a nightly pin", shown(header("nightly-2026-10-09-258ab27")), "pin nightly-2026-10-09-258ab27"),
+		("a release pin", shown(header("0.1.0")), "pin 0.1.0"),
+		("a prerelease pin can be named", shown(header("0.1.0-RC2")), "pin 0.1.0-RC2"),
+		("build metadata: exit 19, file and line", shown(header("0.2.0+x")), "19 /p/main.roc:3: the roc pin 0.2.0+x is not a full compiler id"),
+		("v0.1.0: exit 19", shown(header("v0.1.0")), "19 /p/main.roc:3: the roc pin v0.1.0 is not a full compiler id"),
+		("a prefix: exit 19", shown(header("0.1")), "19 /p/main.roc:3: the roc pin 0.1 is not a full compiler id"),
+		("alpha4-rolling: exit 19", shown(header("alpha4-rolling")), "19 /p/main.roc:3: the roc pin alpha4-rolling is not a full compiler id"),
+		("a header the parser cannot read: no pin, no failure (R-TF5)", shown("this is not a roc header {{{"), "no pin"),
+		("no header text: no pin", match Base.locked_of([], file, Ok({})) { Ok(_) => "pin" Err(NoPin) => "no pin" Err(BadPin(_)) => "fail" }, "no pin"),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

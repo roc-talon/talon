@@ -1,0 +1,11 @@
+# Staged for tests/unit/PublishTest.roc (slice 269a1, TW24 proposal; follow-up of the coordinator). Needs a pure text function. The name is a proposal:
+#   Publish.skipped : { hash : Str, sent : U64, stored : U64 } -> Try({ kind : [Note, Warning], text : Str }, [None])
+# stored = the unit facts of the hash that are stored (before the filter), sent = the facts that go. No stored fact: `Err(None)` (the R-PUB3 text of `no_facts` is used). All sent: `Err(None)`.
+expect {
+	why = "a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build."
+	Publish.skipped({ hash: h1, sent: 2, stored: 8 }) == Ok({ kind: Note, text: "2 of 8 facts for ${h1} were sent. The other 6 are on ${why}" })
+		and Publish.skipped({ hash: h1, sent: 0, stored: 4 }) == Ok({ kind: Warning, text: "none of the 4 facts for ${h1} was sent. They are on ${why}" })
+		and Publish.skipped({ hash: h1, sent: 0, stored: 1 }) == Ok({ kind: Warning, text: "none of the 1 facts for ${h1} was sent. They are on ${why}" })
+		and Publish.skipped({ hash: h1, sent: 3, stored: 3 }) == Err(None)
+		and Publish.skipped({ hash: h1, sent: 0, stored: 0 }) == Err(None)
+}

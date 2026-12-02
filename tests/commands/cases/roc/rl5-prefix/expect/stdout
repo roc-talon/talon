@@ -1,0 +1,10 @@
+== roc remove 0.1.1
+exit 2
+== env:HOME={w}/home2 roc remove 0.1.1
+removed 0.1.1
+exit 0
+== env:HOME={w}/home3 roc default 0.1
+exit 2
+== env:HOME={w}/home4 roc default 0.1
+0.1.0 is now the default compiler
+exit 0

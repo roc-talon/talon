@@ -14,6 +14,7 @@ import RegistryToolchains
 import Roots
 import Selector
 import Text
+import semver.Semver
 
 ## The list of compiler releases in `direct` mode (CLI 6.2, R-CV1 to R-CV3, R-CV7, R-CV8; Resolution 1, R-NS1; CLI 2, R-SC10, R-SC11, R-SC13).
 ## The source is the release list of `roc-lang/nightlies`, which `Github.releases!` reads (R-DI2). P0 has no compiler release (R-NS2), so each
@@ -507,7 +508,8 @@ read_asset : Str, Str, JsonDoc -> Try(Nightlies.Asset, [NotAsset])
 read_asset = |prefix, extension, doc| match doc {
 	Obj(pairs) => {
 		name = text_field(pairs, "name")
-		if name.starts_with(prefix) and name.ends_with(extension) and Ident.safe_part(name) {
+		# Slice 269a4 (D11, F19): a `-safe` asset is never the asset of a plain id.
+		if name.starts_with(prefix) and name.ends_with(extension) and !name.ends_with("-safe${extension}") and Ident.safe_part(name) {
 			size = match field(pairs, "size") {
 				Ok(Num(n)) => if (n >= 0) n.to_u64_wrap() else 0
 				_ => 0
@@ -549,6 +551,21 @@ step_from = |auto, base, n| match base {
 	}
 }
 
+# Slice 269a5 (Q650 D6, R-SC10, B11): is `text` a prefix of `id`? A text that parses as a full version is never a prefix. A shorter version text (`0.1`, `1`) matches only at a `.` (`0.1` is `0.1.x`, not `0.10.x`).
+# Any other text is a prefix in byte order.
+prefix_of : Str, Str -> Bool
+prefix_of = |text, id| {
+	numbers = text.split_on(".")
+	short = numbers.len() <= 2 and numbers.all(|n| !n.is_empty() and n.to_utf8().all(|b| b >= '0' and b <= '9'))
+	if Semver.parse(text).is_ok() {
+		Bool.False
+	} else if short {
+		id.starts_with("${text}.")
+	} else {
+		id.starts_with(text)
+	}
+}
+
 # R-SC10, R-SC13: a full id, the same nightly in the other tag form, or a prefix. The exact id wins over a longer id.
 by_name : List(Str), Str -> Try(Str, Nightlies.PickError)
 by_name = |named, text| {
@@ -559,7 +576,7 @@ by_name = |named, text| {
 	} else {
 		match named.find_first(|id| Nightlies.same_nightly(id, text)) {
 			Ok(id) => Ok(id)
-			Err(NotFound) => match named.keep_if(|id| id.starts_with(text)) {
+			Err(NotFound) => match named.keep_if(|id| prefix_of(text, id)) {
 				[] => Err(NoMatch(text))
 				[one] => Ok(one)
 				ids => Err(Ambiguous({ text, ids }))

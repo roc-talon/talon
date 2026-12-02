@@ -123,7 +123,7 @@ Toolchain :: [].{
 	range_pick : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str) } -> Try(Str, [NoneKnown])
 	range_pick = |facts| {
 		times = facts.releases.map(|r| { id: r.id, published_at: r.published_at })
-		newest = |best, id| if (Pin.order({ a: id, b: best, times }) == After) id else best
+		newest = |best, id| if (Pin.sort_order({ a: id, b: best, times }) == After) id else best
 		match Toolchain.range_allowed(facts).map(|r| r.id) {
 			[first, .. as rest] => Ok(rest.fold(first, newest))
 			[] => Err(NoneKnown)

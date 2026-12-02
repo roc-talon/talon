@@ -329,3 +329,94 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 269a3 (B6, B6b, F10, F11, F32): a run or an epoch of the closure answer covers only ids of the line of both its ends. D here lists the nightlies in the date order, then the releases (a mixed list gives the same rows: the filter keeps the order of D).
+# 0.1.0 is dated between c2 and c3 (day 3), 0.1.1 after c5 (day 9). Rules: R-AP17, R-AP19, R-EF1, Q648 (the rule text of Q648 is not written yet: mark the final id), Q650 D5 (a).
+# An end that has no place (an id of the other line, an id of no line, a nightly of the day with no time) gives rows only for an id of D that is equal to an end. It never becomes "from the start" or "to the end".
+r010 = "0.1.0"
+
+r011 = "0.1.1"
+
+r012 = "0.1.2"
+
+both = domain.concat([rel(r010, 3), rel(r011, 9)])
+
+with_release = domain.concat([rel(r010, 3)])
+
+at_ids = |rows| rows.map(|r| r.nightly)
+
+ids_of_run = |dom, from, to| at_ids(Matrix.rows({ runs: [run("H1", "any", Bot, Pass, Err(None), from, to)], nearest: [], domain: dom }))
+
+expect {
+	cases = [
+		("run [c2, c4]: the release 0.1.0 of D dated between is not covered (F11)", ids_of_run(with_release, c2, c4), [c2, c3, c4]),
+		("run [c1, c5], 2 releases dated inside: nightlies only", ids_of_run(both, c1, c5), [c1, c2, c3, c4, c5]),
+		("run [0.1.0, 0.1.1], D has both lines: the releases only, not the nightlies dated between", ids_of_run(both, r010, r011), [r010, r011]),
+		("run [0.1.0, 0.1.1], D has nightlies only: no row", ids_of_run(domain, r010, r011), []),
+		("run [0.1.0, 0.1.1], 0.1.1 is not in D: it is placed by version, 0.1.0 is covered", ids_of_run(with_release, r010, r011), [r010]),
+		("run [0.1.0, 0.1.2], D has 0.1.0, 0.1.1, 0.1.2: all 3 by version", ids_of_run(both.append(rel(r012, 12)), r010, r012), [r010, r011, r012]),
+		("run [0.1.0, c4]: 2 lines, rows for the ends only", ids_of_run(both, r010, c4), [c4, r010]),
+		("run [c2, 0.1.0]: 2 lines, rows for the ends only", ids_of_run(both, c2, r010), [c2, r010]),
+		("run [0.1.0, c4], 0.1.0 is not in D: it never becomes `from the start` (F10)", ids_of_run(domain, r010, c4), [c4]),
+		("run [c2, 0.1.0], 0.1.0 is not in D: it never becomes `to the end`", ids_of_run(domain, c2, r010), [c2]),
+		("run [0.1.0, 0.1.1+x]: build metadata has no place, only an id equal to an end (B2b, F33)", ids_of_run(both.append(rel("0.1.0+x", 4)), r010, "0.1.1+x"), [r010]),
+		("run [git-0123abcd, c4]: a build has no place, rows for the ends only", ids_of_run(domain.append(rel("git-0123abcd", 5)), "git-0123abcd", c4), [c4, "git-0123abcd"]),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a3 (B6b, F32, IR-B2): 2 nightlies of one day. With the real times the run has the order of the Worker. With `published_at` 0 (the callers of F18 today) the client orders by the sha, and the Worker by time: a run gives a FALSE pass
+# on the other nightly of the day. An id with no time that shares a day has no place: the run gives rows for the ends only. x is earlier than y by time, and x has the larger sha text (ccccccc against bbbbbbb): the 2 orders disagree.
+expect {
+	x = "nightly-2026-10-05-ccccccc"
+	y = "nightly-2026-10-05-bbbbbbb"
+	timed = [rel(c1, 0), rel(c2, 2), { id: x, published_at: 1790812800 + 4 * day_s + 3600, asset: Err(NoAsset) }, { id: y, published_at: 1790812800 + 4 * day_s + 7200, asset: Err(NoAsset) }, rel(c4, 6), rel(c5, 8)]
+	zero = [rel(c1, 0), rel(c2, 2), { id: x, published_at: 0, asset: Err(NoAsset) }, { id: y, published_at: 0, asset: Err(NoAsset) }, rel(c4, 6), rel(c5, 8)]
+	cases = [
+		("with times: the run [y, c4] does not cover x (x is earlier than y)", ids_of_run(timed, y, c4), [y, c4]),
+		("with times: the run [x, c4] covers y", ids_of_run(timed, x, c4), [x, y, c4]),
+		("with no times: the run [y, c4] has rows for the ends only (no false pass on x)", ids_of_run(zero, y, c4), [y, c4]),
+		("with no times: the run [x, c4] has rows for the ends only (no false pass on y)", ids_of_run(zero, x, c4), [x, c4]),
+		("with no times: the run [c1, c4] covers both nightlies of the day (they are strictly inside by day)", ids_of_run(zero, c1, c4), [c1, c2, x, y, c4]),
+		("with no times: the run [x, x] is x", ids_of_run(zero, x, x), [x]),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a3 (B6, F10, F11): the epochs of the answer with 2 lines. An epoch holds the ids of its line only. A release dated inside a nightly epoch is an epoch of its own, and is never joined to the nightlies next to it in D.
+# A nightly dated inside a release epoch is an epoch of its own. Rules: R-EP2, R-EP4, R-EP15, Q648, Q650 D5 (a).
+expect {
+	intervals = |dom, from, to| Matrix.intervals({ domain: dom, epochs: [ep("any", from, to)], facts: [] })
+	nightly_epoch = [rel(c2, 2), rel(c3, 4), rel(c4, 6), rel(r010, 5)]
+	release_epoch = [rel(c2, 2), rel(r010, 3), rel(r011, 9), rel(c3, 4)]
+	cases = [
+		("a release dated inside the epoch [c2, c4], listed after c4: its own epoch", intervals(nightly_epoch, c2, c4), [iv(c2, c4), iv(r010, r010)]),
+		("a nightly dated inside the epoch [0.1.0, 0.1.1]: its own epoch, and 0.1.0 and 0.1.1 stay together", intervals(release_epoch, r010, r011), [iv(c2, c2), iv(r010, r011), iv(c3, c3)]),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269a3 (B6, F10; follow-up): the outcome that matters for `outdated`, `why` and `upgrade`: the facts that the pick reads (`Matrix.real`, rank 2) of a run that ends at a release that D does not list. A pair that has a fact is not probed (R-EF1), so a false fact on an older
+# nightly is a probe that never runs. The run [0.1.0, c5] (a bot pass or a bot fail) gives a fact on c5 only, never on c1 to c4. A run of one line still gives a fact on each nightly of its interval. The L2 case `registry/rl7-run-end-release` shows the same cut in `tln why`.
+expect {
+	facts_of = |from, to, result| {
+		rows = Matrix.rows({ runs: [run("H1", "any", Bot, result, Err(None), from, to)], nearest: [], domain })
+		Matrix.real({ local: [], rows }).map(|f| f.nightly)
+	}
+	cases = [
+		("a bot pass from 0.1.0 (not in D) to c5: a fact on c5 only", facts_of("0.1.0", c5, Pass), [c5]),
+		("a bot fail from 0.1.0 (not in D) to c5: a fact on c5 only", facts_of("0.1.0", c5, Fail), [c5]),
+		("a bot pass from c1 to 0.1.0 (not in D): a fact on c1 only", facts_of(c1, "0.1.0", Pass), [c1]),
+		("a bot pass from 0.1.0 to 0.1.1 (neither in D): no fact on a nightly", facts_of("0.1.0", "0.1.1", Pass), []),
+		("guard: a bot pass from c2 to c4: a fact on c2, c3 and c4", facts_of(c2, c4, Pass), [c2, c3, c4]),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
