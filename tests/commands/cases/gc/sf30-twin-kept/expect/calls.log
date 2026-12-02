@@ -1,0 +1,27 @@
+args
+env_all
+tty
+env_all
+clock
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains $HOME/.cache/roc/packages $HOME/.cache/roc/talon $HOME/.cache/roc/talon/tmp $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x
+list_dirs $HOME/.cache/roc
+read_files $HOME/.cache/roc/talon/projects.json
+read_files $PROJECT/pa/main.roc
+list_dirs $PROJECT/pa
+list_dirs $PROJECT
+read_files $HOME/.cache/roc/toolchains/nightly-2026-09-10-ddddddd-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-09-10-ddddddd-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-02-bbbbbbb-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-02-bbbbbbb-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-05-eeeeeee-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-05-eeeeeee-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
+tree_info $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc-safe $HOME/.cache/roc/toolchains/nightly-2026-10-05-eeeeeee-safe
+args
+env_all
+env_all
+clock
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains $HOME/.cache/roc/packages $HOME/.cache/roc/talon $HOME/.cache/roc/talon/tmp $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x
+list_dirs $HOME/.cache/roc
+read_files $HOME/.cache/roc/talon/projects.json
+read_files $PROJECT/pa/main.roc
+list_dirs $PROJECT/pa
+list_dirs $PROJECT
+read_files $HOME/.cache/roc/toolchains/nightly-2026-09-10-ddddddd-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-09-10-ddddddd-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-02-bbbbbbb-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-02-bbbbbbb-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-05-eeeeeee-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-05-eeeeeee-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
+tree_info $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc $HOME/.cache/roc/toolchains/nightly-2026-10-03-ccccccc-safe $HOME/.cache/roc/toolchains/nightly-2026-10-05-eeeeeee-safe

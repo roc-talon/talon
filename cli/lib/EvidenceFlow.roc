@@ -1,4 +1,5 @@
 import records.Closure as Wire
+import Base
 import Closure
 import Compiler
 import Db
@@ -14,6 +15,7 @@ import Pin
 import Roots
 import ResolveBase
 import ResolveSelect
+import SafeRoc
 import Text
 import UnitFlow
 
@@ -51,7 +53,7 @@ EvidenceFlow :: [].{
 	blocks! : Fx, { request : ResolveBase.Request, loaded : ResolveBase.Loaded }, List(EvidenceFlow.Shown) => Try(List(Evidence.Block), Fail)
 	blocks! = |fx, ctx, shown| {
 		files = unique(shown.map(|s| s.file))
-		compilers = compilers_of!(fx, ctx, files)
+		compilers = safe_of(ctx, compilers_of!(fx, ctx, files))
 		items = shown.map(
 			|s| {
 				compiler = compilers.find_first(|c| c.file == s.file).map_ok(|c| c.compiler) ?? Err(None)
@@ -89,9 +91,11 @@ EvidenceFlow :: [].{
 							Err(_) => []
 						}
 						lines = lines_of(a)
-						{ compiler: item.compiler, lines, notes: unit_notes.concat(Evidence.differ({ compiler, lines })) }
+						notes = unit_notes.concat(Evidence.differ({ compiler, lines }))
+						safe = compilers.find_first(|c| c.file == a.file).map_ok(|c| c.safe) ?? Err(None)
+						{ compiler: item.compiler, lines, notes, safe }
 					}
-					_ => { compiler: item.compiler, lines: [], notes: [] }
+					_ => { compiler: item.compiler, lines: [], notes: [], safe: Err(None) }
 				},
 			),
 		)
@@ -110,8 +114,28 @@ active_of = |item| match (item.compiler, item.hash) {
 unique : List(Str) -> List(Str)
 unique = |texts| texts.fold([], |found, text| if (found.contains(text)) found else found.append(text))
 
+# Slice 277c (A21, Q277-6 (a), U4): with the setting `safe-roc` on, the compiler of a member is its twin (`SafeRoc.held`: no list, no download), with the line of `Evidence.safe_line`.
+# A release (no twin) and a compiler that `ROC_TOOLCHAIN` names stay as they are: `why` only reads.
+safe_of : { request : ResolveBase.Request, loaded : ResolveBase.Loaded }, List({ file : Str, compiler : Try(Str, [None]), rank : Base.Rank }) -> List({ file : Str, compiler : Try(Str, [None]), safe : Try(Str, [None]) })
+safe_of = |ctx, found| {
+	switch = SafeRoc.switch({ env: SafeRoc.env_of(ctx.request.downloads.env), config: ctx.loaded.config.safe_roc })
+	found.map(
+		|c| match c.compiler {
+			Ok(id) if switch.on => match SafeRoc.held({ on: Bool.True, source: switch.source, host: "", id, from: c.rank }) {
+				Ok(done) if done.id != id => {
+					line = Evidence.safe_line({ twin: done.id, plain: id, source: Base.rank_text({ id, rank: c.rank }), from: switch.source })
+					{ file: c.file, compiler: Ok(done.id), safe: Ok(line) }
+				}
+				_ => { file: c.file, compiler: c.compiler, safe: Err(None) }
+			}
+			_ => { file: c.file, compiler: c.compiler, safe: Err(None) }
+		},
+	)
+}
+
 # Step 1: the pin of the header of the member, else `ROC_TOOLCHAIN` (a bad value is no value, Q2), else `ResolveSelect.peek!`. The `roc` on `PATH` is asked at most once.
-compilers_of! : Fx, { request : ResolveBase.Request, loaded : ResolveBase.Loaded }, List(Str) => List({ file : Str, compiler : Try(Str, [None]) })
+# Slice 277c: `rank` is the rank of the id (`Picked` with no compiler).
+compilers_of! : Fx, { request : ResolveBase.Request, loaded : ResolveBase.Loaded }, List(Str) => List({ file : Str, compiler : Try(Str, [None]), rank : Base.Rank })
 compilers_of! = |fx, ctx, files| {
 	toolchain = match Compiler.toolchain_of(ctx.request.downloads.env) {
 		Ok(found) => found
@@ -131,21 +155,35 @@ compilers_of! = |fx, ctx, files| {
 			Ok(member) => member.locked.roc
 			Err(_) => Err(NoPin)
 		}
-		compiler = match (pin, shared, toolchain) {
-			(Ok(id), _, _) => Ok(id)
-			(Err(NoPin), Ok(id), _) => ResolveSelect.peek_pin!(fx, ctx.request, ctx.loaded, id)
-			(Err(NoPin), Err(NoPin), Ok(id)) => Ok(id)
+		(compiler, rank) = match (pin, shared, toolchain) {
+			(Ok(id), _, _) => (Ok(id), Pin)
+			(Err(NoPin), Ok(id), _) => (ResolveSelect.peek_pin!(fx, ctx.request, ctx.loaded, id), Pin)
+			(Err(NoPin), Err(NoPin), Ok(id)) => (Ok(id), Env)
 			(Err(NoPin), Err(NoPin), Err(Unset)) => {
 				if !$asked {
 					$request = { ..$request, compiler: Install.compiler!(fx, ctx.request.roots, Bool.False) }
 					$asked = Bool.True
 				}
-				ResolveSelect.peek!(fx, $request, ctx.loaded)
+				match ResolveSelect.peek_rank!(fx, $request, ctx.loaded) {
+					Ok(sel) => (Ok(sel.id), base_rank(sel.rank))
+					Err(None) => (Err(None), Picked)
+				}
 			}
 		}
-		$found = $found.append({ file, compiler })
+		$found = $found.append({ file, compiler, rank })
 	}
 	$found
+}
+
+base_rank : Compiler.Rank -> Base.Rank
+base_rank = |rank| match rank {
+	Argument => Argument
+	Env => Env
+	Range => Range
+	VersionFile => VersionFile
+	Default => Default
+	Newest => Newest
+	Path => Path
 }
 
 # Step 3 with a registry (slice 206e3, R-AL8 source 2, Design Q499): the `roc_pin` of the artifact record of the answer for each hash that the answer has (no read), then `pins_of!` for the other hashes.

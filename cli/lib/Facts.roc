@@ -1,6 +1,7 @@
 import Db
 import Fail
 import Fx
+import PinOrder
 import Probe
 import Roots
 import Text
@@ -100,13 +101,23 @@ Facts :: [].{
 	}
 
 	## The facts of the keys (R-EF1). See the table above.
-	load! : Fx, { roots : Roots, keys : List(Db.Key) } => Try(List(Db.Fact), Fail)
+	##
+	## Slice 277c (Q277c-2 (b), Q277c-1 (a), Q277c-5 (a), U4): with `plain` true (the decision of a command that holds the compiler: the ladder, the build skip), a key on a `-safe` twin also asks for the same key on its plain id,
+	## in the same query (after the keys). The answer has only the asked keys: a key of the twin with no fact gets a copy of the plain fact (`Facts.twin_local`), unless `own` (the keys with a registry row on the twin) has it.
+	## The copies are never written. No `plain` (`why`, the lists): the keys as they are.
+	load! : Fx, { roots : Roots, keys : List(Db.Key), plain ?: Bool, own ?: List(Db.Key) } => Try(List(Db.Fact), Fail)
 	load! = |fx, run| {
 		if run.keys.is_empty() {
 			Ok([])
 		} else {
 			open = open_of(run.roots)
-			match fx.db_query!(open, Facts(run.keys)) {
+			fallback = run.?plain ?? Bool.False
+			plain = if (fallback) run.keys.keep_oks(|k| PinOrder.plain_of(k.nightly).map_ok(|id| { hash: k.hash, nightly: id, target: k.target })) else []
+			extra = plain.fold([], |acc, k| if (run.keys.contains(k) or acc.contains(k)) acc else acc.append(k))
+			held = if (fallback) run.keys.keep_if(|k| PinOrder.plain_of(k.nightly).is_ok()).map(|k| k.nightly).fold([], |acc, id| if (acc.contains(id)) acc else acc.append(id)) else []
+			asked = |f| run.keys.contains({ hash: f.hash, nightly: f.nightly, target: f.target })
+			match fx.db_query!(open, Facts(run.keys.concat(extra))) {
+				Ok(Facts(rows)) if !held.is_empty() => Ok(held.fold(rows, |acc, id| Facts.twin_local({ held: id, local: acc, own: run.?own ?? [] })).keep_if(asked))
 				Ok(Facts(rows)) => Ok(rows)
 				Ok(_) => Err(wrong_answer)
 				Err(err) => match settle!(fx, { err, what: Read, path: open.path }) {
@@ -115,6 +126,21 @@ Facts :: [].{
 				}
 			}
 		}
+	}
+
+	## Slice 277c (A18, Q277c-2 (b), Q277c-1 (a), Q277c-5 (a)): the local facts of the decision for a held `-safe` twin. `local` as it is, then one copy of each fact of the plain id of `held` (either tag form) with `nightly` = `held`
+	## (a build fact keeps its `closure`), for each key (`hash`, `target`) with no fact on `held` in `local` and no key on `held` in `own` (the keys that have a registry row on `held`: the twin's own evidence first at any rank), in the order of `local`.
+	## `held` that is no twin: `local` as it is. `Matrix.twin_local` is this function with registry rows.
+	twin_local : { held : Str, local : List(Db.Fact), own : List(Db.Key) } -> List(Db.Fact)
+	twin_local = |x| match PinOrder.plain_of(x.held) {
+		Ok(plain) => {
+			on_held = |list, f| list.any(|o| PinOrder.same_id(o.nightly, x.held) and o.hash == f.hash and o.target == f.target)
+			copies = x.local
+				.keep_if(|f| PinOrder.same_id(f.nightly, plain) and !on_held(x.local, f) and !on_held(x.own, f))
+				.map(|f| { ..f, nightly: x.held })
+			x.local.concat(copies)
+		}
+		Err(NotTwin) => x.local
 	}
 
 	## One round of facts in one transaction (R-CC8). See the table above.

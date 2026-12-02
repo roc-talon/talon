@@ -1,0 +1,4 @@
+# R-SO14 Q277-2 (b) Q277-13 (a) Q277-9 (a) Q277b-4 (a) (slice 277c, gap 2 of 277b2): setting on (config.toml), nothing installed, no pin, no default, the list has the newest nightly and its twin 10 s later. The pick of the command is the PLAIN id (U6: the pick never takes a twin row); the setting maps it, so the download and the probes are the twin's, the facts are the twin's, the header gets the plain pin, and `default-roc` becomes the PLAIN id (R-SO24 case 4)
+update json --file n1/main.roc
+# U6, R-SO14: the setting is off (home2 has no key): the pick is the plain newest nightly, never its twin, although the twin row is the newest by time
+env:HOME={w}/home2 update json --file n2/main.roc

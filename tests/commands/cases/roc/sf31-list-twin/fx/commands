@@ -1,0 +1,10 @@
+# A21 (slice 277c): setting on in config.toml: one line before the table, the kind word of the twin is `nightly-safe`, the star stays on the plain default
+roc ls
+# R-TF2, R-OUT4: --json: `kind` stays `nightly`, the twin row has `twin_of` (the plain id). No line of the setting in the envelope
+roc list --json
+# R-NS8 over R-NS10: TALON_SAFE_ROC=0 is over config.toml: no line. The kind word of the twin stays
+roc ls env:TALON_SAFE_ROC=0
+# Setting on by the environment only (home2 has no key): the source is named
+roc ls env:HOME={w}/home2 env:TALON_SAFE_ROC=1
+# Setting on, only the plain nightly installed (home3): the line is there, no twin row
+roc ls env:HOME={w}/home3

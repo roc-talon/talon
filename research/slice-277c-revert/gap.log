@@ -1,0 +1,6 @@
+gap on unchanged copy: PASS
+gap on M2: FAIL[l0-gap](exit 1)  2 passed; 1 failed; 0 compiler errors;
+gap on M6: FAIL[l0-gap](exit 1)  2 passed; 1 failed; 0 compiler errors;
+gap on M16: FAIL[l0-gap](exit 1)  2 passed; 1 failed; 0 compiler errors;
+gapm5 on unchanged copy: 
+gapm5 on M5: 

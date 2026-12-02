@@ -1,0 +1,15 @@
+== why json --file pc/main.roc
+$PROJECT/pc/main.roc
+  acme/json 2.0.0 (direct)
+    json
+    roc: nightly-2026-10-14-38a3029-safe, the -safe twin of nightly-2026-10-14-38a3029 (the global default); safe-roc = true in config.toml
+    evidence on nightly-2026-10-14-38a3029-safe:
+      * 1 local: fail
+exit 0
+== why json --file pc/main.roc env:TALON_SAFE_ROC=0
+$PROJECT/pc/main.roc
+  acme/json 2.0.0 (direct)
+    json
+    evidence on nightly-2026-10-14-38a3029:
+      * 1 local: pass
+exit 0

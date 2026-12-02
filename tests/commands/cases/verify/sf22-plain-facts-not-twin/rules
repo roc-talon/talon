@@ -1,1 +1,0 @@
-U4 Q277-6 (a) R-SO19 (slice 277b2): the setting is on. compat.tsv has the passes of the PLAIN X for the whole tuple (check and build). The held compiler is X-safe: evidence is twin facts only, so the check and the build run on X-safe (`passed`, not `skipped (recorded pass)`), and the new facts are keyed X-safe. Made by research/slice-277b2 (stand-in bake, fix.py).

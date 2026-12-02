@@ -1,0 +1,10 @@
+== cache gc --dry-run
+would remove toolchain nightly-2026-10-03-ccccccc (256 B)
+would remove toolchain nightly-2026-10-03-ccccccc-safe (271 B)
+would remove toolchain nightly-2026-10-05-eeeeeee-safe (250 B)
+would free 777 B
+dry run: nothing was removed
+exit 0
+== cache gc --dry-run --json
+{"schema":1,"command":"cache gc","ok":true,"data":{"dry_run":true,"ran":true,"toolchains":["nightly-2026-10-03-ccccccc","nightly-2026-10-03-ccccccc-safe","nightly-2026-10-05-eeeeeee-safe"],"skipped":[],"compat":[],"stale":[],"builds":[],"packages":[],"projects":[],"sizes":[{"item":"nightly-2026-10-03-ccccccc","bytes":256},{"item":"nightly-2026-10-03-ccccccc-safe","bytes":271},{"item":"nightly-2026-10-05-eeeeeee-safe","bytes":250}],"freed":777},"error":null}
+exit 0

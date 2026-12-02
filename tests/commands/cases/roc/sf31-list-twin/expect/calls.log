@@ -1,0 +1,34 @@
+args
+env_all
+tty
+env_all
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/link-mine/.talon.json $HOME/.cache/roc/toolchains/link-mine/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
+args
+env_all
+env_all
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/link-mine/.talon.json $HOME/.cache/roc/toolchains/link-mine/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
+args
+env_all
+tty
+env_all
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/link-mine/.talon.json $HOME/.cache/roc/toolchains/link-mine/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
+args
+env_all
+tty
+env_all
+read_files $HOME2/.config/talon/config.toml
+list_dirs $HOME2/.cache/roc/toolchains
+read_files $HOME2/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.talon.json $HOME2/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+args
+env_all
+tty
+env_all
+read_files $HOME3/.config/talon/config.toml
+list_dirs $HOME3/.cache/roc/toolchains
+read_files $HOME3/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.talon.json $HOME3/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use

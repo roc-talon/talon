@@ -87,15 +87,20 @@ ProbeShare :: [].{
 	## R-PB6 (3), Design Q491: the body of the one `POST /v1/closure` of `--share`: `groups` empty, `hashes` the one hash, `compilers` a list of 1 window (Design Q667), from the oldest to the newest nightly (text order of the tag) of the facts that can be sent without the answer:
 	## a unit check (empty `closure`), not a `Hang`, the compiler a nightly (`Compiler.kind`) that is in `recorded`. No such fact: `compilers` is `Err(None)` (no member). The facts of other hashes are ignored.
 	closure_request : { hash : Str, facts : List(Db.Fact), recorded : List(Str) } -> { groups : List({ group : Str, series : Try(Str, [None]), range : Try(Str, [None]) }), hashes : List(Str), compilers : Try(List({ from : Try(Str, [None]), to : Try(Str, [None]) }), [None]) }
+
+	##
+	## Slice 277c (A19, Q667, R-AP83): a recorded `-safe` twin can go too. A window never holds 2 lines: one window for the plain nightlies, then one for the twins, each from the oldest to the newest of its line.
 	closure_request = |input| {
 		ids = input.facts
-			.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.outcome != Hang and Compiler.kind(f.nightly) == Nightly and input.recorded.any(|id| PinOrder.same_id(id, f.nightly)))
+			.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.outcome != Hang and shareable(f.nightly) and input.recorded.any(|id| PinOrder.same_id(id, f.nightly)))
 			.map(|f| f.nightly)
 			.sort_with(|a, b| text_order(a, b))
-		compilers = match (ids.first(), ids.last()) {
-			(Ok(from), Ok(to)) => Ok([{ from: Ok(from), to: Ok(to) }])
+		window = |line| match (line.first(), line.last()) {
+			(Ok(from), Ok(to)) => Ok({ from: Ok(from), to: Ok(to) })
 			_ => Err(None)
 		}
+		windows = [window(ids.keep_if(|id| PinOrder.plain_of(id).is_err())), window(ids.keep_if(|id| PinOrder.plain_of(id).is_ok()))].keep_oks(|w| w)
+		compilers = if (windows.is_empty()) Err(None) else Ok(windows)
 		{ groups: [], hashes: [input.hash], compilers }
 	}
 
@@ -240,11 +245,15 @@ why_word = |why| match why {
 	Target => "target"
 }
 
+# R-SH3 filter 3 (slice 277c, Q277-16 (b)): a nightly tag or its `-safe` twin.
+shareable : Str -> Bool
+shareable = |id| Compiler.kind(id) == Nightly or PinOrder.plain_of(id).is_ok()
+
 # The filters that need no answer, in the order of R-SH3: 2 (a unit check), 3 (a recorded nightly), 6 (not a hang).
 local_why : Db.Fact, Bool -> Try({}, ShareQueue.Why)
 local_why = |f, recorded| if !f.closure.is_empty() {
 	Err(Kind)
-} else if !(Compiler.kind(f.nightly) == Nightly and recorded) {
+} else if !(shareable(f.nightly) and recorded) {
 	Err(Compiler)
 } else if f.outcome == Hang {
 	Err(Result)

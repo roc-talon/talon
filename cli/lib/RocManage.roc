@@ -141,7 +141,8 @@ Edited : { previous : Try(Str, [Unset]), changed : Bool }
 # Steps 2 to 5 of `roc list`, and the output.
 list_flow! : Fx, Args => Try({}, Fail)
 list_flow! = |fx, args| {
-	roots = Roots.of_run!(fx, fx.env_all!())?
+	env = fx.env_all!()
+	roots = Roots.of_run!(fx, env)?
 	config = RocInstall.read_config!(fx, roots)?
 	# Slice 242 (R-CH13): the user-channel builds are rows too.
 	ids = Launch.toolchains_all!(fx, roots)
@@ -149,9 +150,11 @@ list_flow! = |fx, args| {
 	reads = if (ids.is_empty()) [] else fx.read_files!(paths)
 	found = Manage.found_of(ids, reads)
 	facts = { rows: Manage.rows({ found, default: config.default_roc }), origins: Manage.origins(found), default: config.default_roc, users: Manage.users({ found, channels: config.channels }) }
-	report = Manage.ls_report(facts)
+	# Slice 277c (A21, R-LY4): the setting `safe-roc` gives one line before the table.
+	report = Manage.ls_report({ rows: facts.rows, origins: facts.origins, default: facts.default, users: facts.users, safe: SafeRoc.switch({ env: SafeRoc.env_of(env), config: config.safe_roc }) })
+	data = Manage.ls_data({ rows: facts.rows, origins: facts.origins, default: facts.default, users: facts.users })
 	if args.json {
-		fx.out!(Out.json_ok({ command: args.typed, data: Manage.ls_data(facts) }))
+		fx.out!(Out.json_ok({ command: args.typed, data }))
 	} else {
 		for line in report.stdout {
 			fx.out!(line)

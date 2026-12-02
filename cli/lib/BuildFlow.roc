@@ -70,7 +70,7 @@ BuildFlow :: [].{
 			Err(NotScanned) => UnitFlow.scan!(fx, ctx)
 		}
 		digest = BuildSkip.digest(used)
-		facts = Facts.load!(fx, { roots: ctx.roots, keys: [key] })?
+		facts = Facts.load!(fx, { roots: ctx.roots, keys: [key], plain: Bool.True })?
 		skip = match BuildSkip.decide({ facts, key, digest }) {
 			Skip => Bool.True
 			Build => Bool.False

@@ -1,5 +1,6 @@
 import records.Closure as Wire
 import Db
+import Facts
 import Epochs
 import Nightlies
 import PinOrder
@@ -64,6 +65,26 @@ Matrix :: [].{
 		)
 		x.local.concat(reg)
 	}
+
+	## Slice 277c (A18, Q663 part 5, Q667, Q277c-1 (a)): the rows of the decision for a held `-safe` twin. The rows as they are, then one copy of each row of the plain id of `held` (`PinOrder.plain_of`, either tag form) with `nightly` = `held`,
+	## for each key (`hash`, `target`) that has no row on `held`, in the order of the rows. `held` that is no twin: the rows as they are. A row of another compiler is never copied. The result goes to `real` (a bot row still wins, R-EF3).
+	twin_rows : { held : Str, rows : List(Matrix.Row) } -> List(Matrix.Row)
+	twin_rows = |x| match PinOrder.plain_of(x.held) {
+		Ok(plain) => {
+			own = |r| PinOrder.same_id(r.nightly, x.held)
+			copies = x.rows
+				.keep_if(|r| PinOrder.same_id(r.nightly, plain) and !x.rows.any(|o| own(o) and o.hash == r.hash and o.target == r.target))
+				.map(|r| { ..r, nightly: x.held })
+			x.rows.concat(copies)
+		}
+		Err(NotTwin) => x.rows
+	}
+
+	## Slice 277c (A18, Q277c-2 (b), Q277c-5 (a)): the local facts (rank 1) of the decision for a held `-safe` twin. `local` as it is, then one copy of each fact of the plain id of `held` with `nightly` = `held`
+	## (a build fact keeps its `closure`), for each key (`hash`, `target`) that has no fact on `held` in `local` and no row on `held` in `rows` (the registry rows: the twin's own evidence comes first at any rank). In the order of `local`.
+	## `held` that is no twin: `local` as it is. The copies are a decision input only: they are never written to `compat.db`.
+	twin_local : { held : Str, local : List(Db.Fact), rows : List(Matrix.Row) } -> List(Db.Fact)
+	twin_local = |x| Facts.twin_local({ held: x.held, local: x.local, own: x.rows.map(|r| { hash: r.hash, nightly: r.nightly, target: r.target }) })
 
 	## R-EP2, R-EP3, R-EP4, R-EP13, R-EP15: the epochs of D with the matrix, a partition of D in the order of D.
 	##
@@ -190,9 +211,16 @@ Matrix :: [].{
 	## Slice 206e3b (R-EF1 rank 2, R-EF3, R-EP12, Q393): the rank 2 facts of the `keys` from the `runs` and `nearest` of an answer on `domain` (`Matrix.rows`), for the keys that `local` (rank 1) does not have (`Matrix.real`: rank 1 wins, a `bot` row wins).
 	## `facts` are the rank 2 facts that are no `fail`: they are real checks. A rank 2 `fail` has an unknown set of modules (Q393): it is no check row, but an inferred fact with no module (`unknown`), so it never decides alone (R-EP8) and the pair is probed. `fails` are the rank 2 `fail` facts for the epochs (R-EP6).
 	rank2 : { answer : Wire.Answer, domain : List(Nightlies.Release), local : List(Db.Fact), keys : List(Db.Key) } -> { facts : List(Db.Fact), fails : List(Db.Fact), unknown : List(Epochs.Inferred) }
+
+	##
+	## Slice 277c (Q663 part 5, Q277c-1 (a)): a key on a `-safe` twin also takes the rows of its plain id where the twin has none (`twin_rows`). The plain id is added to D for that.
 	rank2 = |x| {
 		wanted = |r| x.keys.any(|k| k.hash == r.hash and k.target == r.target and PinOrder.same_id(k.nightly, r.nightly))
-		from_answer = Matrix.rows({ runs: x.answer.runs, nearest: x.answer.nearest, domain: x.domain }).keep_if(wanted)
+		twins = x.keys.map(|k| k.nightly).keep_if(|id| PinOrder.plain_of(id).is_ok()).fold([], |acc, id| if (acc.contains(id)) acc else acc.append(id))
+		plains = twins.keep_oks(|id| PinOrder.plain_of(id)).keep_if(|id| !x.domain.any(|r| PinOrder.same_id(r.id, id)))
+		domain = x.domain.concat(plains.map(|id| { id, published_at: 0, asset: Err(NoAsset) }))
+		base = Matrix.rows({ runs: x.answer.runs, nearest: x.answer.nearest, domain })
+		from_answer = twins.fold(base, |acc, held| Matrix.twin_rows({ held, rows: acc })).keep_if(wanted)
 		reg = Matrix.real({ local: x.local, rows: from_answer }).drop_first(x.local.len())
 		fails = reg.keep_if(|f| f.outcome == Fail)
 		{ facts: reg.keep_if(|f| f.outcome != Fail), fails, unknown: fails.map(|f| { hash: f.hash, nightly: f.nightly, outcome: Fail, modules: [], from: [] }) }

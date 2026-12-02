@@ -1,0 +1,6 @@
+== probe json --file apps/a/main.roc env:ROC_TOOLCHAIN=git-5a5a5a5a
+unit check of acme/json 2.0.0 on git-5a5a5a5a: pass
+exit 0
+== probe json --file apps/a/main.roc env:ROC_TOOLCHAIN=git-5a5a5a5a env:TALON_SAFE_ROC=0
+unit check of acme/json 2.0.0 on git-5a5a5a5a: pass
+exit 0

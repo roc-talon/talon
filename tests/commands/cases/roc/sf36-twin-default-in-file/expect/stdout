@@ -1,0 +1,4 @@
+== roc ls
+exit 19
+== env:HOME={w}/home2 roc ls
+exit 19

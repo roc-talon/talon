@@ -127,7 +127,7 @@ ResolveBase :: [].{
 
 	## Slice 277b2 (Q277-6 (a), Q277-2 (b), Q277-3 (a), R-SO19): the setting `safe-roc` (`TALON_SAFE_ROC` over `config.toml`) and the held compiler of a command that probes. The caller runs it after `check_pin`: the gates of a twin are the gates of its plain id (Q277-12 (a)).
 	## With the setting on, the held id of ranks 3 to 7 is mapped (`SafeRoc.held`): `decision.held` becomes the twin, so the probes, `.last-use`, the facts and the window of the closure query are those of the twin. `decision.writes` stay plain (the pin that Talon writes is the plain id).
-	## `request.safe` becomes `Mapped` for the consent text and the offer of the twin. A release stops with exit 10 (`SafeRoc.no_twin`: `platform!` is read only for that text). Setting off, no held id, or `ROC_TOOLCHAIN`: both stay.
+	## `request.safe` becomes `Mapped` for the consent text and the offer of the twin. A local or user-channel build prints the note of `SafeRoc.held` (slice 277c). A release stops with exit 10 (`SafeRoc.no_twin`: `platform!` is read only for that text). Setting off, no held id, or `ROC_TOOLCHAIN`: both stay.
 	safe_held! : Fx, ResolveBase.Request, ResolveBase.Loaded, Pin.Decision => Try({ request : ResolveBase.Request, decision : Pin.Decision }, Fail)
 	safe_held! = |fx, request, loaded, decision| {
 		switch = SafeRoc.switch({ env: SafeRoc.env_of(request.downloads.env), config: loaded.config.safe_roc })
@@ -148,6 +148,11 @@ ResolveBase :: [].{
 						host = Nightlies.target(Toolchain.host(fx.platform!())?)
 						SafeRoc.held({ ..run, host })?
 					}
+				}
+				# Slice 277c (Q277-4 (b), Q277c-4 (a), Q277c-6 (a)): a local or user-channel build runs as it is, with a note on stderr (any rank). `--quiet` hides it.
+				match done.note {
+					Ok(text) if !request.prompt.quiet => fx.err!("note: ${text}\n")
+					_ => {}
 				}
 				match done.mapped {
 					Ok(text) => Ok({ request: { ..request, safe: Mapped({ source: switch.source, text }) }, decision: { ..decision, held: Ok(done.id) } })

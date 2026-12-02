@@ -476,7 +476,7 @@ State: tests (red), 2026-12-02. Questions Q277b2-1 (a) and Q277b2-2 (a) are answ
 | --- | --- | --- | --- |
 | L2 `verify/sf20-verify-twin` | probes on `toolchains/X-safe/roc`, `.last-use` and facts of the twin, pins stay X, run 2 skips the build by twin facts | Q277-6 (a), U4, R-SO19, R-SO21 | red |
 | L2 `verify/sf21-twin-facts-not-plain` | setting off, twin facts never count for X | U4 | green guard |
-| L2 `verify/sf22-plain-facts-not-twin` | setting on, plain facts never count for X-safe | U4, Q277-6 (a) | red |
+| L2 `verify/sf22-plain-facts-fallback-twin` (renamed in 277c, Q277c-2 b) | setting on, plain local facts count for X-safe when it has none | U4, Q277-6 (a), Q277c-2 | red |
 | L2 `registry/sf23-verify-closure-twin` | one POST, `compilers` list, twin first, then plain | Q667, Q663, R-AP16 | red |
 | L2 `probe/sf24-probe-twin` | `probe json` and `probe` on the twin, twin fact | Q277-6 (a), R-PB1 | red |
 | L2 `verify/sf25-no-twin` | list has X, no X-safe: tag request, exit 10, no-twin text; `TALON_SAFE_ROC=0` runs X | Q277-3 (a), Q277b-3 (b) | red |
@@ -521,3 +521,200 @@ Gaps (not tested, not built): a free nightly candidate of `upgrade` and a held m
 | L2 `sf20` to `sf28` | 10 of 10 pass |
 | L2 full (933 cases) | 933 pass |
 | L3 `compilers/sf17-safe-setting` | pass |
+
+## 9e. 277c tests (test agent, 2026-12-02)
+
+State: tests (red). Scope: the 277c rows A18 to A22 and the gaps (2) and (3) of 277b2 (section 9d). Gap (1) (free candidates and held moves probe the plain build: the domain has no twin rows) is deferred to 269d1 and slice 278. Q277-14 (a) and Q277-16 (b) take the recommended option. Q663 part 5 and Q667 as in 9b. L2 case ids: `sf30` to `sf34` and `sf36` (`sf35` was dropped, see Q277c-4). L0 drivers: `l0-15.roc` (`SafeEvidenceTest`, uses only functions that exist today) and `l0-16.roc` (`SafeEvidenceNewTest`, needs new functions and fields, so the whole module is red until the code).
+
+### Findings that change the scope
+
+| # | Finding | Effect |
+| --- | --- | --- |
+| F1 | A18 is mostly done: `Matrix`, `Epochs` and `PinOrder.order_of` already keep the 2 lines apart (269a3: a twin is `Apart`, a source is of the line of the target). `ProbeShareFlow` builds its domain from the stored facts, so there is no list in the share: "the list of this run has the twin row" is the first-seen row (`pinned`) of the twin tag for the host (it is made only by a list that has the twin row, U3) | The A18 rows are green guards. The new behaviour of A18 is Q663 part 5 (plain rows for a twin): `Matrix.twin_rows` |
+| F2 | `tln publish` reads no compiler list, and the Worker (slice 278) does not take twin facts yet (R-AP71: a twin fact is 400 for the whole publish today) | Q277c-3 (TW17). Only the guard row is tested |
+| F3 | Gap (2) of 277b2 (the R-SO14 pick of a command is not mapped) is only half true: with the setting on the pick of `update json` already runs on the twin (the pick is the plain id, the setting maps it). What is missing is `default-roc` (the plain id: the install is for a run, Q277-9 (a), Q277b-4 (a)) | `install/sf34-pick-twin` run 1 is red for that only. Run 2 (setting off: never a twin) is a green guard |
+| F4 | `roc list` shows the kind of a twin as `release` (a bug of `Manage.kind_of`) | `roc/sf31-list-twin`, `SafeEvidenceTest` (A21) |
+| F5 | `cache gc` removes the twin of the default when the plain default is not installed (R-SO24 case 4 leaves only the twin installed), because `Gc.toolchains` reads `is_default` of the rows only | New optional field `default` of `Gc.toolchains` |
+
+### Signatures for the code agent (new)
+
+| Where | Signature | Meaning |
+| --- | --- | --- |
+| `Matrix.twin_rows` | `{ held : Str, rows : List(Matrix.Row) } -> List(Matrix.Row)` | Q663 part 5, Q667. `held` is the held twin of a command (the first window of the closure request, 277b). The rows as they are, then one copy of each row of the plain id of `held` (`Pin.plain_of`, either tag form, `PinOrder.same_id`) with `nightly` = `held`, for each key (`hash`, `target`) that has no row on `held`, in the order of the rows. `held` that is no twin: the rows as they are. A row of another compiler is not copied. The command passes the result to `Matrix.real`, `rank2` (the bot row still wins, R-EF3; a local fact of the twin still wins, R-EF1). A local fact of the PLAIN id is never a fact of the twin (U4, `verify/sf22`; Q277c-2) |
+| `Gc.toolchains` | adds the optional field `default ?: Try(Str, [Unset])` | The `default-roc` of `config.toml`. A twin whose plain id is the default (`Pin.same_id`) is `Keep(Default)`, also when the plain row is not installed. A twin whose plain id is `is_default` in `rows`, a pin of a live project (header or `pinned`) is `Keep(Default)` or `Keep(Pinned)`. No new `Why` word. Order of the table of R-GC5: after `Hand`, as the default row |
+| `Manage.ls_report` | adds the optional field `safe ?: { on : Bool, source : SafeRoc.Source }` | With `on` true: the first `stdout` line is `safe-roc = true (<source>): runs use the -safe twin of the selected compiler` (`Config` and `Default`: `config.toml`, `Env`: `TALON_SAFE_ROC=1`). Else and with no field: as today |
+| `Manage.kind_text`, `Manage.ls_report` | behaviour | The KIND word of a twin row is `nightly-safe`. `Manage.Row.kind` stays `Nightly` for the twin (R-TF2: no new enum word) |
+| `Manage.ls_data` | behaviour | The row of a twin has the new member `twin_of` (the plain id) after `default`. A plain row has none. `kind` is `nightly` |
+| `SafeRoc.held` | the result of `Ok` gets the member `note : Try(Str, [None])` | `Ok(<id> has no -safe build; it runs as it is (safe-roc = true))` for a local or user-channel build of ranks 3 to 7 under the setting. Else `Err(None)` (rank `Env` names the build and is never mapped) |
+| `Manage.rows`, `Manage.kind_of` | behaviour | A twin id is kind `Nightly` (`Pin.counts_as_nightly` is false for it today) |
+| `ProbeShare.rows`, `ShareQueue.admit` (filter 3), `ProbeShare.closure_request`, `ProbeShareFlow` | behaviour | A twin id passes filter 3 when it is `recorded` (`Compiler.kind` is `Local` for it today). The recorded keys (`pinned=N`) include the twins of the facts. The closure request has one window for each line of the facts that can go: a window never holds 2 lines (R-AP83). `domain` of `ProbeShareFlow` has the twin releases, so a bot row of the twin stops its fact (Q663 part 2) |
+
+### Tests
+
+| # | Level | Test | Rules | State |
+| --- | --- | --- | --- | --- |
+| T50 | L0 | `SafeEvidenceTest` 1: `Matrix.rows`: a run of the answer covers the releases of its line only (4 rows, with a twin between the ends) | A18, U4, R-AP17, R-AP83, R-IK9 | green guard |
+| T51 | L0 | `SafeEvidenceTest` 2: `Matrix.real`: a local fact of X is no fact on X-safe and the reverse (2 keys) | A18, U4, R-EF1, R-CV1 | green guard |
+| T52 | L0 | `SafeEvidenceTest` 3: `Matrix.intervals`: a plain epoch does not hold a twin between its ends, an epoch of each line, a twin between 2 plain releases ends the epoch | A18, U4, R-EP2 to R-EP4 | green guard |
+| T53 | L0 | `SafeEvidenceTest` 4: `Epochs.infer`: no source of the other line (both directions); a twin line infers inside its line | A18, U4, R-EP6, Q648 | green guard |
+| T54 | L0 | `SafeEvidenceTest` 5: `Gc.toolchains`, 9 rows: twin of the default, of a pin (month form), no keep, own use (age, last day), no time, the plain control | A20, Q277-14 (a), R-GC5, R-CC10 | red (Remove for the twin of the default and of the pin) |
+| T55 | L0 | `SafeEvidenceTest` 6: `Gc.toolchains` with `pinned` (the toml pin keeps the twin) | A20, Q277-14, R-CH17 | red |
+| T56 | L0 | `SafeEvidenceTest` 7: `Manage.rows`, `ls_report`: the twin kind `nightly-safe`, the star on the plain row | A21, R-LY1, R-OUT2 | red |
+| T57 | L0 | `SafeEvidenceTest` 8: `Manage.ls_data`: `kind` `nightly`, `twin_of` | A21, R-TF2, R-OUT4 | red |
+| T58 | L0 | `SafeEvidenceTest` 9: `ProbeShare.rows`: a twin fact goes when recorded, else kept back `Compiler` (also when the plain id is recorded); the other tag form | A19, Q277-16 (b), R-SH3 filter 3, R-CV6 | red |
+| T59 | L0 | `SafeEvidenceTest` 10: `ProbeShare.rows`: a bot row on X does not stop the twin fact, a bot row on X-safe does (`BotRow`) | A18, A19, U4, Q663 (2), R-SH3 filter 5, R-EF3 | red (the twin is kept back `Compiler` first) |
+| T60 | L0 | `SafeEvidenceTest` 11: `ProbeShare.closure_request`: one window for each line, as a set (5 rows) | A19, Q667, R-AP16, R-AP83, R-PB6 | red (twin rows: 2) |
+| T61 | L0 | `SafeEvidenceTest` 12: `Publish.facts` with no list of the run: twin facts stay local (guard of Q277c-3 (a)); `units`, `skipped` count them | A19, Q277-16 (a), R-PUB3, R-AP71 | green guard |
+| T62 | L0 | `SafeEvidenceNewTest` 1: `Matrix.twin_rows` (12 rows) | A18, Q663 (5), Q667, R-AP83, R-CV1 | red (missing function) |
+| T63 | L0 | `SafeEvidenceNewTest` 2: `twin_rows` with `Matrix.real`: plain bot row gives a twin fact, the twin's local fact wins, a local plain fact is no twin fact, a bot row wins over an author row | A18, U4, R-EF1, R-EF3 | red |
+| T64 | L0 | `SafeEvidenceNewTest` 3: `Gc.toolchains` with `default`: the default is the plain id, not installed (5 rows) | A20, Q277-14, R-SO24 case 4, Q277b-4 | red (missing field) |
+| T65 | L0 | `SafeEvidenceNewTest` 4: `Manage.ls_report` with `safe` (source `Config`, `Env`, off) | A21, R-LY4 | red (missing field) |
+| T66 | L0 | `SafeEvidenceNewTest` 5: `SafeRoc.held` gives `note` (7 rows: link, git, copy, user-channel, `Env`, off, a plain nightly) | A23, Q277-4 (b), gap 3 | red (missing member) |
+| T67 | L2 | `gc/sf30-twin-kept`: `cache gc --dry-run` (text, `--json`): the twin of the default (not installed) and of a header pin stay, own use stays, the others go | A20, Q277-14, R-GC5, R-J3 | red |
+| T68 | L2 | `roc/sf31-list-twin`: `roc ls`, `--json`, `TALON_SAFE_ROC=0`, env on, key on: the line, `nightly-safe`, `twin_of` | A21, R-TF2, R-OUT2, R-OUT4 | red |
+| T69 | L2 | `evidence/sf32-why-twin`: `why` with the setting: the `roc:` line, `evidence on <twin>`, the twin's own row; `TALON_SAFE_ROC=0` the plain compiler | A21, A18, U4, Q277-6 (a) | red |
+| T70 | L2 | `probe/sf33-share-twin` (from `ps2-share-send`): twin facts shared when recorded, 2 windows in one request | A19, Q277-16 (b), Q667, R-AP83 | red |
+| T71 | L2 | `install/sf34-pick-twin`: the R-SO14 pick under the setting: twin download, plain pin, `default-roc` the plain id; run 2 (setting off) the plain download | A13, Q277-9 (a), Q277b-4, gap 2 | run 1 red (no `default-roc`), run 2 green |
+| T72 | L2 | `roc/sf36-twin-default-in-file`: `default-roc = "X-safe"` in `config.toml`: exit 19 with the R-TF8 hint, setting on or off | A22, R-TF8, Q277-8 (a) | green guard |
+
+How the expected files were made (read for `/home/` and `/tmp/` paths: none): `sf30`, `sf31`, `sf32`, `sf34`, `sf36` were baked from the code of today (worktree of HEAD, `UPDATE=1`) and edited by hand where the new behaviour differs (the edits are in each `rules` file). `sf33` is `ps2-share-send` with 3 compilers renamed to twins and the `compilers` member by hand. The tree diffs have no walk-up lines (the cases have `fx/gitdirs`).
+
+### Proposed texts (TW24), added to section 5
+
+| Case | Text |
+| --- | --- |
+| `roc list`, KIND of a twin | `nightly-safe` (section 5). `--json`: `"kind":"nightly"` and `"twin_of":"<plain id>"` after `default` |
+| `roc list`, the setting (stdout, before the table) | `safe-roc = true (config.toml): runs use the -safe twin of the selected compiler`. The source is `TALON_SAFE_ROC=1` when the environment sets it. `--json` has no such line. An empty list: as today |
+| `why`, compiler line (4 spaces, before `evidence on`) | `roc: <twin>, the -safe twin of <plain> (<source of the id>); safe-roc = true in config.toml`. `<source of the id>` is `Base.rank_text` (`the global default`, `the roc: entry of the header`, ...), not `header pin, main.roc:3` of section 5: the code has no file and line of the pin at this place. `evidence on <twin>:` follows. `why --json` is not tested (proposal: `compiler` is the twin id) |
+| Local build under the setting, `tln` command (stderr) | `note: <id> has no -safe build; it runs as it is (safe-roc = true)`. Not tested in L2 (Q277c-4); the text of `SafeRoc.held` `note` is |
+| `cache gc` | No new text. `Gc.Why` has no new word |
+
+### Questions (TW17), 277c
+
+| Id | Question | Options | Recommendation | Blocks |
+| --- | --- | --- | --- | --- |
+| Q277c-1 | Q663 part 5 says a twin is decided on "its own evidence when it has some, else the rows of its plain compiler". What is "some"? | (a) For each key (`hash`, `target`): a twin row for the key wins, else the plain row of the key. (b) For each `hash`: a hash with any twin row ignores all plain rows. (c) For the whole answer: any twin row ignores all plain rows | (a): a fact is keyed by (hash, compiler, target), and a new twin has facts only for the packages that someone probed on it | not tested: a hash that has twin rows for another key. The clear rows are tested (T62) |
+| Q277c-2 | Q663 part 5 changes U4 "for the decision". Does a LOCAL plain fact (rank 1, `compat.db`) count for a twin that has none? `verify/sf22` (accepted in 277b2) says no | (a) No: Q663 part 5 is for registry rows (rank 2); a twin is probed locally (U5). (b) Yes, as a fallback of rank 1 | (a) | `Matrix.twin_rows` does not touch rank 1 (T63, `sf22`) |
+| Q277c-3 | `tln publish` reads no compiler list, and the Worker answers 400 for the WHOLE publish with a twin fact until slice 278 is live (R-AP71). Q277-16 (b) says "sent when the list of this run has the twin row". Where does `publish` get the list, and what about an older Worker? | (a) Local only in 0.0.2 (Q277-16 (a)): `Publish.facts` never sends a twin fact. (b) `publish` reads `GET /v1/toolchains` when a twin fact is stored and sends the twin facts that the list has (needs slice 278 live, as Q667 needs 283). (c) Send all twin facts | (a) until slice 278 is deployed, then (b) | the L0 row T61 is only the guard of (a). No L2 case `publish/sf3x` |
+| Q277c-4 | Q277-4 (b): the note of a local build prints in `tln` commands. Which commands and ranks hold a local build? A `probe` with `default-roc = "git-5a5a5a5a"` (installed) ran on the roc of `PATH`, with the setting on and off (the default was ignored), so no L2 case could be made | (a) The note prints wherever `SafeRoc.held` maps rank 3 to 7 to a local build (as the pure step says), and the code agent finds the command. (b) A command never holds a local build from `default-roc` (R-NS6: chosen by name), so there is no note and Q277-4 (b) is for the proxy only; `SafeRoc.held` has no `note` | (a) as T66 says; the test agent cannot tell whether (b) is the truth | the L2 case `probe/sf35-local-note` was not made |
+
+### Deferred
+
+| Row | Why | Needs |
+| --- | --- | --- |
+| Gap (1): free candidates and held moves probe the plain build; the free window of a twin ("twin rows else plain rows in the domain"); `Epochs` and `Matrix.intervals` with plain rows for a twin line | The domain has no twin rows | 269d1, slice 278 |
+| `registry/sf3x` (a `verify` of a held twin with a closure answer that has plain rows only: the facts of the twin come from them) | A `verify` case has a `calls.log` of 400 lines that cannot be written without the code. T62 and T63 pin the function | the code |
+| `publish/sf3x` (L2 of Q277-16) | Q277c-3 | the answer |
+| `why --json` of a twin | Proposal only (above) | none |
+| A22: the rows of section 6 about v0.0.1 (dir `X-safe` is no compiler dir, `safe-roc` is an unknown key, `TALON_SAFE_ROC` is ignored, the release note line) | This tln cannot test an older tln. `sf36` tests the one row that it can (exit 19 for a twin default) | none |
+| A5, A8 log check, Q277-12 class (registry list, "listed" per id) | As 9a, 9b | 269d1, 278 |
+
+### Coverage (`MISSING=1 scripts/rules.sh R-EP R-GC R-SH R-PUB R-PB R-MX R-TF R-OUT R-LY R-CS R-IK`)
+
+The output is the header line and `R-MX2`, `R-MX3`, `R-MX14` (DESIGN-REGISTRY.md section 6) and `R-OUT3` (DESIGN-CLI.md section 3): none of them is a rule of this slice, they were missing before. Every rule of the 277c rows of section 2 (R-GC5, R-EP1, R-EP6, R-PUB3, R-SH3, R-AP71) has a test. The proposed rule rows (the human decides the ids): R-SF17 plain rows for a twin (Q663 part 5), R-SF18 the keep rule of GC for a twin, R-SF19 share and publish of twin facts, R-SF20 `roc list` and `why` output of a twin.
+
+### How to run
+
+L0: `roc test tests/unit/l0-15.roc` (12 tests, 5 pass: T50 to T53 and T61; 7 fail by value) and `roc test tests/unit/l0-16.roc` (does not compile: `Matrix.twin_rows`, the fields `default` and `safe`, the member `note`). L2: `tests/commands/run.sh gc/sf30 roc/sf31 evidence/sf32 probe/sf33 install/sf34 roc/sf36` (5 red, `sf36` green). `scripts/test.sh` checks that each unit module has one driver (`l0-15.roc`, `l0-16.roc`).
+
+### Answers 277c (the user, 2026-12-02)
+
+| Id | Answer |
+| --- | --- |
+| Q277c-1 | (a) Q663 part 5 per (hash, target): twin rows if the twin has any for that pair, else the plain rows |
+| Q277c-2 | (b) NOT the recommendation: a local plain fact (rank 1) also counts for the twin when the twin has none. `verify/sf22-plain-facts-not-twin` changes |
+| Q277c-3 | (b) NOT the recommendation: `tln publish` reads `GET /v1/toolchains` and sends the twin facts that the list has |
+| Q277c-4 | (a) The local-build note prints in `tln` commands that hold and run the selected compiler (verify, probe, update, add, x, run), never in the proxy |
+| Driver | `SafeEvidenceNewTest` lost its driver `l0-16` (269c2 took the number; 269d1 has `l0-17` and `l0-18`). It moves to `l0-19` |
+
+### 9e addendum: after the answers of the user (Answers 277c, 2026-12-02)
+
+Driver: `SafeEvidenceNewTest` has the driver `tests/unit/l0-19.roc` (`l0-16` is `LineWindowTest`, `l0-17` and `l0-18` are 269d1). `l0-15` stays for `SafeEvidenceTest`. The old text above that says `l0-16` means `l0-19`.
+
+| Answer | Change in the tests |
+| --- | --- |
+| Q277c-1 (a) | One more row of `Matrix.twin_rows` where the 3 readings differ (the twin has a row for (H1, any); the plain rows of (H1, linux) and (H2, any) are copied) |
+| Q277c-2 (b) | `verify/sf22-plain-facts-not-twin` is now `verify/sf22-plain-facts-fallback-twin`: the unit checks are recorded passes, the check of the app runs on X-safe, the build is `skipped (recorded pass)`, no fact is written. New function `Matrix.twin_local { held, local, rows } -> List(Db.Fact)` (`rows` are the registry rows: a key with a twin row gets no copy, Q277c-5 a; T73: the local facts, then a copy of each plain fact of `held` with `nightly` = `held` for each (hash, target) with no fact on `held`; a build fact keeps its `closure`; a decision input, never written). The row of T63 that mixed a plain local fact with a plain registry row was removed (Q277c-5) |
+| Q277c-3 (b) | `Publish.facts` gets the optional field `listed : List(Str)` (the tags of the registry list of the run): a twin fact goes when `listed` has it (either tag form); no `listed`: no twin fact (T74, T61 stays green). `Publish.skipped` gets the optional field `unlisted : U64`: with it above 0 the reasons end `, or a -safe build that the registry list does not have` (T75). L2 `publish/sf37-twin-facts` (T76): 5 stored facts, the list has 2 of the 3 twin/plain pairs, the body has 3 facts, the call lines of the list read are those of `roc/ri15-snapshot-log`, placed after the read of `compat.db` (order not in the design: a dispute if the code differs) |
+| Q277c-4 (a) | L2 `probe/sf35-local-note` (T77): `ROC_TOOLCHAIN=git-5a5a5a5a` with the setting on: stderr `note: git-5a5a5a5a has no -safe build; it runs as it is (safe-roc = true)`; with `TALON_SAFE_ROC=0` no note. `SafeRoc.held` row for rank `Env` and a local build now has the note (Q277c-6); a plain nightly named by `ROC_TOOLCHAIN` has none |
+
+New questions (TW17):
+
+| Id | Question | Options | Recommendation | Blocks |
+| --- | --- | --- | --- | --- |
+| Q277c-5 (answered: a, T79) | Order of the plain fallbacks: a twin registry row (rank 2) against a plain LOCAL fact (rank 1, copied by `twin_local`). Also: do the plain BUILD facts count for the twin (the answer of Q277c-2 says "a local plain fact"; `sf22` assumes yes, the build is skipped) | (a) The twin's own evidence first at any rank (twin local, twin registry), then the plain fallbacks (plain local, plain registry). (b) Rank 1 first, then rank 2 (a plain local fact beats a twin registry row). Build facts: (c) count, (d) never count (a twin build is its own build) | (a) and (c): "own evidence when it has some" (Q663 part 5) | no row mixes the 2 ranks; `sf22` has the build skipped (c) |
+| Q277c-6 (answered: a, `sf35`) | Q277c-4 (a) names the commands that "hold and run the selected compiler". Is the note printed for a local build that `ROC_TOOLCHAIN` names (rank 2, named: the setting never maps it, Q277-2 b)? `probe` ignores `default-roc = git-...`, so `ROC_TOOLCHAIN` is the only way to hold a local build in L2 (the user: "pin it in a way it honours") | (a) Yes: any local build held under the setting gets the note. (b) Only ranks 3 to 7 (the build is not named by the user for this run) | (a), as the instruction of the user | `sf35` and the `held` row follow (a) |
+
+Test table additions:
+
+| # | Level | Test | Rules | State |
+| --- | --- | --- | --- | --- |
+| T73 | L0 | `SafeEvidenceNewTest`: `Matrix.twin_local` (9 rows) | A18, Q277c-2 (b), Q277c-1 (a), U4 | red (missing function) |
+| T74 | L0 | `SafeEvidenceNewTest`: `Publish.facts` with `listed` (6 rows) | A19, Q277c-3 (b), R-AP71 | red (missing field) |
+| T75 | L0 | `SafeEvidenceNewTest`: `Publish.skipped` with `unlisted` (4 rows) | A19, Q277c-3 (b), R-PUB3 | red (missing field) |
+| T76 | L2 | `publish/sf37-twin-facts` | A19, Q277c-3 (b), Q277-16, R-AP71 | red |
+| T77 | L2 | `probe/sf35-local-note` | Q277c-4 (a), A23, Q277-4 (b) | red |
+| T78 | L2 | `verify/sf22-plain-facts-fallback-twin` (changed) | Q277c-2 (b), U4 | red |
+
+The question Q277c-3 of the first part is answered (b), Q277c-4 (a), Q277c-1 (a), Q277c-2 (b); T61 and the `Publish.skipped` guard text stay. Run: `roc test tests/unit/l0-19.roc` does not compile (8 errors, the missing functions and fields); `roc test tests/unit/l0-15.roc`: 5 pass, 7 fail.
+| Q277c-5 | (a) The twin's own evidence at any rank comes first; plain facts (local rank 1 and registry rows) only fill gaps per (hash, target). Plain build facts count too |
+| Q277c-6 | (a) Yes: any local build that a `tln` command runs under the setting gets the note, also when `ROC_TOOLCHAIN` (rank 2) names it |
+
+Q277c-5 (a) and Q277c-6 (a) are answered as recommended. T79 (L0, `SafeEvidenceNewTest`, 6 rows, red: missing function): the twin's own row first at any rank, then the plain local fact, then the plain registry row. `Matrix.twin_local` takes the new member `rows` (the T73 rows pass `rows: []`).
+
+## 9f. 277c code
+
+The code agent did not edit a test (TW18). Each red test below is red only by an expected file that cannot match any code (D4 to D7), or by the plain fallback of Q277c-2 (b) (D8).
+
+### Disputes
+
+| # | Test | Rule | Why the test looks wrong |
+| --- | --- | --- | --- |
+| D4 | `tests/unit/SafeEvidenceTest.roc:155` (T56, `Manage.rows` and `ls_report`) | R-TF1, R-TF6, R-LY1 | The `.talon.json` text of the fixture is `{"installed_at":"..."}` with no `format`. `Manage.rows` reads it with `TalonFile.fields_of`, and a file with no integer `format` does not parse (R-TF6), so `INSTALLED` is `-`. The kind `nightly-safe` and the star are right. Fix: `read` gives `{"format":1,"installed_at":"${when}"}` |
+| D5 | `gc/sf30-twin-kept` `expect/calls.log` lines 13 and 26 | R-GC5 | The `read_files` line lost the 2 paths of `nightly-2026-10-14-38a3029-safe` (it is in `given/`, so GC reads it) and ends with the broken text `.last-use/.talon.json/.last-use`: a slip of the hand edit. stdout and `--json` pass. Fix: the 2 lines end `.../nightly-2026-10-05-eeeeeee-safe/.last-use $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use` |
+| D6 | `publish/sf37-twin-facts` `expect/tree.diff` | R-IX4, Q277c-3 (b) | `calls.log` expects `write_atomic .../index/registry/http_127.0.0.1_9/toolchains.json` (the read of `ri15`), but `tree.diff` has no such file. The fake `Fx` writes it, so the tree has it. stdout, stderr and `calls.log` pass (the order of the calls is the one of the case). Fix: bake the tree diff (`UPDATE=1`) |
+| D7 | `verify/sf22-plain-facts-fallback-twin` `expect/calls.log` line 44 | U4 | The line `list_dirs $HOME/.cache/roc/packages` after `make_dirs` is a leftover of the old bake: with all unit checks recorded there is no unit probe round, and `sf20` run 2 (the same state) has no such line. Fix: remove the line |
+| D8 | `db_query ... facts=N` lines of `verify/sf20`, `verify/sf22`, `registry/sf23`, `update/sf27`, `add/sf28`, `install/sf34` (only these lines differ) | Q277c-2 (b), Q277c-5 (a), R-AL4, R-CC8 | Q277c-2 (b): a plain LOCAL fact counts for the held twin. The fake `compat.db` answers only the exact keys of a query, so the plain facts can only come back when the query asks for the plain keys too. The code asks for them in the same one query (R-AL4: one query): a ladder or build-skip query of a held twin has the twin keys, then the same keys on the plain id. So `facts=2` is `facts=4`, `facts=1` is `facts=2`, `facts=4` (sf23) is `facts=8`. stdout, exit and tree pass in all 6. The tests expected no new key, which no code can do (sf22 run 1 needs the plain rows). Fix: re-bake the `facts=N` lines of the 6 cases (`UPDATE=1`, then check that only those lines changed). `why` (`evidence/sf32`) has no fallback (the evidence of the twin key only, U4 for the output), so its count stays 1 |
+
+### Where
+
+| Where | Change |
+| --- | --- |
+| `Matrix.twin_rows`, `Matrix.twin_local`, `Facts.twin_local` | Q663 part 5, Q277c-1 (a), Q277c-2 (b), Q277c-5 (a). `Facts.twin_local` is the core (keys with a registry row on the twin in `own` get no copy); `Matrix.twin_local` passes the rows. `Matrix.rank2` adds the plain id to D and applies `twin_rows` for a twin key |
+| `Facts.load!` | Optional `plain` and `own`. With `plain` true a twin key also asks for its plain key (same query) and gets the copies; the answer has the asked keys only. `Ladder.known_facts!` (with `own` from the answer) and `BuildFlow.before!` pass `plain` |
+| `Gc.toolchains` (`verdict_of`), `CacheGc` | Optional `default`; a twin is `Keep(Default)` when its plain id is the default (row or `default-roc`), `Keep(Pinned)` when its plain id is pinned |
+| `Manage.kind_of`, `ls_report`, `ls_data`, `RocManage.list_flow!` | A twin is `Nightly`; KIND `nightly-safe`; `twin_of` in `--json`; optional `safe` gives the line before the table |
+| `SafeRoc.held` (`note`, `local_note`), `ResolveBase.safe_held!` | The note of a local or user-channel build at any rank under the setting, on stderr (`--quiet` hides it): verify, probe, install, update, add |
+| `ProbeShare.rows`, `closure_request`, `ShareQueue.admit`, `ProbeShareFlow` | A recorded twin passes filter 3; one window for each line; the twins are in `recorded` keys and in D |
+| `Publish.facts` (`listed`), `Publish.skipped` (`unlisted`), `Publish.twin_listed`, `Publish.unlisted`, `PublishFlow` | A stored twin unit fact makes `publish` read the registry list once (`RegistryToolchains.list!`, rows of the host target). A failed read sends no twin fact |
+| `EvidenceFlow` (`safe_of`, ranks), `ResolveSelect.peek_rank!`, `Evidence.safe_line`, `Evidence.Block.safe` | `why` under the setting: the twin, and the `roc:` line before `evidence on`. `TALON_SAFE_ROC=1` names the environment in place of `safe-roc = true in config.toml` (proposal) |
+| `Start.offered!` | The R-SO14 pick is an install for a run (`for_run`): a mapped twin sets `default-roc` to the plain id |
+
+Gaps (not built): the note of a local build in `x` and `run` (they run the compiler through `Proxy.run!`, which prints no note); the registry `sf3x` case (a `verify` with plain registry rows only) is still deferred.
+
+### Verify results
+
+| Step | Result |
+| --- | --- |
+| `scripts/test.sh check fmt l0` | check, fmt pass. l0: only `l0-15` fails (1 test, D4). `l0-19` 9 of 9 pass |
+| L2 full (970 cases) | 962 pass. 8 fail: `sf30` (D5), `sf37` (D6), `sf22` (D7, D8), `sf20`, `sf23`, `sf27`, `sf28`, `sf34` (D8: the `facts=N` lines only) |
+| L3 `compilers/`, `verify/` | 25 of 25 pass |
+
+### Rulings on 277c code (the lead, 2026-12-03)
+
+| Id | Ruling |
+| --- | --- |
+| D4 | Code is right. `SafeEvidenceTest.roc:155`: the `.talon.json` fixture needs `"format":1` (R-TF6) |
+| D5 | Code is right. `gc/sf30` calls.log: restore the 2 paths of `38a3029-safe` in the `read_files` line (hand-edit slip) |
+| D6 | Code is right. `publish/sf37` tree.diff gets the `toolchains.json` write that calls.log has |
+| D7 | Code is right. `verify/sf22` calls.log: remove the leftover `list_dirs packages` line |
+| D8 | Code is right. Q277c-2 (b) needs the plain keys in the same `compat.db` query, so the `facts=N` counts double in `sf20`, `sf22`, `sf23`, `sf27`, `sf28`, `sf34`. Re-bake those lines only |
+| `x` and `run` | Not done: Q277c-4 (a) names them. Test agent: a red case for the note in `tln x` and `tln run` with a local build under the setting (stderr, not in the proxy path of a plain `roc`). Code agent: print it |
+
+### 9e after the code (test agent, 2026-12-03)
+
+D4 to D8 done: `SafeEvidenceTest` fixture has `"format":1`; the `calls.log` of `gc/sf30` (D5) and `verify/sf22` (D7), and the `tree.diff` of `publish/sf37` (D6), are fixed; the `facts=N` lines of `sf20`, `sf22`, `sf23`, `sf27`, `sf28` and `sf34` are re-baked (only those lines changed). L0 `l0-15` (12) and `l0-19` (9) and all my L2 cases pass.
+`x/sf38` and `run/sf39` were NOT written: neither command can hold a local build, so no case could ever be green. `tln x` builds with the `roc:` pin of the tool header (no pin: exit 2 `has no roc: pin`; with a pin `ROC_TOOLCHAIN` and `default-roc` are not used), and its option 2 drops local builds (`ToolCompiler.candidates`). `tln run` runs its `roc` steps through `Proxy.run!`, which never prints the note. Open for the human: Q277c-4 (a) names `x` and `run`; either the note is for `probe`, `verify`, `update`, `add` only, or `x` must hold the selected compiler first.
+| `x` and `run` (after the test agent's finding) | No change. `tln x` builds with the `roc:` pin of the tool header and never holds a local build; `tln run` runs `roc` through the proxy, which prints no note (Q277c-4 (a): never in the proxy). The option text of Q277c-4 named them by mistake (the lead's text). The note is in the commands that can hold a local build: verify, probe, update, add |
+
+Mutation check of 277c: 17 mutants, 13 killed, 4 gap tests (G1, G2, G3 in `SafeEvidenceNewTest` (l0-19), and the L2 case `registry/sf40-twin-row-over-plain-local` for M5). Both pass on the code.

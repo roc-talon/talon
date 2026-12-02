@@ -16,12 +16,15 @@ import Item
 import JsonDoc
 import Launch
 import Net
+import Nightlies
+import Pin
 import Out
 import Probe
 import ProbeFlow
 import Publish
 import PublishCheck
 import Registry
+import RegistryToolchains
 import RegistryCache
 import ResolveBase
 import ResolveLoad
@@ -30,6 +33,7 @@ import Roots
 import Share
 import Start
 import Text
+import Toolchain
 import UnitFlow
 
 ## `tln publish` (slice 221; CLI 1 R-CM13; Registry R-AP8, R-AP27, R-AP34, R-TP2). Direct style over `Fx`. The decisions are in `Publish`. The L2 cases are `tests/commands/cases/publish/pu1` to `pu8`.
@@ -108,11 +112,13 @@ flow! = |fx, args| {
 	# Slice 279b (R-PUB2, Q279-8): each package in asset order, one OIDC token (read before the first request). A failure stops after the earlier ones.
 	var $reports = no_reports
 	var $token = Err(None)
+	var $listed = Err(NotRead)
 	for url in urls {
-		match one!(fx, args, { roots, run, job, url, token: $token }) {
+		match one!(fx, args, { roots, run, job, url, token: $token, listed: $listed }) {
 			Ok(sent) => {
 				$reports = $reports.append(sent.report)
 				$token = Ok(sent.token)
+				$listed = sent.listed
 			}
 			Err(fail) => return if ($reports.is_empty()) Err(fail) else Ok({ reports: $reports, failure: Ok(fail) })
 		}
@@ -124,7 +130,7 @@ no_reports : List(Report)
 no_reports = []
 
 # Steps 4 to 7 for one package URL. `token` is the token of an earlier package, if any.
-one! : Fx, Args, { roots : Roots, run : Run, job : Publish.Job, url : Str, token : Try(Str, [None]) } => Try({ report : Report, token : Str }, Fail)
+one! : Fx, Args, { roots : Roots, run : Run, job : Publish.Job, url : Str, token : Try(Str, [None]), listed : Try(List(Str), [NotRead]) } => Try({ report : Report, token : Str, listed : Try(List(Str), [NotRead]) }, Fail)
 one! = |fx, args, facts| {
 	url = facts.url
 	run = facts.run
@@ -133,14 +139,14 @@ one! = |fx, args, facts| {
 		Ok(ident) => (ident.hash, (ident.name ?? "${facts.job.owner}/${facts.job.repo}").drop_prefix("${facts.job.owner}/"))
 		Err(Foreign) => return Err(Fail.new(Internal, "the asset URL ${url} is not a package URL"))
 	}
-	found = facts!(fx, facts.roots, hash)?
+	found = facts!(fx, { roots: facts.roots, run, listed: facts.listed }, hash)?
 	check!(fx, args, { roots: facts.roots, origin: run.origin, setting: run.setting, url })
 	token = match facts.token {
 		Ok(t) => t
 		Err(None) => token!(fx, run)?
 	}
 	(sent, used) = post!(fx, run, { url, facts: found.list }, { token, retries: 0, tries: 0, renewed: Bool.False })?
-	Ok({ report: { owner: facts.job.owner, repo, tag: facts.job.tag, hash, created: sent.created, facts: found.list.len() }, token: used })
+	Ok({ report: { owner: facts.job.owner, repo, tag: facts.job.tag, hash, created: sent.created, facts: found.list.len() }, token: used, listed: found.listed })
 }
 
 # Step 3: the release of the tag, and the asset URL of each package (slice 279b, `Publish.assets`).
@@ -161,8 +167,10 @@ release! = |fx, net, job| {
 }
 
 # Steps 4 and 5: the facts of the hash. A `compat.db` that is busy or cannot be read is one warning and no facts (Q517).
-facts! : Fx, Roots, Str => Try({ list : List(Publish.Fact) }, Fail)
-facts! = |fx, roots, hash| {
+# Slice 277c (Q277c-3 (b)): when a stored unit fact is on a `-safe` twin, the registry list (`GET /v1/toolchains`, once for the command: `listed` keeps it) gives the twin tags that can go.
+facts! : Fx, { roots : Roots, run : Run, listed : Try(List(Str), [NotRead]) }, Str => Try({ list : List(Publish.Fact), listed : Try(List(Str), [NotRead]) }, Fail)
+facts! = |fx, input, hash| {
+	roots = input.roots
 	open = { path: Roots.item(roots, Item.CompatDb), busy_ms: Db.busy_ms, format: Db.format }
 	read = match fx.db_query!(open, FactsOf(hash)) {
 		Ok(Facts(rows)) => Ok(rows)
@@ -177,18 +185,24 @@ facts! = |fx, roots, hash| {
 	match read {
 		Err(cause) => {
 			fx.err!("warning: ${Publish.unread(cause)}\n")
-			Ok({ list: [] })
+			Ok({ list: [], listed: input.listed })
 		}
 		Ok(stored) => {
-			chosen = Publish.facts({ hash, stored })
+			units = Publish.units({ hash, stored })
+			listed = match input.listed {
+				Ok(tags) => tags
+				Err(NotRead) if units.any(|f| Pin.plain_of(f.nightly).is_ok()) => twin_tags!(fx, input.run, roots)
+				Err(NotRead) => []
+			}
+			kept = if (input.listed.is_ok() or units.any(|f| Pin.plain_of(f.nightly).is_ok())) Ok(listed) else input.listed
+			chosen = Publish.facts({ hash, stored, listed })
 			match chosen.warning {
 				Ok(text) => fx.err!("warning: ${text}\n")
 				Err(None) => {}
 			}
 			# Slice 269a1 (B1): the facts that stay local. The R-PUB3 text is only for no stored fact.
-			units = Publish.units({ hash, stored })
-			sent = units.keep_if(|f| Compiler.kind(f.nightly) == Nightly).len()
-			match Publish.skipped({ hash, sent, stored: units.len() }) {
+			sent = units.keep_if(|f| Compiler.kind(f.nightly) == Nightly or Publish.twin_listed(f.nightly, listed)).len()
+			match Publish.skipped({ hash, sent, stored: units.len(), unlisted: Publish.unlisted({ hash, stored, listed }) }) {
 				Ok(line) => match line.kind {
 					Warning => fx.err!("warning: ${line.text}\n")
 					Note => fx.err!("note: ${line.text}\n")
@@ -198,8 +212,21 @@ facts! = |fx, roots, hash| {
 			if units.is_empty() {
 				fx.err!("warning: ${Publish.no_facts(hash)}\n")
 			}
-			Ok({ list: chosen.list })
+			Ok({ list: chosen.list, listed: kept })
 		}
+	}
+}
+
+# Slice 277c (Q277c-3 (b), R-IX4): the tags of the registry compiler list for the host (`RegistryToolchains.list!`: the kept file, then `GET /v1/toolchains`). No list read is no tag: the twin facts stay local.
+twin_tags! : Fx, Run, Roots => List(Str)
+twin_tags! = |fx, run, roots| {
+	target = match Toolchain.host(fx.platform!()) {
+		Ok(host) => Ok(Nightlies.target(host))
+		Err(_) => Err(None)
+	}
+	match RegistryToolchains.list!(fx, { roots, origin: run.origin, version: Help.version, offline: Bool.False, source: run.setting }) {
+		Ok(got) => got.rows.keep_if(|row| Ok(row.target) == target).map(|row| row.tag)
+		Err(_) => []
 	}
 }
 

@@ -1,0 +1,4 @@
+# Q277c-4 (a) Q277-4 (b) A23 R-NS6 R-SO2 (slice 277c, gap 3 of 277b2): the setting is on and ROC_TOOLCHAIN names a git build. It has no twin and it runs as it is. A `tln` command that holds and runs it prints the note `note: git-5a5a5a5a has no -safe build; it runs as it is (safe-roc = true)` on stderr (the proxy prints none)
+probe json --file apps/a/main.roc env:ROC_TOOLCHAIN=git-5a5a5a5a
+# R-LY4: the setting is off (TALON_SAFE_ROC=0 over config.toml): no note
+probe json --file apps/a/main.roc env:ROC_TOOLCHAIN=git-5a5a5a5a env:TALON_SAFE_ROC=0

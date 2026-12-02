@@ -37,7 +37,8 @@ Evidence :: [].{
 
 	## The evidence of one package for `tln why`. `compiler` is the compiler of the member (Resolution 13, no download): `Err(None)` when none is selected. `lines` are in rank order. `notes` are the unit-fail notes
 	## (`Evidence.note`, no prefix) for the modules of the `Local` fail that the app does not import (`Evidence.ignored`).
-	Block : { compiler : Try(Str, [None]), lines : List(Evidence.Line), notes : List(Str) }
+	## Slice 277c (A21, TW24 proposal): `safe` is the line of a compiler that the setting `safe-roc` mapped to its twin (`Evidence.safe_line`), printed before `evidence on`.
+	Block : { compiler : Try(Str, [None]), lines : List(Evidence.Line), notes : List(Str), safe ?: Try(Str, [None]) }
 
 	## A unit fail that the scan of the used modules ignored (R-UM1): the package `hash` and the path of the failing module in the package (`Yaml.roc`).
 	Ignored : { hash : Str, path : Str }
@@ -115,8 +116,22 @@ Evidence :: [].{
 			first = block.lines.take_first(1).map(|l| line_text("*", l))
 			rest = block.lines.drop_first(1).map(|l| line_text(" ", l))
 			notes = block.notes.map(|n| "    note: ${n}\n")
-			"    evidence on ${compiler}:\n${Str.join_with(first.concat(rest).concat(notes), "")}"
+			roc = match block.?safe {
+				Ok(Ok(line)) => "    ${line}\n"
+				_ => ""
+			}
+			"${roc}    evidence on ${compiler}:\n${Str.join_with(first.concat(rest).concat(notes), "")}"
 		}
+	}
+
+	## Slice 277c (A21, TW24 proposal): `roc: <twin>, the -safe twin of <plain> (<source of the id>); safe-roc = true in config.toml` (`TALON_SAFE_ROC=1` for the environment). `source` is `Base.rank_text`.
+	safe_line : { twin : Str, plain : Str, source : Str, from : [Env, Config, Default] } -> Str
+	safe_line = |x| {
+		setting = match x.from {
+			Env => "TALON_SAFE_ROC=1"
+			Config | Default => "safe-roc = true in config.toml"
+		}
+		"roc: ${x.twin}, the -safe twin of ${x.plain} (${x.source}); ${setting}"
 	}
 
 	## The members of `data.members[]` of `tln why --json` that the evidence adds (R-OUT4: each fact that the text prints), in this order:

@@ -226,9 +226,13 @@ Publish :: [].{
 	## `Ok("sent 500 of <n> facts for <hash>: the registry takes at most 500 for a publish")` with `<n>` the number of facts that can go; else `Err(None)`.
 	##
 	## Slice 269a1 (R-PUB3, R-CH16, Q431 filter 3, B1): only a fact whose compiler is an official nightly tag goes. A fact on a release, a prerelease, a `git-`, `link-` or `copy-` build or a user-channel build stays local, and does not count for the 500 limit.
-	facts : { hash : Str, stored : List(Db.Fact) } -> { list : List(Publish.Fact), warning : Try(Str, [None]) }
+	##
+	## Slice 277c (A19, Q277c-3 (b), R-AP71): `listed` are the tags of the registry compiler list of the run (`GET /v1/toolchains`). A fact on a `-safe` twin goes when `listed` has the twin (`PinOrder.same_id`: either tag form).
+	## No `listed` (no list read): no twin fact goes.
+	facts : { hash : Str, stored : List(Db.Fact), listed ?: List(Str) } -> { list : List(Publish.Fact), warning : Try(Str, [None]) }
 	facts = |input| {
-		mine = Publish.units(input).keep_if(|f| PinOrder.is_nightly(f.nightly))
+		listed = input.?listed ?? []
+		mine = Publish.units({ hash: input.hash, stored: input.stored }).keep_if(|f| PinOrder.is_nightly(f.nightly) or Publish.twin_listed(f.nightly, listed))
 		sorted = mine.sort_with(|a, b| ProbeShare.by_text(a.nightly, b.nightly))
 		count = sorted.len()
 		list = sorted.map(|f| { nightly: f.nightly, target: f.target, result: Db.outcome_word(f.outcome), error_digest: Err(None) })
@@ -256,15 +260,28 @@ Publish :: [].{
 		}
 	}
 
+	## Slice 277c (Q277c-3 (b)): true when `id` is a `-safe` twin and `listed` has it (either tag form).
+	twin_listed : Str, List(Str) -> Bool
+	twin_listed = |id, listed| PinOrder.plain_of(id).is_ok() and listed.any(|one| PinOrder.same_id(one, id))
+
+	## Slice 277c (Q277c-3 (b)): the number of stored unit facts of `hash` on a `-safe` twin that `listed` does not have.
+	unlisted : { hash : Str, stored : List(Db.Fact), listed : List(Str) } -> U64
+	unlisted = |input| Publish.units({ hash: input.hash, stored: input.stored }).keep_if(|f| PinOrder.plain_of(f.nightly).is_ok() and !Publish.twin_listed(f.nightly, input.listed)).len()
+
 	## R-PU5, R-AP71: the stored unit facts of the hash (closure empty, target `any`), before the filter of slice 269a1.
 	units : { hash : Str, stored : List(Db.Fact) } -> List(Db.Fact)
 	units = |input| input.stored.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.target == "any")
 
 	## Slice 269a1 (B1, TW24 proposal): the text about the unit facts that stay local. `stored` is the number of `units`, `sent` the number that the filter of `facts` keeps (before the 500 limit).
 	## No stored fact, or all sent: `Err(None)`. None sent: a `Warning`. Else a `Note`.
-	skipped : { hash : Str, sent : U64, stored : U64 } -> Try({ kind : [Note, Warning], text : Str }, [None])
+	## Slice 277c (Q277c-3 (b), TW24 proposal): `unlisted` is the number of stored twin facts that the registry list does not have. Above 0 the reasons end with `, or a -safe build that the registry list does not have`.
+	skipped : { hash : Str, sent : U64, stored : U64, unlisted ?: U64 } -> Try({ kind : [Note, Warning], text : Str }, [None])
 	skipped = |x| {
-		why = "a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build."
+		why = if (x.?unlisted ?? 0) > 0 {
+			"a compiler that the registry does not take: a release, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have."
+		} else {
+			"a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build."
+		}
 		if x.stored == 0 or x.sent >= x.stored {
 			Err(None)
 		} else if x.sent == 0 {

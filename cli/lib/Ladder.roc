@@ -342,7 +342,12 @@ shown_path = |cwd, file| if (cwd != "" and file.starts_with("${cwd}/")) file.dro
 known_facts! : Fx, Roots, List({ file : Str, walked : Closure.Walked }), Str, Ladder.Loop => Try(List(Db.Fact), Fail)
 known_facts! = |fx, roots, closures, nightly, loop| {
 	keys = Units.keys({ nodes: Units.nodes(closures.map(|c| c.walked)), nightly }).keep_if(|key| !loop.looked.contains(key))
-	local = loop.checks.concat(Facts.load!(fx, { roots, keys })?)
+	# Slice 277c (Q277c-5 (a)): a key with a registry row on a held twin takes no copy of a plain local fact.
+	own = match loop.answer {
+		Ok(answer) => Matrix.rows({ runs: answer.runs, nearest: answer.nearest, domain: [{ id: nightly, published_at: 0, asset: Err(NoAsset) }] }).map(|r| { hash: r.hash, nightly: r.nightly, target: r.target })
+		Err(None) => []
+	}
+	local = loop.checks.concat(Facts.load!(fx, { roots, keys, plain: Bool.True, own })?)
 	# Slice 206e3b (R-EF1, R-EF3): the rank 2 facts of the answer, after the db rows (rank 1 wins). They are not written to `compat.db`.
 	reg = match loop.answer {
 		Ok(answer) => Matrix.rank2({ answer, domain: [{ id: nightly, published_at: 0, asset: Err(NoAsset) }], local, keys }).facts

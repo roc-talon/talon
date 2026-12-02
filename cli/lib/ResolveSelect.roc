@@ -42,8 +42,12 @@ ResolveSelect :: [].{
 	## Slice 032b (E1, R-SO7, R-SO14): the compiler that ranks 4 to 7 select for a read-only command (`tln why`), with no download and no `ranged!`. It is steps 2 to 4 of `choose!`: the same calls and the same `Compiler.select`.
 	## `request.compiler` is the `roc` on `PATH`. `NoCompiler` and `NoneInRange` (no installed compiler in the range) are `Err(None)`.
 	peek! : Fx, ResolveBase.Request, ResolveBase.Loaded => Try(Str, [None])
-	peek! = |fx, request, loaded| match picked!(fx, request, loaded, ResolveBase.settings_of(request, loaded), Err(Unset)) {
-		Ok(sel) => Ok(sel.id)
+	peek! = |fx, request, loaded| ResolveSelect.peek_rank!(fx, request, loaded).map_ok(|sel| sel.id)
+
+	## Slice 277c (A21): `peek!` with the rank of the id (for the source text of `why` under the setting `safe-roc`).
+	peek_rank! : Fx, ResolveBase.Request, ResolveBase.Loaded => Try({ id : Str, rank : Compiler.Rank }, [None])
+	peek_rank! = |fx, request, loaded| match picked!(fx, request, loaded, ResolveBase.settings_of(request, loaded), Err(Unset)) {
+		Ok(sel) => Ok({ id: sel.id, rank: sel.rank })
 		Err(_) => Err(None)
 	}
 

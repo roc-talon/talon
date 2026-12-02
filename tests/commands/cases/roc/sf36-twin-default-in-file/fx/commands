@@ -1,0 +1,4 @@
+# R-TF8 Q277-8 (a) (slice 277c, section 6 of the slice file): `default-roc` is always a plain id. A twin id in the file (an older tln that allowed it, a hand edit) is exit 19 with the R-TF8 hint, for `roc list` and for the other commands
+roc ls
+# the same with the setting on (home2): the setting is the one way to run a twin, `default-roc` stays plain
+env:HOME={w}/home2 roc ls

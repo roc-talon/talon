@@ -20,7 +20,7 @@ import Share
 ## | 0 | `Share.state` of `sharing` is `On` (the 5 conditions of R-SH2: `share = true`, a registry URL, no `--offline`, `DO_NOT_TRACK`, `CI`) | `Off(reason)`, the condition of `Share.Reason` | R-SH2, R-EV26 |
 ## | 1 | `origin` is `Probed`: the result of a probe that this command ran (not an old fact of `compat.db`, a fact from the registry, an inferred fact) | `NotProbed` | R-SH3 filter 1 |
 ## | 2 | `probe` is `Unit` or `Smoke`, or `ToolApp` with its 3 conditions true | `Kind` | R-SH3 filter 2 |
-## | 3 | `compiler.id` is a nightly tag (`Compiler.kind` gives `Nightly`; a release `X.Y.Z` is refused, Design Q431) and `compiler.recorded` (the sha256 of its asset is in `compat.db`, R-CV6) | `Compiler` | R-SH3 filter 3 |
+## | 3 | `compiler.id` is a nightly tag (`Compiler.kind` gives `Nightly`; a release `X.Y.Z` is refused, Design Q431) or its `-safe` twin (slice 277c, Q277-16 (b)), and `compiler.recorded` (the sha256 of its asset is in `compat.db`, R-CV6) | `Compiler` | R-SH3 filter 3 |
 ## | 4 | `hash` is in the set of hashes of `answers`: the `hash` of each `artifacts` row and of each `releases` row. Not a dep hash, a `platform_hash`, the hashes of `unknown`, `runs`, `nearest` or `hints` (Design Q432) | `NotInAnswer` | R-SH3 filter 4 |
 ## | 5 | No `bot` row of `answers` has the key (`hash`, `compiler.id`, `target`) (`Matrix.rows` with `domain`, the compiler compared with `PinOrder.same_id`) | `BotRow` | R-SH3 filter 5, R-EF3 |
 ## | 6 | `outcome` is `Pass`, `Fail` or `Crash`, and a `Fail` has no `machine_error` | `Result` | R-SH3 filter 6 |
@@ -83,7 +83,7 @@ ShareQueue :: [].{
 				Err(NotProbed)
 			} else if !kind_ok {
 				Err(Kind)
-			} else if !(Compiler.kind(fact.compiler.id) == Nightly and fact.compiler.recorded) {
+			} else if !((Compiler.kind(fact.compiler.id) == Nightly or PinOrder.plain_of(fact.compiler.id).is_ok()) and fact.compiler.recorded) {
 				Err(Compiler)
 			} else if !hashes.contains(fact.hash) {
 				Err(NotInAnswer)

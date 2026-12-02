@@ -1,0 +1,4 @@
+# Q277-14 (a)
+cache gc --dry-run
+# R-J3
+cache gc --dry-run --json

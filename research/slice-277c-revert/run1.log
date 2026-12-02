@@ -1,0 +1,19 @@
+base L0 [l0-15 l0-19 l0-5 l0-7 l0-8 l0-6 l0-12 l0-3]: PASS
+base L2 [verify/ gc/ publish/ probe/ roc/ evidence/ install/ update/ add/ registry/ /sf2 /sf3]: commands: 440 passed, 0 failed 
+M1: killed by L0 stage 1: FAIL[l0-19](exit 1)  8 passed; 1 failed; 0 compiler errors;
+M2: L0 PASS [l0-15 l0-19 l0-5]; L2 [verify/ gc/ publish/ probe/ roc/ evidence/ install/ update/ add/ registry/ /sf2 /sf3 /verify/]: commands: 440 passed, 0 failed 
+M3: killed by L0 stage 1: FAIL[l0-19](exit 1)  8 passed; 1 failed; 0 compiler errors;
+M4: killed by L0 stage 1: FAIL[l0-19](exit 1)  8 passed; 1 failed; 0 compiler errors;
+M5: L0 PASS [l0-15 l0-19 l0-5]; L2 [verify/ gc/ publish/ probe/ roc/ evidence/ install/ update/ add/ registry/ /sf2 /sf3]: commands: 440 passed, 0 failed 
+M6: L0 PASS [l0-15 l0-19 l0-5]; L2 [verify/ gc/ publish/ probe/ roc/ evidence/ install/ update/ add/ registry/ /sf2 /sf3]: commands: 440 passed, 0 failed 
+M7: killed by L0 stage 1: FAIL[l0-19](exit 1)  8 passed; 1 failed; 0 compiler errors;
+M8: killed by L0 stage 1: FAIL[l0-15](exit 1)  10 passed; 2 failed; 0 compiler errors;
+M9: L0 PASS [l0-15 l0-19 l0-3 l0-1]; L2 [roc/ /sf3]: roc/sf31-list-twin commands: 68 passed, 1 failed 
+M10: killed by L0 stage 1: FAIL[l0-15](exit 1)  11 passed; 1 failed; 0 compiler errors;
+M11: killed by L0 stage 1: FAIL[l0-19](exit 1)  8 passed; 1 failed; 0 compiler errors;
+M12: killed by L0 stage 1: FAIL[l0-15](exit 1)  10 passed; 2 failed; 0 compiler errors;
+M13: killed by L0 stage 1: FAIL[l0-15](exit 1)  11 passed; 1 failed; 0 compiler errors;
+M14: killed by L0 stage 1: FAIL[l0-15](exit 1)  11 passed; 1 failed; 0 compiler errors;
+M15: L0 PASS [l0-15 l0-19 l0-6]; L2 [publish/]: publish/pc10b-second-fails-json publish/pc10c-two-packages-json publish/pc10-second-fails publish/pf6-multi-package publish/pu10-flags publish/pu11-token-refused publish/pu12-renew-twice publish/pu14-no-queue-send publish/pu15-over-500 publish/pu16-no-previous publish/pu17-no-compiler publish/pu18-pin-installed publish/pu19-bump-less publish/pu1-publish-ok publish/pu20-bump-pass publish/pu21-bump-failed publish/pu22-bump-unreadable publish/pu23-bump-timeout publish/pu24-group-read-fails publish/pu25-pin-download publish/pu26-default-roc-missing publish/pu27-range-none publish/pu28-pin-download-default-set publish/pu29-range-download publish/pu30-repository-changed publish/pu6-retries publish/pu7-retries-exhausted publish/pu8-renew-401 publish/pu9-refused publish/rg9-publish-no-answer publish/rl1-release-fact commands: 6 passed, 31 failed 
+M16: L0 PASS [l0-15 l0-19 l0-4]; L2 [evidence/ /sf3]: commands: 14 passed, 0 failed 
+M17: L0 PASS [l0-15 l0-19 ]; L2 [install/ /sf3]: install/sf34-pick-twin commands: 14 passed, 1 failed 

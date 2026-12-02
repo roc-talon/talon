@@ -97,7 +97,8 @@ offered! = |fx, run, listed, how| {
 			flag = if (how.decided == Install) Ok(Yes) else Err(NoFlag)
 			asked = Prompt.ask!(fx, prompt, { mode: how.mode, yes: facts.yes, quiet: facts.quiet, flag })?
 			if (asked.answer != Yes) return Err(Consent.command_declined(offer.id))
-			done = RocInstall.install_offer!(fx, offer)?
+			# Slice 277c (Q277-9 (a), Q277b-4 (a), R-SO24 case 4): the pick of R-SO14 is an install for a run: a mapped twin sets `default-roc` to its plain id when none is set.
+			done = RocInstall.install_offer!(fx, if (how.picked) { ..offer, ctx: { ..offer.ctx, for_run: Bool.True } } else offer)?
 			Ok({ id: done.id, installed: listed.append(done.id), downloads: 1 })
 		}
 	}

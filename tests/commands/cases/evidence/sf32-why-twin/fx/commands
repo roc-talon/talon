@@ -1,0 +1,4 @@
+# A21 U4 Q277-6 (a) (slice 277c): the setting is on and the compiler of the member is the global default X (rank 6): `why` shows the twin, the evidence is the TWIN's own row (a fail, no module), never the plain row (a pass)
+why json --file pc/main.roc
+# TALON_SAFE_ROC=0: the plain build: the plain row (a pass), no line of the twin
+why json --file pc/main.roc env:TALON_SAFE_ROC=0

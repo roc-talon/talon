@@ -8,6 +8,7 @@ import Locked
 import ManageUpdate
 import ManageUse
 import Pin
+import SafeRoc
 import Text
 import toml.Toml
 import toml.Value
@@ -65,6 +66,7 @@ Manage :: [].{
 	)
 
 	## R-LY1: the kind of an installed id. A name that starts with `git-`, `link-` or `copy-` is that kind. A nightly tag or the id of a user-channel build (`Pin.counts_as_nightly`, R-CH17) is `Nightly`. Any other id of `Compiler.installed` is a `Release`.
+	## Slice 277c (A21, R-TF2): a `-safe` twin of a nightly is `Nightly` too (no new kind word; the table shows `nightly-safe`).
 	kind_of : Str -> [Nightly, Release, Git, Link, Copy]
 	kind_of = |id| if id.starts_with("git-") {
 		Git
@@ -72,7 +74,7 @@ Manage :: [].{
 		Link
 	} else if id.starts_with("copy-") {
 		Copy
-	} else if Pin.counts_as_nightly(id) {
+	} else if Pin.counts_as_nightly(id) or Pin.plain_of(id).is_ok() {
 		Nightly
 	} else {
 		Release
@@ -152,8 +154,21 @@ Manage :: [].{
 	## (no more `/`); any other `repo` text shows in full. With no row that has an origin the table is as before (no column). The warning and the empty case do not change.
 	##
 	## Each element is one line with its `\n`.
-	ls_report : { rows : List(Manage.Row), origins : List(Manage.Origin), default : Try(Str, [Unset]), users ?: List(Manage.User) } -> { stdout : List(Str), stderr : List(Str) }
+	##
+	## Slice 277c (A21, R-LY4, R-OUT2 proposal): the KIND of a `-safe` twin is `nightly-safe`. With `safe` on, the table has one line before it: `safe-roc = true (<source>): runs use the -safe twin of the selected compiler`
+	## (`config.toml`, or `TALON_SAFE_ROC=1` for `Env`). The empty case has no such line.
+	ls_report : { rows : List(Manage.Row), origins : List(Manage.Origin), default : Try(Str, [Unset]), users ?: List(Manage.User), safe ?: { on : Bool, source : SafeRoc.Source } } -> { stdout : List(Str), stderr : List(Str) }
 	ls_report = |facts| {
+		safe_line = match facts.?safe {
+			Ok({ on, source }) if on => {
+				from = match source {
+					Env => "TALON_SAFE_ROC=1"
+					Config | Default => "config.toml"
+				}
+				["safe-roc = true (${from}): runs use the -safe twin of the selected compiler\n"]
+			}
+			_ => []
+		}
 		warning = match facts.default {
 			Ok(id) if !facts.rows.any(|r| r.is_default) => ["warning: the default compiler ${id} is not installed\n"]
 			_ => []
@@ -161,7 +176,7 @@ Manage :: [].{
 		if facts.rows.is_empty() {
 			{ stdout: ["no compiler is installed. Run: tln roc install @latest\n"], stderr: warning }
 		} else {
-			{ stdout: table(facts.rows, facts.origins, facts.?users ?? []), stderr: warning }
+			{ stdout: safe_line.concat(table(facts.rows, facts.origins, facts.?users ?? [])), stderr: warning }
 		}
 	}
 
@@ -170,6 +185,7 @@ Manage :: [].{
 	##
 	## Slice 071 (R-R15, R-OUT4, proposal): the row of a `git` kind has 2 more keys after `default`: `repo` and `ref`, the texts of its `Manage.Origin` as they are (the stored URL, raw), or `null` for both when no origin has its id. A row of another kind has no such key.
 	## Slice 242 (R-CH13): the row of a user-channel build has 3 more keys after `default`: `channel`, `source` (text or `null`) and `channel_removed`.
+	## Slice 277c (R-TF2, R-OUT4 proposal): the row of a `-safe` twin has the key `twin_of` (the plain id) after `default`; its `kind` stays `nightly`.
 	ls_data : { rows : List(Manage.Row), origins : List(Manage.Origin), default : Try(Str, [Unset]), users ?: List(Manage.User) } -> JsonDoc
 	ls_data = |facts| JsonDoc.Obj([
 		("default", text_or_null(facts.default.map_err(|Unset| None))),
@@ -444,6 +460,8 @@ row_doc = |row, origins, users| {
 			Err(_) => []
 		}
 		JsonDoc.Obj(base.concat(own))
+	} else if Pin.plain_of(row.id).is_ok() {
+		JsonDoc.Obj(base.concat([("twin_of", JsonDoc.Text(Pin.plain_of(row.id) ?? ""))]))
 	} else if row.kind == Git {
 		source = match origin_for(origins, row.id) {
 			Ok(o) => [("repo", JsonDoc.Text(o.repo)), ("ref", JsonDoc.Text(o.ref))]
@@ -501,7 +519,7 @@ table = |rows, origins, users| {
 	}
 	kind_of_row = |r| match users.find_first(|u| u.id == r.id) {
 		Ok(u) => u.name
-		Err(_) => Manage.kind_text(r.kind)
+		Err(_) => if (Pin.plain_of(r.id).is_ok()) "nightly-safe" else Manage.kind_text(r.kind)
 	}
 	has_source = rows.any(|r| source_of(r) != Err(NotFound))
 	head = { mark: "  ", id: "ID", kind: "KIND", installed: "INSTALLED", used: "LAST USE", source: "SOURCE" }

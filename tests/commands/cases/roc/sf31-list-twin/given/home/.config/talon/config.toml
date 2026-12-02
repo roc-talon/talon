@@ -1,0 +1,3 @@
+# the setting is on (config.toml)
+safe-roc = true
+default-roc = "nightly-2026-10-14-38a3029"

@@ -10,6 +10,7 @@ import IndexQuery
 import Item
 import Net
 import Nightlies
+import Pin
 import PrivacyGuard
 import ProbeShare
 import QueueSend
@@ -88,7 +89,8 @@ ProbeShareFlow :: [].{
 			None => []
 			Some(found) => [found]
 		}
-		domain = stored.map(|f| f.nightly).keep_if(|id| Compiler.kind(id) == Nightly).map(|id| { id, published_at: 0, asset: Err(NoAsset) })
+		# Slice 277c (Q663 part 2, A19): the twins are releases of D too, so a bot row of a twin stops its fact.
+		domain = stored.map(|f| f.nightly).keep_if(|id| Compiler.kind(id) == Nightly or Pin.plain_of(id).is_ok()).map(|id| { id, published_at: 0, asset: Err(NoAsset) })
 		plan = ProbeShare.rows({ hash: input.hash, facts: stored, recorded, answers, headers: [], domain, talon_version: Help.version, queued_at: "" })
 		if plan.rows.is_empty() {
 			return Ok({ ..none, kept_back: plan.kept_back })
@@ -124,7 +126,8 @@ guard! = |fx, input| if input.source.is_empty() {
 recorded! : Fx, Db.Open, { stored : List(Db.Fact), host : Nightlies.Host } => Try(List(Str), Fail)
 recorded! = |fx, open, facts| {
 	target = Nightlies.target(facts.host)
-	tags = facts.stored.map(|f| f.nightly).keep_if(|id| Compiler.kind(id) == Nightly).fold([], |found, id| if (found.contains(id)) found else found.append(id))
+	# Slice 277c (Q277-16 (b)): the first-seen rows of the twins of the facts too (made only by a list that has the twin row, U3).
+	tags = facts.stored.map(|f| f.nightly).keep_if(|id| Compiler.kind(id) == Nightly or Pin.plain_of(id).is_ok()).fold([], |found, id| if (found.contains(id)) found else found.append(id))
 	match fx.db_query!(open, Pinned(tags.map(|tag| { tag, target }))) {
 		Ok(Pinned(rows)) => Ok(rows.keep_if(|r| r.target == target).map(|r| r.tag))
 		Ok(_) => Ok([])

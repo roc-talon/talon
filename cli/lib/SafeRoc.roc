@@ -57,7 +57,7 @@ SafeRoc :: [].{
 					Err(_) => Ok({ selected: { ..sel, id: twin, state: Missing }, note: Err(None) })
 				}
 				Err(NoTwin) => if is_local(sel.id) or Channel.user_parts(sel.id).is_ok() {
-					Ok({ selected: sel, note: Ok("${sel.id} has no -safe build; it runs as it is (safe-roc = true)") })
+					Ok({ selected: sel, note: Ok(SafeRoc.local_note(sel.id)) })
 				} else {
 					Err(SafeRoc.no_twin({ id: sel.id, host: run.host, source: run.source }))
 				}
@@ -68,12 +68,18 @@ SafeRoc :: [].{
 	## Slice 277b2 (Q277-6 (a), Q277-2 (b)): the compiler that a command holds and probes (R-SO19: `install`, `add`, `update`, `upgrade`, `verify`, `probe`, `outdated`). `from` is the rank of the held id.
 	## As `map` with no installed list (the start of the probes finds the twin or downloads it): rank `Env` (`ROC_TOOLCHAIN`) is named and stays, a nightly gives its twin, a local or user-channel build stays, a release stops (exit 10).
 	## `mapped` is the source text of the held id (`Base.rank_text`) for the consent text of a twin download (Q277b2-1 (a)). `Err(None)` when the id did not change.
-	held : { on : Bool, source : SafeRoc.Source, host : Str, id : Str, from : Base.Rank } -> Try({ id : Str, mapped : Try(Str, [None]) }, Fail)
+	## `note` (slice 277c, Q277-4 (b), Q277c-4 (a), Q277c-6 (a)): the text for a local or user-channel build that the command runs under the setting, at any rank (also `Env`). Else `Err(None)`.
+	held : { on : Bool, source : SafeRoc.Source, host : Str, id : Str, from : Base.Rank } -> Try({ id : Str, mapped : Try(Str, [None]), note : Try(Str, [None]) }, Fail)
 	held = |run| {
 		done = SafeRoc.map({ on: run.on, source: run.source, host: run.host, selected: { id: run.id, rank: run.from, state: Installed }, installed: [] })?
 		id = done.selected.id
-		Ok({ id, mapped: if (id == run.id) Err(None) else Ok(Base.rank_text({ id: run.id, rank: run.from })) })
+		note = if (run.on and (is_local(run.id) or Channel.user_parts(run.id).is_ok())) Ok(SafeRoc.local_note(run.id)) else Err(None)
+		Ok({ id, mapped: if (id == run.id) Err(None) else Ok(Base.rank_text({ id: run.id, rank: run.from })), note })
 	}
+
+	## Q277-4 (b): the note of a build that has no twin and runs as it is.
+	local_note : Str -> Str
+	local_note = |id| "${id} has no -safe build; it runs as it is (safe-roc = true)"
 
 	## Q277-3 (a), A16: the stop when the setting is on and the selected compiler has no twin for the host. Kind `NoTuple` (exit 10). `id` is the PLAIN id.
 	no_twin : { id : Str, host : Str, source : SafeRoc.Source } -> Fail

@@ -100,7 +100,10 @@ Gc :: [].{
 	## | 5 | A project of `projects` pins it (`Manage.pinned_by`), or an id of `pinned` is it (slice 243, R-CH17, Design Q619 G1: the ids of `[toolchain] roc = "=<id>"` of the root `talon.toml` of the live projects, `Channel.toml_pin`), whatever the age of the toolchain (D17: an old nightly can leave the release list, so it may not download again) | `Keep(Pinned)` |
 	## | 6 | `now - used` is not more than `age` | `Keep(Used)` |
 	## | 7 | All other toolchains: a `git-*` build, a nightly, a release | `Remove` |
-	toolchains : { rows : List(Manage.Row), projects : List(Gc.Project), now : U64, age : U64, pinned ?: List(Str) } -> List(Gc.Choice)
+	##
+	## Slice 277c (A20, Q277-14 (a)): a `-safe` twin is kept as its plain id is kept: rows 2 and 5 also read the plain id of a twin (`Pin.plain_of`). `default` is the `default-roc` of `config.toml`:
+	## the twin of the default is `Keep(Default)` also when the plain id is not installed (R-SO24 case 4). No `default`: the default rows only.
+	toolchains : { rows : List(Manage.Row), projects : List(Gc.Project), now : U64, age : U64, pinned ?: List(Str), default ?: Try(Str, [Unset]) } -> List(Gc.Choice)
 	toolchains = |facts| facts.rows.map(|row| { id: row.id, verdict: verdict_of(row, facts) })
 
 	## R-D2, R-D1 (slice 061): the Zig installs in the store. `entries` is the listing of `<cache>/toolchains` (`Fx.list_dirs!`, the first result of the 6 dirs of `scan_dirs`, as `Compiler.installed` gets it).
@@ -325,22 +328,37 @@ is_over : U64, U64, U64 -> Bool
 is_over = |time, now, span| now > time and now - time > span
 
 # R-GC5, D17: the first row of the table in the doc of `toolchains` that fits.
-verdict_of : Manage.Row, { rows : List(Manage.Row), projects : List(Gc.Project), now : U64, age : U64, pinned ?: List(Str) } -> [Remove, Keep(Gc.Why)]
-verdict_of = |row, facts| if row.kind == Link or row.kind == Copy {
-	Keep(Hand)
-} else if row.is_default {
-	Keep(Default)
-} else {
-	match used_time(row) {
-		Err(Unknown) => Keep(NoTime)
-		Ok(used) => if !is_over(used, facts.now, 86400) {
-			Keep(LastDay)
-		} else if !Manage.pinned_by({ id: row.id, projects: facts.projects }).is_empty() or (facts.?pinned ?? []).any(|id| Pin.same_id(id, row.id)) {
-			Keep(Pinned)
-		} else if !is_over(used, facts.now, facts.age) {
-			Keep(Used)
-		} else {
-			Remove
+verdict_of : Manage.Row, { rows : List(Manage.Row), projects : List(Gc.Project), now : U64, age : U64, pinned ?: List(Str), default ?: Try(Str, [Unset]) } -> [Remove, Keep(Gc.Why)]
+verdict_of = |row, facts| {
+	# Slice 277c (Q277-14 (a)): the ids whose keep keeps this row: the id, and the plain id of a twin.
+	ids = match Pin.plain_of(row.id) {
+		Ok(plain) => [row.id, plain]
+		Err(NotTwin) => [row.id]
+	}
+	is_default = |plain| match facts.?default ?? Err(Unset) {
+		Ok(default) => Pin.same_id(default, plain)
+		Err(Unset) => Bool.False
+	}
+	twin_of_default = match Pin.plain_of(row.id) {
+		Ok(plain) => facts.rows.any(|one| one.is_default and Pin.same_id(one.id, plain)) or is_default(plain)
+		Err(NotTwin) => Bool.False
+	}
+	if row.kind == Link or row.kind == Copy {
+		Keep(Hand)
+	} else if row.is_default or twin_of_default {
+		Keep(Default)
+	} else {
+		match used_time(row) {
+			Err(Unknown) => Keep(NoTime)
+			Ok(used) => if !is_over(used, facts.now, 86400) {
+				Keep(LastDay)
+			} else if ids.any(|id| !Manage.pinned_by({ id, projects: facts.projects }).is_empty() or (facts.?pinned ?? []).any(|one| Pin.same_id(one, id))) {
+				Keep(Pinned)
+			} else if !is_over(used, facts.now, facts.age) {
+				Keep(Used)
+			} else {
+				Remove
+			}
 		}
 	}
 }
