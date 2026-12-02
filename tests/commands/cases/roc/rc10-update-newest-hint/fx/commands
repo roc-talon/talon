@@ -1,0 +1,2 @@
+# R-RU1 R-RU5 Q648 Q269c1-1 B1: the default 0.1.0 is the newest release, and the current directory is a project that pins a nightly. The result is `0.1.0 is the newest`, and the project hint (line A) is printed: the hint is kept under two lines.
+env:CI=true roc update

@@ -257,7 +257,7 @@ Nightlies :: [].{
 	## | `Ambiguous({ text, ids })` | The prefix matches 2 or more ids. `ids` are those ids in the order of `named`. |
 	## | `NoBase` | A relative step, and no compiler is selected (R-SO14) |
 	## | `BaseNotListed(id)` | A relative step, and the selected compiler `id` is not in `auto` (question Q3) |
-	## | `OutOfRange({ base, step })` | The step goes past the oldest or the newest compiler of `auto` |
+	## | `OutOfRange({ base, step })` | The step goes past the oldest or the newest compiler of `auto` in the line of `base` |
 	## | `UserTag({ text, name })` | Slice 241 (R-SL6): `@<user id>`, the tag of a user channel, is not a ref |
 	PickError : [Empty, NoMatch(Str), Ambiguous({ text : Str, ids : List(Str) }), NoBase, BaseNotListed(Str), OutOfRange({ base : Str, step : I64 }), UserTag({ text : Str, name : Str })]
 
@@ -273,7 +273,7 @@ Nightlies :: [].{
 	## | Text | Result |
 	## | --- | --- |
 	## | `latest` (after `@`) | The last id of `auto` (R-SL5, R-NS3). `Err(Empty)` for an empty `auto`. |
-	## | A step `-N` or `+N` (after `@`) | The id N places before (`-`) or after (`+`) `base` in `auto` (R-SL7). `base` is found as `canonical` finds an id. `Err(NoBase)`, `Err(BaseNotListed)`, `Err(OutOfRange)`. |
+	## | A step `-N` or `+N` (after `@`) | The id N places before (`-`) or after (`+`) `base` in `auto` (R-SL7). `base` is found as `canonical` finds an id. Slice 269c1 (Q648, B4): only the ids of `auto` in the line of `base` (`PinOrder.line`) count, so a step never goes into the other line. `Err(NoBase)`, `Err(BaseNotListed)`, `Err(OutOfRange)`. |
 	## | A full nightly id that is in `named`, exact | That id |
 	## | A full nightly id in the other form (date and sha equal) of an id of `named` | The id of `named`, so the tag text (R-CV1) |
 	## | Any other text | A prefix (byte order, no change of case). One id of `named` has it: that id. None: `NoMatch`. 2 or more: `Ambiguous` (R-SC10) |
@@ -687,21 +687,24 @@ sha256_of = |digest| {
 	if (digest.starts_with("sha256:") and hex.count_utf8_bytes() == 64 and hex.to_utf8().all(is_hex)) Ok(hex) else Err(None)
 }
 
-# R-SL7: the id `n` places from `base` in `auto`.
+# R-SL7: the id `n` places from `base` in `auto`. Slice 269c1 (Q648, B4): only the ids of the line of `base` count, so a step never goes into the other line.
 step_from : List(Str), Try(Str, [None]), I64 -> Try(Str, Nightlies.PickError)
-step_from = |auto, base, n| match base {
+step_from = |all, base, n| match base {
 	Err(None) => Err(NoBase)
-	Ok(b) => match auto.find_first_index(|id| id == b or Nightlies.same_nightly(id, b)) {
-		Err(NotFound) => Err(BaseNotListed(b))
-		Ok(i) => {
-			from = auto.get(i) ?? b
-			target = i.to_i64_wrap() + n
-			if target < 0 {
-				Err(OutOfRange({ base: from, step: n }))
-			} else {
-				match auto.get(target.to_u64_wrap()) {
-					Ok(id) => Ok(id)
-					Err(_) => Err(OutOfRange({ base: from, step: n }))
+	Ok(b) => {
+		auto = all.keep_if(|id| PinOrder.line(id) == PinOrder.line(b))
+		match auto.find_first_index(|id| id == b or Nightlies.same_nightly(id, b)) {
+			Err(NotFound) => Err(BaseNotListed(b))
+			Ok(i) => {
+				from = auto.get(i) ?? b
+				target = i.to_i64_wrap() + n
+				if target < 0 {
+					Err(OutOfRange({ base: from, step: n }))
+				} else {
+					match auto.get(target.to_u64_wrap()) {
+						Ok(id) => Ok(id)
+						Err(_) => Err(OutOfRange({ base: from, step: n }))
+					}
 				}
 			}
 		}

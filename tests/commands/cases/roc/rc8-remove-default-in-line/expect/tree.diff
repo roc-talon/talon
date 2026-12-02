@@ -1,0 +1,14 @@
+--- home/.cache/roc/toolchains/0.1.1/.talon.json
++++ home/.cache/roc/toolchains/0.1.1/.talon.json
+@@ -1 +0,0 @@
+-{"format":1,"id":"0.1.1","url":"http://127.0.0.1:1/dl/0.1.1","sha256":"00","sha256_source":"github-digest","typed":"0.1.1","compat":null,"installed_at":"2026-12-01T12:00:00Z","published_at":"2026-11-29T20:00:00Z"}
+--- home/.cache/roc/toolchains/0.1.1/roc
++++ home/.cache/roc/toolchains/0.1.1/roc
+@@ -1 +0,0 @@
+-fake
+\ No newline at end of file
+--- home/.config/talon/config.toml
++++ home/.config/talon/config.toml
+@@ -1 +1 @@
+-default-roc = "0.1.1"
++default-roc = "0.1.0"

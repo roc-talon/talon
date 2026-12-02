@@ -1,0 +1,2 @@
+# R-RU1 R-RU2 Q648 B1: the default nightly-2026-10-20-abcdef0 is installed and is newer than the newest nightly of the list (nightly-2026-10-18-5349569, a stale list). No download, no move back: `<default> is the newest`.
+roc update

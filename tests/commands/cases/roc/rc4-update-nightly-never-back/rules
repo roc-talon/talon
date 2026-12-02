@@ -1,0 +1,1 @@
+R-RU1 R-RU2 Q648 B1 (slice 269c1, F4; mutant M1). TALON_REGISTRY=direct. A nightly default does not read the release list (slice 269b1 reads_releases). RED today: the older nightly is installed and the default moves back. The Fx calls are a proposal (TW24): the nightlies list read and the compat.db pins, then the decision.

@@ -1,0 +1,109 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+read_files $HOME/.config/talon/config.toml
+clock
+platform
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
+programs gh
+http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+ask "Download 1 compiler, 95.0 MB: 0.1.1? [Y/n] "
+lock $HOME/.cache/roc/toolchains/0.1.1 nowait: held
+list_dirs $HOME/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.1/roc-linux_x86_64-0.1.1.tar.gz
+sha256_file $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - tar -xf $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz -C $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp --strip-components=1
+delete $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc
+list_dirs $HOME/.cache/roc
+write_atomic $HOME/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $HOME/.cache/roc/talon/tmp/0123456789abcdef $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc check $HOME/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $HOME/.cache/roc
+delete $HOME/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/.talon.json
+lock $HOME/.config/talon/config.toml nowait: held
+read_files $HOME/.config/talon/config.toml
+unlock $HOME/.config/talon/config.toml
+rename $HOME/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/0.1.1
+unlock $HOME/.cache/roc/toolchains/0.1.1
+lock $HOME/.config/talon/config.toml nowait: held
+read_files $HOME/.config/talon/config.toml
+read_files $HOME/.config/talon/config.toml
+write_atomic $HOME/.config/talon/config.toml
+unlock $HOME/.config/talon/config.toml
+cwd
+list_dirs $PROJECT
+list_dirs $WORK
+args
+env_all
+tty
+read_files $HOME2/.config/talon/config.toml
+env_all
+read_files $HOME2/.config/talon/config.toml
+clock
+platform
+read_files $HOME2/.config/talon/config.toml
+list_dirs $HOME2/.cache/roc/toolchains
+list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies
+programs gh
+http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.meta
+db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+ask "Download 1 compiler, 95.0 MB: 0.1.1? [Y/n] "
+lock $HOME2/.cache/roc/toolchains/0.1.1 nowait: held
+list_dirs $HOME2/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.1/roc-linux_x86_64-0.1.1.tar.gz
+sha256_file $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - tar -xf $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz -C $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp --strip-components=1
+delete $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc
+list_dirs $HOME2/.cache/roc
+write_atomic $HOME2/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $HOME2/.cache/roc/talon/tmp/0123456789abcdef $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc check $HOME2/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $HOME2/.cache/roc
+delete $HOME2/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/.talon.json
+lock $HOME2/.config/talon/config.toml nowait: held
+read_files $HOME2/.config/talon/config.toml
+read_files $HOME2/.config/talon/config.toml
+write_atomic $HOME2/.config/talon/config.toml
+unlock $HOME2/.config/talon/config.toml
+rename $HOME2/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp $HOME2/.cache/roc/toolchains/0.1.1
+unlock $HOME2/.cache/roc/toolchains/0.1.1
+cwd
+list_dirs $PROJECT
+list_dirs $WORK

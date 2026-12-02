@@ -1,0 +1,2 @@
+# Q648 R-RU1 Q671: 2 nightlies of one day. The default nightly-2026-10-18-aaaaaaa was published at 15:00, nightly-2026-10-18-fffffff at 10:00. The tag text says fffffff is later, the time says aaaaaaa is. The default is the newest: nothing is installed, no move.
+roc update

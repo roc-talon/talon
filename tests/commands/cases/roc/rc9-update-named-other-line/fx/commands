@@ -1,0 +1,4 @@
+# R-RU1 R-RU2 R-CH15 Q648 Q269c1-2 B2: the default is 0.1.0 (a release). `roc update nightly` names the nightly line: the newest allowed nightly is installed (the person agrees), the default stays 0.1.0, and a note names `tln roc default <id>`.
+roc update nightly
+# R-RU1 R-RU2 RQ4-a Q648 Q269c1-2 B2: home2, the default is the newest nightly. `roc update stable` installs the newest allowed release (0.1.1), the default stays, and a note names `tln roc default 0.1.1`.
+roc update stable env:HOME={w}/home2

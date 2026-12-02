@@ -1,0 +1,8 @@
+== roc update
+installed 0.1.1
+the default compiler moved from 0.1.0 to 0.1.1
+exit 0
+== roc update env:HOME={w}/home2
+installed 0.1.1
+0.1.1 is now the default compiler
+exit 0

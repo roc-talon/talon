@@ -1,0 +1,10 @@
+== roc install @-1
+0.1.0 is already installed
+exit 0
+== roc install @+1 env:HOME={w}/home2
+exit 2
+== roc install @-1 env:HOME={w}/home3
+exit 2
+== roc install @+1 env:HOME={w}/home4
+0.1.1 is already installed
+exit 0

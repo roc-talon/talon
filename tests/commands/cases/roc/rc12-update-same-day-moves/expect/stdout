@@ -1,0 +1,4 @@
+== roc update
+installed nightly-2026-10-18-aaaaaaa
+the default compiler moved from nightly-2026-10-18-fffffff to nightly-2026-10-18-aaaaaaa
+exit 0

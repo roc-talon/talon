@@ -1,0 +1,4 @@
+== env:CI=true roc update
+0.1.0 is the newest
+note: the project $PROJECT/main.roc pins nightly-2026-10-09-258ab27, so it stays on that compiler. To move it with a check, run: tln upgrade roc
+exit 0

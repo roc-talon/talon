@@ -1,0 +1,2 @@
+# Q648 R-RU1 Q671: the mirror of rc11. The default nightly-2026-10-18-fffffff was published at 10:00, nightly-2026-10-18-aaaaaaa at 15:00. The tag text says the default is later, the time says aaaaaaa is. aaaaaaa is newer: it is installed and the default moves to it.
+roc update

@@ -3,6 +3,7 @@ import Channel
 import Fail
 import JsonDoc
 import Pin
+import PinOrder
 import Toolchain
 
 ## The pure texts of `tln roc update` (slice 036b3: split from `Manage`). `Manage.update_move` stays in `Manage`, because it uses `Manage.kind_of`. Texts and `data` fields are a proposal (R-OUT2, TW24).
@@ -20,7 +21,8 @@ ManageUpdate :: [].{
 	update_name : Args -> Try(Try(Str, [NoName]), Fail)
 	update_name = |args| match args.operands {
 		[] => Ok(Err(NoName))
-		[one] => if one == "nightly" {
+		# Slice 269c1 (RQ4 (a)): the line word `stable` is a name of `roc update` too.
+		[one] => if one == "nightly" or one == "stable" {
 			Ok(Ok(one))
 		} else {
 			match Channel.name_check(one) {
@@ -31,6 +33,26 @@ ManageUpdate :: [].{
 			}
 		}
 		many => Err(Fail.new(Usage, "tln roc update takes at most one channel name, got ${many.len().to_str()}"))
+	}
+
+	## Slice 269c1 (R-RU1, R-RU2, Q648, Q269c1-3): `roc update` never moves back and never crosses a line. `id` is the pick (the newest allowed compiler of the line of the default).
+	## `Newest(default)`: the default is a nightly or a release, and `id` is not after it (older, the same, or of the other line). Else (no default, a prerelease, a git, link, copy or user build): `Take`.
+	line_step : { default : Try(Str, [Unset]), id : Str, times : List({ id : Str, published_at : U64 }) } -> [Take, Newest(Str)]
+	line_step = |facts| match facts.default {
+		Ok(current) if Pin.line(current) == Nightly or PinOrder.is_release(current) => match Pin.order({ a: facts.id, b: current, times: facts.times }) {
+			After => Take
+			Before | Same | Apart => Newest(current)
+		}
+		_ => Take
+	}
+
+	## Slice 269c1 (R-RU2, R-CH15 (1), Q648, Q269c1-2, TW24 proposal): the note when `roc update nightly` or `roc update stable` installs `id` of the other line than the default. The default stays.
+	## Same line, or a default of no line: `Err(None)`.
+	line_note : { default : Str, id : Str } -> Try(Str, [None])
+	line_note = |facts| match (Pin.line(facts.default), Pin.line(facts.id)) {
+		(Stable, Nightly) => Ok(other_line_note(facts.default, "a release", facts.id))
+		(Nightly, Stable) => Ok(other_line_note(facts.default, "a nightly", facts.id))
+		_ => Err(None)
 	}
 
 	## R-RU1, R-RU2, R-OUT2 (slice 026, a proposal, answer Q1 of the review): the lines of `roc update`. `installed` is true when this run downloaded `id`. `default` is what the command did to the global default:
@@ -129,9 +151,14 @@ channel_of = |id| match Channel.user_parts(id) {
 	Err(_) => ""
 }
 
-# R-RU2, R-CH15: the note of a default that stays.
+other_line_note : Str, Str, Str -> Str
+other_line_note = |kept, kind, id| "note: the default compiler ${kept} is ${kind}, so it stays. To use ${id}, run: tln roc default ${id}\n"
+
+# R-RU2, R-CH15: the note of a default that stays. Slice 269c1 (Q269c1-2): a default of the other line than `id` has the text of `line_note`.
 stay_note : Str, Str -> Str
-stay_note = |id, kept| if Channel.user_parts(kept).is_ok() {
+stay_note = |id, kept| if ManageUpdate.line_note({ default: kept, id }).is_ok() {
+	ManageUpdate.line_note({ default: kept, id }) ?? ""
+} else if Channel.user_parts(kept).is_ok() {
 	"note: the default compiler ${kept} is a build of the channel ${channel_of(kept)}, so it stays. To change it, run: tln roc default ${id}\n"
 } else if Pin.is_id(kept) {
 	"note: the default compiler ${kept} is not a build of the channel ${channel_of(id)}, so it stays. To change it, run: tln roc default ${id}\n"

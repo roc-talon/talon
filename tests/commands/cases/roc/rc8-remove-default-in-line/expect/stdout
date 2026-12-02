@@ -1,0 +1,4 @@
+== roc remove 0.1.1
+removed 0.1.1
+the default compiler is now 0.1.0
+exit 0

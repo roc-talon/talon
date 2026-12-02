@@ -1,0 +1,8 @@
+# R-SL7 R-SC Q648 RQ3-a B4: HOME has 0.1.0 and 0.1.1, the default is 0.1.1. `@-1` is the release before the base: 0.1.0 (installed). The step counts in the release line, so the release list is read for it (as for @latest).
+roc install @-1
+# R-SL7 Q648 B4: home2, the default is 0.1.1 (the newest release). `@+1` is an error. It is not the oldest nightly.
+roc install @+1 env:HOME={w}/home2
+# R-SL7 Q648 B4: home3, the default is 0.1.0 (the oldest release). `@-1` is an error. It is not a nightly.
+roc install @-1 env:HOME={w}/home3
+# R-SL7 Q648 B4: home4, the default is 0.1.0. `@+1` is 0.1.1 (installed).
+roc install @+1 env:HOME={w}/home4

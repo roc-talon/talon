@@ -1,0 +1,2 @@
+# R-RU1 R-RU2 Q648 B1 D7 (a): the default is 0.1.0 and the release list of roc-lang/roc answers 500. The run goes on with the nightlies only (the note of slice 269b1), but a release default never moves into a nightly: nothing is installed, the default stays, the text is `0.1.0 is the newest`.
+roc update

@@ -1,0 +1,8 @@
+== roc update nightly
+installed nightly-2026-10-18-5349569
+note: the default compiler 0.1.0 is a release, so it stays. To use nightly-2026-10-18-5349569, run: tln roc default nightly-2026-10-18-5349569
+exit 0
+== roc update stable env:HOME={w}/home2
+installed 0.1.1
+note: the default compiler nightly-2026-10-18-5349569 is a nightly, so it stays. To use 0.1.1, run: tln roc default 0.1.1
+exit 0

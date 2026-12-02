@@ -1,0 +1,2 @@
+# R-RU1 R-C7 R-NS3 Q648 B1: the default is 0.1.0. The list has 0.1.1, but it is younger than 2 days (published 2026-12-02T06:00:00Z, the clock is 12:00), so the newest allowed release is 0.1.0. Nothing is installed, the default stays, and the text is `0.1.0 is the newest`.
+roc update

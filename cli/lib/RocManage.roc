@@ -66,6 +66,7 @@ import Trash
 ## | 1 | `ManageUpdate.read_update(args)`. A failure is printed with `Common.failed!` (no `Fx` call). | R-CM15 |
 ## | 2 | `env_all!`, `Roots.from_env`, `RocInstall.read_config!` (one `read_files!` of `config.toml`): `default-roc` is the default before the command. | R-RU2 |
 ## | 3 | `RocInstall.offer!` with the text `@latest` (the steps 2 to 6 of `roc install`: the list, and `Nightlies.pick` over the compilers that the `nightly` switch and `min-release-age` allow). `Present`: the newest compiler is installed already, so nothing is downloaded and the first line is `<id> is the newest` (answer Q1 of the review). The default is still decided in step 5. A failure is the failure of `roc install @latest` (exit 10 for the switch, exit 15 for `--offline` with no cached list). | R-RU1, R-NS2, R-NS3, R-C7, R-DI12 |
+## | 3b | Slice 269c1 (R-RU1, R-RU2, Q648, RQ4 (a), Q269c1-2): `update_check` on the pick, before any lock or download. `Newest(default)` (no operand or a line word, and the pick is not after the default in its line): no install, no move, the first line is `<default> is the newest`, then the project hint. A line word (`nightly`, `stable`: `offer_line!` with `Stable`) with the default in the other line installs the pick, and the default stays with the note of `ManageUpdate.line_note`. | R-RU1, R-RU2, R-CH15 |
 ## | 4 | `Download(offer)`: `RocInstall.ask_download!` (the prompt of `roc install`: interactive, the default is yes; non-interactive: no prompt, the answer line on stderr), then `RocInstall.install_offer!` (lock, download, extract: no default, R-SO15). A No is `Consent.roc_install_declined` (exit 13). | R-NI6, R-DL3, R-DL4, R-CC4 |
 ## | 5 | The default (a user act, R-SO15). The default text is the id already: `Same`, no call, `changed` is false. Else `Manage.update_move({ default: <step 2> })`: `Stay` makes no call. `Move` (also when no default is set): under the lock of `config.toml` (`Wait`), `Manage.default_set` as `roc default` does (two reads, `write_atomic!`: R-CC6, R-CC7). | R-RU2, R-SO15 |
 ## | 6 | The output: `ManageUpdate.update_report` (stdout, and the compat warnings on stderr), or with `--json` the envelope with `ManageUpdate.update_data` on stdout and the human text on stderr. No project file is read or written, and no known project is recorded (R-RU3). | R-OUT2, R-J3, R-RU3 |
@@ -258,16 +259,75 @@ update_flow! = |fx, args, name| {
 	switch = SafeRoc.switch({ env: SafeRoc.env_of(env), config: config.safe_roc })
 	safe = if (switch.on) Update(switch.source) else Off
 	# Slice 243 (R-CH15, R-CH8): a name gives the list of that channel; no name gives the channel of a user-channel default, else the nightlies (`@latest`).
-	got = download!(fx, args, { env, text: Channel.update_ref({ name, default: before }), installed: [] }, safe)?
-	# Slice 277b (Q277-13 (a), M8): the default and the project hint name the plain id of a twin.
-	plain = SafeRoc.written(got.id)
-	moved = if got.defaulted {
-		{ default: Set, previous: Err(Unset), changed: Bool.True }
-	} else {
-		moved_default!(fx, roots, { id: plain, before })?
+	# Slice 269c1 (RQ4 (a)): the word `stable` is `@latest` in the release line.
+	word = line_word(name)
+	text = if (word == Ok(Stable)) "@latest" else Channel.update_ref({ name, default: before })
+	fetched = update_fetch!(fx, args, { env, text, stable: word == Ok(Stable), check: |id, times| update_check({ word, named: name.is_ok(), before, id, times }) }, safe)?
+	match fetched {
+		# Slice 269c1 (R-RU1, R-RU2, Q648): no move back and no move into the other line: nothing is installed, and the default is the newest.
+		Kept(current) => {
+			project = project_of!(fx, env, { id: current, default: Same })
+			Ok({ id: current, item: Roots.item(roots, Toolchain(current)), installed: Bool.False, compat: Err(Unknown), default: Same, previous: before, changed: Bool.False, project })
+		}
+		Got(got) => {
+			# Slice 277b (Q277-13 (a), M8): the default and the project hint name the plain id of a twin.
+			plain = SafeRoc.written(got.id)
+			moved = if got.defaulted {
+				{ default: Set, previous: Err(Unset), changed: Bool.True }
+			} else {
+				moved_default!(fx, roots, { id: plain, before, word })?
+			}
+			project = project_of!(fx, env, { id: plain, default: moved.default })
+			Ok({ id: got.id, item: Roots.item(roots, Toolchain(got.id)), installed: got.installed, compat: got.compat, default: moved.default, previous: moved.previous, changed: moved.changed, project })
+		}
 	}
-	project = project_of!(fx, env, { id: plain, default: moved.default })
-	Ok({ id: got.id, item: Roots.item(roots, Toolchain(got.id)), installed: got.installed, compat: got.compat, default: moved.default, previous: moved.previous, changed: moved.changed, project })
+}
+
+# Slice 269c1 (Q648, RQ4 (a)): the line that the operand of `roc update` names: `nightly`, `stable`, else none (no operand, a user channel).
+line_word : Try(Str, [NoName]) -> Try([Nightly, Stable], [None])
+line_word = |name| match name {
+	Ok(word) if word == "nightly" => Ok(Nightly)
+	Ok(word) if word == "stable" => Ok(Stable)
+	_ => Err(None)
+}
+
+# Slice 269c1 (R-RU1, R-RU2, Q648, Q269c1-2): the check between the pick `id` and the install. A line word with the default in the other line: install (the default stays, `line_note`).
+# No operand, or a line word in the line of the default: `ManageUpdate.line_step`, with `times` of the list rows (Q648: 2 nightlies of one day by time). A user channel: install (`Manage.update_move_to` decides the default).
+update_check : { word : Try([Nightly, Stable], [None]), named : Bool, before : Try(Str, [Unset]), id : Str, times : List({ id : Str, published_at : U64 }) } -> [Take, Newest(Str)]
+update_check = |facts| {
+	plain = SafeRoc.written(facts.id)
+	crossed = match (facts.word, facts.before) {
+		(Ok(_), Ok(current)) => ManageUpdate.line_note({ default: current, id: plain }).is_ok()
+		_ => Bool.False
+	}
+	if crossed or (facts.named and facts.word.is_err()) {
+		Take
+	} else {
+		ManageUpdate.line_step({ default: facts.before, id: plain, times: facts.times })
+	}
+}
+
+# Step 4 of `roc update`: as `download!`, with the check of `update_check` between the pick and the install. `Kept(default)`: no install.
+update_fetch! : Fx, Args, { env : List((Str, Str)), text : Str, stable : Bool, check : Str, List({ id : Str, published_at : U64 }) -> [Take, Newest(Str)] }, [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] => Try([Got(Fetched), Kept(Str)], Fail)
+update_fetch! = |fx, args, facts, safe| {
+	noted = RocInstall.offer_line!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe }, if (facts.stable) Stable else Any)?
+	picked = match noted.offer {
+		Present(found) => found.id
+		Download(offer) => offer.id
+	}
+	match (facts.check)(picked, noted.times) {
+		Newest(current) => Ok(Kept(current))
+		Take => match noted.offer {
+			Present(found) => Ok(Got({ id: found.id, installed: Bool.False, compat: Err(Unknown), defaulted: Bool.False }))
+			Download(offer) => {
+				# R-C16 (slice 084): the note comes before the download line. An installed compiler changes nothing: no note.
+				RocInstall.print_note!(fx, args.quiet, noted.note)
+				RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size })?
+				done = RocInstall.install_offer!(fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off } })?
+				Ok(Got({ id: done.id, installed: done.how == Installed, compat: done.compat, defaulted: done.default == Set }))
+			}
+		}
+	}
 }
 
 # Slice 262b (R-RU5, R-PD16, Q262-5, Q262-6): the project of the current directory for the hint of `roc update`. No `--file`, no record in `projects.json`. A failure of the walk (no project file, a `talon.toml` or a header that does not read) is no project: no hint, no warning.
@@ -311,9 +371,11 @@ project_of! = |fx, env, facts| {
 }
 
 # Step 5, R-RU2: the default is the id already (no lock), a local build (stays), or moves under the lock of `config.toml`.
-moved_default! : Fx, Roots, { id : Str, before : Try(Str, [Unset]) } => Try({ default : [Set, Moved(Str), Stay(Str), Same, NoDefault], previous : Try(Str, [Unset]), changed : Bool }, Fail)
+moved_default! : Fx, Roots, { id : Str, before : Try(Str, [Unset]), word : Try([Nightly, Stable], [None]) } => Try({ default : [Set, Moved(Str), Stay(Str), Same, NoDefault], previous : Try(Str, [Unset]), changed : Bool }, Fail)
 moved_default! = |fx, roots, facts| match facts.before {
 	Ok(current) if current == facts.id => Ok({ default: Same, previous: facts.before, changed: Bool.False })
+	# Slice 269c1 (Q269c1-2 (a), R-CH15 (1)): a line word installs in the other line than the default: the default stays, with the note of `ManageUpdate.line_note`.
+	Ok(current) if facts.word.is_ok() and ManageUpdate.line_note({ default: current, id: facts.id }).is_ok() => Ok({ default: Stay(current), previous: facts.before, changed: Bool.False })
 	Ok(current) if Manage.update_move_to({ default: facts.before, id: facts.id }) == Stay => Ok({ default: Stay(current), previous: facts.before, changed: Bool.False })
 	# Slice 243 (R-CH15, Design Q619 U1): no default is set and the new build is a user build: it stays unset.
 	Err(Unset) if Manage.update_move_to({ default: facts.before, id: facts.id }) == Stay => Ok({ default: NoDefault, previous: facts.before, changed: Bool.False })

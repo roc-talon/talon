@@ -1,0 +1,5 @@
+M1: killed by L0: FAIL[l0-13](exit 1)  4 passed; 1 failed; 0 compiler errors;
+M2: killed by L0: FAIL[l0-13](exit 1)  4 passed; 1 failed; 0 compiler errors;
+M3: killed by L0: FAIL[l0-13](exit 1)  4 passed; 1 failed; 0 compiler errors;
+M4: L0 PASS; L2 [roc/ channels/ update/]: roc/rc9-update-named-other-line update/sf27-update-twin commands: 143 passed, 2 failed 
+M5: killed by L0: FAIL[l0-13](exit 1)  4 passed; 1 failed; 0 compiler errors;

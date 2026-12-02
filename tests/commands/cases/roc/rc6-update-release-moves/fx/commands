@@ -1,0 +1,4 @@
+# R-RU1 R-RU2 R-C7 Q648 B1: the default is 0.1.0 and 0.1.1 is old enough (published 2026-11-29T20:00:00Z). A person: the command names the download, so Enter is yes. 0.1.1 is installed and the default moves to it.
+roc update
+# R-RU1 R-SO15 RQ1-a RQ3-a B3: HOME is home2: no default, nothing installed. The newest release comes first (0.1.1), not the newest nightly. It becomes the default (R-SO15).
+roc update env:HOME={w}/home2

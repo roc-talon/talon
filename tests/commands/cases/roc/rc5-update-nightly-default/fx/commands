@@ -1,0 +1,2 @@
+# R-RU1 R-RU2 Q648 B2: the default is the newest nightly of the list, and roc-lang/roc has 0.1.0 (old enough). A nightly default stays in its line: the release list is never read (no request to roc-lang/roc), 0.1.0 is not chosen, `<nightly> is the newest`.
+roc update

@@ -1,0 +1,1 @@
+R-RU1 R-RU2 Q648 (slice 269c1, B2 guard, scope rs4). TALON_REGISTRY=direct. Green today: a guard. calls.log has no request to roc-lang/roc. This case does not test `roc update nightly` with a release default: that is the question Q269c1-2.
