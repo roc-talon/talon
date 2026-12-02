@@ -57,6 +57,8 @@ try {
     hooks: 'hooks.js',
     now,
     bindings: settings,
+    // Slice 280: ALERT must have `send` in the raw env (as run.mjs startEntry); hooks.js puts the fake send_email over it. INDEX is named again because this list replaces the helper's.
+    miniflareOptions: { queueProducers: { INDEX: 'talon-index', ALERT: 'talon-alert-unused' } },
     ratelimits,
     outbound: (req) => ref.fn(req),
     miniflare: mfDir,
