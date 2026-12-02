@@ -1,0 +1,7 @@
+# R-ST18, R-NI14, R-ST4 (slice 275, Q655-a): bash, no profile file, the bin dir is not on PATH, a terminal. One read_files of all profile files. The files are .profile and .bashrc (no .bash_profile and no .bash_login: Talon makes
+# neither). One prompt for both files; the answer Enter is the default Yes. One write_atomic of both files, each with the guarded line (R-ST19).
+setup
+# R-ST12, R-ST19: setup again: each target has the marker. No prompt, no write.
+setup
+# R-J3 (a proposal, TW24): --json, the data field path is present and the new field path_files is the empty list. The human line is on stderr.
+setup --json

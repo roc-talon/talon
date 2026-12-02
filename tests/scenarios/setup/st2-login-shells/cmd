@@ -1,0 +1,43 @@
+# R-ST18 R-ST19 R-ST17 R-ST4 R-NI14 (slice 275, Q655): `tln setup` on the real binary, then login and interactive shells of this machine find tln. The case never touches a real user file: HOME is the work dir, the second HOME is
+# $TALON_TEST_DIR/h2, the data dir is $TALON_TEST_DIR/data. The runner has CI=true: the prompt R-NI14 has the default answer Yes. Each shell starts with `env -i`, HOME and the PATH /usr/bin:/bin (the bin dir is not in it),
+# so only the profile files of HOME can add the bin dir. The stderr of the shells is not kept (an interactive bash with no terminal prints notes there).
+export TALON_NOW=2026-10-22T12:00:00Z
+export SHELL=/bin/bash
+D=$TALON_TEST_DIR
+export XDG_DATA_HOME=$D/data
+TLN=$(command -v tln)
+mkdir -p $XDG_DATA_HOME/talon/bin
+cp "$TLN" $XDG_DATA_HOME/talon/bin/tln
+printf '{"format":1,"tools":{}}\n' > $XDG_DATA_HOME/talon/tools.json
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+run() { echo "== $1"; shift; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+# `look <home> <shell and flags>`: the path of tln that the shell finds, or `not found`.
+look() { h=$1; shift; r=$(env -i HOME=$h PATH=/usr/bin:/bin "$@" 'command -v tln' 2> /dev/null < /dev/null || true); echo "$*: ${r:-not found}"; }
+# `count_dir <home> <shell and flags>`: how many times the bin dir of <home> is a part of PATH in that shell.
+count_dir() { h=$1; shift; env -i HOME=$h PATH=/usr/bin:/bin "$@" 'echo "$PATH"' 2> /dev/null < /dev/null | tr ':' '\n' | grep -cx "$h/.local/bin" || true; }
+
+echo "== 1: R-ST18 R-NI14: a fresh install in a home of Ubuntu (.profile sources .bashrc, .bashrc returns when not interactive). One prompt (default Yes) for .profile and .bashrc. No .bash_profile is made."
+st tln setup
+test ! -e $HOME/.bash_profile && echo "no .bash_profile"
+tail -n 1 $HOME/.profile
+tail -n 1 $HOME/.bashrc
+echo "== 2: R-ST18 R-ST19: each shell start finds tln: sh -l (dash or the sh of the machine reads .profile), bash -l (no .bash_profile, so .profile), bash -i (.bashrc)."
+look $HOME sh -lc
+look $HOME bash -lc
+look $HOME bash -ic
+echo "== 3: R-ST19: bash -l -i reads .profile, which sources .bashrc: both files have the line, the guard gives the dir one time."
+count_dir $HOME bash -lic
+echo "== 4: R-ST12 R-ST19: setup again adds no second line."
+st tln setup
+grep -c 'talon: added by tln setup' $HOME/.profile $HOME/.bashrc || true
+echo "== 5: R-ST17 Q655-c: an upgrade from 0.0.1 (a second HOME): .bashrc has the old line (no guard), and the bin dir is on PATH (the shell read .bashrc). Setup adds the line to .profile and rewrites the old line in its place."
+H2=$D/h2
+mkdir -p $H2
+printf '%s\n' '# my bashrc' "export PATH=\"$H2/.local/bin:\$PATH\" # talon: added by tln setup" "alias ll='ls -l'" > $H2/.bashrc
+run "env HOME=h2 PATH=<h2 bin>:... tln setup" env HOME=$H2 PATH=$H2/.local/bin:$PATH tln setup
+cat $H2/.bashrc $H2/.profile || true
+look $H2 sh -lc
+look $H2 bash -lc
+look $H2 bash -ic
+echo "== 6: R-ST17: setup again in h2: each target has the marker, nothing to write."
+run "env HOME=h2 PATH=<h2 bin>:... tln setup" env HOME=$H2 PATH=$H2/.local/bin:$PATH tln setup

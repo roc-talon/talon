@@ -10,8 +10,9 @@ SetupText :: [].{
 	## What happened to one entry: `Made`, `Kept` (Talon's file, up to date), `Skipped` (no source file, or a file that Talon did not write).
 	Act : [Made(SetupText.Form), Kept, Skipped]
 
-	## The `PATH` step: the bin dir is on `PATH` already, the profile has the marker line, the line was added to `target`, the answer was No (`line` is what the user adds), or the shell is unknown.
-	PathResult : [OnPath, Present, Added({ target : Str }), Declined({ target : Str, line : Str }), NoShell({ line : Str })]
+	## The `PATH` step (slice 275: R-ST17, R-ST18): the bin dir is on `PATH` and no profile file has the marker, each target has the marker line, the line was added to each of `files`, or the answer was No (each file with the line that the
+	## user adds to it).
+	PathResult : [OnPath, Present, Added({ files : List(Str) }), Declined({ files : List({ path : Str, line : Str }) })]
 
 	## The completion file: written to the path, the same text was there, or no known shell.
 	Completion : [Written(Str), Present, None]
@@ -28,6 +29,7 @@ SetupText :: [].{
 		entries : List({ name : Str, act : SetupText.Act }),
 		moved : Bool,
 		path : SetupText.PathResult,
+		no_shell : Try(Str, [Known]),
 		completion : SetupText.Completion,
 		default : SetupText.Default,
 	}
@@ -77,12 +79,18 @@ SetupText :: [].{
 			},
 		)
 		moved = if (done.moved) ["moved ${done.roc} to ${done.old}, linked as link-system\n"] else []
-		path = match done.path {
-			Added({ target }) => ["PATH: added ${done.bin} to ${target}\n"]
-			Declined({ target, line }) => ["PATH: not changed. To add ${done.bin}, put this line in ${target}: ${line}\n"]
-			NoShell({ line }) => ["PATH: not changed (the shell is not bash, zsh or fish). To add ${done.bin}, put this line in your shell profile: ${line}\n"]
+		changed = match done.path {
+			Added({ files }) => ["PATH: added ${done.bin} to ${Str.join_with(files, ", ")}\n"]
+			Declined({ files }) => [declined_text(done.bin, files)]
 			_ => []
 		}
+		# Q655-h: an unknown shell gets `.profile` and the note with the line.
+		note = match (done.path, done.no_shell) {
+			(OnPath, _) => []
+			(_, Ok(line)) => ["PATH: not changed (the shell is not bash, zsh or fish). To add ${done.bin}, put this line in your shell profile: ${line}\n"]
+			_ => []
+		}
+		path = changed.concat(note)
 		files = match done.completion {
 			Written(file) => ["completions: ${file}\n"]
 			_ => []
@@ -114,12 +122,18 @@ SetupText :: [].{
 			}
 			JsonDoc.Obj([("name", JsonDoc.Text(e.name)), ("action", JsonDoc.Text(action)), ("form", form)])
 		}
-		path = match done.path {
-			OnPath => "on-path"
-			Present => "present"
-			Added(_) => "added"
-			Declined(_) => "declined"
-			NoShell(_) => "no-shell"
+		path = match (done.path, done.no_shell) {
+			(OnPath, _) => "on-path"
+			(Present, Ok(_)) => "no-shell"
+			(Present, _) => "present"
+			(Added(_), _) => "added"
+			(Declined(_), _) => "declined"
+		}
+		# Slice 275 (a proposal, TW24): the files that were written, or that would be written when `declined`.
+		path_files = match done.path {
+			Added({ files }) => files
+			Declined({ files }) => files.map(|file| file.path)
+			_ => []
 		}
 		written = match done.completion {
 			Written(_) => "written"
@@ -131,6 +145,7 @@ SetupText :: [].{
 			("entries", JsonDoc.Arr(done.entries.map(entry))),
 			("roc_old", JsonDoc.Flag(done.moved)),
 			("path", JsonDoc.Text(path)),
+			("path_files", JsonDoc.Arr(path_files.map(|file| JsonDoc.Text(file)))),
 			("completion", JsonDoc.Text(written)),
 			("default_roc", default_data(done.default)),
 		])
@@ -148,6 +163,21 @@ SetupText :: [].{
 		Kept(id) => JsonDoc.Obj([("action", JsonDoc.Text("kept")), ("id", JsonDoc.Text(id))])
 		Repaired(id) => JsonDoc.Obj([("action", JsonDoc.Text("repaired")), ("id", JsonDoc.Text(id))])
 		Unread(_) => JsonDoc.Obj([("action", JsonDoc.Text("unread")), ("id", JsonDoc.Null)])
+	}
+
+	# Slice 275 (R-NI14, a proposal, TW24): the line of a declined `PATH` change. The files with the same line are in one group, in the order of the files:
+	# `PATH: not changed. To add <dir>, put this line in <f1>, <f2>: <line>`, and for each further group `; and this line in <f3>: <line 2>`.
+	declined_text : Str, List({ path : Str, line : Str }) -> Str
+	declined_text = |dir, files| {
+		groups = files.fold(
+			[],
+			|kept, file| match kept.find_first_index(|(line, _)| line == file.line) {
+				Ok(at) => kept.update(at, |(line, paths)| (line, paths.append(file.path))) ?? kept
+				Err(_) => kept.append((file.line, [file.path]))
+			},
+		)
+		parts = groups.map(|(line, paths)| "${Str.join_with(paths, ", ")}: ${line}")
+		"PATH: not changed. To add ${dir}, put this line in ${Str.join_with(parts, "; and this line in ")}\n"
 	}
 
 	# The text without the `ch` at its end (all of them).

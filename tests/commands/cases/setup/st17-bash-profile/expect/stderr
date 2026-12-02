@@ -1,0 +1,3 @@
+not adding $HOME/.local/bin to PATH
+PATH: not changed. To add $HOME/.local/bin, put this line in $HOME/.profile, $HOME/.bash_profile, $HOME/.bashrc: case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
+adding $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bash_profile, $HOME/.bashrc

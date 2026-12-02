@@ -62,24 +62,27 @@ Consent :: [].{
 		answer_line: |answer| if (answer == Yes) "moving ${facts.path} to ${facts.old}" else "keeping ${facts.path}",
 	}
 
-	## R-NI14 (`setup`; CLI 6.7 R-ST4): add the bin dir to `PATH`. Kind `Default`, yes/no, the interactive default is `Yes`. The answer flag `--no-modify-path` is `flag: Ok(No)`. `dir` is the bin dir, `target` is the file that gets the line
-	## (the profile of the shell, or the file of `GITHUB_PATH`).
+	## R-NI14 (`setup`; CLI 6.7 R-ST4): add the bin dir to `PATH`. Kind `Default`, yes/no, the interactive default is `Yes`. The answer flag `--no-modify-path` is `flag: Ok(No)`. `dir` is the bin dir, `files` are the files that get the line
+	## (slice 275, R-ST18: the profile files of the shell, one prompt for all; or the file of `GITHUB_PATH`). `<files>` is the list with `, ` between the files.
 	##
 	## | Field | Text (a proposal, TW24) |
 	## | --- | --- |
 	## | `id` | `modify-path` |
-	## | `question` | `Add <dir> to PATH in <target>?` |
-	## | `subject` | `the change of PATH in <target>` |
-	## | `answer_line` | `Yes`: `adding <dir> to PATH in <target>`. `No`: `not adding <dir> to PATH`. |
-	setup_modify_path : { dir : Str, target : Str } -> Prompt
-	setup_modify_path = |facts| Prompt.{
-		id: "modify-path",
-		kind: Default,
-		shape: YesNo,
-		default: Yes,
-		question: "Add ${facts.dir} to PATH in ${facts.target}?",
-		subject: "the change of PATH in ${facts.target}",
-		answer_line: |answer| if (answer == Yes) "adding ${facts.dir} to PATH in ${facts.target}" else "not adding ${facts.dir} to PATH",
+	## | `question` | `Add <dir> to PATH in <files>?` |
+	## | `subject` | `the change of PATH in <files>` |
+	## | `answer_line` | `Yes`: `adding <dir> to PATH in <files>`. `No`: `not adding <dir> to PATH`. |
+	setup_modify_path : { dir : Str, files : List(Str) } -> Prompt
+	setup_modify_path = |facts| {
+		files = Str.join_with(facts.files, ", ")
+		Prompt.{
+			id: "modify-path",
+			kind: Default,
+			shape: YesNo,
+			default: Yes,
+			question: "Add ${facts.dir} to PATH in ${files}?",
+			subject: "the change of PATH in ${files}",
+			answer_line: |answer| if (answer == Yes) "adding ${facts.dir} to PATH in ${files}" else "not adding ${facts.dir} to PATH",
+		}
 	}
 
 	## R-NI7, R-NR2, R-NR3, R-GC14 (slice 029, `cache clean`): confirm the removal and its size. Kind `Default` (R-NR3: the command names what it removes: the index, the `x` builds, with `--all` the packages and the build caches),

@@ -9,6 +9,7 @@ sha256_file $HOME/.local/bin/tln
 sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml
 args
 env_all
@@ -21,4 +22,5 @@ sha256_file $HOME/.local/bin/tln
 sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml

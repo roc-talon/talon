@@ -9,6 +9,7 @@ sha256_file $HOME/.local/share/talon/bin/baz
 sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
 clock
 lock $HOME/.local/share/talon/tools.json nowait: held
@@ -41,6 +42,7 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
 make_dirs $HOME/.local/bin
 rename $HOME/.local/bin/roc $HOME/.local/bin/roc.old
@@ -72,6 +74,7 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
 read_files $HOME/.config/talon/config.toml
 args
@@ -87,6 +90,7 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
 read_files $HOME/.config/talon/config.toml
 args
@@ -102,29 +106,10 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
-read_files $HOME/.bashrc
-read_files $HOME/.local/share/bash-completion/completions/tln
-tty
-ask "Add $HOME/.local/bin to PATH in $HOME/.bashrc? [Y/n] "
-read_files $HOME/.config/talon/config.toml
-args
-env_all
-platform
-read_files $HOME/.local/share/talon/tools.json
-list_dirs $HOME/.local/share/talon/bin $HOME/.local/bin
-sha256_file $HOME/.local/share/talon/bin/tln
-sha256_file $HOME/.local/share/talon/bin/foo
-sha256_file $HOME/.local/share/talon/bin/baz
-sha256_file $HOME/.local/bin/tln
-sha256_file $HOME/.local/bin/roc
-sha256_file $HOME/.local/bin/foo
-sha256_file $HOME/.local/bin/baz
-path_roc
-read_files $HOME/.bashrc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
 tty
-ask "Add $HOME/.local/bin to PATH in $HOME/.bashrc? [Y/n] "
-write_atomic $HOME/.bashrc
+ask "Add $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc? [Y/n] "
 read_files $HOME/.config/talon/config.toml
 args
 env_all
@@ -139,7 +124,26 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
-read_files $HOME/.bashrc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
+read_files $HOME/.local/share/bash-completion/completions/tln
+tty
+ask "Add $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc? [Y/n] "
+write_atomic $HOME/.profile $HOME/.bashrc
+read_files $HOME/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME/.local/share/talon/tools.json
+list_dirs $HOME/.local/share/talon/bin $HOME/.local/bin
+sha256_file $HOME/.local/share/talon/bin/tln
+sha256_file $HOME/.local/share/talon/bin/foo
+sha256_file $HOME/.local/share/talon/bin/baz
+sha256_file $HOME/.local/bin/tln
+sha256_file $HOME/.local/bin/roc
+sha256_file $HOME/.local/bin/foo
+sha256_file $HOME/.local/bin/baz
+path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
 read_files $HOME/.config/talon/config.toml
 args
@@ -188,7 +192,7 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
-read_files $HOME/.config/fish/conf.d/talon.fish
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/fish/completions/tln.fish
 write_atomic $HOME/.config/fish/conf.d/talon.fish
 write_atomic $HOME/.config/fish/completions/tln.fish
@@ -206,6 +210,7 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml
 args
 env_all
@@ -220,7 +225,7 @@ sha256_file $HOME/.local/bin/roc
 sha256_file $HOME/.local/bin/foo
 sha256_file $HOME/.local/bin/baz
 path_roc
-read_files $HOME/.zshrc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/zsh/site-functions/_tln
 write_atomic $HOME/.local/share/zsh/site-functions/_tln
 read_files $HOME/.config/talon/config.toml

@@ -1,0 +1,2 @@
+adding $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.config/zsh/.zprofile, $HOME/.config/zsh/.zshrc
+PATH: added $HOME/.local/bin to $HOME/.profile, $HOME/.config/zsh/.zprofile, $HOME/.config/zsh/.zshrc

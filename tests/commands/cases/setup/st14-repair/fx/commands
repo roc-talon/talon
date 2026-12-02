@@ -1,0 +1,6 @@
+# R-ST17, R-ST4, R-NI14 (slice 275, 3.3, Q655-g): the bin dir is on PATH, and .bashrc has a marker line (Talon wrote a line before; here with another dir, so it is not the exact old form of Q655-c and it stays as it is).
+# So Talon completes its own set: .profile has no marker, it gets the line at its end. CI: the prompt has the default Yes and its answer line on stderr. .bashrc is not written.
+# (The rewrite of the exact old line is in the L0 rows of profile_edit and path_plan and in the L3 case setup/st2-login-shells: an L2 given file cannot hold the path of the work dir.)
+setup
+# R-ST17, R-J3: setup again: each target has the marker: present, nothing to write.
+setup --json

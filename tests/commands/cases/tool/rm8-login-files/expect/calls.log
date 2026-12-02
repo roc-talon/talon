@@ -1,0 +1,24 @@
+args
+env_all
+env_all
+platform
+read_files $HOME/h1/.local/share/talon/tools.json
+list_dirs $HOME/h1/.cache/roc/toolchains $HOME/h1/.local/bin
+tree_info $HOME/h1/.local/share/talon/bin/tln $HOME/h1/.local/share/talon/bin/foo $HOME/h1/.local/share/talon/bin/bar $HOME/h1/.cache/roc/talon $HOME/h1/.config/talon/config.toml $HOME/h1/.local/share/talon/share.json
+sha256_file $HOME/h1/.local/share/talon/bin/tln
+sha256_file $HOME/h1/.local/bin/tln
+sha256_file $HOME/h1/.local/bin/roc
+sha256_file $HOME/h1/.local/share/talon/bin/foo
+sha256_file $HOME/h1/.local/bin/foo
+sha256_file $HOME/h1/.local/share/talon/bin/bar
+sha256_file $HOME/h1/.local/bin/bar
+lock $HOME/h1/.local/share/talon/tools.json nowait: held
+read_files $HOME/h1/.local/share/talon/tools.json
+delete $HOME/h1/.local/bin/foo $HOME/h1/.local/share/talon/bin/foo $HOME/h1/.local/bin/bar $HOME/h1/.local/share/talon/bin/bar $HOME/h1/.local/share/talon/tools.json
+unlock $HOME/h1/.local/share/talon/tools.json
+read_files $HOME/h1/.profile $HOME/h1/.bash_profile $HOME/h1/.bash_login $HOME/h1/.bashrc $HOME/h1/zd/.zprofile $HOME/h1/zd/.zshrc $HOME/h1/.zprofile $HOME/h1/.zshrc $HOME/h1/.config/fish/conf.d/talon.fish
+write_atomic $HOME/h1/.bash_profile $HOME/h1/.bash_login $HOME/h1/.bashrc $HOME/h1/.zshrc
+delete $HOME/h1/.profile $HOME/h1/zd/.zprofile $HOME/h1/.zprofile $HOME/h1/.config/fish/conf.d/talon.fish
+delete $HOME/h1/.cache/roc/talon $HOME/h1/.config/talon/config.toml $HOME/h1/.local/share/talon/share.json
+delete $HOME/h1/.local/bin/roc
+delete $HOME/h1/.local/bin/tln $HOME/h1/.local/share/talon/bin/tln

@@ -42,7 +42,7 @@ import Trash
 ## | 7 | The checks, before the first change: `sha256_file!` of the file `tln` of the data bin dir, then `SetupIo.have_of!` for the entries `tln` and `roc` of the bin dir (one `sha256_file!` for each entry that is there), `ToolManage.entry_fate` for each. Option 2: for each tool `sha256_file!` of its file and `have_of!` for its entry, `entry_fate`. | R-ST11, R-ST6 |
 ## | 8 | Compilers (options 1 and 2): for each compiler id in byte order, then each Zig: `Fx.locked!` (`Wait`) on `Roots.item(Toolchain(id))` (`Zig(v)`) and in it `Trash.move!` (`random!`, `rename!` to the trash name, one `delete!` of the trash dir and the compat dir). | R-RM9, R-CC10 |
 ## | 9 | `Fx.locked!` on `tools.json` (`Wait`, R-CC6): `read_files!` again. Option 2: Linux and macOS: one `delete!` of the entry and the file of each tool whose entry is Talon's (only the file when the entry is gone or not Talon's), then `tools.json`: the tool files first, the manifest last. Windows (slice 050d, R-ST10): one `DelFlow.rename_away!` (one `random!`) of the same files (`Del.removed`: a tool with no file is not renamed), then one `delete!` of `tools.json` alone. Options 1 and 3: `write_atomic!` of `tools.json` with no `talon` entry (`ToolsJson.drop`), when it had one. | R-RM7, R-RM8, R-CC6, R-ST6 |
-## | 10 | Option 2: the `PATH` entry. Linux and macOS: one `read_files!` of the 3 profiles (`Setup.profiles`), then one `write_atomic!` with the profiles that had the marker line (`Setup.profile_strip`). Windows: one `exec!` of `Setup.windows_path` with `Remove`. | R-RM8, R-ST4, R-HF11 |
+## | 10 | Option 2: the `PATH` entry. Linux and macOS: one `read_files!` of all profile files (`Setup.profiles`, with `HOME` and `ZDOTDIR`), then one `write_atomic!` with the files that had the marker line (`Setup.profile_strip`), then one `delete!` of the files that are empty after the strip (slice 275, Q655-f: `.bash_profile` and `.bash_login` are written empty, never deleted). Windows: one `exec!` of `Setup.windows_path` with `Remove`. | R-RM8, R-ST4, R-HF11 |
 ## | 11 | Talon data (options 1 and 2): one `delete!` of `<cache>/talon`, `config.toml`, `share.json`. | R-RM10 |
 ## | 12 | Talon, last. Linux and macOS: `delete!` of the entry `roc` (when it is Talon's), `rename!` of `roc.old` to `roc` (`TalonRemove.restores`), then `delete!` of the entry `tln` (when it is Talon's) and the file `tln` of the data bin dir, which is the last path. Windows: one `random!`, `rename!` of each file to its `.del` name (`TalonUpdate.del_moves`: `roc.exe`, `tln.exe`, then the data file), `rename!` of `roc.old.exe` to `roc.exe`, then `spawn_detached!` of `TalonRemove.cleanup_command` with the `.del` files of the tools (step 9) first, then these. | R-RM5, R-RM6, R-ST10 |
 ## | 13 | The warnings on stderr, the lines on stdout (`--quiet` hides them, `--json` moves them to stderr), with `--json` the envelope with `TalonRemove.data`. | R-OUT2, R-J1 to R-J4 |
@@ -302,20 +302,34 @@ unix! = |fx, scene, plan| {
 data_paths : Scene -> List(Str)
 data_paths = |scene| scene.asks.keep_if(|ask| ask.group == Data).map(|ask| ask.path)
 
-# Step 10 (option 2): the line of `tln setup` goes from each profile that has it. One read, one write.
+# Step 10 (option 2): the lines of `tln setup` go from each profile file that has them. One read, one write, one delete (slice 275, R-RM8). The result is each changed file, in the order of `Setup.profiles`.
 strip_profiles! : Fx, Scene => Try(List([Profile(Str), UserPath(Str)]), Fail)
 strip_profiles! = |fx, scene| {
-	home = match scene.env.find_first(|(name, _)| name == "HOME") {
+	value_of = |key| match scene.env.find_first(|(name, _)| name == key) {
 		Ok((_, value)) => value
 		Err(_) => ""
 	}
-	files = Setup.profiles({ home: home })
+	home = value_of("HOME")
+	files = Setup.profiles({ home, zdotdir: value_of("ZDOTDIR") })
+	# Talon never makes these two, and an empty one still stops bash login from reading `.profile` (Q655-f): they are written empty.
+	kept = [Text.join(home, ".bash_profile"), Text.join(home, ".bash_login")]
 	var $writes = []
+	var $deletes = []
+	var $changed = []
 	for each in files.map2(fx.read_files!(files), |path, read| { path, read }) {
 		match each.read {
 			Ok(text) => match Setup.profile_strip(text) {
 				Write(content) => {
 					$writes = $writes.append({ path: each.path, content })
+					$changed = $changed.append(Profile(each.path))
+				}
+				Delete => {
+					if kept.contains(each.path) {
+						$writes = $writes.append({ path: each.path, content: "" })
+					} else {
+						$deletes = $deletes.append(each.path)
+					}
+					$changed = $changed.append(Profile(each.path))
 				}
 				Keep => {}
 			}
@@ -323,11 +337,14 @@ strip_profiles! = |fx, scene| {
 			Err(err) => return Err(Fail.new(Environment, "cannot read ${each.path}: ${Str.inspect(err)}"))
 		}
 	}
-	if ($writes.is_empty()) return Ok([])
-	match fx.write_atomic!($writes) {
-		Ok(_) => Ok($writes.map(|file| Profile(file.path)))
-		Err(failure) => Err(Fail.new(Environment, "cannot write ${failure.path}: ${Str.inspect(failure.err)}"))
+	if !$writes.is_empty() {
+		match fx.write_atomic!($writes) {
+			Ok(_) => {}
+			Err(failure) => return Err(Fail.new(Environment, "cannot write ${failure.path}: ${Str.inspect(failure.err)}"))
+		}
 	}
+	delete_all!(fx, $deletes)?
+	Ok($changed)
 }
 
 # Step 12, Talon last: the entry `roc`, `roc.old` back to `roc`, then the entry `tln` and the file `tln` of the data bin dir (the last path).

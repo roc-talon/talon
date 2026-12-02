@@ -1,0 +1,41 @@
+== 1: R-ST18 R-NI14: a fresh install in a home of Ubuntu (.profile sources .bashrc, .bashrc returns when not interactive). One prompt (default Yes) for .profile and .bashrc. No .bash_profile is made.
+== tln setup
+recorded talon 0.0.2 in $WORK/data/talon/tools.json
+made $HOME/.local/bin/tln (hard link)
+made $HOME/.local/bin/roc (hard link)
+PATH: added $HOME/.local/bin to $HOME/.profile, $HOME/.bashrc
+completions: $HOME/.local/share/bash-completion/completions/tln
+exit 0
+no .bash_profile
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
+== 2: R-ST18 R-ST19: each shell start finds tln: sh -l (dash or the sh of the machine reads .profile), bash -l (no .bash_profile, so .profile), bash -i (.bashrc).
+sh -lc: $HOME/.local/bin/tln
+bash -lc: $HOME/.local/bin/tln
+bash -ic: $HOME/.local/bin/tln
+== 3: R-ST19: bash -l -i reads .profile, which sources .bashrc: both files have the line, the guard gives the dir one time.
+1
+== 4: R-ST12 R-ST19: setup again adds no second line.
+== tln setup
+nothing to do: the entries, the PATH line and the completions are in place
+exit 0
+$HOME/.profile:1
+$HOME/.bashrc:1
+== 5: R-ST17 Q655-c: an upgrade from 0.0.1 (a second HOME): .bashrc has the old line (no guard), and the bin dir is on PATH (the shell read .bashrc). Setup adds the line to .profile and rewrites the old line in its place.
+== env HOME=h2 PATH=<h2 bin>:... tln setup
+made $WORK/h2/.local/bin/tln (hard link)
+made $WORK/h2/.local/bin/roc (hard link)
+PATH: added $WORK/h2/.local/bin to $WORK/h2/.profile, $WORK/h2/.bashrc
+completions: $WORK/h2/.local/share/bash-completion/completions/tln
+exit 0
+# my bashrc
+case ":$PATH:" in *":$WORK/h2/.local/bin:"*) ;; *) export PATH="$WORK/h2/.local/bin:$PATH" ;; esac # talon: added by tln setup
+alias ll='ls -l'
+case ":$PATH:" in *":$WORK/h2/.local/bin:"*) ;; *) export PATH="$WORK/h2/.local/bin:$PATH" ;; esac # talon: added by tln setup
+sh -lc: $WORK/h2/.local/bin/tln
+bash -lc: $WORK/h2/.local/bin/tln
+bash -ic: $WORK/h2/.local/bin/tln
+== 6: R-ST17: setup again in h2: each target has the marker, nothing to write.
+== env HOME=h2 PATH=<h2 bin>:... tln setup
+nothing to do: the entries, the PATH line and the completions are in place
+exit 0

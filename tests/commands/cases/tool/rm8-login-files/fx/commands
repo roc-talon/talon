@@ -1,0 +1,4 @@
+# R-RM8, R-ST18 (slice 275, 3.4, Q655-f): option 2 strips the line of tln setup from every profile file of R-RM8: .profile, .bash_profile, .bash_login, .bashrc, the zsh files of ZDOTDIR and of HOME, and talon.fish (one read_files of the 9 files).
+# Each marker line goes (the new form, the old form of 0.0.1, the fish form, any dir). A file that is empty after the strip is deleted (one delete call after the one write_atomic call), but .bash_profile is written empty, never deleted
+# (an empty one still stops bash login from reading .profile). zd/.zshrc has no marker: no write. One line for each changed file, in the order of the list (a proposal, TW24).
+env:HOME={w}/home/h1 env:ZDOTDIR={w}/home/h1/zd tool rm talon --remove-tools

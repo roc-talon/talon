@@ -4,7 +4,7 @@
 -alias ll='ls -l'
 \ No newline at end of file
 +alias ll='ls -l'
-+export PATH="$HOME/.local/bin:$PATH" # talon: added by tln setup
++case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
 --- home/.cache/roc/toolchains/link-system/.talon.json
 +++ home/.cache/roc/toolchains/link-system/.talon.json
 @@ -0,0 +1 @@
@@ -82,6 +82,10 @@
 +	fi
 +}
 +_tln "$@"
+--- home/.profile
++++ home/.profile
+@@ -0,0 +1 @@
++case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
 --- home/gh/path
 +++ home/gh/path
 @@ -0,0 +1 @@

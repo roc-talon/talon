@@ -1,0 +1,93 @@
+--- home/h1/.bash_login
++++ home/h1/.bash_login
+@@ -1,2 +1 @@
+ # mine
+-case ":$PATH:" in *":/home/u/.local/bin:"*) ;; *) export PATH="/home/u/.local/bin:$PATH" ;; esac # talon: added by tln setup
+--- home/h1/.bash_profile
++++ home/h1/.bash_profile
+@@ -1 +0,0 @@
+-export PATH="/home/u/.local/bin:$PATH" # talon: added by tln setup
+--- home/h1/.bashrc
++++ home/h1/.bashrc
+@@ -1,3 +1,2 @@
+ # my bashrc
+-export PATH="/home/u/.local/bin:$PATH" # talon: added by tln setup
+ alias ll='ls -l'
+--- home/h1/.cache/roc/talon/index/nightlies.json
++++ home/h1/.cache/roc/talon/index/nightlies.json
+@@ -1 +0,0 @@
+-[]
+--- home/h1/.cache/roc/talon/projects.json
++++ home/h1/.cache/roc/talon/projects.json
+@@ -1 +0,0 @@
+-{"format":1,"projects":[]}
+--- home/h1/.cache/roc/talon/x/0123abcd/manifest.json
++++ home/h1/.cache/roc/talon/x/0123abcd/manifest.json
+@@ -1 +0,0 @@
+-{"format":1}
+--- home/h1/.cache/roc/talon/x/0123abcd/xapp
++++ home/h1/.cache/roc/talon/x/0123abcd/xapp
+@@ -1 +0,0 @@
+-x app binary
+--- home/h1/.config/fish/conf.d/talon.fish
++++ home/h1/.config/fish/conf.d/talon.fish
+@@ -1 +0,0 @@
+-fish_add_path "/home/u/.local/bin" # talon: added by tln setup
+--- home/h1/.config/talon/config.toml
++++ home/h1/.config/talon/config.toml
+@@ -1 +0,0 @@
+-default-roc = "nightly-2026-10-14-38a3029"
+--- home/h1/.local/bin/bar
++++ home/h1/.local/bin/bar
+@@ -1 +0,0 @@
+-bar binary
+--- home/h1/.local/bin/foo
++++ home/h1/.local/bin/foo
+@@ -1 +0,0 @@
+-foo binary
+--- home/h1/.local/bin/roc
++++ home/h1/.local/bin/roc
+@@ -1 +0,0 @@
+-tln 0.3.1
+--- home/h1/.local/bin/tln
++++ home/h1/.local/bin/tln
+@@ -1 +0,0 @@
+-tln 0.3.1
+--- home/h1/.local/share/talon/bin/bar
++++ home/h1/.local/share/talon/bin/bar
+@@ -1 +0,0 @@
+-bar binary
+--- home/h1/.local/share/talon/bin/foo
++++ home/h1/.local/share/talon/bin/foo
+@@ -1 +0,0 @@
+-foo binary
+--- home/h1/.local/share/talon/bin/tln
++++ home/h1/.local/share/talon/bin/tln
+@@ -1 +0,0 @@
+-tln 0.3.1
+--- home/h1/.local/share/talon/share.json
++++ home/h1/.local/share/talon/share.json
+@@ -1 +0,0 @@
+-{"format":1,"contributor":"0123456789abcdef0123456789abcdef"}
+--- home/h1/.local/share/talon/tools.json
++++ home/h1/.local/share/talon/tools.json
+@@ -1 +0,0 @@
+-{"format":1,"tools":{"talon":{"name":"roc-talon/talon","source":{"kind":"prebuilt","version":"0.3.1","url":"https://github.com/roc-talon/talon/releases/download/v0.3.1/tln-x64musl"},"build":{"hashes":[],"nightly":"","target":"x64musl"},"sha256":"42b078872402f782f223b98618c617467768bdbd031f1005d1f506acfb6d3c88","libs":[],"installed_at":"2026-09-01T12:00:00Z"},"foo":{"name":"acme/foo","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/foo/releases/download/1.0.0/H.tar.zst"},"build":{"hashes":["H1"],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae","libs":[],"installed_at":"2026-09-02T08:00:00Z"},"bar":{"name":"acme/bar","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/bar/releases/download/1.0.0/H.tar.zst"},"build":{"hashes":["H1"],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9","libs":[],"installed_at":"2026-09-02T08:00:00Z"}}}
+--- home/h1/.profile
++++ home/h1/.profile
+@@ -1 +0,0 @@
+-case ":$PATH:" in *":/home/u/.local/bin:"*) ;; *) export PATH="/home/u/.local/bin:$PATH" ;; esac # talon: added by tln setup
+--- home/h1/.zprofile
++++ home/h1/.zprofile
+@@ -1 +0,0 @@
+-case ":$PATH:" in *":/home/u/.local/bin:"*) ;; *) export PATH="/home/u/.local/bin:$PATH" ;; esac # talon: added by tln setup
+--- home/h1/.zshrc
++++ home/h1/.zshrc
+@@ -1,3 +1,2 @@
+ # my zshrc
+ alias la='ls -a'
+-case ":$PATH:" in *":/home/u/.local/bin:"*) ;; *) export PATH="/home/u/.local/bin:$PATH" ;; esac # talon: added by tln setup
+--- home/h1/zd/.zprofile
++++ home/h1/zd/.zprofile
+@@ -1 +0,0 @@
+-case ":$PATH:" in *":/home/u/.local/bin:"*) ;; *) export PATH="/home/u/.local/bin:$PATH" ;; esac # talon: added by tln setup

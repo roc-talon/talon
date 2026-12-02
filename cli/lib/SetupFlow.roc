@@ -37,12 +37,12 @@ import ToolsJson
 ## | 4 | One `list_dirs!` call with 2 dirs: `<data bin>`, then `<bin>` (a missing dir is empty). | R-ST7 |
 ## | 5 | `sha256_file!` of each source that the listing of `<data bin>` has, once for each distinct source, in the order of `Setup.names`. Then `sha256_file!` of each entry that the listing of `<bin>` has as a file, in the order of `Setup.names`. `Setup.judge` for each entry. The entry `tln` with no source is a failure of kind `Environment` (question Q2). | R-ST11, R-ST6 |
 ## | 6 | `path_roc!`. `Setup.shadow`: the warning of R-ST3. A foreign `tln` or tool entry gets a warning, nothing is changed (R-ST6). | R-ST3, R-ST6 |
-## | 7 | The `PATH` step, only when `Setup.on_path` is false: `read_files!` of the target (`GITHUB_PATH`, else the profile of `SHELL`), `Setup.github_edit` or `Setup.profile_edit`. `Keep` is done. `Write` needs the prompt of step 9. A shell that is not bash, zsh or fish has no target. | R-ST4 |
+## | 7 | The `PATH` step. `GITHUB_PATH` is set: `OnPath` when `Setup.on_path`, else `read_files!` of that file and `Setup.github_edit`. Else (slice 275) one `read_files!` of all `Setup.candidates` (also when the dir is on `PATH`: R-ST17 looks for the marker), `Setup.target_files` (by `SHELL`, `ZDOTDIR` and the files that exist) and `Setup.path_plan`. `Pending` needs the prompt of step 9. A shell that Talon does not know gets `.profile` and the note of Q655-h. | R-ST4, R-ST17, R-ST18 |
 ## | 8 | The completions, only when `SHELL` is bash, zsh or fish: `read_files!` of `Setup.completion_path`, then `Setup.completion` (`Keep` when the file has the same text). | R-ST5 |
-## | 9 | The prompts, before any write and before any lock (R-CC3 point 5): R-NI13 when the `roc` entry is foreign (`Consent.setup_replace_roc`, the flag `--replace-roc` is `Ok(Yes)`), then R-NI14 when step 7 has a `Write` (`Consent.setup_modify_path`, the flag `--no-modify-path` is `Ok(No)`). The answer `No` to R-NI13 prints the note of R-ST2 on stderr (section 6 of the slice file). | R-NI13, R-NI14, R-ST2 |
+## | 9 | The prompts, before any write and before any lock (R-CC3 point 5): R-NI13 when the `roc` entry is foreign (`Consent.setup_replace_roc`, the flag `--replace-roc` is `Ok(Yes)`), then R-NI14 one time for all files of step 7 when it has a `Pending` (`Consent.setup_modify_path`, the flag `--no-modify-path` is `Ok(No)`). The answer `No` to R-NI13 prints the note of R-ST2 on stderr (section 6 of the slice file). | R-NI13, R-NI14, R-ST2 |
 ## | 10a | The entry `talon` (slices 052 and 063), first write of step 10, only when `BuildSkip.target` knows the machine. First `TalonUpdate.setup_entry` decides on the facts of step 3 (no clock needed): `Keep` (the entry has the version and the sha256 of the running `tln`) gives no call and no line. `Put` (missing, or it differs): `Clock.now!`, then `Fx.locked!` on `Roots.item(ToolsJson)`: `read_files!` again, `setup_entry` again on that text (the sha256 is the one of step 5), one `write_atomic!` of `ToolsJson.put_talon`. | R-IS6, R-S4, R-CC1, R-CC6 |
 ## | 10b | Slice 078 (R-T4, R-ST11, R-ST9), after the last entry and the move of `roc`, when at least one entry was made: `Fx.locked!` on `tools.json`: `read_files!`, `BinRecord.record_all` (the name of each made entry, the sha256 of its source), one `write_atomic!` only when the text changes. | R-T4, R-ST11, R-CC6 |
-## | 10 | The writes. `make_dirs!` of `<bin>` when an entry is made. `Yes` for R-NI13: `rename!` of `<bin>/roc` to `<bin>/roc.old`, then `link-system` (step 11). Each entry to make, in the order of `Setup.names`: `random!`, `hard_link!` to the temp name `<bin>/<entry>.<hex>.tmp`, else `copy_file!` to it, then `rename!` to `<bin>/<entry>` (R-CC1, R-ST7). The `PATH` target: `write_atomic!`. The completion: `write_atomic!`. | R-ST7, R-ST2, R-ST4, R-ST5 |
+## | 10 | The writes. `make_dirs!` of `<bin>` when an entry is made. `Yes` for R-NI13: `rename!` of `<bin>/roc` to `<bin>/roc.old`, then `link-system` (step 11). Each entry to make, in the order of `Setup.names`: `random!`, `hard_link!` to the temp name `<bin>/<entry>.<hex>.tmp`, else `copy_file!` to it, then `rename!` to `<bin>/<entry>` (R-CC1, R-ST7). The `PATH` files: one `write_atomic!` with all of them. The completion: `write_atomic!`. | R-ST7, R-ST2, R-ST4, R-ST5 |
 ## | 11 | `link-system` (R-ST2, R-LK4): `Clock.now!`, then `Fx.locked!` on the item `<cache>/toolchains/link-system`, in the lock `Launch.toolchains!` (one `list_dirs!`). An item that exists is kept. Else `random!`, `write_atomic!` of `<item>.<hex>.tmp/.talon.json` (`Link.meta` with the path `<bin>/roc.old`), `rename!` of the temp dir. | R-ST2, R-LK4 |
 ## | 12 | The output: first the line `TalonUpdate.recorded_text` when step 10a wrote the entry, then the lines of the slice file section 6 on stdout (`Common.shown_fx`), or with `--json` the envelope with `data` on stdout and the lines on stderr. | R-OUT2, R-J3 |
 SetupFlow :: [].{
@@ -67,8 +67,8 @@ Row : { entry : Setup.Entry, verdict : [NoSource, Make, Keep, Repair, Foreign], 
 # What steps 2 to 5 found.
 Facts : { env : List((Str, Str)), os : Setup.Os, roots : Roots, bin : Str, data_bin : Str, home : Str, rows : List(Row), bin_names : List(Str), talon : Try(ToolsJson.Talon, [None]), target : Try(Str, [Unknown]) }
 
-# Steps 7 and 8: what is still to write. `Pending` has the target and the new text.
-PathPlan : [OnPath, Present, NoShell({ line : Str }), Pending({ target : Str, content : Str, line : Str })]
+# Steps 7 and 8: what is still to write. `Pending` has each file, its new text and the line for the declined text (Windows: one item, the user `Path`). `no_shell` is the line of the note of an unknown shell (Q655-h).
+PathPlan : { plan : [OnPath, Present, Pending(List({ path : Str, content : Str, line : Str }))], no_shell : Try(Str, [Known]) }
 
 CompletionPlan : [Present, None, Pending({ path : Str, content : Str })]
 
@@ -87,8 +87,8 @@ flow! = |fx, args, plan| {
 	forms = write_entries!(fx, facts, answers.replace)?
 	record_bin!(fx, facts, forms)?
 	if answers.modify {
-		match path {
-			Pending(pending) => write_path!(fx, facts, pending)?
+		match path.plan {
+			Pending(files) => write_path!(fx, facts, files)?
 			_ => {}
 		}
 	}
@@ -103,12 +103,12 @@ flow! = |fx, args, plan| {
 		old: old_path(facts),
 		entries: facts.rows.map(|row| { name: row.entry.entry, act: act_of(row, forms) }),
 		moved: answers.replace,
-		path: match path {
+		path: match path.plan {
 			OnPath => OnPath
 			Present => Present
-			NoShell(shell) => NoShell({ line: shell.line })
-			Pending(pending) => if (answers.modify) Added({ target: pending.target }) else Declined({ target: pending.target, line: pending.line })
+			Pending(files) => if (answers.modify) Added({ files: files.map(|file| file.path) }) else Declined({ files: files.map(|file| { path: file.path, line: file.line }) })
 		},
+		no_shell: path.no_shell,
 		completion: match completion {
 			Pending(pending) => Written(pending.path)
 			Present => Present
@@ -316,46 +316,84 @@ warn! = |fx, facts| {
 	}
 }
 
-# Step 7: the `PATH` step (R-ST4). Windows has no file to read: the user `Path` is changed by a child.
+# Step 7: the `PATH` step (R-ST4, R-ST17, R-ST18). Windows has no file to read: the user `Path` is changed by a child.
 path_step! : Fx, Facts => Try(PathPlan, Fail)
 path_step! = |fx, facts| {
-	if (facts.os == Windows) return Ok(Pending({ target: "the user Path", content: "", line: "" }))
-	if (Setup.on_path({ path: SetupText.var_of(facts.env, "PATH"), dir: facts.bin })) return Ok(OnPath)
+	known = Err(Known)
+	if (facts.os == Windows) return Ok({ plan: Pending([{ path: "the user Path", content: "", line: "" }]), no_shell: known })
+	on_path = Setup.on_path({ path: SetupText.var_of(facts.env, "PATH"), dir: facts.bin })
 	github = SetupText.var_of(facts.env, "GITHUB_PATH")
 	if !github.is_empty() {
+		if (on_path) return Ok({ plan: OnPath, no_shell: known })
 		existing = SetupIo.read_text!(fx, github)?
 		return match Setup.github_edit({ dir: facts.bin, existing }) {
-			Keep => Ok(Present)
-			Write(content) => Ok(Pending({ target: github, content, line: facts.bin }))
+			Keep => Ok({ plan: Present, no_shell: known })
+			Write(content) => Ok({ plan: Pending([{ path: github, content, line: facts.bin }]), no_shell: known })
 		}
 	}
-	match Setup.shell_of(SetupText.var_of(facts.env, "SHELL")) {
-		Err(Unknown) => Ok(NoShell({ line: Setup.path_line({ shell: Bash, dir: facts.bin }) }))
-		Ok(shell) => {
-			target = Setup.profile({ home: facts.home, shell })
-			existing = SetupIo.read_text!(fx, target)?
-			match Setup.profile_edit({ shell, dir: facts.bin, existing }) {
-				Keep => Ok(Present)
-				Write(content) => Ok(Pending({ target, content, line: Setup.path_line({ shell, dir: facts.bin }) }))
-			}
-		}
+	shell = Setup.shell_of(SetupText.var_of(facts.env, "SHELL"))
+	zdotdir = SetupText.var_of(facts.env, "ZDOTDIR")
+	paths = Setup.candidates({ home: facts.home, zdotdir })
+	files = read_all!(fx, paths)?
+	exists = files.keep_oks(|(path, read)| read.map_ok(|_| path))
+	target_files = Setup.target_files({ home: facts.home, zdotdir, shell, exists })
+	plan = match Setup.path_plan({ on_path, dir: facts.bin, target_files, files }) {
+		OnPath => OnPath
+		Present => Present
+		Pending(writes) => Pending(
+			writes.map(
+				|file| {
+					form = match target_files.find_first(|target| target.path == file.path) {
+						Ok(target) => target.form
+						Err(_) => Sh
+					}
+					{ path: file.path, content: file.content, line: Setup.path_line({ form, dir: facts.bin }) }
+				},
+			),
+		)
 	}
+	no_shell = match shell {
+		Err(Unknown) => Ok(Setup.path_line({ form: Sh, dir: facts.bin }))
+		Ok(_) => known
+	}
+	Ok({ plan, no_shell })
 }
 
-# Step 8: the completion file of the shell (R-ST5).
+# One `read_files!` of `paths`: each path with its text, or `Err(NotFound)`. Another error is a failure.
+read_all! : Fx, List(Str) => Try(List((Str, Try(Str, [NotFound]))), Fail)
+read_all! = |fx, paths| {
+	var $files = []
+	for each in paths.map2(fx.read_files!(paths), |path, read| (path, read)) {
+		(path, read) = each
+		match read {
+			Ok(text) => {
+				$files = $files.append((path, Ok(text)))
+			}
+			Err(NotFound) => {
+				$files = $files.append((path, Err(NotFound)))
+			}
+			Err(Denied) => return Err(Fail.new(Environment, "cannot read ${path}: permission denied"))
+			Err(Other(text)) => return Err(Fail.new(Environment, "cannot read ${path}: ${text}"))
+		}
+	}
+	Ok($files)
+}
+
+# Step 8: the completion file of the shell (R-ST5). The sh family and an unknown shell get none.
 completion_step! : Fx, Facts => Try(CompletionPlan, Fail)
 completion_step! = |fx, facts| {
 	if (facts.os == Windows) return Ok(None)
-	match Setup.shell_of(SetupText.var_of(facts.env, "SHELL")) {
-		Err(Unknown) => Ok(None)
-		Ok(shell) => {
-			path = Setup.completion_path({ home: facts.home, shell })
-			want = Setup.completion(shell)
-			match SetupIo.read_text!(fx, path)? {
-				Ok(text) if text == want => Ok(Present)
-				_ => Ok(Pending({ path, content: want }))
-			}
-		}
+	shell = match Setup.shell_of(SetupText.var_of(facts.env, "SHELL")) {
+		Ok(Bash) => Bash
+		Ok(Zsh) => Zsh
+		Ok(Fish) => Fish
+		_ => return Ok(None)
+	}
+	path = Setup.completion_path({ home: facts.home, shell })
+	want = Setup.completion(shell)
+	match SetupIo.read_text!(fx, path)? {
+		Ok(text) if text == want => Ok(Present)
+		_ => Ok(Pending({ path, content: want }))
 	}
 }
 
@@ -379,9 +417,9 @@ ask! = |fx, args, plan, run| {
 	if replace and facts.bin_names.contains(Setup.old_roc(facts.os)) {
 		return Err(Fail.new(Conflict, "${old_path(facts)} exists. Talon does not replace it. Move it away, then run tln setup --replace-roc again."))
 	}
-	modify = match run.path {
-		Pending(pending) => {
-			prompt = Consent.setup_modify_path({ dir: facts.bin, target: pending.target })
+	modify = match run.path.plan {
+		Pending(files) => {
+			prompt = Consent.setup_modify_path({ dir: facts.bin, files: files.map(|file| file.path) })
 			flag = if (plan.no_modify_path) Ok(No) else Err(NoFlag)
 			Prompt.ask!(fx, prompt, { mode: roc_answer.mode, yes: args.yes, quiet: args.quiet, flag })?.answer == Yes
 		}
@@ -461,9 +499,9 @@ make_entry! = |fx, facts, entry| {
 	}
 }
 
-# The `PATH` change. Windows runs the child of `Setup.windows_path` (R-HF11), other systems write the profile or the file of `GITHUB_PATH`.
-write_path! : Fx, Facts, { target : Str, content : Str, line : Str } => Try({}, Fail)
-write_path! = |fx, facts, pending| if facts.os == Windows {
+# The `PATH` change. Windows runs the child of `Setup.windows_path` (R-HF11), other systems write the profile files (one `write_atomic!` with all of them) or the file of `GITHUB_PATH`.
+write_path! : Fx, Facts, List({ path : Str, content : Str, line : Str }) => Try({}, Fail)
+write_path! = |fx, facts, files| if facts.os == Windows {
 	command = Setup.windows_path({ dir: facts.bin, op: Add })
 	match fx.exec!({ argv: command.argv, env: command.env }) {
 		Ok(ended) => {
@@ -473,7 +511,10 @@ write_path! = |fx, facts, pending| if facts.os == Windows {
 		Err(NotStarted(text)) => Err(Fail.new(Environment, "cannot start powershell: ${text}"))
 	}
 } else {
-	SetupIo.write_file!(fx, pending.target, pending.content)
+	match fx.write_atomic!(files.map(|file| { path: file.path, content: file.content })) {
+		Ok(_) => Ok({})
+		Err(failure) => Err(Fail.new(Environment, "cannot write ${failure.path}: ${Str.inspect(failure.err)}"))
+	}
 }
 
 # Step 12: the lines on stdout, or with `--json` the lines on stderr and the envelope on stdout (`--quiet` hides the lines).

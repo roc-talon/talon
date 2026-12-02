@@ -29,8 +29,8 @@ Setup :: [].{
 	## One bin dir entry: its name in `<bin>` and the name of its file in `<data bin>`.
 	Entry : { entry : Str, source : Str }
 
-	## The shells that Talon knows (R-ST4).
-	Shell : [Bash, Zsh, Fish]
+	## The shells that Talon knows (R-ST4, R-ST18). `Posix` is the sh family (`sh`, `dash`, `ash`, `ksh`, `mksh`, `yash`): it gets `~/.profile` and no completion file.
+	Shell : [Bash, Zsh, Fish, Posix]
 
 	## R-CM18, R-NI13, R-NI14: the flags and operands of `setup`. `setup` has no operand: a word gives kind `Usage` (exit 2), `tln setup takes no operand, got <n>`.
 	read : Args -> Try(Setup.Plan, Fail)
@@ -135,56 +135,140 @@ Setup :: [].{
 		}
 	}
 
-	## R-ST4: the shell from the value of `SHELL` (its last path part): `bash`, `zsh` or `fish`. Any other value, and the empty text, is `Err(Unknown)` (question Q5).
+	## R-ST4, R-ST18: the shell from the value of `SHELL` (its last path part): `bash`, `zsh`, `fish`, or the sh family (`sh`, `dash`, `ash`, `ksh`, `mksh`, `yash`: `Posix`). Any other value, and the empty text, is `Err(Unknown)` (question Q5).
 	shell_of : Str -> Try(Setup.Shell, [Unknown])
 	shell_of = |value| match Text.last_segment(value) {
 		"bash" => Ok(Bash)
 		"zsh" => Ok(Zsh)
 		"fish" => Ok(Fish)
+		"sh" | "dash" | "ash" | "ksh" | "mksh" | "yash" => Ok(Posix)
 		_ => Err(Unknown)
 	}
 
-	## R-ST4: the profile of the shell: `<home>/.bashrc`, `<home>/.zshrc`, `<home>/.config/fish/conf.d/talon.fish`.
-	profile : { home : Str, shell : Setup.Shell } -> Str
-	profile = |facts| match facts.shell {
-		Bash => Text.join(facts.home, ".bashrc")
-		Zsh => Text.join(facts.home, ".zshrc")
-		Fish => Text.join(facts.home, ".config/fish/conf.d/talon.fish")
+	## R-RM8, R-ST17 (slice 275, 3.4): every known profile file, in this order: `<home>/.profile`, `<home>/.bash_profile`, `<home>/.bash_login`, `<home>/.bashrc`, `<z>/.zprofile`, `<z>/.zshrc`, then (only when `<z>` is not `<home>`)
+	## `<home>/.zprofile`, `<home>/.zshrc`, and last `<home>/.config/fish/conf.d/talon.fish`. `<z>` is `zdotdir` when it is not empty, else `home`. `tln setup` reads all of them in one `read_files!`, `tln tool rm talon --remove-tools` strips all of them.
+	candidates : { home : Str, zdotdir : Str } -> List(Str)
+	candidates = |facts| {
+		at = |name| Text.join(facts.home, name)
+		z = zdot(facts.home, facts.zdotdir)
+		zsh = if (z == facts.home) [] else [Text.join(z, ".zprofile"), Text.join(z, ".zshrc")]
+		[at(".profile"), at(".bash_profile"), at(".bash_login"), at(".bashrc")].concat(zsh).concat([at(".zprofile"), at(".zshrc"), at(".config/fish/conf.d/talon.fish")])
 	}
 
-	## R-RM8, R-ST4: the 3 profiles that `profile` can give, one for each shell, for `tln tool remove talon --remove-tools` (the shell of the day of `tln setup` is not known): `<home>/.bashrc`, `<home>/.zshrc`, `<home>/.config/fish/conf.d/talon.fish`.
-	profiles : { home : Str } -> List(Str)
-	profiles = |facts| [Bash, Zsh, Fish].map(|shell| Setup.profile({ home: facts.home, shell }))
+	## R-ST18 (slice 275, 3.1): the files that setup writes, in this order, by the shell. `exists` is the list of the files that exist (it decides `.bash_profile` and `.bash_login`: Talon never makes them).
+	##
+	## | Shell | Files |
+	## | --- | --- |
+	## | `Bash` | `<home>/.profile`, the first of `<home>/.bash_profile` and `<home>/.bash_login` that is in `exists`, `<home>/.bashrc` |
+	## | `Zsh` | `<home>/.profile`, `<z>/.zprofile`, `<z>/.zshrc` |
+	## | `Fish` | `<home>/.profile`, `<home>/.config/fish/conf.d/talon.fish` (form `Fish`) |
+	## | `Posix`, `Err(Unknown)` | `<home>/.profile` |
+	target_files : { home : Str, zdotdir : Str, shell : Try(Setup.Shell, [Unknown]), exists : List(Str) } -> List({ path : Str, form : [Sh, Fish] })
+	target_files = |facts| {
+		at = |name| Text.join(facts.home, name)
+		z = zdot(facts.home, facts.zdotdir)
+		profile = { path: at(".profile"), form: Sh }
+		match facts.shell {
+			Ok(Bash) => {
+				login = match [at(".bash_profile"), at(".bash_login")].find_first(|path| facts.exists.contains(path)) {
+					Ok(path) => [{ path, form: Sh }]
+					Err(_) => []
+				}
+				[profile].concat(login).append({ path: at(".bashrc"), form: Sh })
+			}
+			Ok(Zsh) => [profile, { path: Text.join(z, ".zprofile"), form: Sh }, { path: Text.join(z, ".zshrc"), form: Sh }]
+			Ok(Fish) => [profile, { path: at(".config/fish/conf.d/talon.fish"), form: Fish }]
+			_ => [profile]
+		}
+	}
 
-	## R-RM8, R-ST4: the text of a profile after the lines with the marker (`path_line`) are removed. No line has the marker: `Keep`. Else `Write`: the other lines in their order, each with its line end as before (a file that had only that line is the empty text).
-	profile_strip : Str -> [Keep, Write(Str)]
+	## R-RM8: the files of `tln tool remove talon --remove-tools`: `candidates` (the shell and the `ZDOTDIR` of the day of `tln setup` are not known).
+	profiles : { home : Str, zdotdir : Str } -> List(Str)
+	profiles = |facts| Setup.candidates(facts)
+
+	## R-RM8, R-ST4 (slice 275, Q655-f): the text of a profile after the lines with the marker (`path_line`) are removed. No line has the marker: `Keep`. The other lines stay in their order, each with its line end as before: `Write`, or
+	## `Delete` when that text is empty (the file had only Talon's lines). The flow keeps `.bash_profile` and `.bash_login` (it writes them empty).
+	profile_strip : Str -> [Keep, Write(Str), Delete]
 	profile_strip = |text| if text.contains(marker) {
 		# The text splits at each line end, so the last part is empty when the text ends with one.
-		Write(Str.join_with(text.split_on("\n").keep_if(|line| !line.contains(marker)), "\n"))
+		rest = Str.join_with(text.split_on("\n").keep_if(|line| !line.contains(marker)), "\n")
+		if (rest.is_empty()) Delete else Write(rest)
 	} else {
 		Keep
 	}
 
-	## R-ST4: the one line that puts `dir` on `PATH`. It ends with the marker comment `# talon: added by tln setup`, so `tln tool rm talon` finds it (CLI 6.5). The form is a proposal (TW24):
+	## R-ST4, R-ST19 (slice 275, 3.2): the one line that puts `dir` on `PATH`. It ends with the marker comment `# talon: added by tln setup`, so `tln tool rm talon` finds it (CLI 6.5). The form is a proposal (TW24):
 	##
-	## | Shell | Line |
+	## | Form | Line |
 	## | --- | --- |
-	## | bash, zsh | `export PATH="<dir>:$PATH" # talon: added by tln setup` |
-	## | fish | `fish_add_path "<dir>" # talon: added by tln setup` |
-	path_line : { shell : Setup.Shell, dir : Str } -> Str
-	path_line = |facts| match facts.shell {
+	## | `Sh` (sh, bash, zsh) | `case ":$PATH:" in *":<dir>:"*) ;; *) export PATH="<dir>:$PATH" ;; esac # talon: added by tln setup` (adds the dir only when it is not a part of `PATH`) |
+	## | `Fish` | `fish_add_path "<dir>" # talon: added by tln setup` |
+	path_line : { form : [Sh, Fish], dir : Str } -> Str
+	path_line = |facts| match facts.form {
 		Fish => "fish_add_path \"${facts.dir}\" ${marker}"
-		_ => "export PATH=\"${facts.dir}:\$PATH\" ${marker}"
+		Sh => "case \":\$PATH:\" in *\":${facts.dir}:\"*) ;; *) export PATH=\"${facts.dir}:\$PATH\" ;; esac ${marker}"
 	}
 
-	## R-ST4, R-ST12: the new text of the profile. `existing` is the file (`Err(NotFound)`: no file). A line with the marker is in the file already: `Keep` (nothing is written, also when the line has another dir). Else `Write`: the old text, a line end when
-	## the old text does not end with one, `path_line`, and a line end. No file: `path_line` and a line end.
-	profile_edit : { shell : Setup.Shell, dir : Str, existing : Try(Str, [NotFound]) } -> [Keep, Write(Str)]
+	## R-ST4, R-ST12, R-ST17: the new text of one profile file. `existing` is the file (`Err(NotFound)`: no file).
+	##
+	## | File | Result |
+	## | --- | --- |
+	## | no file | `Write`: `path_line` and a line end |
+	## | no marker | `Write`: the old text, a line end when it does not end with one, `path_line`, a line end |
+	## | form `Sh`, no `path_line`, a line that is exactly the old line of 0.0.1 (`export PATH="<dir>:$PATH" # talon: added by tln setup`, this dir) | `Write`: each such line is replaced with `path_line`, the other lines and the line ends stay (Q655-c) |
+	## | another marker line | `Keep` (also when it has another dir) |
+	profile_edit : { form : [Sh, Fish], dir : Str, existing : Try(Str, [NotFound]) } -> [Keep, Write(Str)]
 	profile_edit = |facts| {
-		line = Setup.path_line({ shell: facts.shell, dir: facts.dir })
+		line = Setup.path_line({ form: facts.form, dir: facts.dir })
+		old = "export PATH=\"${facts.dir}:\$PATH\" ${marker}"
 		match facts.existing {
 			Err(NotFound) => Write("${line}\n")
-			Ok(text) => if (text.contains(marker)) Keep else Write(SetupText.appended(text, line))
+			Ok(text) => if !text.contains(marker) {
+				Write(SetupText.appended(text, line))
+			} else {
+				lines = text.split_on("\n")
+				if facts.form == Sh and !lines.contains(line) and lines.contains(old) {
+					Write(Str.join_with(lines.map(|each| if (each == old) line else each), "\n"))
+				} else {
+					Keep
+				}
+			}
+		}
+	}
+
+	## R-ST4, R-ST17, R-NI14 (slice 275, 3.3): the plan of the `PATH` step. `files` are the reads of all `candidates`. `M` = the files that have the marker, `W` = the `target_files` whose `profile_edit` is a `Write`.
+	##
+	## | `on_path` | `M` | `W` | Result |
+	## | --- | --- | --- | --- |
+	## | false | any | not empty | `Pending` with each file of `W` (path, new text), in the order of `target_files` (one prompt for all) |
+	## | false | any | empty | `Present` |
+	## | true | empty | any | `OnPath`: no write |
+	## | true | not empty | not empty | `Pending` (repair) |
+	## | true | not empty | empty | `Present` |
+	path_plan : { on_path : Bool, dir : Str, target_files : List({ path : Str, form : [Sh, Fish] }), files : List((Str, Try(Str, [NotFound]))) } -> [OnPath, Present, Pending(List({ path : Str, content : Str }))]
+	path_plan = |facts| {
+		marked = facts.files.any(
+			|(_, got)| match got {
+				Ok(text) => text.contains(marker)
+				Err(_) => Bool.False
+			},
+		)
+		if facts.on_path and !marked {
+			OnPath
+		} else {
+			writes = facts.target_files.keep_oks(
+				|target| {
+					existing = match facts.files.find_first(|(path, _)| path == target.path) {
+						Ok((_, got)) => got
+						Err(_) => Err(NotFound)
+					}
+					match Setup.profile_edit({ form: target.form, dir: facts.dir, existing }) {
+						Write(content) => Ok({ path: target.path, content })
+						Keep => Err(Keep)
+					}
+				},
+			)
+			if (writes.is_empty()) Present else Pending(writes)
 		}
 	}
 
@@ -196,7 +280,7 @@ Setup :: [].{
 	}
 
 	## R-ST5: the file of the completions of the shell in the user dir (a proposal, question Q6): bash `<home>/.local/share/bash-completion/completions/tln`, zsh `<home>/.local/share/zsh/site-functions/_tln`, fish `<home>/.config/fish/completions/tln.fish`.
-	completion_path : { home : Str, shell : Setup.Shell } -> Str
+	completion_path : { home : Str, shell : [Bash, Zsh, Fish] } -> Str
 	completion_path = |facts| match facts.shell {
 		Bash => Text.join(facts.home, ".local/share/bash-completion/completions/tln")
 		Zsh => Text.join(facts.home, ".local/share/zsh/site-functions/_tln")
@@ -204,7 +288,7 @@ Setup :: [].{
 	}
 
 	## R-ST5: the text of the completion file of a shell (a proposal, question Q6). It completes the command words (the 21 commands of CLI 1) and the subcommands of `roc`, `tool` and `cache`. The same text each time (R-ST12: no write when the file has it).
-	completion : Setup.Shell -> Str
+	completion : [Bash, Zsh, Fish] -> Str
 	completion = |shell| SetupText.completion(shell)
 
 	## R-HF11, R-ST4, R-LY9: the child that adds the bin dir to the user `Path` of Windows (`Add`), or removes exactly that entry (`Remove`, for `tln tool rm talon`). `argv` is `powershell -NoProfile -NonInteractive -Command <script>`. The dir is
@@ -239,6 +323,10 @@ Setup :: [].{
 
 # The end of the line that Talon adds to a profile (CLI 6.5 finds the line with it).
 marker = "# talon: added by tln setup"
+
+# `<z>`: `ZDOTDIR` when it is not empty, else `HOME` (zsh reads its files there).
+zdot : Str, Str -> Str
+zdot = |home, zdotdir| if (zdotdir.is_empty()) home else zdotdir
 
 has_flag : Args, Str -> Bool
 has_flag = |args, flag| args.options.any(|(name, _)| name == flag)

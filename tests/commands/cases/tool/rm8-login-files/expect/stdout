@@ -1,0 +1,14 @@
+== env:HOME={w}/home/h1 env:ZDOTDIR={w}/home/h1/zd tool rm talon --remove-tools
+Talon        tln, roc, the talon entry of tools.json    10 B   removed
+tools        2 (foo, bar)                               22 B   removed
+compilers    none                                        0 B   removed
+Talon data   index, x cache, compat.db, config         164 B   removed
+removed the PATH line from $HOME/h1/.profile
+removed the PATH line from $HOME/h1/.bash_profile
+removed the PATH line from $HOME/h1/.bash_login
+removed the PATH line from $HOME/h1/.bashrc
+removed the PATH line from $HOME/h1/zd/.zprofile
+removed the PATH line from $HOME/h1/.zprofile
+removed the PATH line from $HOME/h1/.zshrc
+removed the PATH line from $HOME/h1/.config/fish/conf.d/talon.fish
+exit 0

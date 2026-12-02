@@ -15,6 +15,7 @@ sha256_file $HOME/.local/bin/baz
 sha256_file $HOME/.local/bin/qux
 sha256_file $HOME/.local/bin/bar
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 make_dirs $HOME/.local/bin
 random
 hard_link $HOME/.local/share/talon/bin/tln $HOME/.local/bin/tln.0123456789abcdef.tmp
@@ -47,4 +48,5 @@ sha256_file $HOME/.local/bin/baz
 sha256_file $HOME/.local/bin/qux
 sha256_file $HOME/.local/bin/bar
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml

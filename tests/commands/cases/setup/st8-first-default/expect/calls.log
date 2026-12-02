@@ -5,6 +5,7 @@ read_files $HOME/.local/share/talon/tools.json
 list_dirs $HOME/.local/share/talon/bin $HOME/.local/bin
 sha256_file $HOME/.local/share/talon/bin/tln
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 clock
 lock $HOME/.local/share/talon/tools.json nowait: held
 read_files $HOME/.local/share/talon/tools.json
@@ -35,6 +36,7 @@ sha256_file $HOME/.local/share/talon/bin/tln
 sha256_file $HOME/.local/bin/tln
 sha256_file $HOME/.local/bin/roc
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 clock
@@ -51,6 +53,7 @@ sha256_file $HOME/.local/share/talon/bin/tln
 sha256_file $HOME/.local/bin/tln
 sha256_file $HOME/.local/bin/roc
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 clock
@@ -76,6 +79,7 @@ sha256_file $HOME/.local/share/talon/bin/tln
 sha256_file $HOME/.local/bin/tln
 sha256_file $HOME/.local/bin/roc
 path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.config/talon/config.toml
 args
 env_all
@@ -84,6 +88,7 @@ read_files $HOME2/.local/share/talon/tools.json
 list_dirs $HOME2/.local/share/talon/bin $HOME2/.local/bin
 sha256_file $HOME2/.local/share/talon/bin/tln
 path_roc
+read_files $HOME2/.profile $HOME2/.bash_profile $HOME2/.bash_login $HOME2/.bashrc $HOME2/.zprofile $HOME2/.zshrc $HOME2/.config/fish/conf.d/talon.fish
 clock
 lock $HOME2/.local/share/talon/tools.json nowait: held
 read_files $HOME2/.local/share/talon/tools.json
@@ -123,6 +128,7 @@ read_files $HOME3/.local/share/talon/tools.json
 list_dirs $HOME3/.local/share/talon/bin $HOME3/.local/bin
 sha256_file $HOME3/.local/share/talon/bin/tln
 path_roc
+read_files $HOME3/.profile $HOME3/.bash_profile $HOME3/.bash_login $HOME3/.bashrc $HOME3/.zprofile $HOME3/.zshrc $HOME3/.config/fish/conf.d/talon.fish
 clock
 lock $HOME3/.local/share/talon/tools.json nowait: held
 read_files $HOME3/.local/share/talon/tools.json
@@ -157,6 +163,7 @@ read_files $HOME4/.local/share/talon/tools.json
 list_dirs $HOME4/.local/share/talon/bin $HOME4/.local/bin
 sha256_file $HOME4/.local/share/talon/bin/tln
 path_roc
+read_files $HOME4/.profile $HOME4/.bash_profile $HOME4/.bash_login $HOME4/.bashrc $HOME4/.zprofile $HOME4/.zshrc $HOME4/.config/fish/conf.d/talon.fish
 clock
 lock $HOME4/.local/share/talon/tools.json nowait: held
 read_files $HOME4/.local/share/talon/tools.json
@@ -184,6 +191,7 @@ read_files $HOME5/.local/share/talon/tools.json
 list_dirs $HOME5/.local/share/talon/bin $HOME5/.local/bin
 sha256_file $HOME5/.local/share/talon/bin/tln
 path_roc
+read_files $HOME5/.profile $HOME5/.bash_profile $HOME5/.bash_login $HOME5/.bashrc $HOME5/.zprofile $HOME5/.zshrc $HOME5/.config/fish/conf.d/talon.fish
 make_dirs $HOME5/.local/bin
 random
 hard_link $HOME5/.local/share/talon/bin/tln $HOME5/.local/bin/tln.0123456789abcdef.tmp

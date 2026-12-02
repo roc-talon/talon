@@ -1,0 +1,4 @@
+# R-ST17, Q655-g (slice 275): the bin dir is on PATH (here by the skel .profile of Ubuntu), and no profile file has the marker: the user manages PATH. No prompt (also in a terminal), no write.
+setup
+# R-J3: --json: path is on-path, path_files is the empty list.
+setup --json

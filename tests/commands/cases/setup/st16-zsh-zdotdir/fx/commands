@@ -1,0 +1,3 @@
+# R-ST18, Q655-d (slice 275): zsh with ZDOTDIR set: the files are .profile in HOME, and .zprofile and .zshrc in ZDOTDIR (not .zshenv, and nothing in HOME for zsh). The read has the zsh files of ZDOTDIR and of HOME (R-RM8 list).
+# CI: the default Yes. One write_atomic of the 3 files. R-J3 (a proposal, TW24): path is added, path_files lists the 3 files in the order of R-ST18.
+setup --json

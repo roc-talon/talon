@@ -1,4 +1,5 @@
 import lib.Args
+import lib.Consent
 import lib.Fail
 import lib.Setup
 
@@ -6,6 +7,8 @@ SetupTest :: [].{}
 
 # The expected value of each row is the design text or the slice file text, not the code (docs/slices/027-setup.md). A wrong row prints with `dbg`.
 # Texts that the design does not give (the marker, the profile line, the completion text, the texts of failures) are the proposals of the slice file, section 6 (TW24).
+# Slice 275 (docs/slices/275-login-shell-path.md, Q655-a to -h as recommended): the rows of R-ST17, R-ST18, R-ST19 follow the sketch of section 5.1, with 2 names changed because `targets` is a keyword of Roc (it does not parse as a
+# function name or a record field): `Setup.target_files` (sketch: `targets`), the field `target_files` of `path_plan` and the field `files` of `Consent.setup_modify_path`. The order of `candidates` is the order of the table of 3.4 (a proposal).
 
 usage = |text| Err(Fail.new(Usage, text))
 
@@ -115,51 +118,126 @@ expect {
 	bad_on == [] and bad_shadow == []
 }
 
-# R-ST4, R-ST5, R-LY9: the shell of the user and its files. `SHELL` gives the shell by its last path part. Another shell, an empty value and a name that only contains `bash` have no shell (question Q5). The profile and the completion file have
-# a path under HOME. The line has the marker comment `# talon: added by tln setup` (CLI 6.5: `tln tool rm talon` finds it). The form of the line and the paths of the completions are proposals (questions Q5, Q6).
+# R-ST4, R-ST18, R-ST5, R-LY9 (slice 275, Q655): the shell of the user by the last path part of `SHELL`. bash, zsh and fish as before. The sh family (`sh`, `dash`, `ash`, `ksh`, `mksh`, `yash`) is `Posix` (R-ST18: it gets `~/.profile`).
+# Another shell, an empty value and a name that only contains `bash` have no shell. The completion paths do not change (R-ST5).
 expect {
 	home = "/home/u"
-	dir = "/home/u/.local/bin"
 	shells = [
 		("/bin/bash", Ok(Bash)),
 		("/usr/bin/zsh", Ok(Zsh)),
 		("/usr/local/bin/fish", Ok(Fish)),
 		("bash", Ok(Bash)),
+		# R-ST18: the sh family.
+		("/bin/sh", Ok(Posix)),
+		("/usr/bin/dash", Ok(Posix)),
+		("/bin/ash", Ok(Posix)),
+		("/bin/ksh", Ok(Posix)),
+		("/bin/mksh", Ok(Posix)),
+		("/usr/bin/yash", Ok(Posix)),
 		("/bin/tcsh", Err(Unknown)),
-		("/bin/sh", Err(Unknown)),
+		("/usr/bin/nu", Err(Unknown)),
 		("/opt/mybash", Err(Unknown)),
+		("/bin/shell", Err(Unknown)),
 		("", Err(Unknown)),
 	]
 	bad_shell = shells.keep_if(|(value, want)| Setup.shell_of(value) != want).map(|(value, want)| (value, want, Setup.shell_of(value)))
-	profiles = [
-		(Bash, "/home/u/.bashrc", "/home/u/.local/share/bash-completion/completions/tln", "export PATH=\"/home/u/.local/bin:\$PATH\" # talon: added by tln setup"),
-		(Zsh, "/home/u/.zshrc", "/home/u/.local/share/zsh/site-functions/_tln", "export PATH=\"/home/u/.local/bin:\$PATH\" # talon: added by tln setup"),
-		(Fish, "/home/u/.config/fish/conf.d/talon.fish", "/home/u/.config/fish/completions/tln.fish", "fish_add_path \"/home/u/.local/bin\" # talon: added by tln setup"),
+	completions = [
+		(Bash, "/home/u/.local/share/bash-completion/completions/tln"),
+		(Zsh, "/home/u/.local/share/zsh/site-functions/_tln"),
+		(Fish, "/home/u/.config/fish/completions/tln.fish"),
 	]
-	bad_files = profiles.keep_if(
-		|(shell, profile, completion, line)| Setup.profile({ home, shell }) != profile or Setup.completion_path({ home, shell }) != completion or Setup.path_line({ shell, dir }) != line,
-	).map(|(shell, profile, completion, line)| (profile, completion, line, Setup.profile({ home, shell }), Setup.completion_path({ home, shell }), Setup.path_line({ shell, dir })))
+	bad_completion = completions.keep_if(|(shell, path)| Setup.completion_path({ home, shell }) != path).map(|(shell, path)| (path, Setup.completion_path({ home, shell })))
 	dbg bad_shell
-	dbg bad_files
-	bad_shell == [] and bad_files == []
+	dbg bad_completion
+	bad_shell == [] and bad_completion == []
 }
 
-# R-ST4, R-ST12: the edit of the profile and of the file of `GITHUB_PATH`. The marker line is in the profile already: `Keep`, also when it names another dir (setup changes only what is missing). Else the line is added at the end, with a line end
-# before it when the old text has no last line end. No file: the line alone. `GITHUB_PATH` has the plain path of the dir, one for each line, and the same rules. The file of fish is the profile of fish (`talon.fish`), so it is the same function.
+# R-RM8, R-ST17, R-ST18 (slice 275, 3.3 and 3.4): `candidates` is every known profile file, the list of R-RM8, in one order (a proposal: the order of the table of 3.4). `tln setup` reads all of them in one `read_files!`,
+# and `tln tool rm talon --remove-tools` strips all of them. `<z>` is `ZDOTDIR` when it is set and not empty, else `HOME`. When `<z>` is not `HOME`, the zsh files of both dirs are in the list (the `ZDOTDIR` of the day of setup is not known).
+expect {
+	home = "/home/u"
+	same = ["/home/u/.profile", "/home/u/.bash_profile", "/home/u/.bash_login", "/home/u/.bashrc", "/home/u/.zprofile", "/home/u/.zshrc", "/home/u/.config/fish/conf.d/talon.fish"]
+	rows = [
+		("no ZDOTDIR (the empty text)", "", same),
+		("ZDOTDIR is HOME", home, same),
+		(
+			"ZDOTDIR is another dir: the zsh files of both dirs",
+			"/home/u/.config/zsh",
+			["/home/u/.profile", "/home/u/.bash_profile", "/home/u/.bash_login", "/home/u/.bashrc", "/home/u/.config/zsh/.zprofile", "/home/u/.config/zsh/.zshrc", "/home/u/.zprofile", "/home/u/.zshrc", "/home/u/.config/fish/conf.d/talon.fish"],
+		),
+	]
+	bad = rows.keep_if(|(_, zdotdir, want)| Setup.candidates({ home, zdotdir }) != want).map(|(label, zdotdir, want)| (label, want, Setup.candidates({ home, zdotdir })))
+	# `profiles` (R-RM8, the list of `tln tool rm talon`) is the same list.
+	bad_profiles = rows.keep_if(|(_, zdotdir, want)| Setup.profiles({ home, zdotdir }) != want).map(|(label, _, _)| label)
+	dbg bad
+	dbg bad_profiles
+	bad == [] and bad_profiles == []
+}
+
+# R-ST18 (slice 275, 3.1, Q655-a, Q655-d, Q655-h): the files that setup writes, in this order, by the shell. Each shell gets `~/.profile` (the `Sh` form, also for zsh and fish). bash: `.profile`, the first that exists of `.bash_profile` and
+# `.bash_login`, then `.bashrc`; Talon never adds a `.bash_profile` or `.bash_login` that does not exist (a new one stops bash login from reading `.profile`). zsh: `.profile`, `<z>/.zprofile`, `<z>/.zshrc` (not `.zshenv`, Q655-d).
+# fish: `.profile`, then `conf.d/talon.fish` (the `Fish` form). The sh family and an unknown shell (or no `SHELL`): only `.profile`.
+expect {
+	home = "/home/u"
+	sh = |path| { path, form: Sh }
+	fish = |path| { path, form: Fish }
+	profile = sh("/home/u/.profile")
+	bashrc = sh("/home/u/.bashrc")
+	rows = [
+		("bash, no .bash_profile and no .bash_login: none is made", Ok(Bash), "", [], [profile, bashrc]),
+		("bash, .bashrc exists", Ok(Bash), "", ["/home/u/.bashrc"], [profile, bashrc]),
+		("bash with .bash_profile", Ok(Bash), "", ["/home/u/.bash_profile", "/home/u/.bashrc"], [profile, sh("/home/u/.bash_profile"), bashrc]),
+		("bash with .bash_login only", Ok(Bash), "", ["/home/u/.bash_login"], [profile, sh("/home/u/.bash_login"), bashrc]),
+		("bash with both: the first only (.bash_profile)", Ok(Bash), "", ["/home/u/.bash_login", "/home/u/.bash_profile"], [profile, sh("/home/u/.bash_profile"), bashrc]),
+		("bash: a .bash_profile in ZDOTDIR does not count", Ok(Bash), "/z", ["/z/.bash_profile"], [profile, bashrc]),
+		("zsh, no ZDOTDIR", Ok(Zsh), "", [], [profile, sh("/home/u/.zprofile"), sh("/home/u/.zshrc")]),
+		("zsh, ZDOTDIR is set: .zprofile and .zshrc there, .profile in HOME", Ok(Zsh), "/home/u/.config/zsh", [], [profile, sh("/home/u/.config/zsh/.zprofile"), sh("/home/u/.config/zsh/.zshrc")]),
+		("zsh: an existing .bash_profile is not a target", Ok(Zsh), "", ["/home/u/.bash_profile"], [profile, sh("/home/u/.zprofile"), sh("/home/u/.zshrc")]),
+		("fish", Ok(Fish), "", [], [profile, fish("/home/u/.config/fish/conf.d/talon.fish")]),
+		("sh, dash, ash: .profile only", Ok(Posix), "", ["/home/u/.bashrc", "/home/u/.bash_profile"], [profile]),
+		("Q655-h: an unknown shell or no SHELL: .profile only", Err(Unknown), "/z", ["/home/u/.bash_profile"], [profile]),
+	]
+	got = |shell, zdotdir, exists| Setup.target_files({ home, zdotdir, shell, exists })
+	bad = rows.keep_if(|(_, shell, zdotdir, exists, want)| got(shell, zdotdir, exists) != want).map(|(label, shell, zdotdir, exists, want)| (label, want, got(shell, zdotdir, exists)))
+	dbg bad
+	bad == []
+}
+
+# R-ST19, R-ST4 (slice 275, 3.2, Q655-b option A): one line in each file, with the marker comment at the end (`tln tool rm talon` finds it, CLI 6.5). The sh form (sh, bash, zsh) adds the dir only when it is not a part of `PATH`, so a file
+# that sources another (Ubuntu `.profile` sources `.bashrc`) gives the dir one time. The fish form is `fish_add_path` (idempotent by itself). The text is the proposal of the slice file (TW24).
 expect {
 	dir = "/home/u/.local/bin"
-	line = "export PATH=\"${dir}:\$PATH\" # talon: added by tln setup"
+	sh = Setup.path_line({ form: Sh, dir })
+	fish = Setup.path_line({ form: Fish, dir })
+	want_sh = "case \":\$PATH:\" in *\":/home/u/.local/bin:\"*) ;; *) export PATH=\"/home/u/.local/bin:\$PATH\" ;; esac # talon: added by tln setup"
+	want_fish = "fish_add_path \"/home/u/.local/bin\" # talon: added by tln setup"
+	dbg (sh, fish)
+	sh == want_sh and fish == want_fish and !sh.contains("\n") and !fish.contains("\n")
+}
+
+# R-ST4, R-ST12, R-ST17, R-ST19 (slice 275, Q655-c): the edit of one profile file, and of the file of `GITHUB_PATH` (unchanged). A file with a marker line in the new form: `Keep`. A marker line that is exactly the old line of 0.0.1
+# (`export PATH="<dir>:$PATH" # talon: added by tln setup`, the same dir) is replaced with the new line at the same place; the other lines and the line ends stay. A marker line with any other text is kept (`Keep`). No marker: the line
+# is added at the end, with a line end before it when the old text has no last line end. No file: the line alone.
+expect {
+	dir = "/home/u/.local/bin"
+	line = "case \":\$PATH:\" in *\":${dir}:\"*) ;; *) export PATH=\"${dir}:\$PATH\" ;; esac # talon: added by tln setup"
+	old = "export PATH=\"${dir}:\$PATH\" # talon: added by tln setup"
 	fish = "fish_add_path \"${dir}\" # talon: added by tln setup"
-	profile = |shell, existing| Setup.profile_edit({ shell, dir, existing })
+	profile = |form, existing| Setup.profile_edit({ form, dir, existing })
 	github = |existing| Setup.github_edit({ dir, existing })
 	profile_rows = [
-		("R-ST4: no file", Bash, Err(NotFound), Write("${line}\n")),
-		("an empty file", Zsh, Ok(""), Write("${line}\n")),
-		("a text with a last line end", Bash, Ok("alias a=b\n"), Write("alias a=b\n${line}\n")),
-		("a text with no last line end", Bash, Ok("alias a=b"), Write("alias a=b\n${line}\n")),
-		("R-ST12: the line is there", Bash, Ok("alias a=b\n${line}\nalias c=d\n"), Keep),
-		("R-ST12: the marker is there with another dir", Zsh, Ok("export PATH=\"/old/bin:\$PATH\" # talon: added by tln setup\n"), Keep),
-		("the dir without the marker is not the line of Talon", Bash, Ok("export PATH=\"${dir}:\$PATH\"\n"), Write("export PATH=\"${dir}:\$PATH\"\n${line}\n")),
+		("R-ST4: no file", Sh, Err(NotFound), Write("${line}\n")),
+		("an empty file", Sh, Ok(""), Write("${line}\n")),
+		("a text with a last line end", Sh, Ok("alias a=b\n"), Write("alias a=b\n${line}\n")),
+		("a text with no last line end", Sh, Ok("alias a=b"), Write("alias a=b\n${line}\n")),
+		("R-ST12: the new line is there", Sh, Ok("alias a=b\n${line}\nalias c=d\n"), Keep),
+		("R-ST17, Q655-c: the old line is replaced at the same place", Sh, Ok("alias a=b\n${old}\nalias c=d\n"), Write("alias a=b\n${line}\nalias c=d\n")),
+		("Q655-c: the old line is the only line", Sh, Ok("${old}\n"), Write("${line}\n")),
+		("Q655-c: the old line is last, with no line end: still no line end", Sh, Ok("x=1\n${old}"), Write("x=1\n${line}")),
+		("Q655-c: an old line with another dir is not the exact old form: kept", Sh, Ok("export PATH=\"/old/bin:\$PATH\" # talon: added by tln setup\n"), Keep),
+		("Q655-c: a changed old line (indented) is kept", Sh, Ok("  ${old}\n"), Keep),
+		("Q655-c: a marker line with other text is kept", Sh, Ok("export PATH=\"${dir}:\$PATH:/x\" # talon: added by tln setup\n"), Keep),
+		("the dir without the marker is not the line of Talon", Sh, Ok("export PATH=\"${dir}:\$PATH\"\n"), Write("export PATH=\"${dir}:\$PATH\"\n${line}\n")),
 		("fish: no file", Fish, Err(NotFound), Write("${fish}\n")),
 		("fish: the line is there", Fish, Ok("${fish}\n"), Keep),
 	]
@@ -171,11 +249,88 @@ expect {
 		("R-ST12: the dir is a line", Ok("/a/bin\n${dir}\n"), Keep),
 		("a longer path is not the dir", Ok("${dir}/x\n"), Write("${dir}/x\n${dir}\n")),
 	]
-	bad_profile = profile_rows.keep_if(|(_, shell, existing, want)| profile(shell, existing) != want).map(|(label, shell, existing, want)| (label, want, profile(shell, existing)))
+	bad_profile = profile_rows.keep_if(|(_, form, existing, want)| profile(form, existing) != want).map(|(label, form, existing, want)| (label, want, profile(form, existing)))
 	bad_github = github_rows.keep_if(|(_, existing, want)| github(existing) != want).map(|(label, existing, want)| (label, want, github(existing)))
 	dbg bad_profile
 	dbg bad_github
 	bad_profile == [] and bad_github == []
+}
+
+# R-ST4, R-ST17, R-NI14 (slice 275, 3.3, Q655-g): the plan of the `PATH` step. `M` = the read files (all candidates) that have the marker. `W` = the targets whose edit is a `Write` (no marker, or the exact old line of Q655-c).
+#
+# | On `PATH` | `M` | `W` | Result |
+# | --- | --- | --- | --- |
+# | no | any | not empty | `Pending` with each file of `W`, in the order of the targets (one prompt R-NI14 for all) |
+# | no | any | empty | `Present` |
+# | yes | empty | any | `OnPath`: no write (the user manages `PATH`) |
+# | yes | not empty | not empty | `Pending` (repair: Talon completes its own set) |
+# | yes | not empty | empty | `Present` |
+expect {
+	dir = "/home/u/.local/bin"
+	line = "case \":\$PATH:\" in *\":${dir}:\"*) ;; *) export PATH=\"${dir}:\$PATH\" ;; esac # talon: added by tln setup"
+	old = "export PATH=\"${dir}:\$PATH\" # talon: added by tln setup"
+	fish = "fish_add_path \"${dir}\" # talon: added by tln setup"
+	profile = "/home/u/.profile"
+	bashrc = "/home/u/.bashrc"
+	zshrc = "/home/u/.zshrc"
+	talon_fish = "/home/u/.config/fish/conf.d/talon.fish"
+	bash_targets = [{ path: profile, form: Sh }, { path: bashrc, form: Sh }]
+	fish_targets = [{ path: profile, form: Sh }, { path: talon_fish, form: Fish }]
+	# The reads of all candidates (a file that is not there is `NotFound`).
+	reads = |pairs| ["/home/u/.profile", "/home/u/.bash_profile", "/home/u/.bash_login", bashrc, "/home/u/.zprofile", zshrc, talon_fish].map(
+		|path| match pairs.find_first(|(p, _)| p == path) {
+			Ok((_, text)) => (path, Ok(text))
+			Err(_) => (path, Err(NotFound))
+		},
+	)
+	plan = |on_path, target_files, pairs| Setup.path_plan({ on_path, dir, target_files, files: reads(pairs) })
+	skel = "# ~/.profile of /etc/skel\nif [ -d \"\$HOME/.local/bin\" ] ; then\n    PATH=\"\$HOME/.local/bin:\$PATH\"\nfi\n"
+	rows = [
+		("R-ST4: not on PATH, no file: both files, in order", plan(Bool.False, bash_targets, []), Pending([{ path: profile, content: "${line}\n" }, { path: bashrc, content: "${line}\n" }])),
+		("not on PATH, .bashrc has the line: only .profile", plan(Bool.False, bash_targets, [(bashrc, "x=1\n${line}\n")]), Pending([{ path: profile, content: "${line}\n" }])),
+		("not on PATH, each target has the line: Present", plan(Bool.False, bash_targets, [(profile, "${line}\n"), (bashrc, "${line}\n")]), Present),
+		("R-ST17, Q655-g: on PATH, no marker anywhere (the skel .profile adds the dir): OnPath, no write", plan(Bool.True, bash_targets, [(profile, skel), (bashrc, "alias a=b\n")]), OnPath),
+		("R-ST17: on PATH, no file at all: OnPath", plan(Bool.True, bash_targets, []), OnPath),
+		(
+			"R-ST17: on PATH, the new line in .bashrc only (an install of 0.0.2 before .profile): .profile is added",
+			plan(Bool.True, bash_targets, [(profile, skel), (bashrc, "alias a=b\n${line}\n")]),
+			Pending([{ path: profile, content: "${skel}${line}\n" }]),
+		),
+		(
+			"R-ST17, Q655-c: on PATH, the old line of 0.0.1 in .bashrc: .profile is added and the .bashrc line is rewritten in its place",
+			plan(Bool.True, bash_targets, [(bashrc, "alias a=b\n${old}\nalias c=d\n")]),
+			Pending([{ path: profile, content: "${line}\n" }, { path: bashrc, content: "alias a=b\n${line}\nalias c=d\n" }]),
+		),
+		("R-ST17: on PATH, the marker in each target: Present", plan(Bool.True, bash_targets, [(profile, "${line}\n"), (bashrc, "${line}\n")]), Present),
+		(
+			"R-ST17: on PATH, the marker in a file that is not a target (.zshrc of an old zsh setup) also counts: the bash targets are added",
+			plan(Bool.True, bash_targets, [(zshrc, "${old}\n")]),
+			Pending([{ path: profile, content: "${line}\n" }, { path: bashrc, content: "${line}\n" }]),
+		),
+		("fish: not on PATH, .profile has the line: only talon.fish, in the fish form", plan(Bool.False, fish_targets, [(profile, "${line}\n")]), Pending([{ path: talon_fish, content: "${fish}\n" }])),
+		("not on PATH, a marker line with another dir in .profile is kept", plan(Bool.False, [{ path: profile, form: Sh }], [(profile, "export PATH=\"/old/bin:\$PATH\" # talon: added by tln setup\n")]), Present),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# R-NI14 (slice 275, 3.3): one prompt for all files of `W`, default yes. The question and the answer line name each file, in the order of the targets, with `, ` between them (a proposal, TW24). The answer is one for all files.
+expect {
+	dir = "/home/u/.local/bin"
+	two = Consent.setup_modify_path({ dir, files: ["/home/u/.profile", "/home/u/.bashrc"] })
+	one = Consent.setup_modify_path({ dir, files: ["/home/u/.config/fish/conf.d/talon.fish"] })
+	rows = [
+		(two.id, "modify-path"),
+		(two.question, "Add /home/u/.local/bin to PATH in /home/u/.profile, /home/u/.bashrc?"),
+		((two.answer_line)(Yes), "adding /home/u/.local/bin to PATH in /home/u/.profile, /home/u/.bashrc"),
+		((two.answer_line)(No), "not adding /home/u/.local/bin to PATH"),
+		(one.question, "Add /home/u/.local/bin to PATH in /home/u/.config/fish/conf.d/talon.fish?"),
+		((one.answer_line)(Yes), "adding /home/u/.local/bin to PATH in /home/u/.config/fish/conf.d/talon.fish"),
+	]
+	bad = rows.keep_if(|(got, want)| got != want)
+	dbg bad
+	bad == [] and two.default == Yes and two.kind == Default
 }
 
 # R-ST5, R-ST12: the completion text. It names each command of CLI 1 and the subcommands of `roc`, `tool` and `cache` (the words that `Args` knows), and it is the same text on each call (so a second setup writes nothing). The form of each shell is a proposal
@@ -237,26 +392,35 @@ expect {
 	bad == []
 }
 
-# R-RM8 R-ST4 (slice 051): `tln tool remove talon --remove-tools` takes the line of `tln setup` out of the profile. `profiles` are the 3 files that `profile` can give (the shell of the day of `tln setup` is not known). `profile_strip` removes each line that has the marker (`# talon: added by tln setup`,
-# whatever the dir in it) and keeps all other lines and their order. No such line: `Keep` (nothing is written). A file that has only that line is the empty text. The text of the last line does not change (a final line end stays, a missing one stays missing).
+# R-RM8 R-ST4 (slice 051, slice 275 3.4, Q655-f): `tln tool remove talon --remove-tools` takes the lines of `tln setup` out of each candidate file (`Setup.candidates`, tested above). `profile_strip` removes each line that has the marker
+# (`# talon: added by tln setup`, whatever the rest of the line: the old form, the new form, the fish form, another dir) and keeps all other lines and their order. No such line: `Keep` (nothing is written). A file that is the empty text
+# after the strip (it had only Talon's lines) is `Delete`. The text of the last line does not change (a final line end stays, a missing one stays missing). A text with other lines, also only a blank line, is `Write`.
+# (The flow keeps `.bash_profile` and `.bash_login` as empty files in place of `Delete`: the L2 case tool/rm8-login-files.)
 expect {
-	line = Setup.path_line({ shell: Bash, dir: "/h/.local/bin" })
-	fish_line = Setup.path_line({ shell: Fish, dir: "/h/.local/bin" })
+	dir = "/h/.local/bin"
+	line = Setup.path_line({ form: Sh, dir })
+	old = "export PATH=\"${dir}:\$PATH\" # talon: added by tln setup"
+	fish_line = Setup.path_line({ form: Fish, dir })
 	strip = |text| match Setup.profile_strip(text) {
 		Keep => "keep"
+		Delete => "delete"
 		Write(new) => "write ${Str.inspect(new)}"
 	}
 	rows = [
-		("R-RM8: the 3 profiles", Str.join_with(Setup.profiles({ home: "/h" }), " "), "/h/.bashrc /h/.zshrc /h/.config/fish/conf.d/talon.fish"),
 		("no marker: keep", strip("# mine\nalias ll='ls -l'\n"), "keep"),
 		("the empty text: keep", strip(""), "keep"),
 		("the line in the middle", strip("# mine\n${line}\nalias ll='ls -l'\n"), "write ${Str.inspect("# mine\nalias ll='ls -l'\n")}"),
 		("the line is the last, with a line end", strip("# mine\n${line}\n"), "write ${Str.inspect("# mine\n")}"),
 		("the line is the last, with no line end", strip("# mine\n${line}"), "write ${Str.inspect("# mine")}"),
-		("only the line", strip("${line}\n"), "write \"\""),
+		("Q655-f: only the line: delete", strip("${line}\n"), "delete"),
+		("Q655-f: only the line, no line end: delete", strip(line), "delete"),
+		("Q655-f: only the fish line: delete", strip("${fish_line}\n"), "delete"),
+		("the old line of 0.0.1 goes too", strip("x=1\n${old}\n"), "write ${Str.inspect("x=1\n")}"),
 		("the fish line", strip("# fish\n${fish_line}\n"), "write ${Str.inspect("# fish\n")}"),
-		("2 lines with the marker, each goes", strip("${line}\nx\n${fish_line}\ny\n"), "write ${Str.inspect("x\ny\n")}"),
-		("the marker with another dir", strip("export PATH=\"/other:\$PATH\" # talon: added by tln setup\n"), "write \"\""),
+		("2 lines with the marker, each goes", strip("${line}\nx\n${old}\ny\n"), "write ${Str.inspect("x\ny\n")}"),
+		("Q655-f: 2 marker lines and nothing else: delete", strip("${line}\n${old}\n"), "delete"),
+		("the marker with another dir", strip("# x\nexport PATH=\"/other:\$PATH\" # talon: added by tln setup\n"), "write ${Str.inspect("# x\n")}"),
+		("a blank line stays, so the file is not empty: write", strip("\n${line}\n"), "write ${Str.inspect("\n")}"),
 		("a line that only names talon stays", strip("# talon is nice\nexport T=1\n"), "keep"),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want)

@@ -1,0 +1,14 @@
+#compdef tln
+# zsh completion for tln. Made by tln setup.
+_tln() {
+	if (( CURRENT == 2 )); then
+		compadd init install remove update upgrade outdated why probe list patch verify x publish audit roc tool cache setup yank move share
+	elif (( CURRENT == 3 )); then
+		case $words[2] in
+			roc) compadd install link use list remove default update ;;
+			tool) compadd install list update rebuild remove ;;
+			cache) compadd gc clean list dir ;;
+		esac
+	fi
+}
+_tln "$@"

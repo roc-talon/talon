@@ -1,0 +1,7 @@
+--- home/.profile
++++ home/.profile
+@@ -4,3 +4,4 @@
+         . "$HOME/.bashrc"
+     fi
+ fi
++case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup

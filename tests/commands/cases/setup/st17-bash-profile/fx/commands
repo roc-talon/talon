@@ -1,0 +1,5 @@
+# R-ST18 (slice 275): bash with .bash_profile and .bash_login: the files are .profile, .bash_profile (the first that exists; bash login reads only it) and .bashrc. .bash_login is not written.
+# R-NI14 (slice 275, 3.5): --no-modify-path is the answer No: no write. The line and the 3 files are printed. R-J3 (a proposal, TW24): path is declined, path_files lists the files that would be written.
+setup --no-modify-path --json
+# R-ST18, R-ST4: no flag, CI: the default Yes. One write_atomic of the 3 files. .bash_profile has no last line end: a line end comes before the line.
+setup
