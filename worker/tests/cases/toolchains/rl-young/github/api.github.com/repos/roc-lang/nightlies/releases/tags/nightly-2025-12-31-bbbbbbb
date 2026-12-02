@@ -1,0 +1,1 @@
+{"id": 1000, "tag_name": "nightly-2025-12-31-bbbbbbb", "name": "nightly-2025-12-31-bbbbbbb", "draft": false, "prerelease": false, "published_at": "2025-12-31T22:00:30Z", "assets": [{"name": "roc_nightly-linux_x86_64-2025-12-31-bbbbbbb.tar.gz", "size": 1001, "digest": "sha256:5aa24b07f4d2fb0d169c443861c8423de18e293f78272978d7180e256ef4b1d5"}]}

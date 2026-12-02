@@ -16,6 +16,7 @@ import SortedTest
 import MoveTest
 import OwnerChangedTest
 import YankTest
+import YankPageTest
 import TlogTest
 import WindowsTest
 

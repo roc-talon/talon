@@ -1,5 +1,5 @@
 package
-	[Alert, ArchiveRead, Client, ClosureQuery, Compat, CompatReads, Daily, GithubApp, Hints, Identity, Ingest, IngestLimits, LogPath, LogStep, LogTrigger, Login, Move, Oidc, Problem, Publish, Reads, Reconcile, Route, Shorts, Toolchains, Version, Webhook, Yank]
+	[Alert, ArchiveRead, Client, ClosureQuery, Compat, CompatReads, Daily, GithubApp, Hints, Identity, Ingest, IngestLimits, LogPath, LogStep, LogTrigger, Login, Move, Oidc, Problem, Publish, Reads, Reconcile, ReleaseCron, Route, Shorts, Toolchains, Version, Webhook, Yank]
 	{
 		base58: "https://github.com/Karakatiza666/roc-base58/releases/download/0.2.0/Et5PLHREoFdP2utHnW6UKQUo9F1bfcNZKj6AeP5wTAGP.tar.zst",
 		header: "https://github.com/Karakatiza666/roc-app-header/releases/download/0.2.0/FzQMiNUEVVqPzCqcXZjQvnYUEFJUshLZK63tCPytRyNU.tar.zst",

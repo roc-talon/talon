@@ -1,0 +1,7 @@
+{"method":"GET","path":"/v1/toolchains"}
+{"method":"GET","path":"/v1/toolchains?after=2"}
+{"sql":["DELETE FROM compiler_yanks WHERE tag = 'nightly-2025-12-01-1111111'"]}
+{"method":"GET","path":"/v1/toolchains","headers":{"cache-control":"no-cache","if-none-match":"\"9fd9461a119d5d16f80f894029a78455\""}}
+{"sql":["DELETE FROM compiler_yanks"]}
+{"method":"GET","path":"/v1/toolchains","headers":{"cache-control":"no-cache"}}
+{"method":"GET","path":"/v1/toolchains","headers":{"if-none-match":"\"efa5e7d26226e4361a7de88fea86618b\""}}

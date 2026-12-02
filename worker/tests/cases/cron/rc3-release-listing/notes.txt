@@ -1,0 +1,2 @@
+1: RELEASE_LISTING=on, NIGHTLY_LISTING off: one read of the list of roc-lang/roc; 0.1.0 gets 5 rows (D-ASSET) with leaves in roc-lang/roc:<target> (R-SG3); 0.1.0-RC2 (prerelease) and 0.1.0_RC1 (no id, Q650 D3) get none; no read of roc-lang/nightlies
+2: GET /v1/toolchains: the 5 rows of 0.1.0

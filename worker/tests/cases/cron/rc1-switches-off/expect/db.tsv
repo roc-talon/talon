@@ -1,0 +1,1 @@
+@ SELECT CAST(nightly AS TEXT), target, tag, asset_name, sha256, size, published_at, log_index FROM toolchains ORDER BY log_index

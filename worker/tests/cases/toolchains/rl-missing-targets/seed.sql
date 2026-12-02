@@ -1,0 +1,2 @@
+INSERT INTO log (idx, grp, version, hash, time) VALUES (1, 'roc-lang/nightlies:windows_x86_64', 'nightly-2025-12-30-ccccccc-safe', 'sha256:52af7c5cf3285abf9c06436401b930477705a2e1d11d71ee93ce8d3bae9abc2c', 1767100000000);
+INSERT INTO toolchains (nightly, target, tag, asset_name, sha256, size, published_at, log_index) VALUES (1152926994863541452, 'windows_x86_64', 'nightly-2025-12-30-ccccccc-safe', 'roc_nightly-windows_x86_64-2025-12-30-ccccccc-safe.zip', '52af7c5cf3285abf9c06436401b930477705a2e1d11d71ee93ce8d3bae9abc2c', 3003, 1767096008000, 1);

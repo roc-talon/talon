@@ -80,10 +80,10 @@ Hints :: [].{
 	row_of : Wire.HintRow -> Try(Hints.Row, Compat.Reject)
 	row_of = |r| {
 		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
-		# A -safe tag with no id is kept with the id 0 (no `toolchains` row has it): the SQL skips the row as `unknown-nightly` (Q663 (4)).
-		nightly = match ClosureQuery.nightly_compiler_id(r.nightly) {
+		# A -safe tag or an X.Y.Z text with no id is kept with the id 0 (no `toolchains` row has it): the SQL skips the row as `unknown-nightly` (Q663 (4), Q271-6 (a)).
+		nightly = match Id.compiler_id(r.nightly) {
 			Ok(id) => id
-			Err(_) => if (r.nightly.ends_with("-safe")) 0 else return Err(bad("the nightly ${r.nightly} of a row is not a nightly tag"))
+			Err(_) => if (ClosureQuery.unknown_compiler(r.nightly)) 0 else return Err(bad("the nightly ${r.nightly} of a row is not a nightly tag"))
 		}
 		result = match Code.result_from_str(r.result) {
 			Ok(Hang) => return Err(bad("the result hang of a row is not a hint"))

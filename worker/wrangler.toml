@@ -45,6 +45,11 @@ BOT_REPOSITORY_ID = "1434744226"
 BOT_WORKFLOW_REF = "roc-talon/talon/.github/workflows/compat-bot.yml@refs/heads/main"
 GITHUB_APP_ID = "5572595"
 GITHUB_APP_INSTALLATION_ID = "177657685"
+# The listing switches and the PUT right of the bot (slice 271, Q271-1 (a), Q271-2 (a); slice 267 section 7). A deploy has both switches off; the user turns each one on.
+# NIGHTLY_LISTING, RELEASE_LISTING: on only for the text `on`. BOT_PUT: `off` makes the bot PUT of /v1/toolchains 403.
+NIGHTLY_LISTING = "off"
+RELEASE_LISTING = "off"
+BOT_PUT = "on"
 
 # Later slices add their entries here (the names are in Registry 8, R-WH14), and main.roc declares each one in `Worker.new({ bindings })`, so `roc-cfw sync` checks it:
 # - R2 `LOG` (the log tiles, P3, slice 130)
@@ -80,5 +85,6 @@ name = "ALERT"
 # The daily job (slice 120, R-CT5, R-CT15, R-PU35): 03:00 UTC. The text is `Daily.cron`; `roc-cfw sync --check` compares it with the manifest.
 # The reconcile (slice 119b, R-PU23): every 5 min. The text is `Reconcile.cron`.
 # The tile catch-up (slice 257b, R-PU35, Design Q636): every 5 min at minute 2. The text is `LogStep.cron`.
+# The listing cron (slice 271, Q271-3 (a)): every 5 min at minute 1. The text is `ReleaseCron.cron`.
 [triggers]
-crons = ["0 3 * * *", "*/5 * * * *", "2-59/5 * * * *"]
+crons = ["0 3 * * *", "*/5 * * * *", "2-59/5 * * * *", "1-59/5 * * * *"]

@@ -1,0 +1,3 @@
+1: GET /v1/sweeps/0.1.0: the answer of a nightly with the same data (compat/ap39-sweeps request 1, where 0.1.0 was nightly-2026-10-29-aaaaaaa): Q271-7 (a), Design Q670. If the line of the release changes the member set by a rule of the design, the code agent writes a dispute
+2: GET /v1/sweeps/0.1.1 (a release with no toolchains row): 404 `no toolchain for the tag 0.1.1`, as a nightly with no row
+3: GET /v1/sweeps/0.1.0-safe: 404 `no sweep for a twin` (Q663 (4))

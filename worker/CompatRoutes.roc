@@ -95,7 +95,7 @@ CompatRoutes :: [].{
 		now = Time.now_ms!()
 		row_stmts = if (plan.is_empty()) [] else [Sql.stmt(Compat.rows_sql(), (Compat.rows_json(plan), now))]
 		sweep_stmts = match post.sweep {
-			Ok(sweep) => [Sql.stmt(Compat.sweep_sql(), (sweep.nightly, 0.I64, sweep.upto_log_index, now))]
+			Ok(sweep) => [Sql.stmt(Compat.sweep_sql(), (sweep.nightly.to_str(), 0.I64, sweep.upto_log_index, now))]
 			Err(None) => []
 		}
 		written = match db.batch!(row_stmts.concat(sweep_stmts)) {
@@ -118,7 +118,7 @@ CompatRoutes :: [].{
 			Err(None) => Err(Fault("a sweep-incomplete error, but the body has no sweep"))
 			Ok(sweep) => {
 				rows : Try(List({ hash : List(U8) }), _)
-				rows = db.all!("${prefix_sql}\n${missing_sql}", (sweep.nightly, 0.I64, sweep.upto_log_index))
+				rows = db.all!("${prefix_sql}\n${missing_sql}", (sweep.nightly.to_str(), 0.I64, sweep.upto_log_index))
 				found = rows.map_err(|e| Fault(Str.inspect(e)))?
 				missing = found.map_try(|r| Reads.base58_of_bytes(r.hash)).map_err(|_| Fault("a member hash is not 32 bytes"))?
 				Err(Refuse(Compat.sweep_incomplete({ tag: sweep.tag, upto_log_index: sweep.upto_log_index, missing })))

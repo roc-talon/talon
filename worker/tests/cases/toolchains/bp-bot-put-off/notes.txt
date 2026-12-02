@@ -1,0 +1,4 @@
+1: BOT_PUT=off: PUT of a nightly with the bot token is 403 `forbidden` after the token check, with no D1 call and no GitHub release read (the text is a proposal, TW24)
+2: PUT with no token: 401 as before (the token check comes first)
+3: GET /v1/toolchains: not touched (200)
+4: the bot keeps its other right: POST /v1/compat with bot rows is 201 as before (request 1 of compat/sf-twin-bot-rows)

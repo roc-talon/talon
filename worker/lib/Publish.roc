@@ -79,22 +79,22 @@ Publish :: [].{
 		Ok(Err(Skipped))
 	}
 
-	## A -safe tag that has no compiler id.
+	## A -safe tag or an X.Y.Z text that has no compiler id (Q663 (1), Q271-6 (a)).
 	no_twin_id : Str -> Bool
-	no_twin_id = |tag| tag.ends_with("-safe") and ClosureQuery.nightly_compiler_id(tag).is_err()
+	no_twin_id = |tag| ClosureQuery.unknown_compiler(tag)
 
-	## The id of a twin starts at 2 << 59 (Id.compiler_id, R-IK9); a plain id is below it.
+	## Q271-5 (a): a fact of codes 1, 2 and 3 (a release, a twin) needs a `toolchains` row; a nightly (code 0) does not (slice 115a). Code 0 ids are below 1 << 59 (R-IK9).
 	is_twin : I64 -> Bool
-	is_twin = |id| id >= 1152921504606846976
+	is_twin = |id| id >= 576460752303423488
 
-	## The twin facts whose id is not in `known` (the ids that have a `toolchains` row) are dropped. Plain facts stay. The count of dropped facts is `skipped`.
+	## The facts that need a row and whose id is not in `known` (the ids that have a `toolchains` row) are dropped. Nightly facts stay. The count of dropped facts is `skipped`.
 	keep_known : List(Publish.Fact), List(I64) -> { facts : List(Publish.Fact), skipped : U64 }
 	keep_known = |facts, known| {
 		kept = facts.keep_if(|f| !is_twin(f.nightly) or known.contains(f.nightly))
 		{ facts: kept, skipped: facts.len() - kept.len() }
 	}
 
-	## The distinct twin ids of the facts, as a JSON array of integers (the text is bound and read by SQLite, so no digit is lost).
+	## The distinct ids that need a row, as a JSON array of integers (the text is bound and read by SQLite, so no digit is lost).
 	twin_ids_json : List(Publish.Fact) -> Str
 	twin_ids_json = |facts| {
 		ids = facts.keep_if(|f| is_twin(f.nightly)).fold([], |acc, f| if (acc.contains(f.nightly)) acc else acc.append(f.nightly))
@@ -114,7 +114,7 @@ Publish :: [].{
 	## The values of one fact (Design Q291): `nightly`, then `target`, then `result`.
 	fact_of : Wire.Fact -> Try(Publish.Fact, ClosureQuery.Reject)
 	fact_of = |f| {
-		nightly = ClosureQuery.nightly_compiler_id(f.nightly).map_err(|_| bad_value("the nightly ${f.nightly} of a fact is not a nightly tag"))?
+		nightly = Id.compiler_id(f.nightly).map_err(|_| bad_value("the nightly ${f.nightly} of a fact is not a nightly tag"))?
 		if f.target != "any" {
 			return Err(bad_value("the target ${f.target} of a fact is not any"))
 		}

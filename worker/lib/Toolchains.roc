@@ -5,9 +5,10 @@
 ## The tests are in `worker/tests/unit/ToolchainsTest.roc` (W0) and `worker/tests/cases/toolchains/` (W2).
 ## The texts of the `detail` of a problem and the member order of the bodies are proposals (TW24): `docs/slices/109-toolchains.md` section 5.
 ## Every body is built here as text, so that two answers of one state have the same bytes and the same ETag (R-AP24).
+import records.Artifact
 import records.Id
+import records.Sorted
 import records.Toolchain
-import ClosureQuery
 import Problem
 
 Toolchains :: [].{
@@ -28,9 +29,20 @@ Toolchains :: [].{
 	archive_suffix : Str -> Str
 	archive_suffix = |target| if (target.starts_with("windows_")) ".zip" else ".tar.gz"
 
-	## R-PU8: the one GitHub call for a tag. The tag is a nightly tag (it has an id), so it has only letters, digits and `-`.
+	## R-PU8, Q647, D-LEAF: the one GitHub call for a tag. The tag has an id, so it has only letters, digits, `.` and `-`.
 	release_url : Str -> Str
-	release_url = |tag| "https://api.github.com/repos/roc-lang/nightlies/releases/tags/${tag}"
+	release_url = |tag| "https://api.github.com/repos/${repo_of(tag)}/releases/tags/${tag}"
+
+	## R-IK9 code 1 (a final release): true. A nightly, a twin, or a text with no id: false.
+	is_release : Str -> Bool
+	is_release = |tag| match Id.compiler_id(tag) {
+		Ok(id) => Id.line(id) == 1
+		Err(_) => Bool.False
+	}
+
+	## Q647, D-LEAF: a release (code 1) is in `roc-lang/roc`, each other tag in `roc-lang/nightlies`.
+	repo_of : Str -> Str
+	repo_of = |tag| if (is_release(tag)) "roc-lang/roc" else "roc-lang/nightlies"
 
 	# ---- the GitHub release (R-PU8) ----
 
@@ -119,6 +131,24 @@ Toolchains :: [].{
 	## The members of the GitHub release as sent. `published_at` is read as text, then `parse_time`.
 	RawRelease : { draft : Bool, prerelease : Bool, published_at : Str, assets : List(Toolchains.Asset) }
 
+	## Q271-3 (a): an item of a GitHub release list, with the members that the Worker reads.
+	RawListed : { tag_name : Str, draft : Bool, prerelease : Bool, published_at : Str, assets : List(Toolchains.Asset) }
+
+	## Q271-3 (a): one release of a list page: its tag and the release of `parse_release`.
+	ListedRelease : { tag : Str, release : Toolchains.Release }
+
+	## The text of a GitHub release list (`GET /repos/<repo>/releases`), in the order of the list. An item with no valid `published_at` (a draft has `null`) is left out.
+	## A text that is not a list of releases is `Err(BadRelease)`.
+	parse_list : Str -> Try(List(Toolchains.ListedRelease), [BadRelease])
+	parse_list = |text| {
+		raw : Try(List(Toolchains.RawListed), _)
+		raw = Json.parse(null_digests_out(text.replace_each("\"published_at\":null", "\"published_at\":\"\"").replace_each("\"published_at\": null", "\"published_at\":\"\"")))
+		match raw {
+			Ok(items) => Ok(items.keep_oks(|r| parse_time(r.published_at).map_ok(|at| { tag: r.tag_name, release: { draft: r.draft, prerelease: r.prerelease, published_at: at, assets: r.assets } })))
+			Err(_) => Err(BadRelease)
+		}
+	}
+
 	## The derived JSON reader cannot read `null` (slice 109 section 8 P2). A member `"digest":null` becomes another member, which is ignored, so the digest is missing.
 	null_digests_out : Str -> Str
 	null_digests_out = |text| size_whole(text.replace_each("\"digest\":null", "\"digest_null\":0").replace_each("\"digest\": null", "\"digest_null\":0"))
@@ -160,15 +190,25 @@ Toolchains :: [].{
 	select_assets_for : Bool, List(Toolchains.Asset) -> List(Toolchains.Picked)
 	select_assets_for = |twin, assets| Toolchains.host_targets.join_map(|target| picked_for(twin, target, assets))
 
+	## D-ASSET (Q651 (A)): the asset of a release target is exactly `roc-<target>-<tag>.tar.gz`, `.zip` for each `windows_` target. The other checks are those of `select_assets`.
+	select_release : Str, List(Toolchains.Asset) -> List(Toolchains.Picked)
+	select_release = |tag, assets| Toolchains.host_targets.join_map(|target| one_of(target, assets, |name| name == "roc-${target}-${tag}${archive_suffix(target)}"))
+
 	## The one asset of a target, or none.
 	picked_for : Bool, Str, List(Toolchains.Asset) -> List(Toolchains.Picked)
 	picked_for = |twin, target, assets| {
 		prefix = "roc_nightly-${target}-"
 		suffix = if (twin) "-safe${archive_suffix(target)}" else archive_suffix(target)
 		safe_suffix = "-safe${archive_suffix(target)}"
+		one_of(target, assets, |name| name.starts_with(prefix) and name.ends_with(suffix) and (twin or !name.ends_with(safe_suffix)))
+	}
+
+	## The assets whose name `fits`, a safe path part, a valid digest and a size above 0: exactly one gives a `Picked`, else nothing.
+	one_of : Str, List(Toolchains.Asset), (Str -> Bool) -> List(Toolchains.Picked)
+	one_of = |target, assets, fits| {
 		found = assets.keep_oks(
 			|a| match a.digest {
-				Ok(digest) if a.name.starts_with(prefix) and a.name.ends_with(suffix) and (twin or !a.name.ends_with(safe_suffix)) and safe_part(a.name) => match (sha256_of(digest), a.size) {
+				Ok(digest) if fits(a.name) and safe_part(a.name) => match (sha256_of(digest), a.size) {
 					(Ok(sha256), Ok(size)) if size > 0 => Ok({ target, asset_name: a.name, sha256, size })
 					_ => Err(Skip)
 				}
@@ -203,7 +243,7 @@ Toolchains :: [].{
 	Leaf : { grp : Str, version : Str, hash : Str, time : U64 }
 
 	leaf_of : { target : Str, tag : Str, sha256 : Str, now_ms : U64 } -> Toolchains.Leaf
-	leaf_of = |a| { grp: "roc-lang/nightlies:${a.target}", version: a.tag, hash: "sha256:${a.sha256}", time: a.now_ms }
+	leaf_of = |a| { grp: "${repo_of(a.tag)}:${a.target}", version: a.tag, hash: "sha256:${a.sha256}", time: a.now_ms }
 
 	## The values of one pair of statements (R-SG8 row 6): the leaf statement and the `toolchains` statement. `nightly` is the id of R-IK4.
 	Write : { nightly : I64, tag : Str, target : Str, asset_name : Str, sha256 : Str, size : U64, published_at : U64, leaf : Toolchains.Leaf }
@@ -237,13 +277,54 @@ Toolchains :: [].{
 		Err(NotANightly) => Refuse(not_nightly(tag))
 	}
 
-	## STUB (slice 278, test agent): step 1 of R-AP57 from the tag, through `Id.compiler_id` (R-IK9, Q657). A tag with a nightly id or a -safe twin id is `ReadRows(id)`,
-	## any other text is `Refuse(not_nightly(tag))`. The code agent replaces `start` with this function and moves the route.
+	## Step 1 of R-AP57 from the tag, through `Id.compiler_id` (R-IK9, Q657): a tag with an id (codes 0 to 3) is `ReadRows(id)`, any other text is `Refuse(not_nightly(tag))`.
 	start_compiler : Str -> [Refuse(Problem), ReadRows(I64)]
-	start_compiler = |tag| match ClosureQuery.nightly_compiler_id(tag) {
+	start_compiler = |tag| match Id.compiler_id(tag) {
 		Ok(id) => ReadRows(id)
 		Err(NotACompiler) => Refuse(not_nightly(tag))
 	}
+
+	## Step 1 with the release switch (Q268-1 (a)): a release (code 1) with the switch off, and a release twin (code 3) always (Q268-2 (a)), get the answer of today.
+	start_put : Str, Bool -> [Refuse(Problem), ReadRows(I64)]
+	start_put = |tag, releases| match start_compiler(tag) {
+		ReadRows(id) if Id.line(id) == 3 or (Id.line(id) == 1 and !releases) => Refuse(not_nightly(tag))
+		found => found
+	}
+
+	## D-DONE (Q651 (B)), both lines: the age that a tag must have before it is listed.
+	min_age_ms : U64
+	min_age_ms = 7200000
+
+	## D-DONE: the time after `published_at` in which a read adds the rows of missing targets.
+	add_window_ms : U64
+	add_window_ms = 604800000
+
+	## D-DONE: true when `now_ms` is at least 120 minutes after `published_at`. A clock before `published_at` is false.
+	old_enough : U64, U64 -> Bool
+	old_enough = |published_at, now_ms| now_ms >= published_at and now_ms - published_at >= min_age_ms
+
+	## 422 `not-a-candidate` of D-DONE (the text is a proposal, TW24).
+	too_young : Str -> Problem
+	too_young = |tag| Problem.new(NotACandidate, "the release ${tag} was published less than 120 minutes ago")
+
+	## Step 2 with D-DONE: `after_rows`, but rows of this tag that lack a target of `host_targets` in `[published_at, published_at + 7 days)` are `AddMissing(rows)`.
+	after_rows_at : Str, List(Toolchains.Row), U64 -> [Answer(List(Toolchains.Row)), Refuse(Problem), ReadGithub, AddMissing(List(Toolchains.Row))]
+	after_rows_at = |tag, rows, now_ms| match after_rows(tag, rows) {
+		Answer(found) => match found.first() {
+			Ok(r) if now_ms >= r.published_at and now_ms - r.published_at < add_window_ms and lacks_target(found) => AddMissing(found)
+			_ => Answer(found)
+		}
+		Refuse(problem) => Refuse(problem)
+		ReadGithub => ReadGithub
+	}
+
+	## True when a target of `host_targets` has no row.
+	lacks_target : List(Toolchains.Row) -> Bool
+	lacks_target = |rows| Toolchains.host_targets.any(|t| !rows.any(|r| r.target == t))
+
+	## R-PU9, R-PU10: the picks of a re-read whose target has no row. A row never changes.
+	missing_only : List(Toolchains.Row), List(Toolchains.Picked) -> List(Toolchains.Picked)
+	missing_only = |rows, picked| picked.keep_if(|p| !rows.any(|r| r.target == p.target))
 
 	## Step 2: the rows with the id of the requested tag (`SELECT ... WHERE nightly = ?`, in `log_index` order). No row: `ReadGithub`. Each row has the requested tag:
 	## `Answer(rows)` (200 with these rows, no GitHub call, R-PU9, R-PU10). A row with another tag text: `Refuse(id_taken(tag, <that tag>))`, the first such row (R-IK4: for example the
@@ -261,9 +342,10 @@ Toolchains :: [].{
 		if release.draft or release.prerelease {
 			Err(not_final(tag))
 		} else {
-			match select_assets_for(tag.ends_with("-safe"), release.assets) {
+			picked = if (is_release(tag)) select_release(tag, release.assets) else select_assets_for(tag.ends_with("-safe"), release.assets)
+			match picked {
 				[] => Err(no_candidate(tag))
-				picked => Ok(picked)
+				found => Ok(found)
 			}
 		}
 	}
@@ -321,6 +403,25 @@ Toolchains :: [].{
 	put_body : List(Toolchains.Row) -> Str
 	put_body = |rows| Toolchain.encode_put({ toolchains: rows })
 
+	## Q670 (yank Y2): the page body with the yank set: `Toolchain.encode_yank_page` with `yanked` in the byte order of the tag text, each tag once.
+	page_body_yanked : { rows : List(Toolchains.Row), more : Bool }, List(Str) -> Str
+	page_body_yanked = |page, yanked| {
+		tags = Sorted.sort_with(yanked, Artifact.compare).fold([], |acc, t| if (acc.last() == Ok(t)) acc else acc.append(t))
+		Toolchain.encode_yank_page({ toolchains: page.rows, more: page.more, yanked: tags })
+	}
+
+	## Q670: the read of the yank set, in the same batch as the rows of the page.
+	yanked_sql : Str
+	yanked_sql = "SELECT tag FROM compiler_yanks ORDER BY tag"
+
+	## Q271-2 (a): the setting `BOT_PUT`. The bot keeps its PUT right unless the setting is the exact text `off`.
+	bot_put_on : Try(Str, [NotFound]) -> Bool
+	bot_put_on = |value| value != Ok("off")
+
+	## 403 `forbidden` of `BOT_PUT=off` (the text is a proposal, TW24).
+	bot_put_off : Problem
+	bot_put_off = Problem.new(Forbidden, "the PUT of toolchains is turned off: the registry lists the compilers by itself")
+
 	## R-AP5: `Toolchain.encode_page`: `{"toolchains":[<row>,...],"more":<bool>}`. The same row form.
 	page_body : { rows : List(Toolchains.Row), more : Bool } -> Str
 	page_body = |page| Toolchain.encode_page({ toolchains: page.rows, more: page.more })
@@ -337,11 +438,14 @@ Toolchains :: [].{
 
 	## 404 `not-found`: GitHub has no release with this tag.
 	no_release : Str -> Problem
-	no_release = |tag| Problem.new(NotFound, "roc-lang/nightlies has no release with the tag ${tag}")
+	no_release = |tag| Problem.new(NotFound, "${repo_of(tag)} has no release with the tag ${tag}")
 
 	## 422 `not-a-candidate`: no asset passes R-CV1 and R-CV2.
 	no_candidate : Str -> Problem
-	no_candidate = |tag| Problem.new(NotACandidate, "the release ${tag} has no compiler asset (roc_nightly-<target>-*.tar.gz, or .zip for Windows)")
+	no_candidate = |tag| {
+		form = if (is_release(tag)) "roc-<target>-${tag}.tar.gz" else "roc_nightly-<target>-*.tar.gz"
+		Problem.new(NotACandidate, "the release ${tag} has no compiler asset (${form}, or .zip for Windows)")
+	}
 
 	## 422 `not-a-candidate`: the tag has the id of another recorded tag (R-IK4).
 	id_taken : Str, Str -> Problem

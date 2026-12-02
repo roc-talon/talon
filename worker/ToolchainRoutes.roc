@@ -3,13 +3,15 @@
 ## (400, 404, 422, 502): `main.roc` turns it into the problem answer. `Err(Fault(text))` is a fault of the Worker: 500 `internal` (R-AP48, never a `crash`).
 ##
 ## `put!` flow (R-AP57, R-AP80, R-AP6, R-PU7 to R-PU10; the bot check of R-TP7 is done by `main.roc` with `Auth.bot!` before this function; no D1 call and no GitHub call before it):
-## 1. `Toolchains.start_compiler(tag)` (`Id.compiler_id`, R-IK9). `Refuse` is 422 `not-a-candidate` with no D1 call and no GitHub call.
-## 2. D1 call 1: `SELECT tag, target, asset_name, sha256, size, published_at, log_index FROM toolchains WHERE nightly = ? ORDER BY log_index` (the nightly id bound as text, R-IK2).
-##    `Toolchains.after_rows(tag, rows)`: `Answer(rows)` is 200 with `Toolchains.put_body(rows)` and no GitHub call (R-PU9, R-PU10); `Refuse` is 422 (R-IK4); `ReadGithub` goes on.
+## 1. `Toolchains.start_put(tag, <RELEASE_LISTING is on>)` (`Id.compiler_id`, R-IK9, Q268-1). `Refuse` is 422 `not-a-candidate` with no D1 call and no GitHub call.
+## 2. D1 call 1: `SELECT tag, target, asset_name, sha256, size, published_at, log_index FROM toolchains WHERE nightly = ? ORDER BY log_index` (the id bound as text, R-IK2).
+##    `Toolchains.after_rows_at(tag, rows, now)`: `Answer(rows)` is 200 with `Toolchains.put_body(rows)` and no GitHub call (R-PU9, R-PU10); `Refuse` is 422 (R-IK4); `ReadGithub` goes on.
+##    `AddMissing(rows)` (D-DONE): steps 3 to 5 again, only the targets with no row are written, with the stored `published_at` (Q268-5 (a)); a failed re-read is 200 with the rows (Q268-4 (a)).
 ## 3. One `GET` of `Toolchains.release_url(tag)`, with the headers `User-Agent` and `Accept: application/vnd.github+json` (GitHub refuses a call with no `User-Agent`).
 ##    Status 404 is 404 `Toolchains.no_release(tag)`. A status other than 200 is `Toolchains.github_status(status)`. No answer is `Toolchains.github_no_answer`.
 ##    A body that `Toolchains.parse_release` refuses (steps 4 and 5: also a `published_at` that is not in the `Z` form) is `Toolchains.github_bad`. All are `Refuse`.
-## 4. `Toolchains.candidates(tag, release)`: a draft or a prerelease, or no asset left, is 422 `Refuse` with no D1 call (steps 4 and 6).
+## 4. `Toolchains.candidates(tag, release)`: a draft or a prerelease, or no asset left, is 422 `Refuse` with no D1 call (steps 4 and 6). Then D-DONE: a tag published less
+##    than 120 minutes ago is 422 `Toolchains.too_young` (Q268-3 (a)).
 ## 5. D1 call 2: one `batch!` with, for each `Write` of `Toolchains.writes_of` (the clock `Time.now_ms!` once for the whole request), the leaf statement and the `toolchains`
 ##    statement of R-SG8 row 6 (no `OR IGNORE`, the `MAX` in a subquery), and a last statement that reads the rows of step 2 for the nightly.
 ##    The status is `Toolchains.put_status(<the changes of each toolchains statement>)`: 201, or 200 when the batch wrote nothing (another request was first). The body is
@@ -18,8 +20,8 @@
 ##
 ## `list!` flow (R-AP5, R-AP54, R-AP55, R-AP56): `Toolchains.parse_query` of the query parameters `after` and `target` first (a 400 makes no D1 call). Then the read mechanism of the read
 ## routes of slice 106 (the Cache API of R-AP43 with the whole URL as the key, the session and `Talon-Bookmark` of R-AP41 row 5, the ETag and the 304 of R-AP54), with `Toolchains.cache_control`.
-## D1 call 1 (a statement): the rows with `log_index > after`, and `target = ?` when the filter is there, `ORDER BY log_index LIMIT 1001`. `Toolchains.page_of` and
-## `Toolchains.page_body` make the body. A `target` with no row (empty, unknown) is 200 with no rows.
+## D1 call 1 (a batch, Q670): the rows with `log_index > after`, and `target = ?` when the filter is there, `ORDER BY log_index LIMIT 1001`, and the yank set. `Toolchains.page_of` and
+## `Toolchains.page_body_yanked` make the body. A `target` with no row (empty, unknown) is 200 with no rows.
 import pf.Request
 import pf.Response
 import GithubRead
@@ -28,8 +30,10 @@ import pf.D1
 import pf.Sql
 import pf.Cache
 import pf.Time
+import pf.Env
 import lib.Problem
 import lib.Reads
+import lib.ReleaseCron
 import lib.Toolchains
 
 ToolchainRoutes :: [].{
@@ -46,15 +50,45 @@ ToolchainRoutes :: [].{
 	## `PUT /v1/toolchains/{tag}` (R-AP6): 201 with the new rows, 200 for a tag that has rows.
 	put! : Request, Str => Try(Response, ToolchainRoutes.Error)
 	put! = |_req, tag| {
-		nightly = match Toolchains.start_compiler(tag) {
+		releases = ReleaseCron.switch_on(setting!("RELEASE_LISTING"))
+		nightly = match Toolchains.start_put(tag, releases) {
 			Refuse(problem) => return Err(Refuse(problem))
 			ReadRows(id) => id
 		}
+		now = Time.now_ms!()
 		rows = read_rows!(nightly)?
-		match Toolchains.after_rows(tag, rows) {
+		match Toolchains.after_rows_at(tag, rows, now) {
 			Answer(found) => Ok(json_answer(200, Toolchains.put_body(found)))
 			Refuse(problem) => Err(Refuse(problem))
-			ReadGithub => publish!(tag, nightly)
+			ReadGithub => {
+				release = read_release!(tag)?
+				publish!(tag, nightly, now, release)
+			}
+			AddMissing(found) => match read_release!(tag) {
+				Ok(release) => add!(tag, nightly, now, found, release)
+				# Q268-4 (a): a failed re-read gives the rows that the tag has; nothing is written.
+				Err(_) => Ok(json_answer(200, Toolchains.put_body(found)))
+			}
+		}
+	}
+
+	## A setting of the Worker (R-WH14). A missing setting is `Err(NotFound)`.
+	setting! : Str => Try(Str, [NotFound])
+	setting! = |name| Env.var!(name).map_err(|_| NotFound)
+
+	## D-DONE for a tag with rows: only the targets with no row are written, with the stored `published_at` (Q268-5 (a), R-MX16). A release that gives no new row is 200 with the rows.
+	add! : Str, I64, U64, List(Toolchains.Row), Toolchains.Release => Try(Response, ToolchainRoutes.Error)
+	add! = |tag, nightly, now, found, release| {
+		picked = match Toolchains.candidates(tag, release) {
+			Ok(all) => Toolchains.missing_only(found, all)
+			Err(_) => []
+		}
+		match (picked, found.first()) {
+			([_, ..], Ok(first)) => {
+				written = write!(Toolchains.writes_of({ tag, nightly, published_at: first.published_at, now_ms: now, picked }), nightly)?
+				Ok(json_answer(Toolchains.put_status(written.changes), Toolchains.put_body(written.rows)))
+			}
+			_ => Ok(json_answer(200, Toolchains.put_body(found)))
 		}
 	}
 
@@ -66,12 +100,20 @@ ToolchainRoutes :: [].{
 		rows.map_err(|e| Fault(Str.inspect(e)))
 	}
 
-	## R-AP57 steps 3 to 7 for a tag with no row: the GitHub read, the assets, and the one batch.
-	publish! : Str, I64 => Try(Response, ToolchainRoutes.Error)
-	publish! = |tag, nightly| {
-		release = read_release!(tag)?
+	## R-AP57 steps 4 to 7 for a tag with no row: the assets, the age (D-DONE), and the one batch.
+	publish! : Str, I64, U64, Toolchains.Release => Try(Response, ToolchainRoutes.Error)
+	publish! = |tag, nightly, now, release| {
 		picked = Toolchains.candidates(tag, release).map_err(|problem| Refuse(problem))?
-		writes = Toolchains.writes_of({ tag, nightly, published_at: release.published_at, now_ms: Time.now_ms!(), picked })
+		if !Toolchains.old_enough(release.published_at, now) {
+			return Err(Refuse(Toolchains.too_young(tag)))
+		}
+		written = write!(Toolchains.writes_of({ tag, nightly, published_at: release.published_at, now_ms: now, picked }), nightly)?
+		Ok(json_answer(Toolchains.put_status(written.changes), Toolchains.put_body(written.rows)))
+	}
+
+	## Step 7: one batch with the statements of each `Write` and a last read of the rows of the id. `changes` are those of the `toolchains` statements.
+	write! : List(Toolchains.Write), I64 => Try({ changes : List(U64), rows : List(Toolchains.Row) }, ToolchainRoutes.Error)
+	write! = |writes, nightly| {
 		statements = writes.join_map(statements_of).append(Sql.stmt("SELECT ${columns} FROM toolchains WHERE nightly = CAST(? AS INTEGER) ORDER BY log_index", [nightly.to_str()]))
 		results = db.batch!(statements).map_err(|e| Fault(Str.inspect(e)))?
 		changes = toolchain_changes(results.take_first(2 * writes.len()))
@@ -79,7 +121,7 @@ ToolchainRoutes :: [].{
 		rows : Try(List(Toolchains.Row), _)
 		rows = last.all()
 		found = rows.map_err(|e| Fault(Str.inspect(e)))?
-		Ok(json_answer(Toolchains.put_status(changes), Toolchains.put_body(found)))
+		Ok({ changes, rows: found })
 	}
 
 	## R-AP57 step 3: one `GET` of the release. Each fault is a problem.
@@ -151,13 +193,22 @@ ToolchainRoutes :: [].{
 	fresh! : Request, Str, Toolchains.Query => Try(Response, ToolchainRoutes.Error)
 	fresh! = |req, key, query| {
 		session = db.with_session!(Reads.session_of(req.header("talon-bookmark"))).map_err(|e| Fault(Str.inspect(e)))?
-		rows : Try(List(Toolchains.Row), _)
-		rows = match query.target {
-			Ok(target) => session.all!("SELECT ${columns} FROM toolchains WHERE log_index > ? AND target = ? ORDER BY log_index LIMIT ${limit_text}", (query.after, target))
-			Err(None) => session.all!("SELECT ${columns} FROM toolchains WHERE log_index > ? ORDER BY log_index LIMIT ${limit_text}", [query.after])
+		page_stmt = match query.target {
+			Ok(target) => Sql.stmt("SELECT ${columns} FROM toolchains WHERE log_index > ? AND target = ? ORDER BY log_index LIMIT ${limit_text}", (query.after, target))
+			Err(None) => Sql.stmt("SELECT ${columns} FROM toolchains WHERE log_index > ? ORDER BY log_index LIMIT ${limit_text}", [query.after])
 		}
+		results = session.batch!([page_stmt, Sql.stmt(Toolchains.yanked_sql, Sql.none)]).map_err(|e| Fault(Str.inspect(e)))?
+		(rows_result, yanked_result) = match results {
+			[a, b] => (a, b)
+			_ => return Err(Fault("the toolchains read gave ${results.len().to_str()} results, not 2"))
+		}
+		rows : Try(List(Toolchains.Row), _)
+		rows = rows_result.all()
 		found = rows.map_err(|e| Fault(Str.inspect(e)))?
-		body = Toolchains.page_body(Toolchains.page_of(found)).to_utf8()
+		yanked : Try(List({ tag : Str }), _)
+		yanked = yanked_result.all()
+		tags = yanked.map_err(|e| Fault(Str.inspect(e)))?.map(|y| y.tag)
+		body = Toolchains.page_body_yanked(Toolchains.page_of(found), tags).to_utf8()
 		res = Response.from_bytes(200, "application/json", body)
 			.with_header("cache-control", Toolchains.cache_control)
 			.with_header("etag", Reads.etag_of(body))

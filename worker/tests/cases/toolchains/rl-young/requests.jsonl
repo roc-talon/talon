@@ -1,0 +1,4 @@
+{"method":"PUT","path":"/v1/toolchains/nightly-2025-12-31-aaaaaaa","token":"bot","now":1767225630000}
+{"method":"PUT","path":"/v1/toolchains/nightly-2025-12-31-bbbbbbb","token":"bot","now":1767225630000}
+{"method":"PUT","path":"/v1/toolchains/0.1.1","token":"bot","now":1767225630000}
+{"method":"PUT","path":"/v1/toolchains/nightly-2025-12-31-aaaaaaa","token":"bot","now":1767225631000}

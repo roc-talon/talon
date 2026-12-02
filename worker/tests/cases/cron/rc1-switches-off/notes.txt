@@ -1,0 +1,1 @@
+1: the listing cron with both switches off (no NIGHTLY_LISTING, no RELEASE_LISTING; slice 267 section 7: deploy with both off): the run is ok, no GitHub read, no row

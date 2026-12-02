@@ -86,7 +86,7 @@ Compat :: [].{
 	row_of : Wire.Row -> Try(Compat.Row, Compat.Reject)
 	row_of = |r| {
 		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
-		nightly = ClosureQuery.nightly_compiler_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
+		nightly = Id.compiler_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
 		result = Code.result_from_str(r.result).map_err(|_| bad("the result ${r.result} of a row is not pass, fail, hang or crash"))?
 		Ok({ hash: r.hash, artifact, nightly, target: r.target, result, error_digest: r.error_digest })
 	}
@@ -95,10 +95,11 @@ Compat :: [].{
 	sweep_of : Wire.Sweep -> Try(Compat.Sweep, Compat.Reject)
 	sweep_of = |s| {
 		# A twin has no sweep (Q663 (4)).
-		if s.nightly.ends_with("-safe") and ClosureQuery.nightly_compiler_id(s.nightly).is_ok() {
+		if s.nightly.ends_with("-safe") and Id.compiler_id(s.nightly).is_ok() {
 			return Err(bad("the nightly ${s.nightly} of the sweep is a -safe twin: a twin has no sweep"))
 		}
-		nightly = Id.nightly_id(s.nightly).map_err(|_| bad("the nightly ${s.nightly} of the sweep is not a nightly tag"))?
+		# Q271-7 (a): a release (code 1) is swept as a nightly.
+		nightly = Id.compiler_id(s.nightly).map_err(|_| bad("the nightly ${s.nightly} of the sweep is not a nightly tag"))?
 		if s.target != "any" {
 			return Err(bad("the sweep target must be any, got ${s.target}"))
 		}
@@ -200,7 +201,7 @@ Compat :: [].{
 	## The text of the sweep statement (R-MX8): `INSERT INTO sweeps ... ON CONFLICT (nightly, target) DO UPDATE SET upto_log_index = excluded.upto_log_index, time = excluded.time
 	## WHERE excluded.upto_log_index > sweeps.upto_log_index`, with ?1 the nightly id, ?2 the target code 0, ?3 the bound, ?4 the time. Never `INSERT OR REPLACE`.
 	sweep_sql : () -> Str
-	sweep_sql = || "INSERT INTO sweeps (nightly, target, upto_log_index, time) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (nightly, target) DO UPDATE SET upto_log_index = excluded.upto_log_index, time = excluded.time WHERE excluded.upto_log_index > sweeps.upto_log_index"
+	sweep_sql = || "INSERT INTO sweeps (nightly, target, upto_log_index, time) VALUES (CAST(?1 AS INTEGER), ?2, ?3, ?4) ON CONFLICT (nightly, target) DO UPDATE SET upto_log_index = excluded.upto_log_index, time = excluded.time WHERE excluded.upto_log_index > sweeps.upto_log_index"
 
 	## The status of the 2xx answer (R-AP10): 201 when `written` is above 0, else 200.
 	written_status : U64 -> U16

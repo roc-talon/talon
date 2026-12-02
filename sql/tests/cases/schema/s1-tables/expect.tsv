@@ -4,6 +4,7 @@ artifact_targets	2	1	1
 artifacts	6	0	1
 compat	8	1	1
 compat_hints	9	1	1
+compiler_yanks	4	0	1
 contributions	7	1	1
 contributor_totals	8	0	1
 contributors	5	0	1
@@ -51,6 +52,10 @@ compat_hints	nightly	INTEGER	\N	2	0
 compat_hints	pass_count	INTEGER	1	0	0
 compat_hints	talon_version	INTEGER	\N	4	0
 compat_hints	target	INTEGER	\N	3	0
+compiler_yanks	at	INTEGER	1	0	0
+compiler_yanks	nightly	INTEGER	\N	1	0
+compiler_yanks	reason	TEXT	1	0	0
+compiler_yanks	tag	TEXT	1	0	0
 contributions	artifact	INTEGER	\N	2	0
 contributions	contributor	INTEGER	\N	1	0
 contributions	nightly	INTEGER	\N	3	0

@@ -1,0 +1,3 @@
+@ SELECT CAST(nightly AS TEXT), tag, reason, at FROM compiler_yanks ORDER BY tag
+576460769483293183	0.1.0	broken on macos	1767225600000
+1729382274090140159	0.1.0-safe	broken on macos	1767225600001

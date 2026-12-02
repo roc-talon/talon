@@ -1,0 +1,5 @@
+@ SELECT CAST(nightly AS TEXT), target, tag, asset_name, sha256, size, published_at, log_index FROM toolchains ORDER BY log_index
+1152926994863541452	windows_x86_64	nightly-2025-12-30-ccccccc-safe	roc_nightly-windows_x86_64-2025-12-30-ccccccc-safe.zip	52af7c5cf3285abf9c06436401b930477705a2e1d11d71ee93ce8d3bae9abc2c	3003	1767096008000	1
+5490256694476	linux_arm64	nightly-2025-12-30-ccccccc	roc_nightly-linux_arm64-2025-12-30-ccccccc.tar.gz	636b4353f6f547ecfab7a8ccdf523e79edb9c9fe72b48258712ec1b09709e351	1001	1767096000000	2
+5490256694476	linux_x86_64	nightly-2025-12-30-ccccccc	roc_nightly-linux_x86_64-2025-12-30-ccccccc.tar.gz	d01a58959d74d984c2caa5ed4ee1ab7e6a805ea151246947856a89ea5f5346b3	1002	1767096000000	3
+5490256694476	windows_x86_64	nightly-2025-12-30-ccccccc	roc_nightly-windows_x86_64-2025-12-30-ccccccc.zip	dffbb0eb3d777c98e968c9d8e4831d452fadb9a7463ab1e862d3630586515124	1005	1767096000000	4

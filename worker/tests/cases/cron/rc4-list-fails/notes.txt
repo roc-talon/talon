@@ -1,0 +1,1 @@
+1: both switches on; the list read of roc-lang/nightlies answers 502: one log line (proposal: level warn, msg `listing read failed`, repo, status), the release line goes on (0.1.0 gets its 5 rows), the run is ok (Q271-4 (a), Design Q670). The nightlies are read first (proposal)

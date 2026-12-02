@@ -1,0 +1,4 @@
+GET https://token.actions.githubusercontent.com/.well-known/jwks
+GET https://api.github.com/repos/roc-lang/nightlies/releases/tags/nightly-2025-12-30-ccccccc
+GET https://api.github.com/repos/roc-lang/nightlies/releases/tags/nightly-2025-12-30-ccccccc
+GET https://api.github.com/repos/roc-lang/nightlies/releases/tags/nightly-2025-12-30-ccccccc

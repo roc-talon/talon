@@ -1,0 +1,6 @@
+1: GET /v1/toolchains: the rows, `more`, and `yanked` (Design Q670, Y2): the whole set of yanked tags (a release and a nightly), sorted in the byte order of the text (proposal), after `more`
+2: GET ?after=2: a page with no rows has the whole set too
+3: the operator unyanks the nightly (runbook: a DELETE, seeded with the sql line), then GET with `cache-control: no-cache` and `if-none-match` of answer 1: 200 (not 304), `yanked` is [0.1.0] and the ETag is another one
+4: all unyanked: GET with `cache-control: no-cache`: `yanked` is [] (never null, never left out), another ETag
+5: GET with `if-none-match` of answer 4: 304 with that ETag
+6: The table compiler_yanks (nightly, tag, reason, at) is a proposal (sql/tests/cases/schema/s8-compiler-yanks). Until sql/0007 exists, the seed fails

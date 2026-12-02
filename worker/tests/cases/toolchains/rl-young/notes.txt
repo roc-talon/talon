@@ -1,0 +1,4 @@
+1: a nightly published 119 min 59 s before the clock: 422 too young (D-DONE, Design Q651 (B): 120 minutes, both lines), nothing written. The text is a proposal (TW24)
+2: a nightly published exactly 120 min before the clock: 201 (D-DONE: "at least")
+3: a release published 60 min before the clock, switch on: 422 too young
+4: the first nightly again 1 s later (now 120 min 0 s): 201, its row comes after the row of request 2 (nothing was written by request 1)

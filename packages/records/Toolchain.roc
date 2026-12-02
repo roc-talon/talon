@@ -48,6 +48,33 @@ Toolchain :: [].{
 		parsed.map_err(bad_json)
 	}
 
+	## Slice 268 (Design Q670, yank Y2): R-AP5 with the yank set: `{"toolchains":[..],"more":<bool>,"yanked":[<tag>,..]}`. `yanked` is the whole set of yanked
+	## compiler tags, on each page, never `null` (`[]` when none), in the order given. The Worker gives them in the byte order of the tag text.
+	YankPage : { toolchains : List(Toolchain.Row), more : Bool, yanked : List(Str) }
+
+	encode_yank_page : Toolchain.YankPage -> Str
+	encode_yank_page = |p| {
+		tags = p.yanked.map(
+			|t| {
+				text : Str
+				text = Json.to_str(t)
+				text
+			},
+		)
+		"{\"toolchains\":${list(p.toolchains.map(encode_row))},\"more\":${if (p.more) "true" else "false"},\"yanked\":${list(tags)}}"
+	}
+
+	## Slice 268 (Q670): the client read of a page. A page with no member `yanked` (a Worker of before slice 268) is `Err(Missing)`: the client keeps its kept set.
+	## `yanked` as `null`, or with an item that is not a text, is `BadJson` (R-AP51: never `null`). An unknown member is ignored.
+	ReadPage : { toolchains : List(Toolchain.Row), more : Bool, yanked : Try(List(Str), [Missing]) }
+
+	decode_yank_page : Str -> Try(Toolchain.ReadPage, [BadJson(Str)])
+	decode_yank_page = |text| {
+		parsed : Try(Toolchain.ReadPage, _)
+		parsed = Json.parse(text)
+		parsed.map_err(bad_json)
+	}
+
 	encode_put : Toolchain.Put -> Str
 	encode_put = |p| "{\"toolchains\":${list(p.toolchains.map(encode_row))}}"
 

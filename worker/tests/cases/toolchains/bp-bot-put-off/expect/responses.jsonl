@@ -1,0 +1,4 @@
+{"status":403,"problem":{"type":"/errors/forbidden","detail":"the PUT of toolchains is turned off: the registry lists the compilers by itself"}}
+{"status":401,"problem":{"type":"/errors/unauthenticated"}}
+{"status":200}
+{"status":201,"json":{"written":2}}

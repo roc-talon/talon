@@ -1,0 +1,2 @@
+1: NIGHTLY_LISTING=on: one read of the list of roc-lang/nightlies; the nightly and its twin (old enough) get their rows, oldest first (the nightly, then the twin); a young nightly (30 min), a prerelease and a release tag in the list get none; no read of roc-lang/roc (its switch is off)
+2: 5 min later: the list again; nothing new (the young nightly is still under 120 min, the rows of a listed tag never change)

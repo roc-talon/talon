@@ -1,0 +1,2 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the tag 0.1.0 is not a nightly tag"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the tag 0.1.0-safe is not a nightly tag"}}

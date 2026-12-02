@@ -1,0 +1,5 @@
+Slices 268 and 271, case s8-compiler-yanks (the table compiler_yanks of migration 0007, Design Q670: yank Y2; W1 on node:sqlite and on local D1).
+  Q670: a yanked compiler is a row of compiler_yanks: the compiler id (R-IK9), the tag (the text of the wire, R-AP5 `yanked`), the reason (for the runbook, not on the wire) and the time.
+  The operator yanks with an INSERT and unyanks with a DELETE (runbook, no route). The page reads `SELECT tag FROM compiler_yanks ORDER BY tag`.
+  R-IK2, R-IK8: STRICT; a release id and a twin id are above 2^53 and keep all digits. One row for each id.
+  The table, column and constraint names are proposals of the test agent (review of slice 268).

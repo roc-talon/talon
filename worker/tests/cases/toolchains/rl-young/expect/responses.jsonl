@@ -1,0 +1,4 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the release nightly-2025-12-31-aaaaaaa was published less than 120 minutes ago"}}
+{"status":201,"json_len":{"toolchains":1},"json_at":{"toolchains.0.tag":"nightly-2025-12-31-bbbbbbb","toolchains.0.log_index":1}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the release 0.1.1 was published less than 120 minutes ago"}}
+{"status":201,"json_len":{"toolchains":1},"json_at":{"toolchains.0.tag":"nightly-2025-12-31-aaaaaaa","toolchains.0.log_index":2}}

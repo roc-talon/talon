@@ -41,6 +41,9 @@ import WebhookRoutes
 import IndexQueue
 import DailyCrons
 import ReconcileCron
+import ListingCron
+import lib.ReleaseCron
+import lib.Toolchains
 import LogWriter
 import AlertFx
 import LogRoutes
@@ -160,6 +163,8 @@ run! = |id, req| match id {
 	DeleteYank(index) => YankRoutes.delete!(req, index)
 	PutToolchain(tag) => match Auth.bot!(req) {
 		Err(problem) => Err(Refuse(problem))
+		# Q271-2 (a): `BOT_PUT=off` takes the PUT right of the bot after the token check, with no D1 call.
+		Ok(_) if !Toolchains.bot_put_on(Env.var!("BOT_PUT").map_err(|_| NotFound)) => Err(Refuse(Toolchains.bot_put_off))
 		Ok(_) => LogWriter.with_step(ToolchainRoutes.put!(req, tag))
 	}
 }
@@ -189,6 +194,7 @@ trap_fixed = |cause| {
 }
 
 ## Slice 120: the daily job. Slice 119b: the reconcile cron (every 5 min). Slice 257b: the job "Tile catch-up" (R-PU35, R-SG7) and the R2 binding LOG (R-WH14).
-worker = Worker.new({ fetch!: fetch!, scheduled!: scheduled!, crons: [Worker.cron(Daily.cron, |s| AlertFx.guard!(DailyCrons.run!, s)), Worker.cron(Reconcile.cron, |s| AlertFx.guard!(ReconcileCron.run!, s)), Worker.cron(LogStep.cron, LogWriter.run!)], queue!: queue!, on_trap: { default: trap_fixed(Failed), crashed: trap_fixed(Crashed), alarm: trap_fixed(Alarm), cpu: trap_fixed(Cpu), oom: trap_fixed(Oom), shed: trap_fixed(Shed), deadline: trap_fixed(Deadline), cancelled: trap_fixed(Cancelled), event: trap_fixed(Event), failed: trap_fixed(Failed) }, bindings: [db.declare(), HintRoutes.limiter.declare(), IngestRoutes.limiter.declare(), LoginRoutes.limiter.declare(), IndexQueue.index.declare(), LogWriter.log.declare(), AlertFx.mail.declare()] })
+## Slice 271: the listing cron (every 5 min at minute 1, Q271-3 (a)).
+worker = Worker.new({ fetch!: fetch!, scheduled!: scheduled!, crons: [Worker.cron(Daily.cron, |s| AlertFx.guard!(DailyCrons.run!, s)), Worker.cron(Reconcile.cron, |s| AlertFx.guard!(ReconcileCron.run!, s)), Worker.cron(LogStep.cron, LogWriter.run!), Worker.cron(ReleaseCron.cron, |s| AlertFx.guard!(ListingCron.run!, s))], queue!: queue!, on_trap: { default: trap_fixed(Failed), crashed: trap_fixed(Crashed), alarm: trap_fixed(Alarm), cpu: trap_fixed(Cpu), oom: trap_fixed(Oom), shed: trap_fixed(Shed), deadline: trap_fixed(Deadline), cancelled: trap_fixed(Cancelled), event: trap_fixed(Event), failed: trap_fixed(Failed) }, bindings: [db.declare(), HintRoutes.limiter.declare(), IngestRoutes.limiter.declare(), LoginRoutes.limiter.declare(), IndexQueue.index.declare(), LogWriter.log.declare(), AlertFx.mail.declare()] })
 
 event! = |e| worker.event!(e)

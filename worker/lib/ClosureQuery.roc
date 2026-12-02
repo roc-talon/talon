@@ -279,17 +279,18 @@ ClosureQuery :: [].{
 	stored : Version.Bounds -> { lo : I64, hi : I64 }
 	stored = |b| { lo: I64.from_str(b.lo) ?? I64.lowest, hi: I64.from_str(b.hi) ?? I64.highest }
 
-	## Until slice 271: the id of a nightly tag (code 0) or of a nightly twin (code 2). A release tag and its twin have no id here (R-IK9 codes 1 and 3).
-	nightly_compiler_id : Str -> Try(I64, [NotACompiler])
-	nightly_compiler_id = |tag| match Id.compiler_id(tag) {
-		Ok(id) if id // 576460752303423488 == 0 or id // 576460752303423488 == 2 => Ok(id)
-		_ => Err(NotACompiler)
+	## Slice 271 (Q663 (1), Q271-6 (a)): a text with no compiler id that a publish skips and a hint keeps for the SQL skip: a `-safe` tag, or 3 groups of ASCII digits.
+	unknown_compiler : Str -> Bool
+	unknown_compiler = |tag| {
+		parts = tag.split_on(".")
+		digits = parts.len() == 3 and parts.all(|p| p != "" and p.to_utf8().all(|b| b >= 48 and b <= 57))
+		(tag.ends_with("-safe") or digits) and Id.compiler_id(tag).is_err()
 	}
 
-	## R-AP60: a tag with no nightly id is a missing end.
+	## R-AP60: a tag with no compiler id (R-IK9) is a missing end.
 	nightly_of : Try(Str, [None]) -> Try(I64, [None])
 	nightly_of = |tag| match tag {
-		Ok(text) => nightly_compiler_id(text).map_err(|_| None)
+		Ok(text) => Id.compiler_id(text).map_err(|_| None)
 		Err(None) => Err(None)
 	}
 

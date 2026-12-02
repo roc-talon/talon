@@ -26,6 +26,8 @@ import ProblemTest
 import PublishTest
 import ReadsTest
 import ReconcileTest
+import ReleaseCronTest
+import ReleaseRowsTest
 import RouteTest
 import SafeTwinsTest
 import ShortsTest

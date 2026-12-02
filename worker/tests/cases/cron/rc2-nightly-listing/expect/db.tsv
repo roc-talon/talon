@@ -1,0 +1,10 @@
+@ SELECT CAST(nightly AS TEXT), target, tag, asset_name, sha256, size, published_at, log_index FROM toolchains ORDER BY log_index
+5490346172962	linux_x86_64	nightly-2025-12-31-2222222	roc_nightly-linux_x86_64-2025-12-31-2222222.tar.gz	b5fe8b056823dc47a64841b857ea7e2b019151c63cad735bbf0c47651199eea6	2001	1767211200000	1
+5490346172962	macos_x86_64	nightly-2025-12-31-2222222	roc_nightly-macos_x86_64-2025-12-31-2222222.tar.gz	36b97d3b8db154b75ee5ebddce7f4a2abb4ef123b9ceeb6c190d2923e6c25970	2002	1767211200000	2
+1152926994953019938	linux_x86_64	nightly-2025-12-31-2222222-safe	roc_nightly-linux_x86_64-2025-12-31-2222222-safe.tar.gz	4091907986e8a16ae820955f2ee2b3a52f845802f8b847406cad9a02fc085bb3	2001	1767211208000	3
+1152926994953019938	macos_x86_64	nightly-2025-12-31-2222222-safe	roc_nightly-macos_x86_64-2025-12-31-2222222-safe.tar.gz	a813dd21bfd069a2590b247ca52a777c99860eea0e7924a2375bc10f0a669052	2002	1767211208000	4
+@ SELECT idx, grp, version FROM log ORDER BY idx
+1	roc-lang/nightlies:linux_x86_64	nightly-2025-12-31-2222222
+2	roc-lang/nightlies:macos_x86_64	nightly-2025-12-31-2222222
+3	roc-lang/nightlies:linux_x86_64	nightly-2025-12-31-2222222-safe
+4	roc-lang/nightlies:macos_x86_64	nightly-2025-12-31-2222222-safe

@@ -232,50 +232,55 @@ expect Toolchains.leaf_of({ target: "linux_x86_64", tag: t1s, sha256: hx("e"), n
 # R-PU8, Q657: a twin is a release of `roc-lang/nightlies` with its own tag. (Guard.)
 expect Toolchains.release_url(t1s) == "https://api.github.com/repos/roc-lang/nightlies/releases/tags/${t1s}"
 
-# ---- release tags are slice 271 (Q663 (3)): until then every route answers for `0.1.0` and `0.1.0-safe` as for a text that is not a nightly tag ----
-# Today (git HEAD, `Id.nightly_id` in every route): a bot row, a hint and a publish fact with `0.1.0` or `0.1.0-safe` is a 400 "not a nightly tag"; `PUT /v1/toolchains` is 422; a `compilers` end is a missing end.
-# Q663 (1), (4) change only the -safe texts: a publish fact and a hint with `0.1.0-safe` (a -safe tag that has no nightly or twin id) is skipped and counted.
+# ---- release tags (Q663 (3): slices 268 and 271; CLI RQ16 (b): tln shares, hints and publishes the facts of a release by its tag `X.Y.Z`) ----
+# Slice 278 had guards here (every route answered for `0.1.0` and `0.1.0-safe` as for a text that is not a nightly tag). Slices 268 and 271 change each of them:
+# a release tag has the id of R-IK9 code 1 and a release twin code 3 (`Id.compiler_id` in every route; `ClosureQuery.nightly_compiler_id` goes).
 
 rel = "0.1.0"
 
 rels = "0.1.0-safe"
 
-# R-AP66 check 6: a bot row with a release tag or a release twin is a 400, as the text of any tag that is not a nightly.
+# Made with python: (1 << 59) + (1 << 34) + 511, and + (2 << 59).
+rel_id = 576460769483293183
+
+rels_id = 1729382274090140159
+
+# Slice 271, R-AP66 check 6 (was: 400 "not a nightly tag"): a bot row with a release tag or a release twin has its id, as any bot row.
 expect {
 	got = [bot_body([bot_row(rel)], "null"), bot_body([bot_row(t1), bot_row(rels)], "null")]
-	got
-		== [
-			Err(Bad(Problem.new(BadRequest, "the nightly ${rel} of a row is not a nightly tag"))),
-			Err(Bad(Problem.new(BadRequest, "the nightly ${rels} of a row is not a nightly tag"))),
-		]
+	got.map(|r| r.map_ok(|b| b.rows.map(|x| x.nightly))) == [Ok([rel_id]), Ok([n1, rels_id])]
 }
 
-# R-AP66 check 6, R-MX4: the same for the sweep.
+# Slice 271, R-AP66 check 6, R-MX4, Q663 (4) (was: both 400): the sweep of a release is accepted with its id (the bot sweeps a release as a nightly, slice 270 B3);
+# a release twin has no sweep (400, the text of slice 278).
 expect {
 	sweep = |tag| "{\"nightly\":\"${tag}\",\"target\":\"any\",\"upto_log_index\":5}"
-	is_bad(bot_body([], sweep(rel))) and is_bad(bot_body([], sweep(rels)))
+	bot_body([], sweep(rel)).map_ok(|b| b.sweep.map_ok(|s| s.nightly)) == Ok(Ok(rel_id))
+		and bot_body([], sweep(rels)) == Err(Bad(Problem.new(BadRequest, "the nightly ${rels} of the sweep is a -safe twin: a twin has no sweep")))
 }
 
-# R-AP71: a publish fact with `0.1.0` is a 400 (a plain tag with no id); with `0.1.0-safe` it is skipped and counted, as any -safe tag that has no id. The other facts stay.
+# Slice 271, R-AP71, RQ16 (b) (was: `0.1.0` 400, `0.1.0-safe` skipped): both are facts with their ids. Whether the release has a `toolchains` row is decided after the parse
+# (`Publish.keep_known`, ReleaseCronTest).
 expect {
 	one = counted([pub_fact(rel, "pass")])
 	two = counted([pub_fact(t1, "pass"), pub_fact(rels, "pass"), pub_fact(t1s, "fail")])
-	is_bad(one) and two.map_ok(|p| (p.facts.map(|f| f.nightly), p.skipped)) == Ok(([n1, n1s], 1))
+	one.map_ok(|b| (b.facts.map(|f| f.nightly), b.skipped)) == Ok(([rel_id], 0))
+		and two.map_ok(|b| (b.facts.map(|f| f.nightly), b.skipped)) == Ok(([n1, rels_id, n1s], 0))
 }
 
-# R-AP70: a hint with `0.1.0` is a 400; with `0.1.0-safe` the row is kept and the SQL skips it as `unknown-nightly` (Q663 (4)).
+# Slice 271, R-AP70, RQ16 (b) (was: `0.1.0` 400): a hint with a release tag or a release twin has its id. The SQL skips it as `unknown-nightly` when it has no `toolchains` row (R-CT14).
 expect {
-	two = hint_body([hint_row(t1, "pass"), hint_row(rels, "fail")])
-	is_bad(hint_body([hint_row(rel, "pass")])) and two.map_ok(|p| p.rows.len()) == Ok(2) and two.map_ok(|p| p.rows.map(|r| r.nightly).first()) == Ok(Ok(n1))
+	two = hint_body([hint_row(t1, "pass"), hint_row(rels, "fail"), hint_row(rel, "pass")])
+	two.map_ok(|b| b.rows.map(|r| r.nightly)) == Ok([n1, rels_id, rel_id])
 }
 
-# R-AP60: a release tag or a release twin as an end of `compilers` is a missing end.
+# Slice 271, R-AP60, R-AP83 (was: missing ends): a release tag and a release twin are ends of the window, with their ids.
 expect {
 	req = "{\"groups\":[],\"hashes\":[],\"compilers\":{\"from\":\"${rel}\",\"to\":\"${rels}\"}}"
-	ClosureQuery.parse(req.to_utf8()).map_ok(|q| (q.from, q.to)) == Ok((Err(None), Err(None)))
+	ClosureQuery.parse(req.to_utf8()).map_ok(|q| (q.from, q.to)) == Ok((Ok(rel_id), Ok(rels_id)))
 }
 
-# R-AP57 step 1: `PUT /v1/toolchains/0.1.0` and `/0.1.0-safe` are 422, no D1 call and no GitHub call (the PUT of release tags is slice 271).
-expect Toolchains.start_compiler(rel) == Refuse(Toolchains.not_nightly(rel))
+# Slice 268, R-AP57 step 1 (was: 422): `PUT /v1/toolchains/0.1.0` and `/0.1.0-safe` read the rows of the id. The release switch is `Toolchains.start_put` (ReleaseRowsTest).
+expect Toolchains.start_compiler(rel) == ReadRows(rel_id)
 
-expect Toolchains.start_compiler(rels) == Refuse(Toolchains.not_nightly(rels))
+expect Toolchains.start_compiler(rels) == ReadRows(rels_id)

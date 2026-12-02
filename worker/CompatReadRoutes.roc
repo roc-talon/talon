@@ -36,10 +36,11 @@ CompatReadRoutes :: [].{
 	sweep! : Request, Str => Try(Response, ReadRoutes.Error)
 	sweep! = |req, tag| {
 		CompatReads.parse_sweep_target(req.query("target")).map_err(|problem| Refuse(problem))?
-		if tag.ends_with("-safe") and ClosureQuery.nightly_compiler_id(tag).is_ok() {
+		if tag.ends_with("-safe") and Id.compiler_id(tag).is_ok() {
 			return Err(Refuse(CompatReads.no_twin_sweep))
 		}
-		nightly = Id.nightly_id(tag).map_err(|_| Refuse(CompatReads.no_tag(tag)))?
+		# Q271-7 (a): a release (code 1) has a sweep as a nightly. A compiler id is bound as text (R-IK2).
+		nightly = Id.compiler_id(tag).map_err(|_| Refuse(CompatReads.no_tag(tag)))?.to_str()
 		bound = (nightly, 0.I64, Sql.null)
 		stmts = [
 			Sql.stmt(sweep_tag_sql, [nightly]),

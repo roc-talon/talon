@@ -1,0 +1,2 @@
+INSERT INTO log (idx, grp, version, hash, time) VALUES (1, 'roc-lang/roc:linux_x86_64', '0.1.0', 'sha256:a9bb81cc6e1f8a7676a3e83dee5b32696eb7ebb67985866bdcd241f959ffb05b', 1790000000000);
+INSERT INTO toolchains (nightly, target, tag, asset_name, sha256, size, published_at, log_index) VALUES (576460769483293183, 'linux_x86_64', '0.1.0', 'roc-linux_x86_64-0.1.0.tar.gz', 'a9bb81cc6e1f8a7676a3e83dee5b32696eb7ebb67985866bdcd241f959ffb05b', 1001, 1767214800000, 1);

@@ -1,0 +1,2 @@
+1: release switch off (no RELEASE_LISTING setting, proposal Q268-1): PUT 0.1.0 is 422 with the text of today, no D1 call, no GitHub read (slice 267 section 5: no release is listed before the switch)
+2: the same for the release twin 0.1.0-safe
