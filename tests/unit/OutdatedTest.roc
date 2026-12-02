@@ -175,3 +175,38 @@ expect {
 	dbg [table == table_want, json == json_want]
 	behind == [Bool.True, Bool.True, Bool.False, Bool.True] and table == table_want and clean == "/p/main.roc\n  all packages are up to date\n  fixed: example.org has no index without a registry\n" and empty == "/q/main.roc\n  all packages are up to date\n" and json == json_want
 }
+
+# ---- Slice 281a (docs/slices/281-package-prereleases.md, Design Q662) ----
+
+# A release URL of a version with a pre-release: the fixture hash has `x` for `-` too (`-` is not base58).
+u_pre = |repo, ver| {
+	fixture_hash = fake_hash("${repo}x${ver.replace_each("-", "x")}")
+	"https://github.com/acme/${repo}/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
+
+ask_pre = |current, ranges, specs| {
+	current: u_pre("json", current),
+	ranges,
+	list: specs.map(|(ver, days)| cand(u_pre("json", ver), days)),
+	now,
+	min_age: 2 * day,
+	exclude: [],
+	snapshot: Err(None),
+}
+
+# Slice 281a. R-UP1 R-UP10 R-UP12 R-C1 Q662 Q281-5 (a) (B3, M3): `latest` (no range) never offers a pre-release. A newer `0.27.0-rc1` (no flag, in the group of `0.27.0`) is not the latest of
+# the header value `0.26.0`. Green before 281a (the rc is in its own URL form `{v}-rc1`): a guard for M3 once the rc is in the form `{v}`.
+expect {
+	got = view(Outdated.versions(ask_pre("0.26.0", [">=0.26.0, <0.27.0"], [("0.26.0", 30), ("0.27.0-rc1", 10)])))
+	dbg got
+	got == ("0.26.0", "0.26.0", Bool.False)
+}
+
+# Slice 281a. R-UP10 R-UP12 R-I4 R-C1 R-C9 Q662 Q281-3 (a) Q281-5 (a) (B1, B3): a header value that holds `0.26.0-rc1`. Its implied range is `>=0.26.0-rc1, <0.27.0` (`Ranges.implied` of the version
+# with its pre-release). `wanted` is the newest final of the group that the range admits (`0.26.1`), and `latest` is the newest final of the form (`0.26.1`: the newer `0.27.0-rc1` is a pre-release).
+# Red before 281a: the group of the header value is `{v}-rc1`, so both values are `0.26.0` (the version of the rc with its pre-release lost).
+expect {
+	got = view(Outdated.versions(ask_pre("0.26.0-rc1", [">=0.26.0-rc1, <0.27.0"], [("0.26.0-rc1", 30), ("0.26.1", 10), ("0.27.0-rc1", 5)])))
+	dbg got
+	got == ("0.26.1", "0.26.1", Bool.False)
+}

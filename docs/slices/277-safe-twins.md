@@ -215,7 +215,7 @@ Old tests that assert the old rule: `ChannelreleaseTest.roc:63`, `:162` (`parts_
 | 277b | The setting, selection, proxy, consent, held compiler, `update` | M (about 300 lines) | 277a; Q277-1 to -6, -9, -12, -13 |
 | 277c | Facts, share and publish, GC, output, older `tln` checks | S to M (about 200 lines) | 277b, 269a3, slice 278; Q277-14, -16 |
 
-Each part is under the TW19 limit. 277a can start on the `direct` path when its questions are answered; the registry rows wait for slice 278 (the Worker must list twins and must not count a twin row as a missing target of the plain tag, 267 section 8).
+Each part is under the TW19 limit. 277a can start on the `direct` path when its questions are answered; the registry rows wait for registry slice 271 (the Worker lists release tags and twins, and must not count a twin row as a missing target of the plain tag, 267 section 8) and slice 278 (Design Q663: a publish skips a twin fact with no toolchains row and counts it; a bot row for a twin is allowed, only the sweep list keeps the bot from building twins).
 
 ## Disputes (from the code agent)
 

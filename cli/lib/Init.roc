@@ -10,6 +10,7 @@ import Github
 import Help
 import Ident
 import Index
+import Ranges
 import IndexQuery
 import FullName
 import ClosureIndex
@@ -90,8 +91,9 @@ Init :: [].{
 	## (`Index.new_entry`, R-DI6), and of those the highest version (`Index.order`). The resolve of the slice then moves it as `tln upgrade` does, so this is only the start. `Err(NoRelease)` when none is left.
 	start : { name : Str, list : List(Index.Candidate), now : U64, min_age : U64, exclude : List(Str) } -> Try(Index.Candidate, [NoRelease])
 	start = |facts| {
-		visible = facts.list.keep_if(|c| !Age.hides({ now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: Ok(facts.name) }))
-		match Index.new_entry({ name: facts.name, list: visible }) {
+		# Slice 281a (Q662): no pre-release is a start (the empty range list admits none).
+		visible = facts.list.keep_if(|c| Ranges.admits({ ranges: [], version: c.ident.version }) and !Age.hides({ now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: Ok(facts.name) }))
+		match Index.new_entry({ name: facts.name, list: visible, range: "*" }) {
 			Err(NoCandidate) => Err(NoRelease)
 			Ok(entry) => match Index.order(entry.list, Highest) {
 				[first, ..] => Ok(first)
@@ -109,7 +111,8 @@ Init :: [].{
 	named : { name : Str, list : List(Index.Candidate), version : Str, now : U64, min_age : U64 } -> Try({ candidate : Index.Candidate, note : Try(Str, [None]) }, [NoVersion])
 	named = |facts| {
 		same = facts.list.keep_if(|c| c.ident.version == facts.version)
-		ordered = match Index.new_entry({ name: facts.name, list: same }) {
+		# Slice 281a (Q662, Q281-8 (a)): a named pre-release is no release (`=<version>` admits no pre-release).
+		ordered = match Index.new_entry({ name: facts.name, list: same, range: "=${facts.version}" }) {
 			Ok(entry) => Index.order(entry.list, Highest)
 			Err(NoCandidate) => []
 		}

@@ -3,6 +3,7 @@ import Ident
 import JsonDoc
 import Ranges
 import Text
+import semver.Semver
 
 ## The candidates of a repository in `direct` mode (CLI 7.3, R-DI3 to R-DI6, R-DI9 to R-DI11, R-DI14, R-DI15). The index is the
 ## list of the releases of a GitHub repository. These are pure decisions over the text of the pages that `Github.releases!` gives.
@@ -32,7 +33,7 @@ Index :: [].{
 	## | --- | --- | --- |
 	## | 1 | It is not a draft and not a prerelease | R-DI3 |
 	## | 2 | Exactly one asset is named `<hash>.tar.zst` where `<hash>` is base58 text of 32 bytes. Other names do not count (`docs.tar.gz`, `<hash>.tar.zst.intoto.jsonl`, a name with a bad hash). With 2 or more such assets: no candidate, and a warning (below). With none: no candidate and no warning. | R-DI4 |
-	## | 3 | `Ident.of_url(<the asset URL>)` is `Ok`: one `X.Y.Z` run, not `0.0.0`. The tag text around the run is part of the group. | R-DI5 |
+	## | 3 | `Ident.tag_kind(<tag>)` is not `Refused` (nothing or a semver pre-release after the run, slice 281a), and `Ident.of_url(<the asset URL>)` is `Ok`: one `X.Y.Z` run, not `0.0.0`. The tag text before the run is part of the group. | R-DI5 |
 	## | 4 | It is not a re-release (R-DI15): no URL of `known` has the same group and the same version with another hash | R-DI15 |
 	##
 	## A page that is not a JSON array of objects, or a release with no text `tag_name`, or a release that passes the test 1 to 3 and has no
@@ -66,15 +67,14 @@ Index :: [].{
 	in_group : { list : List(Candidate), group : { form : Str, series : Str } } -> List(Candidate)
 	in_group = |facts| facts.list.keep_if(|c| c.ident.group == facts.group)
 
-	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the newest candidate by `published_at` (the first one wins a tie),
-	## and all candidates in that URL form, of every series, in the order of `list`. `note` is a note when the repository has candidates in
+	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the newest candidate by `published_at` (the first one wins a tie) that `range` admits
+	## (slice 281a, Q281-6 (a): a newer pre-release never gives the form), and all candidates in that URL form, of every series, in the order of `list`. `note` is a note when the repository has candidates in
 	## other URL forms: `<name> also has releases in other URL forms: <form>, <form>` (the forms in byte order, `name` is `<owner>/<repo>`). With no
-	## candidate: `Err(NoCandidate)`.
-	new_entry : { name : Str, list : List(Candidate) } -> Try({ form : Str, list : List(Candidate), note : Try(Str, [None]) }, [NoCandidate])
-	new_entry = |facts| match facts.list {
-		[] => Err(NoCandidate)
-		[first, .. as rest] => {
-			newest = rest.fold(first, |best, c| if (c.published_at > best.published_at) c else best)
+	## candidate that `range` admits: `Err(NoCandidate)`. A caller with no selector gives `*`.
+	new_entry : { name : Str, list : List(Candidate), range : Str } -> Try({ form : Str, list : List(Candidate), note : Try(Str, [None]) }, [NoCandidate])
+	new_entry = |facts| match Index.newest_admitted({ list: facts.list, range: facts.range }) {
+		Err(None) => Err(NoCandidate)
+		Ok(newest) => {
 			form = newest.ident.group.form
 			others = Text.sorted_unique(facts.list.map(|c| c.ident.group.form).keep_if(|f| f != form))
 			Ok({
@@ -99,14 +99,14 @@ Index :: [].{
 	}
 
 	## The order in which the solver asks for candidates (R-DI9, the strategy): `Highest` is the newest version first, `Lowest` the oldest
-	## version first. The version is the `X.Y.Z` of the URL, compared as numbers (`1.10.0` is above `1.9.0`), not the release time. Candidates
-	## of one version keep their order. The list is for one group.
+	## version first. The version is compared by the semver precedence (`Semver.order_relative_to`, slice 281a): `1.10.0` is above `1.9.0`, and
+	## `0.26.0-beta.2` < `0.26.0-rc1` < `0.26.0`. Not the release time. Candidates of one version keep their order (a version that does not parse is below each one that does). The list is for one group.
 	order : List(Candidate), [Highest, Lowest] -> List(Candidate)
 	order = |list, strategy| list
 		.map_with_index(|c, i| (i, c))
 		.sort_with(
 			|(i, a), (j, b)| {
-				by_version = compare_versions(version_numbers(a.ident.version), version_numbers(b.ident.version))
+				by_version = compare_versions(a.ident.version, b.ident.version)
 				match (by_version, strategy) {
 					(Same, _) => compare_index(i, j)
 					(Before, Lowest) | (After, Highest) => Before
@@ -149,7 +149,8 @@ read_release = |ctx, found, doc| match doc {
 			Ok(Text(t)) => t
 			_ => return Err(Bad)
 		}
-		if is_true(pairs, "draft") or is_true(pairs, "prerelease") {
+		# Slice 281a (R-DI5, Q662): a tag with other text after `X.Y.Z` than a semver pre-release is no candidate, with no warning.
+		if is_true(pairs, "draft") or is_true(pairs, "prerelease") or Ident.tag_kind(tag) == Refused {
 			Ok(found)
 		} else {
 			read_assets(ctx, found, pairs, tag)
@@ -236,15 +237,13 @@ re_release = |known, ident| known
 	.keep_oks(Ident.of_url)
 	.find_first(|k| k.group == ident.group and k.version == ident.version and k.hash != ident.hash)
 
-version_numbers : Str -> List(U64)
-version_numbers = |version| version.split_on(".").map(|part| U64.from_str(part) ?? 0)
-
-compare_versions : List(U64), List(U64) -> [Before, Same, After]
-compare_versions = |a, b| match (a, b) {
-	([x, .. as xs], [y, .. as ys]) => if (x < y) Before else if (x > y) After else compare_versions(xs, ys)
-	([], []) => Same
-	([], _) => Before
-	(_, []) => After
+# R-DI9 (slice 281a): the semver precedence of 2 version texts.
+compare_versions : Str, Str -> [Before, Same, After]
+compare_versions = |a, b| match (Semver.parse(a), Semver.parse(b)) {
+	(Ok(x), Ok(y)) => x.order_relative_to(y)
+	(Ok(_), Err(_)) => After
+	(Err(_), Ok(_)) => Before
+	(Err(_), Err(_)) => Same
 }
 
 compare_index : U64, U64 -> [Before, Same, After]

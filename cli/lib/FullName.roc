@@ -112,9 +112,10 @@ FullName :: [].{
 	closure_item = |facts| {
 		kept = facts.releases.releases.keep_if(
 			|r| match facts.selector {
-				Ok(Exact(v)) => r.version == v
+				# Slice 281a (Q662, Q281-6 (a), Q281-8 (a)): no selector keeps a pre-release, also not a named one (the empty range list admits no pre-release).
+				Ok(Exact(v)) => r.version == v and Ranges.admits({ ranges: [], version: r.version })
 				Ok(Range(text)) => Ranges.admits({ ranges: [text], version: r.version })
-				_ => Bool.True
+				_ => Ranges.admits({ ranges: [], version: r.version })
 			},
 		)
 		live = kept.keep_if(|r| !r.yanked and r.withdrawn == Err(None))

@@ -242,3 +242,68 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# ---- Slice 281a (docs/slices/281-package-prereleases.md, Design Q662, Q281-1 (a)): a semver pre-release is part of the version, not of the group ----
+
+# Slice 281a. R-ID2 R-ID4 R-DI5 Q662 (B1, M1): a tag `<prefix>X.Y.Z-<pre>` with a semver pre-release gives the version `X.Y.Z-<pre>`, the label `<name>@X.Y.Z-<pre>`, and the
+# group of `<prefix>X.Y.Z` (the pre-release is not in the group; the series is of `X.Y.Z`). So `0.26.0` and `0.26.0-rc1` are one group. This group is for the index, the selection and
+# the output only: the closure walk keeps the roc rule (Q281-1 (a), `ClosureTest.roc`).
+# Red before 281a: the version is `X.Y.Z` (the pre-release is lost), and the pre-release is in the group form (`{v}-rc1`).
+expect {
+	h = "9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17"
+	gh = |repo, tag| "https://github.com/acme/${repo}/releases/download/${tag}/${h}.tar.zst"
+	form = |repo, prefix| "github.com/acme/${repo}/releases/download/${prefix}{v}/"
+	view = |url| match Ident.of_url(url) {
+		Ok(i) => Ok((i.name, i.version, i.series, i.group, i.label, i.hash))
+		Err(e) => Err(e)
+	}
+	rows = [
+		(gh("json", "0.26.0-rc1"), Ok((Ok("acme/json"), "0.26.0-rc1", "0.26", { form: form("json", ""), series: "0.26" }, Ok("acme/json@0.26.0-rc1"), h))),
+		(gh("json", "v0.26.0-beta.2"), Ok((Ok("acme/json"), "0.26.0-beta.2", "0.26", { form: form("json", "v"), series: "0.26" }, Ok("acme/json@0.26.0-beta.2"), h))),
+		(gh("lib", "core-1.2.0-rc.1"), Ok((Ok("acme/lib"), "1.2.0-rc.1", "1", { form: form("lib", "core-"), series: "1" }, Ok("acme/lib@1.2.0-rc.1"), h))),
+		(gh("path", "3.0.0-rc1"), Ok((Ok("acme/path"), "3.0.0-rc1", "3", { form: form("path", ""), series: "3" }, Ok("acme/path@3.0.0-rc1"), h))),
+	]
+	bad = rows.keep_if(|(url, want)| view(url) != want).map(|(url, want)| (url, want, view(url)))
+	dbg bad
+	one_group = match (Ident.of_url(gh("json", "0.26.0")), Ident.of_url(gh("json", "0.26.0-rc1"))) {
+		(Ok(final), Ok(pre)) => final.group == pre.group and final.version != pre.version
+		_ => Bool.False
+	}
+	bad == [] and one_group
+}
+
+# Slice 281a. R-ID2 R-ID4 R-H4 Q281-7 (a): a URL whose tag has other text after `X.Y.Z` (`+meta`, `_x`, `-rc1+b`, `-01` with a leading zero, `-` alone) is no candidate
+# (`Index.candidates`, `ClosureIndex.candidates`), but `Ident` still reads it with the roc rule: the version is `X.Y.Z` and the text is in the group, so a header value of that form
+# is held in its own group, as roc reads it (not foreign). Green before 281a: a guard that the classifier does not make these URLs foreign or move them into the group of `X.Y.Z`.
+expect {
+	h = "9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17"
+	gh = |tag| "https://github.com/acme/json/releases/download/${tag}/${h}.tar.zst"
+	view = |tag| match Ident.of_url(gh(tag)) {
+		Ok(i) => Ok((i.version, i.group.form, i.label))
+		Err(e) => Err(e)
+	}
+	form = |suffix| "github.com/acme/json/releases/download/{v}${suffix}/"
+	rows = [
+		("0.26.0+meta", Ok(("0.26.0", form("+meta"), Ok("acme/json@0.26.0")))),
+		("0.26.0_x", Ok(("0.26.0", form("_x"), Ok("acme/json@0.26.0")))),
+		("0.26.0-rc1+b", Ok(("0.26.0", form("-rc1+b"), Ok("acme/json@0.26.0")))),
+		("0.26.0-01", Ok(("0.26.0", form("-01"), Ok("acme/json@0.26.0")))),
+		("0.26.0-", Ok(("0.26.0", form("-"), Ok("acme/json@0.26.0")))),
+	]
+	bad = rows.keep_if(|(tag, want)| view(tag) != want).map(|(tag, want)| (tag, want, view(tag)))
+	dbg bad
+	bad == []
+}
+
+# Slice 281a. R-DI5 R-PU6 Q662 Q281-11 (b) (B2, M5; the rows of the Worker test TT-274-1, worker/tests/unit/IngestTest.roc:461): the kind of a release tag.
+# A prefix is no suffix (Final). A semver pre-release is PreRelease(text). Any other text after the run is Refused. Also `0.26.0-01` (a number with a leading zero) is Refused.
+expect {
+	finals = ["1.2.0", "v1.2.0", "core-0.4.0", "types-0.7.0", "ir-1.0.0", "01.2.3", "v10.20.30"]
+	pres = [("3.0.0-rc1", "rc1"), ("v3.0.0-beta.2", "beta.2"), ("3.0.0-rc.1", "rc.1"), ("core-0.4.0-alpha4", "alpha4"), ("1.2.3-alpha4", "alpha4"), ("1.2.0-linux", "linux")]
+	refused = ["1.2.0+build", "1.2.3.4", "1.2.3_x", "v1.2.3.beta", "1.2.0-", "3.0.0-rc1+build", "3.0.0-rc_1", "latest", "nightly", "v1", "1.2", "0.26.0-01"]
+	bad_finals = finals.keep_if(|t| Ident.tag_kind(t) != Final)
+	bad_pres = pres.keep_if(|(t, pre)| Ident.tag_kind(t) != PreRelease(pre)).map(|(t, _)| t)
+	bad_refused = refused.keep_if(|t| Ident.tag_kind(t) != Refused)
+	dbg (bad_finals, bad_pres, bad_refused)
+	bad_finals == [] and bad_pres == [] and bad_refused == []
+}

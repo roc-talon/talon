@@ -271,3 +271,33 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# ---- Slice 281a (docs/slices/281-package-prereleases.md, Design Q662) ----
+
+# Slice 281a. R-UP1 R-UP2 R-C1 Q662 Q281-5 (a) (B3, M3): the domain of `upgrade` (no range, `Pick.newest`) has no pre-release. A newer `0.27.0-rc1` (no GitHub flag, in the form `{v}`) is not the
+# newest: `0.26.0` is. Red before 281a: the rc is the version `0.27.0`, and the empty range list admits it.
+expect {
+	list = [cand(json_url("0.26.0"), 30), cand(json_url("0.27.0-rc1"), 10)]
+	base = { id: "json", is_platform: Bool.False, ranges: ["^0.26"], current: Ok(json_url("0.26.0")), hold: Free, named: Err(None), candidates: list, files: [] }
+	got = Pick.newest(base, { now, min_age: 2 * day, exclude: [], snapshot: Err(None), facts: [] }).map_ok(|c| c.ident.version)
+	dbg got
+	got == Ok("0.26.0")
+}
+
+# Slice 281a. R-C1 R-C9 R-I4 R-UP10 R-PH10 R-EC10 Q662 Q281-3 (a) (B1, B3): `tln update` frees a header value that holds `0.26.0-rc1`. Its implied range is `>=0.26.0-rc1, <0.27.0`
+# (`Ranges.implied` of the version with its pre-release), which admits no pre-release in 281a, also not the header value (R-C1 is hard over R-C9). With the final `0.26.0`: it moves to `0.26.0`.
+# With no final: no tuple (exit 10) with the text of `Pick` (1 release, 1 outside the range). Red before 281a: the rc and `0.26.0` are both the version `0.26.0` and the header value stays.
+expect {
+	implied = ">=0.26.0-rc1, <0.27.0"
+	rc = json_url("0.26.0-rc1")
+	with_final = slot("json", Bool.False, [implied], Ok(rc), Bool.True, [cand(rc, 30), cand(json_url("0.26.0"), 10)])
+	only_rc = slot("json", Bool.False, [implied], Ok(rc), Bool.True, [cand(rc, 30)])
+	moved = view(step([with_final], facts_of([with_final]), Highest, 2 * day, Err(None)))
+	none = match step([only_rc], facts_of([only_rc]), Highest, 2 * day, Err(None)) {
+		Fail(fail) => "${fail.kind.code().to_str()} ${fail.line()}"
+		_ => "no failure"
+	}
+	dbg (moved, none)
+	moved == Ok([("json", "0.26.0", Move("0.26.0-rc1"), Err(None))])
+		and none == "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies >=0.26.0-rc1, <0.27.0 (1 releases, 1 outside the ranges, 0 too new)"
+}

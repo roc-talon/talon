@@ -1,0 +1,4 @@
+# Slice 281a: the download and roc unbundle of acme/json 0.26.0 only (the final). The rc 0.27.0-rc1 is never read.
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle 9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17.tar.zst	0	-	-	dir:{cwd}/9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17;copy:{cwd}/9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17/main.roc={w}/fx/pkgs/json_0.26.0.roc
+9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17.tar.zst	0	-	-	file:{w}/home/.cache/roc/packages/9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17.0123456789abcdef.tmp/9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17.tar.zst

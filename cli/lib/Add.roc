@@ -133,12 +133,33 @@ Add := {
 	##
 	## Message (proposal, TW24): `no release of <name> matches '<selector text>'. Close versions: <v>, <v>, <v>.` With no version at all: `no release of <name> matches '<selector text>'.`
 	## `<selector text>` is the text that the user typed after `@` (`9.9.9`, `^3`).
+	##
+	## Slice 281a (Q662, Q281-8 (a), TW24 section 7 of `docs/slices/281-package-prereleases.md`): when the candidates have pre-releases, and the selector is none, `latest`, an exact pre-release,
+	## or a range of a repository with no final release: `<name> has no release that the range '<range>' admits. Pre-releases are not chosen unless named: <v>, <v>, <v>.` (`<range>`: `*` for none and `latest`,
+	## `=<v>` for an exact version, the range text; the pre-releases newest first, at most 3).
 	no_release : { name : Str, selector : Try(Selector, [None]), text : Str, versions : List(Str) } -> Fail
 	no_release = |facts| {
+		pres = sorted(facts.versions.keep_if(is_pre_release)).rev().take_first(3)
+		finals = facts.versions.keep_if(|v| !is_pre_release(v))
+		range = match facts.selector {
+			Ok(Exact(v)) => Ok("=${v}")
+			Ok(Range(text)) => Ok(text)
+			Ok(Latest) | Err(None) => Ok("*")
+			_ => Err(None)
+		}
+		names_pre = match facts.selector {
+			Ok(Exact(v)) => is_pre_release(v)
+			Ok(Latest) | Err(None) => Bool.True
+			_ => finals.is_empty()
+		}
 		head = "no release of ${facts.name} matches '${facts.text}'"
-		match close_versions(facts.selector, facts.versions) {
-			[] => usage("${head}.")
-			close => usage("${head}. Close versions: ${Str.join_with(close, ", ")}.")
+		match (range, pres) {
+			# Slice 281a (Q662, Q281-8 (a), section 7 of the slice file, TW24): only pre-releases are left, or a pre-release is named.
+			(Ok(r), [_, ..]) if names_pre => usage("${facts.name} has no release that the range '${r}' admits. Pre-releases are not chosen unless named: ${Str.join_with(pres, ", ")}.")
+			_ => match close_versions(facts.selector, facts.versions) {
+				[] => usage("${head}.")
+				close => usage("${head}. Close versions: ${Str.join_with(close, ", ")}.")
+			}
 		}
 	}
 
@@ -305,6 +326,13 @@ sorted = |versions| versions
 	.keep_oks(|text| Semver.parse(text).map_ok(|v| (text, v)))
 	.sort_with(|(_, a), (_, b)| a.order_relative_to(b))
 	.map(|(text, _)| text)
+
+# Slice 281a: a version text with a semver pre-release.
+is_pre_release : Str -> Bool
+is_pre_release = |text| match Semver.parse(text) {
+	Ok(v) => !v.pre_release().is_empty()
+	Err(_) => Bool.False
+}
 
 is_before : Str, Semver -> Bool
 is_before = |text, other| match Semver.parse(text) {

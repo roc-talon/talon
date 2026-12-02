@@ -47,8 +47,9 @@ view = |r| match r {
 # `<hash>.tar.zst` with a base58 hash of 32 bytes: `docs.tar.gz`, `<hash>.tar.zst.intoto.jsonl`, a name with a bad hash and a bare hash with no `.tar.zst`
 # (`1.5.0`: it is not a second asset, so the release is a candidate with no warning) do not count. None: no candidate.
 # Two: no candidate and a warning (R-DI4). The version and the group come from the asset URL with the roc rule: a tag with no `X.Y.Z`, with 2 runs
-# or `0.0.0` is not a candidate. The text of the tag around the run is part of the group: `v1.7.0` is not in the group of `2.1.0`, and `0.26.0-rc1`
-# has its own group (R-DI5). The release time is `published_at` (R-DI10), the size is the size of the asset (R-DA6). The order of the pages stays.
+# or `0.0.0` is not a candidate. The text of the tag around the run is part of the group: `v1.7.0` is not in the group of `2.1.0`.
+# Slice 281a (R-DI5, R-ID2, R-ID4, Design Q662): a semver pre-release after the run is part of the version, not of the group: `0.26.0-rc1` (no GitHub flag) has the
+# version `0.26.0-rc1` and the group `{v}` (it was the group `{v}-rc1` with the version `0.26.0`). The release time is `published_at` (R-DI10), the size is the size of the asset (R-DA6). The order of the pages stays.
 expect {
 	page1 = page([
 		release({ repo: "json", tag: "2.1.0", draft: Bool.False, pre: Bool.False, published: "2026-10-10T10:00:00Z", assets: [("docs.tar.gz", 500), ("${h1}.tar.zst", 1000), ("${h1}.tar.zst.intoto.jsonl", 300)] }),
@@ -74,7 +75,7 @@ expect {
 			("2.0.5", "2.0.5", "2", "${form}/{v}/", 1788255000, 2000, "https://github.com/acme/json/releases/download/2.0.5/${h3}.tar.zst"),
 			("v1.7.0", "1.7.0", "1", "${form}/v{v}/", 1782889200, 3000, "https://github.com/acme/json/releases/download/v1.7.0/${h6}.tar.zst"),
 			("1.5.0", "1.5.0", "1", "${form}/{v}/", 1782370800, 8, "https://github.com/acme/json/releases/download/1.5.0/${h3}.tar.zst"),
-			("0.26.0-rc1", "0.26.0", "0.26", "${form}/{v}-rc1/", 1780293600, 4000, "https://github.com/acme/json/releases/download/0.26.0-rc1/${h8}.tar.zst"),
+			("0.26.0-rc1", "0.26.0-rc1", "0.26", "${form}/{v}/", 1780293600, 4000, "https://github.com/acme/json/releases/download/0.26.0-rc1/${h8}.tar.zst"),
 		],
 		warnings: ["acme/json 1.9.0: the release has 2 package assets (${h4}, ${h5}). It is not a candidate."],
 	})
@@ -182,31 +183,31 @@ expect {
 	entries = [
 		(
 			"the newest is in the plain form: all series of it, a note for the v form",
-			{ name: "acme/json", list: [a, b, c, d, e] },
+			{ name: "acme/json", list: [a, b, c, d, e], range: "*" },
 			Ok((f1, ["2.1.0", "2.0.5", "3.0.0", "1.0.0"], Ok("acme/json also has releases in other URL forms: ${f2}"))),
 		),
 		(
 			"the newest is in the v form",
-			{ name: "acme/json", list: [a, c_new, d, e] },
+			{ name: "acme/json", list: [a, c_new, d, e], range: "*" },
 			Ok((f2, ["v1.7.0"], Ok("acme/json also has releases in other URL forms: ${f1}"))),
 		),
-		("one form, no note", { name: "acme/json", list: [a, b, d] }, Ok((f1, ["2.1.0", "2.0.5", "3.0.0"], Err(None)))),
+		("one form, no note", { name: "acme/json", list: [a, b, d], range: "*" }, Ok((f1, ["2.1.0", "2.0.5", "3.0.0"], Err(None)))),
 		(
 			"3 forms: the other 2 in byte order (`j` is before `{`)",
-			{ name: "acme/json", list: [f, c_new, a] },
+			{ name: "acme/json", list: [f, c_new, a], range: "*" },
 			Ok((f2, ["v1.7.0"], Ok("acme/json also has releases in other URL forms: ${f3}, ${f1}"))),
 		),
 		(
 			"a tie of `published_at`: the first one wins",
-			{ name: "acme/json", list: [c_new, a_tie] },
+			{ name: "acme/json", list: [c_new, a_tie], range: "*" },
 			Ok((f2, ["v1.7.0"], Ok("acme/json also has releases in other URL forms: ${f1}"))),
 		),
 		(
 			"a tie of `published_at`, the other order",
-			{ name: "acme/json", list: [a_tie, c_new] },
+			{ name: "acme/json", list: [a_tie, c_new], range: "*" },
 			Ok((f1, ["2.1.0"], Ok("acme/json also has releases in other URL forms: ${f2}"))),
 		),
-		("no candidate", { name: "acme/json", list: [] }, Err(NoCandidate)),
+		("no candidate", { name: "acme/json", list: [], range: "*" }, Err(NoCandidate)),
 	]
 	bad_entries = entries.keep_if(|(_, facts, want)| shown(Index.new_entry(facts)) != want).map(|(label, facts, want)| (label, want, shown(Index.new_entry(facts))))
 	dbg bad_entries
@@ -306,4 +307,91 @@ expect {
 	got = view(Index.candidates({ owner: "acme", repo: "sat", pages: [releases], known: [] }))
 	dbg got
 	got == want
+}
+
+# ---- Slice 281a (docs/slices/281-package-prereleases.md, Design Q662): never choose a package pre-release automatically ----
+
+# Slice 281a. R-DI3 R-DI5 R-ID2 R-ID4 Q662 (B1, B2, M5, M7): the tag text after `X.Y.Z`. A semver pre-release with no GitHub flag (`0.27.0-rc1`, `v0.26.0-beta.2`) is a candidate:
+# its version has the pre-release, its group is the group of `<prefix>X.Y.Z`. A flagged `-rc2` stays skipped (R-DI3: the flag wins over the tag text). Any other text after the run
+# (`+meta`, `_x`, `-rc1+b`, `-` alone, `-01` (a number with a leading zero), `.4`) is no candidate, and gives no warning (the classifier of the Worker `Ingest.tag_kind`, TT-274-1, Q281-11).
+# Red before 281a: the rc is version `0.27.0` in the group `{v}-rc1`, and the 5 texts `+meta` to `-01` are candidates, each in its own group.
+expect {
+	r = |tag, pre, published, hash| release({ repo: "json", tag, draft: Bool.False, pre, published, assets: [("${hash}.tar.zst", 10)] })
+	releases = page([
+		r("0.27.0-rc2", Bool.True, "2026-11-02T00:00:00Z", h1),
+		r("0.27.0-rc1", Bool.False, "2026-11-01T00:00:00Z", h2),
+		r("0.26.0+meta", Bool.False, "2026-10-01T00:00:00Z", h3),
+		r("0.26.0_x", Bool.False, "2026-10-01T00:00:00Z", h4),
+		r("0.26.0-rc1+b", Bool.False, "2026-10-01T00:00:00Z", h5),
+		r("0.26.0-", Bool.False, "2026-10-01T00:00:00Z", h6),
+		r("0.26.0-01", Bool.False, "2026-10-01T00:00:00Z", h7),
+		r("0.26.0.4", Bool.False, "2026-10-01T00:00:00Z", h7),
+		r("v0.26.0-beta.2", Bool.False, "2026-09-15T00:00:00Z", h8),
+		r("0.26.0", Bool.False, "2026-09-01T00:00:00Z", h1),
+	])
+	form = "github.com/acme/json/releases/download"
+	base = "https://github.com/acme/json/releases/download"
+	want = Ok({
+		list: [
+			("0.27.0-rc1", "0.27.0-rc1", "0.27", "${form}/{v}/", 1793491200, 10, "${base}/0.27.0-rc1/${h2}.tar.zst"),
+			("v0.26.0-beta.2", "0.26.0-beta.2", "0.26", "${form}/v{v}/", 1789430400, 10, "${base}/v0.26.0-beta.2/${h8}.tar.zst"),
+			("0.26.0", "0.26.0", "0.26", "${form}/{v}/", 1788220800, 10, "${base}/0.26.0/${h1}.tar.zst"),
+		],
+		warnings: [],
+	})
+	got = view(Index.candidates({ owner: "acme", repo: "json", pages: [releases], known: [] }))
+	dbg got
+	got == want
+}
+
+# Slice 281a. R-DI9 Q662 (B4, M4): the order is the semver precedence (`Semver.order_relative_to`): a pre-release is below its final (`0.26.0-rc1` < `0.26.0`), the identifiers
+# compare by the semver rules (`beta.2` < `rc.2` < `rc.10` < `rc1`: a number below a text, numbers as numbers, a shorter list of equal identifiers first). Both strategies.
+# Red before 281a: the version of each rc is `0.26.0` (Ident), and the numeric split ties `0.26.0-rc1` with `0.26.0` and puts `0.26.0-beta.2` above it.
+expect {
+	base = "https://github.com/acme/json/releases/download"
+	c = |tag, hash| candidate({ url: "${base}/${tag}/${hash}.tar.zst", tag, published: 1 })
+	list = [c("0.26.0-rc1", h1), c("0.26.1", h2), c("0.26.0-beta.2", h3), c("0.25.9", h4), c("0.26.0", h5), c("0.26.0-rc.10", h6), c("0.26.0-rc.2", h7)]
+	tags = |l| l.map(|x| x.tag)
+	highest = tags(Index.order(list, Highest))
+	lowest = tags(Index.order(list, Lowest))
+	want = ["0.26.1", "0.26.0", "0.26.0-rc1", "0.26.0-rc.10", "0.26.0-rc.2", "0.26.0-beta.2", "0.25.9"]
+	dbg (highest, lowest)
+	highest == want and lowest == want.rev()
+}
+
+# Slice 281a. R-DI6 R-DI7 R-C1 R-AD25 Q662 Q281-6 (B5, T5, M2): `tln add acme/json` with no selector (range `*`). The final `0.26.0` (October) and a newer `0.27.0-rc1` (November, no flag)
+# are one URL form `{v}`, so the form is `{v}`, the list has both, and there is no note. The range `*` admits no pre-release (roc-semver `VersionReq.matches`), so the release
+# whose header is read is `0.26.0`, not the newer rc. `^0.27` and `=0.27.0-rc1` admit nothing in 281a (the opt-in is slice 281b).
+# Red before 281a: the rc has the form `{v}-rc1` and the version `0.27.0`: the form is `{v}-rc1`, a note names `{v}`, and `*` admits the rc.
+expect {
+	base = "https://github.com/acme/json/releases/download"
+	final = candidate({ url: "${base}/0.26.0/${h1}.tar.zst", tag: "0.26.0", published: 1790812800 })
+	rc = candidate({ url: "${base}/0.27.0-rc1/${h2}.tar.zst", tag: "0.27.0-rc1", published: 1793491200 })
+	entry = match Index.new_entry({ name: "acme/json", list: [final, rc], range: "*" }) {
+		Ok(e) => Ok((e.form, e.list.map(|x| x.tag), e.note))
+		Err(NoCandidate) => Err(NoCandidate)
+	}
+	admitted = |range| Index.newest_admitted({ list: [final, rc], range }).map_ok(|x| x.tag)
+	dbg (entry, admitted("*"), admitted("^0.27"), admitted("=0.27.0-rc1"))
+	entry == Ok(("github.com/acme/json/releases/download/{v}/", ["0.26.0", "0.27.0-rc1"], Err(None)))
+		and admitted("*") == Ok("0.26.0")
+		and admitted("^0.27") == Err(None)
+		and admitted("=0.27.0-rc1") == Err(None)
+}
+
+# Slice 281a. R-DI6 R-C1 Q662 Q281-6 (a) (B5): the URL form of a new entry is the form of the newest candidate that the range admits. A newer pre-release in another prefix form
+# (`v0.27.0-rc1`, form `v{v}`) does not give the form, because `*` admits no pre-release: the form is `{v}` of the final `0.26.0`. A named range that only the `v{v}` form admits gives that form.
+# Red before 281a: the form is `v{v}` (the newest of all), which has no release that `*` admits, so `tln add` fails.
+expect {
+	base = "https://github.com/acme/json/releases/download"
+	final = candidate({ url: "${base}/0.26.0/${h1}.tar.zst", tag: "0.26.0", published: 1790812800 })
+	old_v = candidate({ url: "${base}/v0.25.0/${h3}.tar.zst", tag: "v0.25.0", published: 1788220800 })
+	rc_v = candidate({ url: "${base}/v0.27.0-rc1/${h2}.tar.zst", tag: "v0.27.0-rc1", published: 1793491200 })
+	shown = |range| Index.new_entry({ name: "acme/json", list: [final, old_v, rc_v], range }).map_ok(|e| (e.form, e.list.map(|x| x.tag)))
+	f1 = "github.com/acme/json/releases/download/{v}/"
+	f2 = "github.com/acme/json/releases/download/v{v}/"
+	dbg (shown("*"), shown("=0.25.0"), shown("^5"))
+	shown("*") == Ok((f1, ["0.26.0"]))
+		and shown("=0.25.0") == Ok((f2, ["v0.25.0", "v0.27.0-rc1"]))
+		and shown("^5") == Err(NoCandidate)
 }

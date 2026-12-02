@@ -202,3 +202,14 @@ expect {
 		Err(_) => Bool.False
 	}
 }
+
+# Slice 281a. R-DI5 R-DI14 R-AP49 R-PU6 Q662 (B2, T6, M5): the registry serves a pre-release row in the group of its final (`group` `{v}`, `version` `1.2.0-rc1`). `candidates` reads
+# its URL with `Ident`: a candidate in the group `{v}` with the version `1.2.0-rc1`. A row whose tag has other text after `X.Y.Z` (`1.2.0+b`, an old row or a wrong registry) is no candidate.
+# Red before 281a: the rc row is the version `1.2.0` in the group `{v}-rc1`, and the `+b` row is a candidate in the group `{v}+b`.
+expect {
+	rc = rel(json_url("1.2.0-rc1", h_json2), h_json2, "1.2.0-rc1", Ok("someone/roc-json"), 1791626400000)
+	meta = rel(json_url("1.2.0+b", h_json3), h_json3, "1.2.0+b", Ok("someone/roc-json"), 1791626400000)
+	got = ClosureIndex.candidates({ releases: [rc, meta], artifacts, name: "someone/roc-json" }).map(|c| (c.url, c.ident.version, c.ident.group.form, c.ident.series))
+	dbg got
+	got == [(json_url("1.2.0-rc1", h_json2), "1.2.0-rc1", "github.com/Someone/roc-json/releases/download/{v}/", "1")]
+}

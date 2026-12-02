@@ -338,3 +338,42 @@ expect {
 	dbg foreign_only
 	foreign_only == want_foreign and roc_text == Need([at(sat)])
 }
+
+# ---- Slice 281a (docs/slices/281-package-prereleases.md, Design Q662, Q281-1 (a)) ----
+
+# A release URL of a version with a pre-release: the fixture hash has `x` for `-` too (`-` is not base58).
+u_pre = |repo, ver| {
+	fixture_hash = fake_hash("${repo}x${ver.replace_each("-", "x")}")
+	"https://github.com/acme/${repo}/releases/download/${ver}/${fixture_hash}.tar.zst"
+}
+
+# Slice 281a. R-C2 R-AL9 R-CM9 R-ID2 Q281-1 (a) (B6, M6): the closure walk keeps the roc rule. The header holds `json 0.26.0-rc1` and `web 1.0.0`, and `web` names `json 0.26.0`.
+# For roc the text around the `X.Y.Z` run is part of the URL id, so `.../0.26.0-rc1/` and `.../0.26.0/` are 2 packages (2 groups of Mvs, `PackageUrl.group`): the walk is `Done` with 2 json rows,
+# no raise, no R-C2 failure (`VersionConflict`), and no R-C8 clash. Green before 281a: a guard that 281a does not move the Q662 group (Ident) into `Closure.key_of`.
+expect {
+	rc = u_pre("json", "0.26.0-rc1")
+	entries = [dep("json", rc), dep("web", u("web", "1.0.0"))]
+	nodes = [node(rc, []), node(u("web", "1.0.0"), [dep("json", u("json", "0.26.0"))]), node(u("json", "0.26.0"), [])]
+	got = match Closure.step({ file, entries, nodes }) {
+		Done(walked) => Ok((walked.rows.map(|r| (r.id, r.kind, r.direct, r.raised)), Closure.clashes(walked.rows).len()))
+		Need(ids) => Err(Need(ids))
+		Fail(problem) => Err(Fail(problem))
+	}
+	dbg got
+	got == Ok(([(rc, Release, Bool.True, no_raise), (u("web", "1.0.0"), Release, Bool.True, no_raise), (u("json", "0.26.0"), Release, Bool.False, no_raise)], 0))
+}
+
+# Slice 281a. R-ID2 R-ID4 R-CM9 Q662 Q281-1 (a) (B1): the rows of that walk show the Q662 identity (output only): the row of `0.26.0-rc1` has the version with its pre-release and
+# the form `{v}`, as the row of `0.26.0`. They stay 2 rows (2 groups for roc), and they are one series of one form, so there is no R-C8 clash.
+# Red before 281a: the rc row has the version `0.26.0` and the form `{v}-rc1`.
+expect {
+	rc = u_pre("json", "0.26.0-rc1")
+	entries = [dep("json", rc), dep("web", u("web", "1.0.0"))]
+	nodes = [node(rc, []), node(u("web", "1.0.0"), [dep("json", u("json", "0.26.0"))]), node(u("json", "0.26.0"), [])]
+	got = match Closure.step({ file, entries, nodes }) {
+		Done(walked) => walked.rows.keep_if(|r| r.name == "acme/json").map(|r| (r.version, r.form, r.series))
+		_ => []
+	}
+	dbg got
+	got == [("0.26.0-rc1", form_of("json"), "0.26"), ("0.26.0", form_of("json"), "0.26")]
+}

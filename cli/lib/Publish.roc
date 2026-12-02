@@ -108,6 +108,7 @@ Publish :: [].{
 	## | no package asset (also an asset with another name) | `Usage`: `the release <tag> of <owner>/<repo> has no <hash>.tar.zst asset. The upload must run before tln publish.` |
 	## | 2 or more package assets | `Usage`: `the release <tag> of <owner>/<repo> has 2 package assets (<hash>, <hash>). A release has one.` (the number and the hashes in the order of the assets) |
 	## | the asset URL has no readable version (`Ident.of_url` is `Err`) | `Usage`: `the asset URL <url> has no version X.Y.Z that tln can read. Name the tag with a version.` |
+	## | the tag has text after `X.Y.Z` that is not a semver pre-release (`Ident.tag_kind` is `Refused`, slice 281a, R-DI5) | `Usage`: `the release <tag> of <owner>/<repo> has the text '<rest>' after its version. Only a semver pre-release (-rc1, -beta.2) can follow X.Y.Z.` |
 	## | rate limit (403 or 429 with `x-ratelimit-remaining: 0` or `retry-after`) | `Github.rate_limit_failure` (kind `Network`, 15) |
 	## | 5xx, a body that is not a release object, another status | `Network` (15): `Github.status_failure` (`GitHub answered <status> for <url>`), with `url` = `release_url` |
 	## | `Err(Timeout)`, `Err(Failed(text))` | `Network` (15): `cannot reach <url>: <why>. Try again later.` (`why` is `no answer in 20 s` or the text) |
@@ -150,7 +151,10 @@ Publish :: [].{
 					Err(None) => return Err(other)
 				}
 				match Ident.of_url(asset_url) {
-					Ok(_) => Ok(asset_url)
+					Ok(_) => match (Ident.tag_kind(input.tag), Ident.tag_rest(input.tag)) {
+						(Refused, Ok(rest)) => Err(Fail.new(Usage, "the release ${input.tag} of ${name} has the text '${rest}' after its version. Only a semver pre-release (-rc1, -beta.2) can follow X.Y.Z."))
+						_ => Ok(asset_url)
+					}
 					Err(Foreign) => Err(Fail.new(Usage, "the asset URL ${asset_url} has no version X.Y.Z that tln can read. Name the tag with a version."))
 				}
 			}

@@ -10,9 +10,9 @@ import base58.Base58
 ## | --- | --- | --- |
 ## | `url` | The URL text, as given | |
 ## | `name` | `owner/repo` for `https://github.com/<owner>/<repo>/releases/download/<tag>/<hash>.tar.zst`. Other URLs: `Err(NoName)` until question Q6 of the slice file is answered. | R-ID3 |
-## | `version` | The `X.Y.Z` run of the URL, as `X.Y.Z` | R-ID4 |
+## | `version` | The `X.Y.Z` run of the URL, as `X.Y.Z`. With a semver pre-release after the run (`0.26.0-rc1`): `X.Y.Z-<pre>` (slice 281a, Q662) | R-ID4 |
 ## | `series` | The major, or `0.minor` below 1.0 | R-ID1 |
-## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash) and the series | R-ID2 |
+## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash) and the series. A semver pre-release after the run is not in the form (slice 281a, Q662). The closure walk keeps the roc rule (`PackageUrl.group`, Q281-1 (a)) | R-ID2 |
 ## | `label` | `<name>@<version>`: `roc-lang/unicode@4.2.0`. `Err(NoName)` when `name` is. | R-ID4 |
 ## | `hash` | The hash of the URL: the content id. It must be the roc text of the hash (`hash_text`), else the URL is foreign | R-ID5 |
 Ident := {
@@ -33,17 +33,52 @@ Ident := {
 		Err(_) => Err(Foreign)
 		Ok(parsed) => if (!Ident.safe_part(parsed.hash()) or Ident.hash_text(parsed.hash()).is_err()) Err(Foreign) else {
 			v = parsed.version()
-			version = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
+			final = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
 			name = github_name(parsed.url_form())
+			# Slice 281a (R-DI5, R-ID2, R-ID4, Q662): a semver pre-release after the run is part of the version, not of the group. Other text stays in the group (roc rule, Q281-7 (a)).
+			(version, form) = match form_kind(parsed.url_form()) {
+				Ok({ kind: PreRelease(pre), before, suffix, after }) => ("${final}-${pre}", "${before}{v}${after.drop_prefix(suffix)}")
+				_ => (final, parsed.url_form())
+			}
 			Ok({
 				url,
 				name,
 				version,
 				series: parsed.series(),
-				group: parsed.group(),
+				group: { form, series: parsed.series() },
 				label: name.map_ok(|n| "${n}@${version}"),
 				hash: parsed.hash(),
 			})
+		}
+	}
+
+	## Slice 281a (R-DI5, R-PU6, Q662, Q281-11 (b)): the kind of a release tag. A `tln` copy of the Worker `Ingest.tag_kind` (slice 274), with the same case table.
+	## `<prefix>X.Y.Z` with nothing after the run is `Final`. `<prefix>X.Y.Z-<pre>` with a semver pre-release `<pre>` is `PreRelease(pre)`. Any other text after the run
+	## (`+meta`, `.4`, `_x`, `-` alone, `-rc1+build`, `-01`) and a tag with no `X.Y.Z` run is `Refused`.
+	tag_kind : Str -> [Final, PreRelease(Str), Refused]
+	tag_kind = |tag| match Ident.tag_rest(tag) {
+		Ok(rest) => suffix_kind(rest)
+		Err(NoRun) => Refused
+	}
+
+	## Slice 281a (R-DI5, R-AP49, Q662): the kind (`tag_kind`) of the text after the `X.Y.Z` run of a release URL, to the next `/`. A URL that `PackageUrl` does not read is `Refused`.
+	## `ClosureIndex.candidates` skips a `Refused` row.
+	url_kind : Str -> [Final, PreRelease(Str), Refused]
+	url_kind = |url| match PackageUrl.parse(url) {
+		Ok(parsed) => match form_kind(parsed.url_form()) {
+			Ok(found) => found.kind
+			Err(NotFound) => Refused
+		}
+		Err(_) => Refused
+	}
+
+	## Slice 281a (R-PUB2): the text of a tag after its `X.Y.Z` run (`0.26.0+meta` gives `+meta`, `v1.2.0` gives the empty text). A tag with no run (by the roc rule) is `Err(NoRun)`.
+	tag_rest : Str -> Try(Str, [NoRun])
+	tag_rest = |tag| match PackageUrl.parse("https://h/${tag}/a.tar.zst") {
+		Err(_) => Err(NoRun)
+		Ok(p) => match p.url_form().split_on("{v}") {
+			[_, after] => Ok(after.drop_suffix("/"))
+			_ => Err(NoRun)
 		}
 	}
 
@@ -88,6 +123,30 @@ Ident := {
 		Ok(v) => Ok(if (v.major() >= 1) v.major().to_str() else "0.${v.minor().to_str()}")
 		Err(_) => Err(BadVersion)
 	}
+}
+
+# Slice 281a: the URL form split at `{v}`, and the kind of the text after `{v}` to the next `/` (`suffix`).
+form_kind : Str -> Try({ kind : [Final, PreRelease(Str), Refused], before : Str, suffix : Str, after : Str }, [NotFound])
+form_kind = |form| match form.split_first("{v}") {
+	Ok({ before, after }) => {
+		suffix = after.split_on("/").first() ?? ""
+		Ok({ kind: suffix_kind(suffix), before, suffix, after })
+	}
+	Err(NotFound) => Err(NotFound)
+}
+
+# Slice 281a: the kind of the text after the `X.Y.Z` run (the rules of `tag_kind`).
+suffix_kind : Str -> [Final, PreRelease(Str), Refused]
+suffix_kind = |suffix| if suffix.is_empty() {
+	Final
+} else if suffix.starts_with("-") and !suffix.contains("+") {
+	pre = suffix.drop_prefix("-")
+	match Semver.parse("0.0.0-${pre}") {
+		Ok(_) => PreRelease(pre)
+		Err(_) => Refused
+	}
+} else {
+	Refused
 }
 
 # R-ID3: `owner/repo` of the URL form `github.com/<owner>/<repo>/releases/download/<tag>/`.

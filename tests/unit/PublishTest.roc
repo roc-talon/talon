@@ -439,3 +439,16 @@ expect {
 	got.message == "D (/errors/repository-changed). Fix the release or the workflow, then run the command again."
 		and got.kind.code() == 20
 }
+
+# Slice 281a. R-PUB2 R-DI3 R-DI5 R-PU6 Q662 (B7, T19; text: slice 281 section 7, a proposal, TW24): a release whose tag has text after `X.Y.Z` that is not a semver pre-release is no candidate,
+# so `tln publish` stops with exit 2 (`Usage`) before the token, as for a flagged prerelease, and the registry never gets a request that it answers with 422. `<rest>` is the text after `X.Y.Z`.
+# A tag with a semver pre-release and no GitHub flag (`0.26.0-rc1`) is a candidate: the asset URL. Red before 281a: the 5 refused tags go on (`Ident.of_url` is `Ok`).
+expect {
+	flags = "'draft':false,'prerelease':false,"
+	of_tag = |tag| Publish.asset({ api: "https://api.github.com", owner: "acme", repo: "json", tag, now: 1792065600, reply: ok_reply(release(tag, flags, [pkg(tag, h1)])) })
+	text = |tag, rest| "the release ${tag} of acme/json has the text '${rest}' after its version. Only a semver pre-release (-rc1, -beta.2) can follow X.Y.Z."
+	rows = [("0.26.0+meta", "+meta"), ("0.26.0_x", "_x"), ("0.26.0-rc1+b", "-rc1+b"), ("0.26.0-", "-"), ("0.26.0-01", "-01")]
+	bad = rows.keep_if(|(tag, rest)| msg_of(of_tag(tag)) != text(tag, rest) or kind_of(of_tag(tag)) != "usage").map(|(tag, _)| (tag, msg_of(of_tag(tag))))
+	dbg bad
+	bad == [] and of_tag("0.26.0-rc1") == Ok("https://github.com/acme/json/releases/download/0.26.0-rc1/${h1}.tar.zst")
+}

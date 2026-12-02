@@ -24,10 +24,11 @@ Ranges :: [].{
 	}
 
 	## R-C1, R-I7: a version is admitted when each range of the list admits it (the ranges are an intersection). The empty list admits each
-	## version. A range or a version that does not parse admits nothing. `^2.1` admits `2.1.0` and `2.9.9`, not `2.0.9` and not `3.0.0`.
-	## `^0.25.1` admits `0.25.1` and `0.25.9`, not `0.26.0`. A pre-release version is never admitted (`VersionReq.matches`).
+	## final version. A range or a version that does not parse admits nothing. `^2.1` admits `2.1.0` and `2.9.9`, not `2.0.9` and not `3.0.0`.
+	## `^0.25.1` admits `0.25.1` and `0.25.9`, not `0.26.0`. A pre-release version is never admitted (`VersionReq.matches`; slice 281a, Q662: also not by the empty list).
 	admits : { ranges : List(Str), version : Str } -> Bool
 	admits = |facts| match Semver.parse(facts.version) {
+		Ok(version) if !version.pre_release().is_empty() => Bool.False
 		Ok(version) => facts.ranges.all(
 			|text| match VersionReq.parse(text) {
 				Ok(req) => req.matches(version)

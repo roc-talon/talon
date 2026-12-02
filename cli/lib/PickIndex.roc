@@ -137,7 +137,7 @@ PickIndex :: [].{
 		want_slots = wants.map(
 			|w| {
 				name = w.name ?? w.key
-				list = match Index.new_entry({ name, list: candidates_of(name).list }) {
+				list = match Index.new_entry({ name, list: candidates_of(name).list, range: w.range }) {
 					Ok(entry) => entry.list
 					Err(NoCandidate) => []
 				}
@@ -188,7 +188,7 @@ PickIndex :: [].{
 				}
 				Err(_) => []
 			}
-			list = match Index.new_entry({ name: f.name, list: cands }) {
+			list = match Index.new_entry({ name: f.name, list: cands, range: f.range }) {
 				Ok(entry) => entry.list
 				Err(NoCandidate) => []
 			}

@@ -1,0 +1,26 @@
+# Staged for tests/unit/IndexTest.roc (slice 281a, B5, Q281-6 (a)). It needs a changed signature, so it cannot compile before the code exists.
+# Needs (docs/slices/281-package-prereleases.md, R-DI6 row of section 3, Q281-6 (a)):
+#   Index.new_entry : { name : Str, list : List(Candidate), range : Str } -> Try({ form : Str, list : List(Candidate), note : Try(Str, [None]) }, [NoCandidate])
+#     - the form is the URL form of the newest candidate by `published_at` (the first wins a tie) that `range` admits (`Ranges.admits`), not of the newest of all
+#     - `list` is all candidates in that form, of every series, in the order of `list` (as today); `note` as today (the other forms of `list`, in byte order)
+#     - no candidate that `range` admits: `Err(NoCandidate)` (the caller then gives `Add.no_release`, as with no candidate)
+#   Callers: PickIndex.prepare! and PickIndex line 140 (the range of the selector), Init.start / Init.named (the platform), ToolInstall.pick (the tool). The range of a caller with no selector is `*`.
+# When the block moves in, the calls `Index.new_entry({ name, list })` of the R-DI6 expect of IndexTest.roc (line 176) and of the slice 281a R-DI6 expect get `range: "*"` (their rows have only
+# finals, or a pre-release that `*` does not admit, so their expected values do not change).
+
+# Slice 281a. R-DI6 R-C1 Q662 Q281-6 (a) (B5): the URL form of a new entry is the form of the newest candidate that the range admits. A newer pre-release in another prefix form
+# (`v0.27.0-rc1`, form `v{v}`) does not give the form, because `*` admits no pre-release: the form is `{v}` of the final `0.26.0`. A named range that only the `v{v}` form admits gives that form.
+# Red before 281a: the form is `v{v}` (the newest of all), which has no release that `*` admits, so `tln add` fails.
+expect {
+	base = "https://github.com/acme/json/releases/download"
+	final = candidate({ url: "${base}/0.26.0/${h1}.tar.zst", tag: "0.26.0", published: 1790812800 })
+	old_v = candidate({ url: "${base}/v0.25.0/${h3}.tar.zst", tag: "v0.25.0", published: 1788220800 })
+	rc_v = candidate({ url: "${base}/v0.27.0-rc1/${h2}.tar.zst", tag: "v0.27.0-rc1", published: 1793491200 })
+	shown = |range| Index.new_entry({ name: "acme/json", list: [final, old_v, rc_v], range }).map_ok(|e| (e.form, e.list.map(|x| x.tag)))
+	f1 = "github.com/acme/json/releases/download/{v}/"
+	f2 = "github.com/acme/json/releases/download/v{v}/"
+	dbg (shown("*"), shown("=0.25.0"), shown("^5"))
+	shown("*") == Ok((f1, ["0.26.0"]))
+		and shown("=0.25.0") == Ok((f2, ["v0.25.0", "v0.27.0-rc1"]))
+		and shown("^5") == Err(NoCandidate)
+}

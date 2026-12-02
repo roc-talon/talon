@@ -1,0 +1,23 @@
+# Staged for tests/unit/IdentTest.roc (slice 281a, B2, Q281-11 (b)). Move this block to the end of IdentTest.roc when the stub exists (the code agent adds the stub and moves the block,
+# or the test agent does it in a second pass; the block text must not change).
+# Needs (docs/slices/281-package-prereleases.md, B2, Q281-11 (b): a tln copy of the Worker classifier `worker/lib/Ingest.roc` `tag_kind`, with the same case table):
+#   Ident.tag_kind : Str -> [Final, PreRelease(Str), Refused]
+#     - `<prefix>X.Y.Z` with nothing after the run: Final (the prefix is `v`, `core-`, `types-`, `ir-`, ...)
+#     - `<prefix>X.Y.Z-<pre>`, `<pre>` a semver pre-release (dot separated identifiers of 0-9A-Za-z-, none empty, a number with no leading zero): PreRelease(<pre>)
+#     - any other text after the run (`+meta`, `.4`, `_x`, `-` alone, `-rc1+build`, `-rc_1`), and a tag with no `X.Y.Z` run: Refused
+#   Index.candidates and ClosureIndex.candidates skip a Refused tag (IndexTest, ClosureindexTest). Publish.asset stops with exit 2 on it (PublishTest).
+#   Ident.of_url keeps the roc rule for a Refused tag (Q281-7 (a), IdentTest guard), and reads the PreRelease into the version (B1).
+# Stub: `tag_kind = |_tag| crash "todo"`.
+
+# Slice 281a. R-DI5 R-PU6 Q662 Q281-11 (b) (B2, M5; the rows of the Worker test TT-274-1, worker/tests/unit/IngestTest.roc:461): the kind of a release tag.
+# A prefix is no suffix (Final). A semver pre-release is PreRelease(text). Any other text after the run is Refused. Also `0.26.0-01` (a number with a leading zero) is Refused.
+expect {
+	finals = ["1.2.0", "v1.2.0", "core-0.4.0", "types-0.7.0", "ir-1.0.0", "01.2.3", "v10.20.30"]
+	pres = [("3.0.0-rc1", "rc1"), ("v3.0.0-beta.2", "beta.2"), ("3.0.0-rc.1", "rc.1"), ("core-0.4.0-alpha4", "alpha4"), ("1.2.3-alpha4", "alpha4"), ("1.2.0-linux", "linux")]
+	refused = ["1.2.0+build", "1.2.3.4", "1.2.3_x", "v1.2.3.beta", "1.2.0-", "3.0.0-rc1+build", "3.0.0-rc_1", "latest", "nightly", "v1", "1.2", "0.26.0-01"]
+	bad_finals = finals.keep_if(|t| Ident.tag_kind(t) != Final)
+	bad_pres = pres.keep_if(|(t, pre)| Ident.tag_kind(t) != PreRelease(pre)).map(|(t, _)| t)
+	bad_refused = refused.keep_if(|t| Ident.tag_kind(t) != Refused)
+	dbg (bad_finals, bad_pres, bad_refused)
+	bad_finals == [] and bad_pres == [] and bad_refused == []
+}

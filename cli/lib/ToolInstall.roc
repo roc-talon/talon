@@ -139,9 +139,10 @@ ToolInstall :: [].{
 	pick : { name : Str, list : List(Index.Candidate), selector : Try(Selector, [None]), now : U64, min_age : U64, exclude : List(Str) } -> Try(Picked, Fail)
 	pick = |facts| {
 		kept = match facts.selector {
-			Ok(Exact(version)) => facts.list.keep_if(|c| c.ident.version == version)
+			# Slice 281a (Q662, Q281-8 (a)): no selector keeps a pre-release, also not a named one (the empty range list admits no pre-release).
+			Ok(Exact(version)) => facts.list.keep_if(|c| c.ident.version == version and Ranges.admits({ ranges: [], version: c.ident.version }))
 			Ok(Range(text)) => facts.list.keep_if(|c| Ranges.admits({ ranges: [text], version: c.ident.version }))
-			_ => facts.list
+			_ => facts.list.keep_if(|c| Ranges.admits({ ranges: [], version: c.ident.version }))
 		}
 		if kept.is_empty() {
 			return match facts.selector {
@@ -163,7 +164,7 @@ ToolInstall :: [].{
 			}
 			_ => {
 				visible = kept.keep_if(|c| !Age.hides(age(c)))
-				match Index.new_entry({ name: facts.name, list: visible }) {
+				match Index.new_entry({ name: facts.name, list: visible, range: "*" }) {
 					Ok(entry) => {
 						order = Index.order(entry.list, Highest)
 						kept_note = match order.first() {

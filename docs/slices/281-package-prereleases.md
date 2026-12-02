@@ -1,6 +1,6 @@
 # 281 Package pre-release versions, client side
 
-Phase: P2. Status: scope, 2026-12-02. No tests, no code.
+Phase: P2. Status: 281a tests (red), 2026-12-02. 281b: scope. No code.
 Design question: Q662 (G-C292, decided by the user 2026-12-02). Questions of this file: Q281-1 to Q281-11 (section 9). Registry side: slice 274 (`docs/slices/272-274-index-fixes.md`, `Ingest.tag_kind`).
 Evidence: `research/package-channels/EVIDENCE.md`, `research/package-channels/PROPOSAL.md`, the probe `research/slice-281/probe.roc` (section 2, rows marked RUN).
 
@@ -161,6 +161,96 @@ flowchart LR
 | 281a | About 70 lines: classifier and `Ident` (35), `Index` filter and order (15), `ClosureIndex` (5), `Ranges` (5), `Publish` (5), R-DI6 form (5) | About 9 L0 groups (one expect changed: `IndexTest.roc:67-76`), 2 L2 cases | One review. No roc-semver release. TW19 fits |
 | 281b | About 30 lines in `tln` (selector path, Q281-4) plus roc-semver 0.3.0 (comparator with identifiers, `matches`, about 60 lines and its tests) | 1 L0 group, 2 L2 cases | Needs a roc-semver release first (R-GP rules) |
 
+## Tests written (281a, red, 2026-12-02)
+
+The user accepted Q281-1 to Q281-11 (the recommendations), 2026-12-02. "Red" = fails now for the reason in the last column. "Guard" = green now, red under the mutation (section 6). The opt-in (`=T-p`, `>=T-p`) is 281b and is not tested as active.
+
+| Layer | Test (file:line of the comment) | Rule ids | State now | Why red / what it guards |
+| --- | --- | --- | --- | --- |
+| L0 | `tests/unit/IdentTest.roc:248` | R-ID2, R-ID4, R-DI5, Q662 (B1, M1) | Red | Version `0.26.0-rc1`, label `acme/json@0.26.0-rc1`, group `{v}` (also `v{v}`, `core-{v}`); `0.26.0` and `0.26.0-rc1` are one group. Today: version `0.26.0`, form `{v}-rc1` |
+| L0 | `tests/unit/IdentTest.roc:275` | R-ID2, R-ID4, R-H4, Q281-7 (a) | Guard | `+meta`, `_x`, `-rc1+b`, `-01`, `-` are read with the roc rule (version `X.Y.Z`, text in the group), not foreign |
+| L0 | `tests/unit/IndexTest.roc:53` (changed row, line 78) | R-DI3, R-DI5 | Red | The old row `0.26.0-rc1` -> version `0.26.0`, form `{v}-rc1` is now version `0.26.0-rc1`, form `{v}` (the only old expect that asserted the old rule) |
+| L0 | `tests/unit/IndexTest.roc:314` | R-DI3, R-DI5, R-ID2, R-ID4, Q662, Q281-11 (B2, M5, M7) | Red | Unflagged `0.27.0-rc1` and `v0.26.0-beta.2` are candidates in the group of the final; flagged `-rc2` skipped; `+meta`, `_x`, `-rc1+b`, `-`, `-01`, `.4` no candidate, no warning |
+| L0 | `tests/unit/IndexTest.roc:347` | R-DI9 (B4, M4) | Red | Semver order: `0.26.1 > 0.26.0 > -rc1 > -rc.10 > -rc.2 > -beta.2 > 0.25.9`, both strategies (checked against roc-semver 0.2.1: `research/slice-281a/order_probe.roc`) |
+| L0 | `tests/unit/IndexTest.roc:362` | R-DI6, R-DI7, R-C1, R-AD25, Q281-6 (B5, T5, M2) | Red | Final `0.26.0` and newer `0.27.0-rc1`: form `{v}`, no note; `newest_admitted` with `*` is `0.26.0`; `^0.27`, `=0.27.0-rc1` admit nothing |
+| L0 | `tests/unit/RangesTest.roc:87` | R-C1, R-I4, R-UP1, Q281-5 (B3, M3) | Red | `admits([], "0.27.0-rc1")` is false (today true); `*` and a range admit no rc |
+| L0 | `tests/unit/ClosureindexTest.roc:206` | R-DI5, R-DI14, R-AP49, R-PU6 (B2, T6, M5) | Red | A registry row `1.2.0-rc1` (group `{v}`) is a candidate with version `1.2.0-rc1` in `{v}`; a `1.2.0+b` row is none |
+| L0 | `tests/unit/OutdatedTest.roc:197` | R-UP1, R-UP10, R-UP12, Q281-5 (B3, M3) | Guard | `latest` of `0.26.0` ignores a newer `0.27.0-rc1` |
+| L0 | `tests/unit/OutdatedTest.roc:205` | R-UP10, R-UP12, R-I4, R-C9, Q281-3, Q281-5 | Red | Header `0.26.0-rc1`: wanted and latest `0.26.1`. Today `("0.26.0", "0.27.0", new series)`: outdated offers the rc |
+| L0 | `tests/unit/ClosureTest.roc:350` | R-C2, R-AL9, R-CM9, R-ID2, Q281-1 (a) (B6, M6) | Guard | Header `json 0.26.0-rc1`, a dep names `json 0.26.0`: 2 rows (roc's 2 groups), no raise, no R-C2 failure, no clash |
+| L0 | `tests/unit/ClosureTest.roc:366` | R-ID2, R-ID4, R-CM9, Q281-1 (a) (B1) | Red | The rows of that walk show version `0.26.0-rc1`, form `{v}` |
+| L0 | `tests/unit/PublishTest.roc:443` | R-PUB2, R-DI3, R-DI5, R-PU6 (B7, T19) | Red | `+meta`, `_x`, `-rc1+b`, `-`, `-01`: exit 2 with the section 7 text; unflagged `0.26.0-rc1` goes on |
+| L0 | `tests/unit/AddTest.roc:348` | R-SL12, R-AD25, R-C1, R-EC2, Q281-8 (a) | Red | `Add.no_release` gives the section 7 text (no selector, `latest`, a named rc), exit 2 |
+| L0 | `tests/unit/PickTest.roc:277` | R-UP1, R-UP2, R-C1, Q281-5 (a) (B3, M3) | Red | `Pick.newest` (upgrade) gives `0.26.0`, not the newer rc |
+| L0 | `tests/unit/PickTest.roc:287` | R-C1, R-C9, R-I4, R-UP10, R-PH10, R-EC10, Q281-3 (a) | Red | Freed `0.26.0-rc1` with range `>=0.26.0-rc1, <0.27.0`: moves to `0.26.0`; with no final: exit 10, `no tuple works: json has no release that satisfies >=0.26.0-rc1, <0.27.0 (1 releases, 1 outside the ranges, 0 too new)` |
+| L2 | `tests/commands/cases/add/q662-add-skips-rc` | R-DI6, R-DI3, R-DI5, R-C1, R-AD25, Q281-6 (T5, M2) | Red | Direct: writes `acme/json 0.26.0`; today downloads the rc URL (exit 15 in the fake) |
+| L2 | `tests/commands/cases/add/q662-add-skips-rc-registry` | R-AD35, R-DI6, R-DI14, R-AP49, R-C1 (T6) | Red | Registry serves a `1.2.0-rc1` row in `{v}`: `+ known: acme/known 1.1.0`; today `1.2.0` (the rc) |
+| L2 | `tests/commands/cases/add/q662-add-named-rc-none` | R-SL3, R-SL12, R-AD25, R-EC2, Q281-8 (a) | Red | `add acme/json@0.27.0-rc1`: exit 2, `acme/json has no release that the range '=0.27.0-rc1' admits. Pre-releases are not chosen unless named: 0.27.0-rc1.` |
+| L2 | `tests/commands/cases/update/q662-held-rc-moves` | R-I4, R-C1, R-C9, R-UP10, Q281-3 (a) | Red | Header `0.26.0-rc1`: `~ json: acme/json 0.26.0-rc1 -> 0.26.1`; today `nothing to change` |
+
+Staged (need a new or changed signature, so they cannot compile now; move them in when the stub exists, text unchanged):
+
+| File | Signature | Test |
+| --- | --- | --- |
+| `research/slice-281a/IdentTagKind.roc.txt` | `Ident.tag_kind : Str -> [Final, PreRelease(Str), Refused]` (new; tln copy of `Ingest.tag_kind`, Q281-11 (b)) | The TT-274-1 table, plus `0.26.0-01` Refused (B2, M5) |
+| `research/slice-281a/IndexNewEntryRange.roc.txt` | `Index.new_entry : { name, list, range : Str } -> ...` (changed: `range`; Q281-6 (a)); no admitted candidate: `Err(NoCandidate)` | A newer `v0.27.0-rc1` in another prefix form does not give the form; `=0.25.0` gives `v{v}`; `^5` gives `Err(NoCandidate)`. On the move, the 2 `new_entry` calls of IndexTest.roc get `range: "*"` |
+
+How the L2 expected files were made: UPDATE=1 on the same case with no rc (or the rc replaced by a final with the same hash), files read, then the rc added by hand (fx/http, the kept page in tree.diff, the stdout line, or the stderr text). No expected file has a `/home/` or `/tmp` path.
+
+Run 2026-12-02 (capped scopes): `scripts/test.sh l0 fmt`: 13 red expects, all in the table above, all others pass; fmt pass. The 4 new L2 cases fail as described; selftest passes.
+
+Questions of the test agent (for the review, TW17 and TW24):
+
+| Id | Question | What the tests do |
+| --- | --- | --- |
+| Q281-12 | Section 7 text for a named pre-release (Q281-8 (a)): "Pre-releases are not chosen unless named: 0.27.0-rc1" reads wrong when the user named it. Keep, or a 281a text such as "A pre-release cannot be named yet"? | The text of section 7 as written |
+| Q281-13 | `Add.no_release` with a mix of finals and pre-releases and a selector that is not a pre-release (`@9.9.9`, `@^5`): old text with close versions, or the section 7 text? Are pre-releases in "Close versions"? | Not tested. Only: no selector or `latest` with only pre-releases, and an exact pre-release |
+| Q281-14 | `Index.new_entry` note: does it name a URL form that has only pre-releases? | Not asserted (the staged Q281-6 test checks the form and the list only) |
+
 ## Disputes (from the code agent)
 
+## Disputes (code agent 281a)
+
+None.
+
+## Code (281a, code agent, 2026-12-02)
+
+| File:line | Change | Rule |
+| --- | --- | --- |
+| `cli/lib/Ident.roc:38-53` | `of_url`: a semver pre-release after the run goes into the version (`X.Y.Z-<pre>`) and out of the group form. Other text stays in the group (roc rule) | R-ID2, R-ID4, R-DI5, Q281-7 (a) |
+| `cli/lib/Ident.roc:55-84` (`tag_kind` 59, `url_kind` 67, `tag_rest` 77) | New: `tag_kind` (the tln copy of `Ingest.tag_kind`), `url_kind` (the kind of the run text of a URL), `tag_rest` (the text after the run of a tag) | B2, Q281-11 (b) |
+| `cli/lib/Ident.roc:128-152` | Private `form_kind`, `suffix_kind` (the one classifier) | B2 |
+| `cli/lib/Index.roc:153` | `candidates`: a `Refused` tag is no candidate, no warning | R-DI5, B2 |
+| `cli/lib/Index.roc:69-80` | `new_entry` takes `range`: the form of the newest candidate that the range admits; none: `Err(NoCandidate)` | R-DI6, Q281-6 (a), B5 |
+| `cli/lib/Index.roc:102-109, 241-247` | `order`: semver precedence (`Semver.order_relative_to`) | R-DI9, B4 |
+| `cli/lib/ClosureIndex.roc:50` | `candidates`: a row whose URL is `Refused` is no candidate | R-DI5, R-PU6, B2 |
+| `cli/lib/Ranges.roc:31` | `admits`: a pre-release is never admitted, also by the empty list | R-C1, Q281-5 (a), B3 |
+| `cli/lib/Publish.roc:154-157` | `asset`: a `Refused` tag is exit 2 with the section 7 text | R-PUB2, B7 |
+| `cli/lib/Add.roc:142-163, 330-336` | `no_release`: the section 7 text (see TW24 below) | Q281-8 (a) |
+| `cli/lib/FullName.roc:115-118` | `closure_item`: no selector, `latest` and an exact version keep no pre-release row (so the closure item never takes the group of a newer rc) | R-AD35, T6, Q281-6 (a), Q281-8 (a) |
+| `cli/lib/PickIndex.roc:140, 191` | `new_entry` gets the range of the want and of the new name | R-DI6, B5 |
+| `cli/lib/Init.roc:94-96, 114-115` | `start`: no pre-release, range `*`. `named`: range `=<version>` (a named pre-release is `NoVersion`) | R-IN9, B5, Q281-8 (a) |
+| `cli/lib/ToolInstall.roc:142-146, 167` | `pick`: no selector, `latest` and an exact version keep no pre-release; range `*` for `new_entry` | R-PT4, B5, Q281-8 (a) |
+
+Staged blocks: the code has `Ident.tag_kind` and the new `Index.new_entry` signature (real code, not a stub). The test agent moves the 2 blocks of `research/slice-281a/` in. Until then `tests/unit/l0-5.roc` (IndexTest) does not compile: the `new_entry` calls at `tests/unit/IndexTest.roc:186-210` (7 records of the R-DI6 expect, called at line 212) and `:370` need `range: "*"`. Checked on a copy in `.tmp/v281/` (blocks moved in, `range: "*"` added): all 108 expects of the 9 changed files pass.
+
+TW24 (output texts, proposals for the review):
+
+| Case | Text | Note |
+| --- | --- | --- |
+| `Add.no_release` when pre-releases are left | `<name> has no release that the range '<range>' admits. Pre-releases are not chosen unless named: <v1>, <v2>, <v3>.` | As section 7 and the tests (Q281-12 open) |
+| When that text is used (Q281-13, open) | The candidates have a pre-release, and the selector is none, `latest`, an exact pre-release, or a range with no final candidate. Else the old text with close versions (close versions can include a pre-release) | Proposal |
+| `tln publish` of a `Refused` tag | `the release <tag> of <owner>/<repo> has the text '<rest>' after its version. Only a semver pre-release (-rc1, -beta.2) can follow X.Y.Z.` | Section 7 |
+| `Index.new_entry` note (Q281-14, open) | The note names each other URL form of `list`, also a form with only pre-releases (unchanged) | Proposal |
+| `tln tool install x@<pre>`, `tln init --platform x@<pre>` | The old texts `<name> has no release <v>` (no new text) | Q281-8 (a) applied to these 2 commands: for the review |
+
 ## Verify results
+
+Code agent 281a, 2026-12-02, capped scopes:
+
+| Run | Result |
+| --- | --- |
+| Copy of the 9 changed unit files with the staged blocks moved in (`.tmp/v281/d.roc`) | 108 passed |
+| `tests/commands/run.sh q662` (the 4 L2 cases) | 4 passed |
+| `JOBS=2 scripts/test.sh check fmt l0 l2` | check, fmt, l2 pass. l0: l0-5 does not compile (IndexTest `new_entry` without `range`, see above); the other 8 drivers pass |
+| `JOBS=1 scripts/test.sh l3` | pass |

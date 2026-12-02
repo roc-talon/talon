@@ -83,3 +83,20 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 281a. R-C1 R-I4 R-UP1 Q662 Q281-5 (B3, M3): no range admits a pre-release. The empty list (the domain of `upgrade` and the `latest` of `outdated`, R-UP1, R-UP12) admits each final
+# version and no pre-release. `*` admits no pre-release (roc-semver `VersionReq.matches`, green before 281a). The opt-in (`=T-p`, `>=T-p`) is slice 281b: in 281a no range admits one.
+# Red before 281a: the empty list admits each version, also `0.27.0-rc1`.
+expect {
+	rows = [
+		([], "0.27.0-rc1", Bool.False),
+		([], "0.26.0-beta.2", Bool.False),
+		([], "0.27.0", Bool.True),
+		(["*"], "0.27.0-rc1", Bool.False),
+		(["*"], "0.27.0", Bool.True),
+		([">=0.26.0, <0.27.0"], "0.26.1-rc1", Bool.False),
+	]
+	bad = rows.keep_if(|(rs, v, want)| Ranges.admits({ ranges: rs, version: v }) != want).map(|(rs, v, want)| (rs, v, want))
+	dbg bad
+	bad == []
+}

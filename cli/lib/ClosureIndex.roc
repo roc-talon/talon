@@ -33,7 +33,7 @@ ClosureIndex :: [].{
 	## | --- | --- |
 	## | 1 | A row is of `name` when its `repo` is `Ok(name)` in lower case (R-AP49 `repo`, R-IK2). A row with `repo` null (another host) is of no name. |
 	## | 2 | A row with `withdrawn` set (any text, also one that Talon does not know) is not a candidate (R-AP49, CLI 1 R-AU2, Resolution R-C6). |
-	## | 3 | A row whose `url` is not a release URL (`Ident.of_url` is `Err`) is not a candidate. |
+	## | 3 | A row whose `url` is not a release URL (`Ident.of_url` is `Err`), or whose text after `X.Y.Z` is not empty and not a semver pre-release (`Ident.url_kind` is `Refused`, slice 281a), is not a candidate. |
 	## | 4 | The rows are not filtered by a range or a series: the answer has only what the request asked for, and the release of a header value stays also outside the range (R-AP63, Resolution R-C9). The solver applies the range. |
 	## | 5 | A candidate: `url` as in the row, `ident` of the URL, `tag` (null gives `""`), `published_at` in seconds (the milliseconds of R-AP50 divided by 1000), `size` of the artifact record with the hash of the row (no record: 0, for example a kept copy of R-AP13 that has no artifacts). |
 	## | 6 | The order of the rows stays (R-AP53: rising `log_index`). |
@@ -46,7 +46,8 @@ ClosureIndex :: [].{
 					Ok(repo) => repo.with_ascii_lowercased() == name
 					Err(None) => Bool.False
 				}
-				if !mine or row.withdrawn.is_ok() {
+				# Slice 281a (R-DI5, R-PU6, Q662): a URL with other text after `X.Y.Z` than a semver pre-release is no candidate.
+				if !mine or row.withdrawn.is_ok() or Ident.url_kind(row.url) == Refused {
 					Err(NoCandidate)
 				} else {
 					match Ident.of_url(row.url) {

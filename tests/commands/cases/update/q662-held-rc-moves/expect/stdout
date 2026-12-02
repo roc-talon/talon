@@ -1,0 +1,7 @@
+== update json --no-check --dry-run --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  ~ json: acme/json 0.26.0-rc1 -> 0.26.1
+resolved at 2026-11-20T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0

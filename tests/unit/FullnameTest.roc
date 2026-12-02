@@ -156,3 +156,13 @@ expect item(two_groups, "1", "^1") == Ok({ group: "github.com/acme/k/releases/do
 
 # A selector that keeps nothing.
 expect item(two_groups, "9.9.9", "=9.9.9") == Err(NoMatch)
+
+# Slice 281a (gap of mutant M10, R-AD35 step 5, R-C1, Q662, Q281-6 (a)): with no selector, `closure_item` keeps no pre-release row. Group B has only pre-releases (2.0.0-rc1 is the newest of all, 2.1.0-rc2 is older), group A has finals.
+# No selector: group A (the newest final 1.3.0), not group B. A named exact pre-release keeps nothing (`=2.0.0-rc1` admits no pre-release).
+expect {
+	only_rc = two_groups
+		.replace_each("\"version\":\"2.0.0\"", "\"version\":\"2.0.0-rc1\"")
+		.replace_each("\"withdrawn\":\"prereleased\"", "\"withdrawn\":null")
+		.replace_each("\"version\":\"2.1.0\"", "\"version\":\"2.1.0-rc2\"")
+	item(only_rc, "", "") == Ok({ group: "github.com/acme/k/releases/download/{v}/", series: Err(None), range: Err(None) })
+}

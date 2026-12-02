@@ -1,0 +1,20 @@
+base L0: PASS
+base L2: commands: 4 passed, 0 failed 
+M1: killed by L0 [IdentTest IndexTest ClosureindexTest ClosureTest PublishTest]: FAIL(exit 1)  72 passed; 8 failed; 0 compiler errors;
+M2: killed by L0 [IdentTest IndexTest ClosureindexTest ClosureTest PublishTest]: FAIL(exit 1)  73 passed; 7 failed; 0 compiler errors;
+M3: killed by L0 [IdentTest IndexTest ClosureindexTest ClosureTest PublishTest]: FAIL(exit 1)  76 passed; 4 failed; 0 compiler errors;
+M4: killed by L0 [IdentTest IndexTest ClosureindexTest ClosureTest PublishTest]: FAIL(exit 1)  76 passed; 4 failed; 0 compiler errors;
+M5: killed by L0 [IndexTest PickTest AddTest]: FAIL(exit 1)  29 passed; 1 failed; 0 compiler errors;
+M5i: killed by L0 [IndexTest]: FAIL(exit 1)  11 passed; 1 failed; 0 compiler errors;
+M5p: L0 [PickTest] PASS; L2 [q662]: commands: 4 passed, 0 failed 
+M6: killed by L0 [RangesTest OutdatedTest PickTest IndexTest AddTest FullnameTest ClosureTest]: FAIL(exit 1)  82 passed; 4 failed; 0 compiler errors;
+M7: killed by L0 [IndexTest AddTest PickTest]: FAIL(exit 1)  29 passed; 1 failed; 0 compiler errors;
+M7i: killed by L0 [IndexTest]: FAIL(exit 1)  11 passed; 1 failed; 0 compiler errors;
+M7p: L0 [PickTest] PASS; L2 [q662]: commands: 4 passed, 0 failed 
+M7a: L0 [AddTest] PASS; L2 [q662]: commands: 4 passed, 0 failed 
+M8: killed by L0 [ClosureindexTest ClosureTest]: FAIL(exit 1)  26 passed; 1 failed; 0 compiler errors;
+M9: killed by L0 [PublishTest]: FAIL(exit 1)  29 passed; 1 failed; 0 compiler errors;
+M10: L0 [FullnameTest ClosureTest] PASS; L2 [q662]: commands: 4 passed, 0 failed 
+M11: L0 [PickTest OutdatedTest] PASS; L2 [q662]: commands: 4 passed, 0 failed 
+M11b: L0 [PickTest] PASS; L2 [update add]: resolve/rs-install-add-key commands: 122 passed, 1 failed 
+M12: L0 [PickTest AddTest] PASS; L2 [update add]: add/q662-add-skips-rc add/q662-add-skips-rc-registry ladder/pf15-ladder-dep-404 ladder/pf16-ladder-dep-vanishes ladder/pf17-ladder-all-dirs ladder/pf20-baseline-not-started ladder/pf21-baseline-cold-cache ladder/pf22-baseline-fetch-404 ladder/pf24-no-check-no-fetch ladder/pf28-baseline-compiler-dir-gone logproof/lp1-add-proof registry/ad35-add-closure registry/ad35-add-latest registry/ad35-add-series registry/ad35-add-two-groups registry/op10-add-archive-unreadable registry/op12-add-range-none-cached registry/op1-add-exact-offline registry/op2-add-newest-skipped registry/op6-add-exact-kind registry/op7-add-exact-not-cached registry/op8-add-exact-direct-online registry/rg2-example-add-short registry/sa1-add-moved registry/yf2-add-yanked commands: 98 passed, 25 failed 

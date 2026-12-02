@@ -344,3 +344,21 @@ expect {
 	dbg (bad, bad_failures)
 	bad == [] and bad_failures == []
 }
+
+# Slice 281a. R-SL12 R-AD25 R-C1 R-EC2 Q662 Q281-8 (a) (text: slice 281 section 7, a proposal, TW24; in 281a without the sentence `Name one: ...`): `tln add` of a new name when the range admits
+# no release and the candidates that are left are pre-releases. A usage failure (exit 2, as `no_release` today). `<range>` is the range of the selector: `*` with no selector and with `latest`,
+# `=X.Y.Z-<pre>` for an exact version. The pre-releases are listed newest first (semver precedence), at most 3. A named pre-release is "no release" in 281a (the opt-in is slice 281b).
+# Red before 281a: the text is `no release of acme/json matches '<text>'` with close versions.
+expect {
+	line = |sel, text, versions| Fail.line(Add.no_release({ name: "acme/json", selector: sel, text, versions }))
+	head = "tln: error[usage]: acme/json has no release that the range"
+	tail = "Pre-releases are not chosen unless named:"
+	rows = [
+		("no selector, only pre-releases", line(Err(None), "", ["0.26.0-rc1", "0.27.0-beta.1", "0.27.0-rc1", "0.27.0-rc2"]), "${head} '*' admits. ${tail} 0.27.0-rc2, 0.27.0-rc1, 0.27.0-beta.1."),
+		("latest (T12)", line(Ok(Selector.Latest), "latest", ["0.27.0-rc1"]), "${head} '*' admits. ${tail} 0.27.0-rc1."),
+		("a named pre-release (Q281-8)", line(Ok(Selector.Exact("0.27.0-rc1")), "0.27.0-rc1", ["0.26.0", "0.27.0-rc1"]), "${head} '=0.27.0-rc1' admits. ${tail} 0.27.0-rc1."),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
+	dbg bad
+	bad == []
+}
