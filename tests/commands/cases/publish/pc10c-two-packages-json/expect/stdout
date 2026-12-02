@@ -1,0 +1,3 @@
+== publish --json
+{"schema":1,"command":"publish","ok":true,"data":{"publish":[{"repository":"acme/json/engine","tag":"2.1.0","hash":"AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU","created":true,"facts":4},{"repository":"acme/json","tag":"2.1.0","hash":"4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq","created":true,"facts":4}]},"error":null}
+exit 0

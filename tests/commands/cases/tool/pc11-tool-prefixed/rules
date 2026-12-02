@@ -1,0 +1,6 @@
+Slice 279c (Q279b-5 (A), Design Q664 (4)). R-SC8 R-SC3 R-ID3 R-ID5 R-DI4 R-DI5 R-T1 R-T2 R-T4 R-T28 R-ST15 R-FE2 R-FE3 R-DA4 R-LY2 (template tool/ti1-install, direct): `tln tool install acme/qux/engine`.
+The release 2.0.0 of acme/qux has one package asset, `engine-<E>.tar.zst`, an app (`fx/src/qux-2.0.0.src`). The name `acme/qux/engine` is a full name in the scope Tool (R-SC8). It reads the release list of the repo
+`acme/qux` (R-DI2) and keeps the candidates of its own name (a prefixed name keeps its own package, as `add`, Q279-5). The key of `tools.json` and the binary name are the last part of the name
+(`ToolInstall.key`): `engine`. The entry has `name` `acme/qux/engine` and the URL `.../2.0.0/engine-<E>.tar.zst`. The download names the hash only for the file and the cache dir (R-ID5): `<E>.tar.zst`, `roc unbundle <E>.tar.zst`.
+The result line names the package by its full name: `installed engine 2.0.0 (acme/qux/engine)`.
+Red before 279c: `Ref.parse` refuses the name (`is not a package name`, exit 2).

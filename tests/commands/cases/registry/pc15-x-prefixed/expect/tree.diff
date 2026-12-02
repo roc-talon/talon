@@ -1,0 +1,55 @@
+--- home/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU/main.roc
++++ home/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU/main.roc
+@@ -0,0 +1,7 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst",
++	dep0: "https://github.com/acme/json/releases/download/2.1.0/3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm.tar.zst",
++	roc: "nightly-2026-10-14-38a3029",
++}
++
++main! = |_args| Ok({})
+--- home/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
++++ home/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
+@@ -0,0 +1,13 @@
++platform ""
++	requires {
++		main! : List(Str) => Try({}, [Exit(I32), ..])
++	}
++	exposes []
++	packages {}
++	provides { "roc_main": main_for_host! }
++	targets: {
++		x64mac: { inputs: ["libhost.a", app] },
++		arm64mac: { inputs: ["libhost.a", app] },
++		x64musl: { inputs: ["libhost.a", app] },
++		arm64musl: { inputs: ["libhost.a", app] },
++	}
+--- home/.cache/roc/talon/index/github/acme/qux/repo.json
++++ home/.cache/roc/talon/index/github/acme/qux/repo.json
+@@ -0,0 +1 @@
++{"id":1,"full_name":"acme/qux","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/11e31c4a6d0d36ce5f2898785f8b849e.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/11e31c4a6d0d36ce5f2898785f8b849e.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":1,"hash":"AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU","group":"github.com/acme/qux/releases/download/{v}/engine-","series":"2","version":"2.0.0","url":"https://github.com/acme/qux/releases/download/2.0.0/engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst","tag":"2.0.0","roc_version":null,"repo":"acme/qux","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]},{"log_index":2,"hash":"BS1t7F2NzCnftJYorVoADdyAoJcBpffWnLwdPWbWDZiy","group":"github.com/acme/qux/releases/download/{v}/","series":"2","version":"2.0.0","url":"https://github.com/acme/qux/releases/download/2.0.0/BS1t7F2NzCnftJYorVoADdyAoJcBpffWnLwdPWbWDZiy.tar.zst","tag":"2.0.0","roc_version":null,"repo":"acme/qux","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/11e31c4a6d0d36ce5f2898785f8b849e.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/11e31c4a6d0d36ce5f2898785f8b849e.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/qux/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/x/defb7dd9e408cb5e957f98de9057c634854f2f11b869b5daabf1be2c9f4fffe4/engine
++++ home/.cache/roc/talon/x/defb7dd9e408cb5e957f98de9057c634854f2f11b869b5daabf1be2c9f4fffe4/engine
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.cache/roc/talon/x/defb7dd9e408cb5e957f98de9057c634854f2f11b869b5daabf1be2c9f4fffe4/manifest.json
++++ home/.cache/roc/talon/x/defb7dd9e408cb5e957f98de9057c634854f2f11b869b5daabf1be2c9f4fffe4/manifest.json
+@@ -0,0 +1 @@
++{"format":1,"name":"acme/qux/engine","source":{"kind":"release","version":"2.0.0","url":"https://github.com/acme/qux/releases/download/2.0.0/engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"bundle":"AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU","last_run":"2026-10-15T12:00:00Z"}
+--- home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z

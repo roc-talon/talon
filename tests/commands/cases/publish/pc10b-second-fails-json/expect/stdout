@@ -1,0 +1,3 @@
+== publish --json
+{"schema":1,"command":"publish","ok":false,"data":null,"error":{"kind":"rejected","code":20,"message":"the registry has roc-lang/json 2.1.0 with another hash (/errors/label-conflict). The tag was released again. Release a new version.","details":{"status":409,"type":"/errors/label-conflict","published":[{"repository":"acme/json/engine","tag":"2.1.0","hash":"AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU","created":true,"facts":4}]}}}
+exit 20

@@ -6,7 +6,7 @@ import Selector
 ##
 ## | Field | Holds |
 ## | --- | --- |
-## | `form` | `Bare`: an alias or a short name (no `/`). `Full`: `owner/repo` (R-SC7), or `owner/repo/<shown>` of a prefixed package in the scopes `Install` and `Project` (slice 279b, R-SC8). `HostPath`: `host/path` with 2 or more `/` and a `.` in the first part (Design 4.1, R-ID3). |
+## | `form` | `Bare`: an alias or a short name (no `/`). `Full`: `owner/repo` (R-SC7), or `owner/repo/<shown>` of a prefixed package in each scope but `Roc` (slices 279b, 279c, R-SC8). `HostPath`: `host/path` with 2 or more `/` and a `.` in the first part (Design 4.1, R-ID3). |
 ## | `name` | The name text. For the short forms of `tln roc` (R-SL2): `roc-lang/roc`, with form `Full`. |
 ## | `selector` | `Err(None)` when the text has no `@`. Else the parsed selector (`Selector.parse`). |
 ##
@@ -109,7 +109,7 @@ check_scope = |selector, scope, text, sel_text| {
 }
 
 # D6: `Bare` has no `/`. `Full` has one, with 2 parts. `HostPath` has 2 or more, and a `.` in the first part.
-# Slice 279b (R-SC8, R-ID3, Q664 (4), Q279-5): in the scopes `Install` and `Project`, `owner/repo/<shown>` (3 parts, no `.` in the first part) is `Full`: the name of a prefixed package.
+# Slice 279b, 279c (R-SC8, R-ID3, Q664 (4), Q279-5, Q279b-5): in each scope but `Roc`, `owner/repo/<shown>` (3 parts, no `.` in the first part) is `Full`: the name of a prefixed package.
 form_of : Str, Scope -> Try([Bare, Full, HostPath], Fail)
 form_of = |name, scope| {
 	parts = name.split_on("/")
@@ -121,7 +121,7 @@ form_of = |name, scope| {
 			[_] => Ok(Bare)
 			[_, _] => Ok(Full)
 			[first, ..] if first.contains(".") => Ok(HostPath)
-			[_, _, _] if scope == Scope.Install or scope == Scope.Project => Ok(Full)
+			[_, _, _] if scope != Scope.Roc => Ok(Full)
 			[_, ..] => bad
 			[] => bad
 		}

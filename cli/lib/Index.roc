@@ -14,6 +14,10 @@ Index :: [].{
 	## release, `published_at` the time of R-DI10 in seconds since the epoch (UTC), `size` the size of the asset in bytes (R-DA6).
 	Candidate : { url : Str, ident : Ident, tag : Str, published_at : U64, size : U64 }
 
+	## Slice 279c (R-SC8, Q279-5): the candidates of a name. `owner/repo/<shown>` keeps the candidates of its own name (a prefixed package); any other name keeps the list as it is.
+	of_name : List(Candidate), Str -> List(Candidate)
+	of_name = |list, name| if (name.split_on("/").len() == 3) list.keep_if(|c| c.ident.name == Ok(name)) else list
+
 	## The candidates of the pages of the release list (R-DI3 to R-DI5, R-DI10, R-DI15). `pages` are the texts of the pages, in
 	## order. `owner` and `repo` name the repository in the warnings. `known` are the URLs that Talon already knows (the header entries
 	## and the deps of the package headers that it has read, R-DI15). The list keeps the order of the pages and of each page.

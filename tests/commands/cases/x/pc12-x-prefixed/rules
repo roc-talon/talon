@@ -1,0 +1,5 @@
+Slice 279c (Q279b-5 (A), Design Q664 (4)). R-SC8 R-SC4 R-ID3 R-ID5 R-X1 R-X2 R-X3 R-X4 R-B9 R-DI4 (template x/x1-run, run 1, direct): `tln x acme/qux/engine -- a`.
+The release 2.0.0 of acme/qux has one package asset, `engine-<E>.tar.zst`, an app. The name is a full name in the scope X (R-SC8), read as `tool install` reads it (pc11): the release list of `acme/qux`, the candidates
+of the name `acme/qux/engine`. No cache entry matches: the app is built, the entry `talon/x/<digest>/` has the binary `engine` (the last part of the name) and the manifest, whose `name` is `acme/qux/engine`.
+The digest is the sha256 of `acme/qux/engine\n<E>\n<hashes>\n<nightly>\n<target>\n` (`XCache.digest`; the bundle hash is the hash only, R-ID5). The app runs with `a`: exit code 3 (`fx/exec`).
+Red before 279c: `Ref.parse` refuses the name (`is not a package name`, exit 2).

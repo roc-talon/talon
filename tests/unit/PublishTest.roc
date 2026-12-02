@@ -479,3 +479,18 @@ expect {
 		and msg_of(assets_of(ok_reply(two_bare))) == "the release 2.1.0 of acme/json has 2 package assets with no prefix (${b}, ${e}). A release has one for each prefix."
 		and assets_of(ok_reply(space)) == Ok([at(b)])
 }
+
+# Slice 279c (decision 3, R-PUB2 R-J5 R-OUT2, TW24 P11): `Publish.with_published` puts the packages that are published already in `error.details.published`, the last member (after `status` and `type` of a registry refusal). Each is the object of `data.publish`. Kind and message do not change. No package: the failure as it is.
+expect {
+	run = { owner: "acme", repo: "json/engine", tag: "2.1.0", hash: h1, created: Bool.True, facts: 4 }
+	obj = JsonDoc.Obj([("repository", JsonDoc.Text("acme/json/engine")), ("tag", JsonDoc.Text("2.1.0")), ("hash", JsonDoc.Text(h1)), ("created", JsonDoc.Flag(Bool.True)), ("facts", JsonDoc.Num(4))])
+	plain = Fail.new(Usage, "x")
+	refused = fail_of(422, "not-a-candidate", "d", 1)
+	got_plain = Publish.with_published(plain, [run])
+	got_refused = Publish.with_published(refused, [run, run])
+	Publish.with_published(plain, []) == plain
+		and got_plain.details == Ok(JsonDoc.Obj([("published", JsonDoc.Arr([obj]))]))
+		and got_plain.kind == plain.kind
+		and got_plain.message == plain.message
+		and got_refused.details == Ok(JsonDoc.Obj([("status", JsonDoc.Num(422)), ("type", JsonDoc.Text("/errors/not-a-candidate")), ("published", JsonDoc.Arr([obj, obj]))]))
+}

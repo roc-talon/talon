@@ -264,6 +264,24 @@ expect {
 	bad == []
 }
 
+# Slice 279c (Q279b-5 (A)). R-SC8 R-SC3 R-SC4 R-AD7 R-ID3 Q664 (4): `tool` and `x` take `owner/repo/<shown>` as a full name. An installed tool or a cache entry of that name is found by it
+# (and not by the bare `owner/repo`, which names another package). A full name with no local match is `New`.
+# Red before 279c: `Ref.parse` refuses a 3-part name in the scopes `Tool` and `X`.
+expect {
+	tools = [ent("qux", "acme/qux", "2", "2.0.0", "tool"), ent("engine", "acme/qux/engine", "2", "2.0.0", "tool")]
+	rows = [
+		(Scope.Tool, "acme/qux/engine", existing("engine", "acme/qux/engine", "2")),
+		(Scope.X, "acme/qux/engine", existing("engine", "acme/qux/engine", "2")),
+		(Scope.Tool, "acme/qux", existing("qux", "acme/qux", "2")),
+		(Scope.X, "acme/qux", existing("qux", "acme/qux", "2")),
+		(Scope.Tool, "acme/qux/other", Ok(Lookup.New("acme/qux/other"))),
+		(Scope.X, "acme/zed/engine@1.0.0", Ok(Lookup.New("acme/zed/engine"))),
+	]
+	bad = rows.keep_if(|(scope, text, want)| find(scope, text, tools) != want).map(|(scope, text, want)| (text, want, find(scope, text, tools)))
+	dbg bad
+	bad == []
+}
+
 # R-SC6 R-SC16 R-H9 R-H4 R-AD22 R-AD21 (slice 015): the alias of an unmanaged entry is found by `update` and `add` (`find_move`, `find`), also with a selector (`util@3`). The lookup gives the entity, and the command then
 # applies R-H9: `Add.decide_alias` keeps it for `add X` and stops with exit 2 for a selector, and `update X` stops. A full name does not match it (its name is ""). `find` with a selector stays "not in the project" (it never matches
 # a version, as `why` and `remove` read it: `remove util@1` must not remove it).

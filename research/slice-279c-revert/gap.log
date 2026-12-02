@@ -1,0 +1,54 @@
+--- baked vs source case (the lines that differ)
+## tool/gapM2-tool-two-packages
+diff -r /home/george/dev/Karakatiza666/talon/.tmp/mut-279c-gap/tests/commands/cases/tool/pc11-tool-prefixed/expect/tree.diff /home/george/dev/Karakatiza666/talon/.tmp/mut-279c-gap/tests/commands/cases/tool/gapM2-tool-two-packages/expect/tree.diff
+30c30
+< +[{"tag_name":"2.0.0","draft":false,"prerelease":false,"published_at":"2026-08-01T12:00:00Z","assets":[{"name":"engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst","size":1048576,"browser_download_url":"https://github.com/acme/qux/releases/download/
+---
+> +[{"tag_name":"3.0.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"other-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst","size":1048576,"browser_download_url":"https://github.com/acme/qux/releases/download/3
+## tool/gapM4-tool-no-such-package
+diff -r /home/george/dev/Karakatiza666/talon/.tmp/mut-279c-gap/tests/commands/cases/tool/pc11-tool-prefixed/expect/calls.log /home/george/dev/Karakatiza666/talon/.tmp/mut-279c-gap/tests/commands/cases/tool/gapM4-tool-no-such-package/expect/calls.log
+13,61c13,14
+< list_dirs $HOME/.cache/roc/talon/x
+< list_dirs $HOME/.local/bin
+< sha256_file $HOME/.local/share/talon/bin/engine
+< random
+< list_dirs $HOME/.cache/roc/packages
+< programs curl wget
+< make_dirs $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp
+< spawn_all limit=8
+<   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1H
+< list_dirs $HOME/.cache/roc/toolchains
+< spawn_all limit=8
+<   job $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc unbundle AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst
+< rename $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU
+< delete $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp
+< read_files $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU/main.roc
+< random
+< list_dirs $HOME/.cache/roc/packages
+< programs curl wget
+< make_dirs $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp
+< spawn_all limit=8
+<   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8
+< list_dirs $HOME/.cache/roc/toolchains
+< spawn_all limit=8
+<   job $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc unbundle CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst
+< rename $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA
+< delete $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp
+< read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
+< list_dirs $HOME/.cache/roc/toolchains
+< random
+< list_dirs $HOME/.cache/roc/toolchains
+< write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+< canonical $HOME/.cache $HOME/.cache/roc
+< make_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
+< probes 1
+<   probe $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU nightly-2026-10-14-38a3029 $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/engine --no-c
+<     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+< lock $HOME/.local/share/talon/tools.json nowait: held
+< read_files $HOME/.local/share/talon/tools.json
+## init/gapM3-platform-two-packages
+unchanged: commands: 3 passed, 0 failed 
+M2: tool/gapM2-tool-two-packages tool/gapM4-tool-no-such-package commands: 1 passed, 2 failed 
+M3: init/gapM3-platform-two-packages commands: 2 passed, 1 failed 
+M4: tool/gapM4-tool-no-such-package commands: 2 passed, 1 failed 
+--- case files (copied to research/slice-279c-revert/gap/)

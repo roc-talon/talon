@@ -1,0 +1,11 @@
+M1: killed by L0 [RefTest LookupTest]: FAIL(exit 1)  13 passed; 1 failed; 0 compiler errors; 
+M2: L0 [] PASS; L2 [tool/pc11 x/pc12 registry/pc14 registry/pc15]: commands: 4 passed, 0 failed 
+M3: L0 [InitTest] PASS; L2 [init/pc13 registry/pc16]: commands: 2 passed, 0 failed 
+M4: L0 [] PASS; L2 [tool/pc11 x/pc12 registry/pc14 registry/pc15]: commands: 4 passed, 0 failed 
+M5: killed by L0 [InitTest]: FAIL(exit 1)  5 passed; 2 failed; 0 compiler errors; 
+M6: killed by L0 [PublishTest]: FAIL(exit 1)  31 passed; 1 failed; 0 compiler errors; 
+M7: killed by L0 [PublishTest]: FAIL(exit 1)  31 passed; 1 failed; 0 compiler errors; 
+
+real	1m8.962s
+user	2m18.003s
+sys	0m19.202s

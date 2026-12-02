@@ -1,6 +1,6 @@
 # 279 Hash text and prefixed bundle names, client side
 
-Phase: P2. Status: 279a tests (red), 2026-12-02 (section 9a). 279b: tests (red), 2026-12-02 (section 9c).
+Phase: P2. Status: 279a tests (red), 2026-12-02 (section 9a). 279b: tests (red), 2026-12-02 (section 9c).  279c: tests (red), 2026-12-02 (section 9g).
 Design question: Q658 (G-C288), parts 1 to 3 and the prefix grammar. Questions of this file: Q279-1 to Q279-11 (section 8; the lead gives the Q numbers). Registry side: slice 273a, 273b (`docs/slices/272-274-index-fixes.md`).
 Evidence: `research/zero-hash/RESULT.md` (marks RUN, SOURCE, READ, GUESS), `research/index-missing/RESULT.md`, `docs/slices/272-274-index-fixes.md` section 273, `research/slice-273a/gen_vectors.py` (vectors). Code lines are at `de8b5dab` plus the working tree of 2026-12-02.
 
@@ -521,3 +521,116 @@ Not changed (Q279b-4, Q279b-5 open): `Init.roc:193`, `ToolFlow.roc:275`. Not don
 Disputes (round 2): none. The call order of `publish/pf6-multi-package` is the one that the code gives.
 
 Verify (round 2, code agent): `JOBS=2 scripts/test.sh check fmt l0 l2`: check, l0 and l2 pass (all 13 L2 cases of the doc, `PublishTest.roc:464`, `AddTest.roc:352`, `:370`, `IndexTest.roc:491`). `JOBS=1 scripts/test.sh check fmt l3`: check and l3 pass. fmt failed twice, on `PublishFlow.roc` and then on `Publish.roc` (layout only); after `roc fmt` on both files, `scripts/test.sh fmt` passes.
+
+## 9g. 279c tests (test agent, 2026-12-02)
+
+Status of 279c: tests (red). Decided by the user (2026-12-02): Q279b-4 (A) and Q279b-5 (A) (a prefixed full name in `init --platform`, `tool install` and `x`), and the output of a failed multi-package publish (item 3). Fixtures: `research/slice-279c/mk_cases.py` (run `python3 -I research/slice-279c/mk_cases.py bare` for the base of the expected files, without a word for the real commands).
+
+### New tests
+
+| Id | File:line | Rules | Red now because |
+| --- | --- | --- | --- |
+| L0-C1 | `tests/unit/RefTest.roc` (block "Slice 279c") | R-SC8 R-SC3 R-SC4 R-SC7 R-ID3 Q279b-5 | `Ref.form_of` (`Ref.roc:113`) takes 3 parts only in `Install` and `Project`: `acme/qux/engine` in `Tool` and `X` is `is not a package name`. Rows that stay green: a 4-part name, an empty part, a host path, `Roc` |
+| L0-C2 | `tests/unit/LookupTest.roc` (block "Slice 279c") | R-SC8 R-SC3 R-SC4 R-AD7 Q279b-5 | the same refusal. `acme/qux/engine` finds the installed tool `engine`, and `acme/qux` finds `qux` (two packages of one repo) |
+| L2-C1 | `tests/commands/cases/tool/pc11-tool-prefixed/` | R-SC8 R-SC3 R-ID3 R-ID5 R-DI4 R-T28 R-ST15 R-FE2 Q279b-5 | `ToolFlow.release_list!` (`ToolFlow.roc:275`) and `Ref` refuse the name (exit 2) |
+| L2-C2 | `tests/commands/cases/x/pc12-x-prefixed/` | R-SC8 R-SC4 R-X1 R-X2 R-B9 Q279b-5 | the same |
+| L2-C3 | `tests/commands/cases/init/pc13-platform-prefixed/` | R-IN1 R-IN8 R-SC8 R-ID5 Q279b-4 | `Init.start_url!` (`Init.roc:193`) refuses the name: `is not a platform name: use owner/repo` |
+| L2-C4 | `tests/commands/cases/publish/pc10-second-fails/` | R-PUB2 R-E6 Q279-8 | guard (green with 279b): the line of the first package on stdout, the error of the second on stderr, exit 20 |
+| L2-C5 | `tests/commands/cases/publish/pc10b-second-fails-json/` | R-PUB2 R-J3 R-J4 R-J5 R-OUT2 | the envelope has no `error.details.published` |
+| L2-C6 | `tests/commands/cases/publish/pc10c-two-packages-json/` | R-PUB2 R-J1 R-OUT2 | guard (green with 279b): `data.publish` is an array of 2 objects |
+
+Not covered (no test): the registry mode of `init --platform`, `tool install` and `x` with a prefixed name (`FullName.read_real!` and `ClosureIndex.candidates` already take `owner/repo/<shown>` since 279b round 2, so the Ref change is the only part that is missing there; see question Q279c-1). A staged L0 signature for the pure part of the publish failure is in `research/slice-279c/PublishPublished.roc.txt`.
+
+### TW24 texts (proposals, the human accepts or changes)
+
+| Id | Where | Text or shape |
+| --- | --- | --- |
+| P10 | `tln publish`, a later package fails, text | stdout: the result line of each package that is published (as for a success), then stderr: the error line of the failure, exit code of the failure. No new line. (As the code of 279b gives it.) |
+| P11 | `tln publish --json`, a later package fails | The error envelope (R-J3, R-J5) with `error.details.published` (the member goes after the members that `details` has already, `status` and `type` of a registry refusal): the array of the packages published already, in asset order, each the object of one package of a success (`{"repository","tag","hash","created","facts"}`). The shape is in `error.details`, not in `data`: R-J4 says `data` is `null` when `ok` is false, as R-AU5 puts the report of exit 21 in `error.details`. A failure of the first package has no `published` member |
+| P12 | `tln publish --json`, 2 or more packages, all published | `data.publish` is an array of the same objects (the 279b proposal; pc10c fixes it) |
+
+### Questions (TW17) and notes
+
+| Id | Item |
+| --- | --- |
+| Q279c-1 | The registry mode of `init --platform`, `tool install` and `x` with a prefixed name has no test (the code of 279b round 2 reads `owner/repo/<shown>` there already). Wanted: a test for each in the code step, or leave to the review? |
+| N1 | The expected files of pc11, pc12 and pc13 were made with `UPDATE=1` on the bare form of the command (`mk_cases.py bare`) and changed by hand (names, the `engine-` URLs, the key `engine`, the digest of pc12 `defb7dd9...`, computed with the formula of `XCache.digest`, checked against the baked bare digest). The hunk order of pc12 `tree.diff` follows `LC_ALL=C` (`engine` before `manifest.json`). They cannot pass before the code exists: the code agent may dispute a line |
+| N2 | The hash of `Init.roc` text at HEAD (`use owner/repo or owner/repo@1.2.3`) differs from the working tree text; the case does not fix the refusal text |
+
+### Verify (test agent, 279c)
+
+The working tree `cli/` does not compile now (another slice: `L2Registry.roc:288`, `PickFlow.roc:522`, `ProbeShareFlow.roc:85`), so the run used `git archive HEAD` (7fa70aa7) plus the new tests, in `.tmp/wt279c/`.
+
+| Run | Result |
+| --- | --- |
+| L2 `publish/pc10`, `tool/pc11`, `x/pc12`, `init/pc13` | pc10 and pc10c pass (guards). Red: pc10b (no `published`), pc11, pc12 (`is not a package name`), pc13 (`is not a platform name`) |
+| `scripts/test.sh l0` | Only `RefTest` (l0-7) and `LookupTest` (l0-6) blocks of 279c fail, and only on the 3-part rows of the scopes Tool and X. All other files pass |
+
+## 9h. Code (279c, code agent, 2026-12-02)
+
+| File:line | Change | Rules |
+| --- | --- | --- |
+| `cli/lib/Ref.roc:124` | `form_of`: `owner/repo/<shown>` is `Full` in each scope but `Roc` (before: `Install` and `Project` only) | R-SC8, Q279b-5 |
+| `cli/lib/Index.roc:18` | New `Index.of_name(list, name)`: a 3-part name keeps the candidates whose `ident.name` is that name; any other name keeps the list | R-SC8, Q279-5 |
+| `cli/lib/ToolFlow.roc:275`, `:287`, `:304` | `release_list!` (direct): `Ident.github_repo` gives the repo of the name, `Index.of_name` keeps its own candidates. `default_branch!` asks for the repo `owner/repo`. `tool install` and `x` share this path | R-SC3, R-SC4, R-DI2 |
+| `cli/lib/Init.roc:193`, `:233` | `start_url!`: `Ident.github_repo`; `github_list!` keeps the candidates of the name (`Index.of_name`). Registry mode already reads `owner/repo/<shown>` (`FullName.read_real!`, 279b) | R-IN1, Q279b-4 |
+| `cli/lib/Init.roc:384`, `:401` | Check 5 of `Init.read` (`platform_of`, `is_full_name`): the name is `owner/repo` or `owner/repo/<shown>` (`Ident.github_repo`, no empty part, no `@`); the whole text has no `/` after the `@` | R-IN1, Q279b-4 |
+| `cli/lib/Publish.roc:414` | New `Publish.with_published(fail, runs)` (real, the staged signature): `published` is the last member of `details`; `[]` gives the failure as it is | R-PUB2, R-J5, P11 |
+| `cli/lib/PublishFlow.roc:67` | A later package fails: with `--json`, `Common.failed!` gets `Publish.with_published(fail, reports)`. The text output (P10) does not change | R-PUB2, P10, P11 |
+
+TW24 texts: P10, P11, P12 as section 9g gives them (no new text). The refusal text of check 5 stays `'<text>' is not a platform name: use owner/repo or owner/repo@1.2.3` (it does not name `owner/repo/<shown>`; a proposal for the human: add it).
+
+Change to note: `is_full_name` now refuses a `.` in the owner (`Ident.github_repo`), as `tool install` does. No test has such a row.
+
+## Disputes (code agent 279c)
+
+| Id | File:line | Dispute |
+| --- | --- | --- |
+| D279c-1 | `tests/unit/InitTest.roc:83` | The row `--platform a/b/c` wants `is not a platform name`. With Q279b-4 (A) `a/b/c` is `owner/repo/<shown>`: the code gives `app a/b/c ci` (pc13 needs it). The row is stale; it is a successor case for the test agent (for example `a/b/c/d`) |
+| D279c-2 | `tests/unit/InitTest.roc:252` | The same: `a/b/c` now gives `app a/b/c - ci` |
+| D279c-3 | `tests/unit/InitTest.roc:256` | `a/b/c@^1` now fails at check 6: `'^1' is not an exact version: ...` (the name is good). The row wants check 5 |
+| D279c-4 | `research/slice-279c/PublishPublished.roc.txt:9`, `:11` | `with` is a reserved word in Roc: the staged test does not parse. With `with` renamed (for example `got`), the test passes against `Publish.with_published` (run as a temporary copy into `Publish.roc`, then removed) |
+
+## Verify (code agent 279c)
+
+| Run | Result |
+| --- | --- |
+| L2 `publish/pc10 tool/pc11 x/pc12 init/pc13` | 6 passed (pc10, pc10b, pc10c, pc11, pc12, pc13) |
+| `JOBS=2 scripts/test.sh check fmt l0 l2` | check, fmt pass. l0: `RefTest` and `LookupTest` 279c blocks pass; 2 fails, `InitTest.roc:65` and `:233` (D279c-1 to D279c-3). l2: 885 passed, 3 failed: `cache/ri18-files-v2`, `roc/cv1-pins`, `roc/ri14-direct-release-list` (slice 269b: `files-v2` cache item, the `roc-lang/roc` release list) |
+| `JOBS=1 scripts/test.sh l3` | pass (97.9 s, over the 60 s budget: WARN only) |
+
+## 9i. Tests written (279c round 2, test agent, 2026-12-02)
+
+The lead ruled: D279c-1 to D279c-3 the code is right (Q279b-4 makes `a/b/c` a platform name); D279c-4 move the staged test; Q279c-1 yes, registry mode tests now; add the check 5 text row.
+
+| Item | File | Change | State |
+| --- | --- | --- | --- |
+| D279c-1, D279c-2 | `tests/unit/InitTest.roc` (rows of the read test and of check 5) | the refused 3-part name is now `a/b/c/d`; `a/b/c` is a row that is accepted (`app a/b/c ci`) | green |
+| D279c-3 | `tests/unit/InitTest.roc` (check 5 and check 6 blocks) | `a/b/c@^1` is check 6 (`'^1' is not an exact version`); `a/b/c@1.2.0` is accepted; `a/b/c/d@^1`, `a/b/c/d@1.2.0` and `a//c` are check 5 | green |
+| Check 5 text (proposal, TW24) | `tests/unit/InitTest.roc` (every row with the text, helper `not_name`) | `'<text>' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3` | RED: 2 `expect` blocks (the code text is `use owner/repo or owner/repo@1.2.3`, `Init.roc:397`) |
+| D279c-4 | `tests/unit/PublishTest.roc` (end of file) | `Publish.with_published`: the staged block with `with` renamed (`got_plain`, `got_refused`); one more row: a refusal that has `status` and `type` gets `published` as the last member, 2 packages | green |
+| Q279c-1 (tool) | `tests/commands/cases/registry/pc14-tool-prefixed/` | R-SC8 R-SC3 R-AD35 R-AP1 R-AP15 R-ID3 R-ID5 R-DI4 R-DI6 R-IX3: `tool install acme/qux/engine` with a registry. The list of the repo has 2 rows of 2.0.0, the `engine-` package and the bare one (no unbundle rule for the bare hash: taking it fails the case) | green (guard: the code of 279c takes the own group) |
+| Q279c-1 (x) | `tests/commands/cases/registry/pc15-x-prefixed/` | R-SC8 R-SC4 R-AD35 R-AP1 R-X2 R-B9: `x acme/qux/engine -- a`, the same list | green (guard) |
+| Q279c-1 (init) | `tests/commands/cases/registry/pc16-init-prefixed/` | R-IN1 R-IN9 R-IN10 R-AP1 R-AP15 R-SC8 R-ID5: `init --platform acme/pfx/engine@0.24.0` (the world of `registry/in1-init-version`, the repo `acme/pfx`, all rows prefixed) | green (guard) |
+
+Fixtures: `research/slice-279c/mk_cases_registry.py` (run after `mk_cases.py`; `bare` makes the base of the expected files). The expected files of pc14 to pc16 were made with `UPDATE=1` on the bare form and changed by hand like pc11 to pc13 (names, `engine-` URLs, the digest, the body of the registry copy in `tree.diff`), and read: no `/home/` or `/tmp` path, no baked failure. The three registry cases pass on the first run, so they are guards of 279b round 2 and 279c, not red tests. Revert check: not run (`cli/` is not for the test agent, and a copy of the tree is 4 GB). By construction the bare row of pc14 and pc15 has no unbundle rule, so a code that takes it fails the case.
+
+Verify: `JOBS=2 scripts/test.sh fmt l0`: fmt pass; l0 fails only on the 2 InitTest blocks of the check 5 text. L2 `publish/pc10 tool/pc11 x/pc12 init/pc13 registry/pc14 registry/pc15 registry/pc16`: 9 passed.
+
+### Round 2 (code agent 279c)
+
+`cli/lib/Init.roc:397`: the check 5 refusal is `'<text>' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3`. Verify: fmt pass, l0 pass, L2 `publish/pc10 tool/pc11 x/pc12 init/pc13 registry/pc14 registry/pc15 registry/pc16`: 9 passed, 0 failed.
+
+Round 3: `Init.roc:66` (doc table) has the new check 5 text; `Init.roc:196` (`start_url!`) uses `not_a_name`, so both refusals have one text. fmt, l0 pass; L2 `init/`: 8 passed.
+
+## 9j. 279c mutation check and gap tests (test agent, 2026-12-02)
+
+Source: `research/slice-279c-revert/RESULT.md`. Mutants 7, killed 4 (M1, M5, M6, M7, all by L0), survived 3 (M2, M3, M4). The 3 gap cases are in `tests/commands/cases/`:
+
+| Mutant | Case | Rules | What it fixes |
+| --- | --- | --- | --- |
+| M2 (`ToolFlow.release_list!` has no `Index.of_name`) | `tool/pc11b-two-packages` | R-SC8 R-SC3 R-ID3 R-DI4 Q279-5 | a newer release of another package in the repo: `tool install acme/qux/engine` still takes `engine` 2.0.0 |
+| M3 (`Init.github_list!` has no `Index.of_name`) | `init/pc13b-two-packages` | R-IN1 R-SC8 R-ID3 R-DI4 Q279-5 | a newer release of another package: `init --platform acme/mpf/engine` starts at 0.1.0 |
+| M4 (`ToolFlow.default_branch!` asks `owner/repo/<shown>`) | `tool/pc11c-no-such-package` | R-SC3 R-SC8 R-T10 Q279-5 | no package of that name: exit 2, the API call is `repos/acme/qux` |
+
+Run (capped): `tool/pc11 init/pc13` filters, 5 passed (pc11, pc11b, pc11c, pc13, pc13b).

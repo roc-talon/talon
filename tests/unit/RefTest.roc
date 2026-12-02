@@ -77,6 +77,30 @@ expect {
 	bad == []
 }
 
+# Slice 279c (Q279b-5 (A)). R-SC8 R-SC3 R-SC4 R-SC7 R-ID3 Q664 (4): in the scopes `Tool` and `X`, `owner/repo/<shown>` (3 parts, no `.` in the first part) is `Full`, as in `Install` and `Project`.
+# A 4-part name and a 3-part name with an empty part stay bad. A host path (a `.` in the first part) stays `HostPath`. The scope `Roc` takes no 3-part name.
+# Red before 279c: `Ref.form_of` takes 3 parts only in `Install` and `Project`.
+expect {
+	usage = |msg| Err("tln: error[usage]: ${msg}")
+	bad_name = |name| usage("'${name}' is not a package name: use a short name, owner/repo or host/path")
+	rows = [
+		(Scope.Tool, "acme/qux/engine", Ok((Full, "acme/qux/engine", Err(None)))),
+		(Scope.X, "acme/qux/engine", Ok((Full, "acme/qux/engine", Err(None)))),
+		(Scope.Tool, "acme/qux/engine@1.2.0", Ok((Full, "acme/qux/engine", Ok(Selector.Exact("1.2.0"))))),
+		(Scope.X, "acme/qux/engine@^1", Ok((Full, "acme/qux/engine", Ok(Selector.Range("^1"))))),
+		(Scope.X, "acme/qux/engine@latest", Ok((Full, "acme/qux/engine", Ok(Selector.Latest)))),
+		(Scope.Tool, "example.com/pkgs/json", Ok((HostPath, "example.com/pkgs/json", Err(None)))),
+		(Scope.Tool, "a/b/c/d", bad_name("a/b/c/d")),
+		(Scope.X, "a/b/c/d", bad_name("a/b/c/d")),
+		(Scope.Tool, "a//c", bad_name("a//c")),
+		(Scope.X, "a/b/", bad_name("a/b/")),
+		(Scope.Roc, "a/b/c", bad_name("a/b/c")),
+	]
+	bad = rows.keep_if(|(scope, text, want)| view(text, scope, Bool.False) != want).map(|(scope, text, want)| (text, want, view(text, scope, Bool.False)))
+	dbg bad
+	bad == []
+}
+
 # R-SC1 R-SC2 R-SC3 R-SC4 R-SC5: the scope of each command (the long form of the words).
 # A command with no names has no scope.
 expect {

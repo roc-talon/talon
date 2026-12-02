@@ -79,9 +79,11 @@ expect {
 		(["init", "--platform"], "tln: error[usage]: flag '--platform' needs a value"),
 		# Q4, Q6: `--platform` is a full name `owner/repo` and does not work with a package
 		(["init", "package", "--platform", "acme/pfx"], "tln: error[usage]: --platform does not work with the package template: a package has no platform"),
-		(["init", "--platform", "pfx"], "tln: error[usage]: 'pfx' is not a platform name: use owner/repo or owner/repo@1.2.3"),
-		(["init", "--platform", "a/b/c"], "tln: error[usage]: 'a/b/c' is not a platform name: use owner/repo or owner/repo@1.2.3"),
-		(["init", "--platform", "/pfx"], "tln: error[usage]: '/pfx' is not a platform name: use owner/repo or owner/repo@1.2.3"),
+		(["init", "--platform", "pfx"], "tln: error[usage]: 'pfx' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3"),
+		(["init", "--platform", "a/b/c/d"], "tln: error[usage]: 'a/b/c/d' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3"),
+		# Slice 279c (Q279b-4 (A), R-IN1, R-SC8): `owner/repo/<shown>` is the name of a prefixed platform (3 parts), as `tln add` reads it.
+		(["init", "--platform", "a/b/c"], "app a/b/c ci"),
+		(["init", "--platform", "/pfx"], "tln: error[usage]: '/pfx' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3"),
 	]
 	bad = rows.keep_if(|(words, want)| read_view(words) != want).map(|(words, want)| (words, want, read_view(words)))
 	dbg bad
@@ -228,11 +230,11 @@ read_version_view = |words| match Args.parse(words) {
 }
 
 # R-IN9 R-IN1 R-EC2 R-SL3 R-SL15 (slice 085, checks 5 and 6 of `Init.read`): `--platform owner/repo@<version>`. Check 5 is the name: the text has 2 parts at the `/`, no empty part, and at most one `@`; else
-# `'<text>' is not a platform name: use owner/repo or owner/repo@1.2.3`. Check 6 is the part after the `@`: only an exact version of 3 parts is allowed (`Selector.parse` gives `Exact`). A range, a series, `latest`, a nightly tag, a relative step, a git ref
+# `'<text>' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3`. Check 6 is the part after the `@`: only an exact version of 3 parts is allowed (`Selector.parse` gives `Exact`). A range, a series, `latest`, a nightly tag, a relative step, a git ref
 # and an empty text are `'<selector>' is not an exact version: use owner/repo@1.2.3, or owner/repo for the newest release`. Check 4 (the template `package`) stays before both. All failures are exit 2 and run before any read. The texts are a proposal (TW24).
 expect {
 	not_exact = |text| "tln: error[usage]: '${text}' is not an exact version: use owner/repo@1.2.3, or owner/repo for the newest release"
-	not_name = |text| "tln: error[usage]: '${text}' is not a platform name: use owner/repo or owner/repo@1.2.3"
+	not_name = |text| "tln: error[usage]: '${text}' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3"
 	platform_words = |text| ["init", "--platform", text]
 	rows = [
 		(platform_words("acme/pfx@1.2.0"), "app acme/pfx 1.2.0 ci"),
@@ -254,10 +256,15 @@ expect {
 		(platform_words("acme"), not_name("acme")),
 		(platform_words("acme/"), not_name("acme/")),
 		(platform_words("/pfx"), not_name("/pfx")),
-		(platform_words("a/b/c"), not_name("a/b/c")),
+		(platform_words("a/b/c/d"), not_name("a/b/c/d")),
+		(platform_words("a/b/c/d@1.2.0"), not_name("a/b/c/d@1.2.0")),
+		(platform_words("a//c"), not_name("a//c")),
 		(platform_words("acme/pfx@1.2.0/x"), not_name("acme/pfx@1.2.0/x")),
 		(platform_words("acme/@1.2.0"), not_name("acme/@1.2.0")),
-		(platform_words("a/b/c@^1"), not_name("a/b/c@^1")),
+		(platform_words("a/b/c/d@^1"), not_name("a/b/c/d@^1")),
+		# Slice 279c: the name `a/b/c` is good, so the version is checked (check 6)
+		(platform_words("a/b/c@^1"), not_exact("^1")),
+		(platform_words("a/b/c@1.2.0"), "app a/b/c 1.2.0 ci"),
 		# check 4 first: a package has no platform, with or without a version
 		(["init", "package", "--platform", "acme/pfx@1.2.0"], "tln: error[usage]: --platform does not work with the package template: a package has no platform"),
 		(["init", "package", "--platform", "acme/pfx@^1"], "tln: error[usage]: --platform does not work with the package template: a package has no platform"),

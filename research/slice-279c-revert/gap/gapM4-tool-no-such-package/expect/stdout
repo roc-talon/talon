@@ -1,0 +1,2 @@
+== tool install acme/qux/nope
+exit 2

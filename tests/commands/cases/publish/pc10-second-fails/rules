@@ -1,0 +1,3 @@
+Slice 279c (decision 3, Design R-PUB2). R-PUB2 R-AP75 R-TP2 R-E6 R-EC2 R-OUT2 Q279-8: as publish/pf6-multi-package (2 packages in asset order: `engine-<E>`, then the bare one, one token), and the POST of the second package is refused
+(422 `label-conflict`, as publish/pu9-refused). The first package is published already (a publish cannot be undone). Text: stdout has the result line of the first package (`published acme/json/engine 2.1.0: ...`), stderr has the notes
+of both checks and the error line of the second, exit 20. The second package has no line. A guard: the text is green with the code of 279b (the lines of the earlier packages come before the failure).

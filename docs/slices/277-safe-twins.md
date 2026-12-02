@@ -220,3 +220,9 @@ Each part is under the TW19 limit. 277a can start on the `direct` path when its 
 ## Disputes (from the code agent)
 
 ## Verify results
+
+## Answer of the user (2026-12-02): plain rows for a twin
+
+Design Q663 parts 4 and 5: a twin uses its own evidence where present, else the rows of its plain compiler. The user wants the twin window and the plain window in ONE registry request ("batched into one, one way or another"): a list of windows in `compilers` (an additive /v1 change, registry slice, TalonRegistry). The registry path of 277 waits for it.
+
+User, 2026-12-02 (Design Q667): no fallback to two requests and no backward compatibility with an older Worker ("there should not be an older server"). tln sends one request with a list of windows; registry slice 283 must be live before tln 0.0.2.

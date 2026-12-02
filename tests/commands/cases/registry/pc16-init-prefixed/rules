@@ -1,0 +1,5 @@
+Slice 279c (Q279c-1, Q279b-4 (A), Design Q664 (4)). R-IN1 R-IN9 R-IN10 R-IN8 R-AP1 R-AP15 R-AD35 R-SC8 R-ID3 R-ID5 (template registry/in1-init-version, with a registry): `tln init --platform acme/pfx/engine@0.24.0`.
+The world is in1 with the platform repo `acme/pfx` (its releases 0.24.0, 0.25.0 and 0.26.0 are packages `engine-<hash>`: the `group` of each row ends with `engine-`, each URL names `engine-<hash>.tar.zst`). The platform is read as `add` reads a full name
+(R-IN1, Q560): the guard `GET /repos/acme/pfx`, then R-AP1 of the REPO (`GET /v1/packages/acme/pfx/releases`, never `acme/pfx/engine`). The named release 0.24.0 is in the list, so the start header has its URL with the prefix, and the written `pf` entry is
+`.../0.24.0/engine-<hash>.tar.zst`. The closure query and the ladder are as in1 (the platform is held, the hash of the named release).
+Red before 279c: `Init.start_url!` refuses the name (`is not a platform name`, exit 2).

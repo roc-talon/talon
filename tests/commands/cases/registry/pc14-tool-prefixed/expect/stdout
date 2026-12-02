@@ -1,0 +1,3 @@
+== tool install acme/qux/engine
+installed engine 2.0.0 (acme/qux/engine)
+exit 0

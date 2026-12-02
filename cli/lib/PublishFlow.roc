@@ -63,7 +63,8 @@ PublishFlow :: [].{
 						}
 					}
 				}
-				Common.failed!(fx, args, fail)
+				# P11 (slice 279c): with `--json`, the packages published already are in `error.details.published`.
+				Common.failed!(fx, args, if (args.json) Publish.with_published(fail, done.reports) else fail)
 			}
 			Err(None) => {
 				if args.json {

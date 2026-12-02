@@ -409,6 +409,25 @@ Publish :: [].{
 		])
 	}
 
+	## Slice 279c (R-PUB2, R-J5, P11, TW24 proposal): the failure of a later package, with `published` (the object of each package published already, as `data` gives it inside `publish`, in asset order) as the last member of
+	## `details` (after `status` and `type` of a registry refusal). Kind and message do not change. `[]` (the first package failed) gives the failure as it is.
+	with_published : Fail, List({ owner : Str, repo : Str, tag : Str, hash : Str, created : Bool, facts : U64 }) -> Fail
+	with_published = |fail, runs| if (runs.is_empty()) fail else {
+		objects = runs.map(
+			|run| match Publish.data(run) {
+				Obj([(_, inner)]) => inner
+				other => other
+			},
+		)
+		member = ("published", Arr(objects))
+		details = match fail.details {
+			Ok(Obj(members)) => Obj(members.append(member))
+			Ok(other) => other
+			Err(NoDetails) => Obj([member])
+		}
+		{ ..fail, details: Ok(details) }
+	}
+
 	## Q32 (Design), R-EC2: the `direct` registry is kind `Usage` (exit 2). `tln publish needs a registry, and the registry is direct. Set --registry, TALON_REGISTRY or registry in config.toml.` (as `ShareAccount.direct_text`)
 	direct : {} -> Fail
 	direct = |_none| Fail.new(Usage, "tln publish needs a registry, and the registry is direct. Set --registry, TALON_REGISTRY or registry in config.toml.")

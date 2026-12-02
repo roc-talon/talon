@@ -272,9 +272,10 @@ full_name! = |fx, plan, entries| match Lookup.find(Scope.Tool, plan.ref, ToolsJs
 # Step 6 (R-DI2, R-DI12, R-T10): the candidates of the repo. No candidate is the failure of R-T10.
 release_list! : Fx, Args, ToolBuild.Facts => Try({ list : List(Index.Candidate), pages : List(Str) }, Fail)
 release_list! = |fx, args, facts| {
-	(owner, repo) = match facts.name.split_on("/") {
-		[o, r] => (o, r)
-		_ => return Err(Fail.new(Usage, "'${facts.name}' is not an owner/repo name. tln tool install reads the releases of GitHub repos only."))
+	# Slice 279c (R-SC8, Q279b-5): `owner/repo/<shown>` reads the list of the repo `owner/repo` and keeps the candidates of its own name (Q279-5).
+	(owner, repo) = match Ident.github_repo(facts.name) {
+		Ok(r) => (r.owner, r.repo)
+		Err(NotGithub) => return Err(Fail.new(Usage, "'${facts.name}' is not an owner/repo name. tln tool install reads the releases of GitHub repos only."))
 	}
 	fetched = Github.releases!(fx, { net: facts.net, roots: facts.roots, owner, repo, now: facts.?real ?? facts.now, offline: args.offline })?
 	match fetched.source {
@@ -283,7 +284,7 @@ release_list! = |fx, args, facts| {
 		Live => {}
 	}
 	listed = match Index.candidates({ owner, repo, pages: fetched.pages, known: [] }) {
-		Ok(got) => got
+		Ok(got) => { ..got, list: Index.of_name(got.list, facts.name) }
 		Err(BadPage(n)) => return Err(Fail.new(Network, "the release list of ${facts.name} (page ${n.to_str()}) is not a list of releases"))
 	}
 	for w in listed.warnings {
@@ -300,7 +301,12 @@ default_branch! : Fx, Args, ToolBuild.Facts => Try(Str, [None])
 default_branch! = |fx, args, facts| if args.offline {
 	Err(None)
 } else {
-	url = "${facts.net.api}/repos/${facts.name}"
+	# Slice 279c: the repo of a prefixed name is `owner/repo`.
+	repo_name = match Ident.github_repo(facts.name) {
+		Ok(r) => "${r.owner}/${r.repo}"
+		Err(NotGithub) => facts.name
+	}
+	url = "${facts.net.api}/repos/${repo_name}"
 	gh = match facts.net.token {
 		AskGh => Github.ask_gh!(fx)
 		_ => Err(None)

@@ -1,0 +1,5 @@
+Slice 279c (Q279c-1, Q279b-5 (A), Design Q664 (4)). R-SC8 R-SC3 R-SC4 R-AD35 R-AD2 R-AP1 R-AP15 R-RG4 R-ID3 R-ID5 R-DI4 R-DI6 R-IX3 (template registry/sc4-x-registry, with a registry): `tln x acme/qux/engine -- a`.
+The world is the direct case x/pc12-x-prefixed with the registry list in place of the GitHub list: the guard (`GET /repos/acme/qux`), then R-AP1 of the REPO (`GET /v1/packages/acme/qux/releases`, never `acme/qux/engine`). The list has 2 rows of the release 2.0.0 with the same time:
+the prefixed package (`group` ends with `engine-`, hash <E>, an app) and the bare package (hash `BS1t7...`, no unbundle rule: a fetch of it fails the case, so the bare row must not be taken). The name `acme/qux/engine` keeps the rows of its
+own group (Q279-5, as `add`). The result is the one of x/pc12-x-prefixed: the key and binary `engine`, the URL `.../2.0.0/engine-<E>.tar.zst`, the download of `<E>.tar.zst`.
+Red before 279c: `Ref.parse` refuses the name in the scopes Tool and X (exit 2); after the Ref change the registry path alone must keep the own group.

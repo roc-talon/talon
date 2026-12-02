@@ -1,0 +1,14 @@
+# MOVED into tests/unit/PublishTest.roc (end of file, 279c). Kept for the record.
+# Proposed signature in cli/lib/Publish.roc:
+#   Publish.with_published : Fail, List({ owner : Str, repo : Str, tag : Str, hash : Str, created : Bool, facts : U64 }) -> Fail
+# The failure of the later package, with `details` = `{"published": [<object of each, as Publish.data gives it inside "publish">]}` (kind and message do not change).
+# An empty list gives the failure as it is (no `details` member).
+# The test for tests/unit/PublishTest.roc, to move in when the function exists:
+expect {
+	run = { owner: "acme", repo: "json", tag: "2.1.0", hash: "AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU", created: Bool.True, facts: 4 }
+	fail = Fail.new(Rejected, "x")
+	same = Publish.with_published(fail, []) == fail
+	with = Publish.with_published(fail, [run])
+	want = Obj([("published", Arr([Obj([("repository", Text("acme/json")), ("tag", Text("2.1.0")), ("hash", Text(run.hash)), ("created", Flag(Bool.True)), ("facts", Num(4))])]))])
+	same and with.details == Ok(want) and with.kind == fail.kind and with.message == fail.message
+}

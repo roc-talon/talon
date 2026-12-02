@@ -63,7 +63,7 @@ Init :: [].{
 	## | 2 | One operand that is not `app` or `package` | `unknown template '<name>': use app or package` | R-IN1 |
 	## | 3 | `--ci` with a value other than `github` or `none` | `--ci must be github or none, not '<value>'` | R-CM1 |
 	## | 4 | `--platform` with the template `package` | `--platform does not work with the package template: a package has no platform` | R-IN1 (answer Q4) |
-	## | 5 | `--platform` that is not `owner/repo` or `owner/repo@<text>` (the whole text: a name with no `/`, 2 or more `/`, an empty part, 2 or more `@`) | `'<text>' is not a platform name: use owner/repo or owner/repo@1.2.3` | R-IN1 (answer Q6), R-IN9 |
+	## | 5 | `--platform` that is not `owner/repo`, `owner/repo/<shown>` (slice 279c) or one of them with `@<text>` (the whole text: a name with no `/`, 3 or more `/`, an empty part, 2 or more `@`, a `/` after the `@`) | `'<text>' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3` | R-IN1 (answer Q6), R-IN9 |
 	## | 6 | The text after the `@` is not an exact version of 3 parts (`Selector.parse` is not `Exact`: a range, a series, `latest`, a nightly tag, a step, a git ref, an empty text) | `'<text>' is not an exact version: use owner/repo@1.2.3, or owner/repo for the newest release` | R-IN9 |
 	##
 	## No operand is `App`.
@@ -190,9 +190,10 @@ make! = |fx, args, plan| {
 # Steps 4 (app): the release that the template starts at, as a URL. `note` is the R-C16 note of a start release that only a pattern kept (no version). The R-T9 age note of a named version goes to stderr here.
 start_url! : Fx, { net : Net.Settings, roots : Roots, now : U64, real ?: U64, offline : Bool, name : Str, version : Try(Str, [Unset]), flag : Try(Str, [Unset]) } => Try({ url : Str, default_roc : Str, note : Try(Str, [None]) }, Fail)
 start_url! = |fx, facts| {
-	(owner, repo) = match facts.name.split_on("/") {
-		[o, r] => (o, r)
-		_ => return Err(Fail.new(Usage, "'${facts.name}' is not a platform name: use owner/repo"))
+	# Slice 279c (R-IN1, R-SC8, Q279b-4): `owner/repo/<shown>` is the prefixed package of the repo `owner/repo`.
+	(owner, repo) = match Ident.github_repo(facts.name) {
+		Ok(r) => (r.owner, r.repo)
+		Err(NotGithub) => return Err(not_a_name(facts.name))
 	}
 	# Slice 206i (Q560): `config.toml` is read first, because its key `registry` decides where the release list comes from.
 	config = RocInstall.read_config!(fx, facts.roots)?
@@ -229,7 +230,7 @@ github_list! : Fx, { net : Net.Settings, roots : Roots, now : U64, real ?: U64, 
 github_list! = |fx, facts, owner, repo| {
 	fetched = Github.releases!(fx, { net: facts.net, roots: facts.roots, owner, repo, now: facts.?real ?? facts.now, offline: facts.offline })?
 	match Index.candidates({ owner, repo, pages: fetched.pages, known: [] }) {
-		Ok(got) => Ok({ list: got.list, warnings: got.warnings })
+		Ok(got) => Ok({ list: Index.of_name(got.list, facts.name), warnings: got.warnings })
 		Err(BadPage(n)) => Err(Fail.new(Network, "the release list of ${facts.name} (page ${n.to_str()}) is not a list of releases"))
 	}
 }
@@ -379,8 +380,8 @@ platform_of = |text| {
 		[before, after] => (before, Ok(after))
 		_ => return Err(not_a_name(text))
 	}
-	# The whole text has one `/`: `acme/pfx@1.2.0/x` is not a name (review of 2026-10-27, T2).
-	if !is_full_name(name) or text.split_on("/").len() != 2 {
+	# The `/` of the whole text are those of the name: `acme/pfx@1.2.0/x` is not a name (review of 2026-10-27, T2).
+	if !is_full_name(name) or text.split_on("/").len() != name.split_on("/").len() {
 		return Err(not_a_name(text))
 	}
 	match version {
@@ -393,11 +394,8 @@ platform_of = |text| {
 }
 
 not_a_name : Str -> Fail
-not_a_name = |text| Fail.new(Usage, "'${text}' is not a platform name: use owner/repo or owner/repo@1.2.3")
+not_a_name = |text| Fail.new(Usage, "'${text}' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3")
 
-# `owner/repo`: two parts at one `/`, none empty, no `@`.
+# `owner/repo`, or `owner/repo/<shown>` of a prefixed package (slice 279c, R-IN1, R-SC8, Q279b-4): no empty part, no `@`, no `.` in the owner.
 is_full_name : Str -> Bool
-is_full_name = |name| match name.split_on("/") {
-	[owner, repo] => !owner.is_empty() and !repo.is_empty() and !name.contains("@")
-	_ => Bool.False
-}
+is_full_name = |name| Ident.github_repo(name).is_ok() and !name.split_on("/").any(|part| part.is_empty()) and !name.contains("@")

@@ -1,0 +1,2 @@
+Slice 279c (decision 3, TW24 proposal). R-PUB2 R-J1 R-J3 R-OUT2 Q279-8: the case of pf6-multi-package with `--json`, both packages published. `data.publish` is an array of 2 objects in asset order (the TW24 proposal of 279b round 2 `Publish.data_all`):
+`{"repository","tag","hash","created","facts"}` for each. It fixes the element that `error.details.published` (pc10b) reuses. A guard: green with the code of 279b.
