@@ -168,7 +168,9 @@ expect {
 		("2 series: the short name with a series picks the row (R-SC16)", found("text@1", series_rows), Ok(text1)),
 		("1 row, the version is not in the selector (R-SC16)", found("json@3", series_rows), not_in("json@3")),
 		("1 row, the version is in the selector", found("json@2", series_rows), Ok(json)),
-		("a bad ref is a usage failure from Ref.parse", found("a/b/c", tie_rows), Err(("tln: error[usage]: 'a/b/c' is not a package name: use a short name, owner/repo or host/path", ""))),
+		# Slice 279b (D3, R-SC8, Q664 (4)): `a/b/c` is now a full name (`owner/repo/<shown>`) in the scope `Project`: the bad ref has 4 parts.
+		("a bad ref is a usage failure from Ref.parse", found("a/b/c/d", tie_rows), Err(("tln: error[usage]: 'a/b/c/d' is not a package name: use a short name, owner/repo or host/path", ""))),
+		("a prefixed full name that is not in the closure (279b)", found("a/b/c", tie_rows), not_in("a/b/c")),
 	]
 	bad_rows = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad_rows

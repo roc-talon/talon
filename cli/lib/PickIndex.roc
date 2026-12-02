@@ -55,6 +55,8 @@ PickIndex :: [].{
 		var $repos = []
 		var $found = no_candidates
 		var $oldest = Err(None)
+		# Slice 279b (R-ID3, Q279-5): `owner/repo` and `owner/repo/<shown>` read one release list. Each repo is read once in a run.
+		var $lists = no_lists
 		for name in names {
 			match request.index {
 				Answer(a) => {
@@ -71,26 +73,37 @@ PickIndex :: [].{
 					$found = $found.append({ name, list: got.list, missing: got.missing, missing_forms: got.missing_forms, pages: [], rows: got.rows })
 				}
 				Direct => {
-					(owner, repo) = match name.split_on("/") {
-						[o, r] => (o, r)
-						_ => return Err(Fail.new(Usage, "'${name}' is not on github.com: an index of other hosts needs a registry (--registry)"))
+					(owner, repo) = match Ident.github_repo(name) {
+						Ok(r) => (r.owner, r.repo)
+						Err(NotGithub) => return Err(Fail.new(Usage, "'${name}' is not on github.com: an index of other hosts needs a registry (--registry)"))
 					}
-					fetched = Github.releases!(fx, { net: request.net, roots: request.roots, owner, repo, now: request.?real ?? request.now, offline: request.offline })?
-					match fetched.source {
-						Cached(t) => {
-							$oldest = older($oldest, t)
-						}
-						_ => {}
-					}
-					match Index.candidates({ owner, repo, pages: fetched.pages, known }) {
-						Ok({ list, warnings }) => {
-							for w in warnings {
-								fx.err!("warning: ${w}\n")
+					key = "${owner}/${repo}"
+					read = match $lists.find_first(|l| l.key == key) {
+						Ok(l) => l
+						Err(_) => {
+							fetched = Github.releases!(fx, { net: request.net, roots: request.roots, owner, repo, now: request.?real ?? request.now, offline: request.offline })?
+							match fetched.source {
+								Cached(t) => {
+									$oldest = older($oldest, t)
+								}
+								_ => {}
 							}
-							$found = $found.append({ name, list, missing: fetched.source == Missing, missing_forms: [], pages: fetched.pages, rows: [] })
+							match Index.candidates({ owner, repo, pages: fetched.pages, known }) {
+								Ok({ list, warnings }) => {
+									for w in warnings {
+										fx.err!("warning: ${w}\n")
+									}
+									l = { key, list, missing: fetched.source == Missing, pages: fetched.pages }
+									$lists = $lists.append(l)
+									l
+								}
+								Err(BadPage(n)) => return Err(Fail.new(Network, "the release list of ${name} (page ${n.to_str()}) is not a list of releases"))
+							}
 						}
-						Err(BadPage(n)) => return Err(Fail.new(Network, "the release list of ${name} (page ${n.to_str()}) is not a list of releases"))
 					}
+					# A prefixed package (`owner/repo/<shown>`) has the candidates of its own name only. `owner/repo` keeps all (R-DI6: the bare package wins a tie, P8).
+					list = if (name == key) read.list else read.list.keep_if(|c| c.ident.name == Ok(name))
+					$found = $found.append({ name, list, missing: read.missing, missing_forms: [], pages: read.pages, rows: [] })
 				}
 			}
 		}
@@ -192,6 +205,11 @@ PickIndex :: [].{
 				Ok(entry) => entry.list
 				Err(NoCandidate) => []
 			}
+			# Slice 279b (R-DI6, Q279-4, P8): `owner/repo` whose newest release has only prefixed packages stops.
+			match Index.only_prefixed({ name: f.name, list: cands, range: f.range }) {
+				Ok(message) if f.name.split_on("/").len() == 2 => return Err(Fail.new(Usage, message))
+				_ => {}
+			}
 			# Slice 263 (R-DI7, R-AD25): the header of the newest candidate that the selector admits, never a release outside the range.
 			if (Index.newest_admitted({ list, range: f.range }).is_err()) return Err(Add.no_release({ name: f.name, selector: f.selector, text: f.text, versions: cands.map(|c| c.ident.version) }))
 			got = read_admitted!(fx, request, { list, range: f.range }, Err(None))?
@@ -230,6 +248,9 @@ read_admitted! = |fx, request, facts, skipped| match Index.newest_admitted(facts
 
 no_candidates : List(ResolveBase.Candidates)
 no_candidates = []
+
+no_lists : List({ key : Str, list : List(Index.Candidate), missing : Bool, pages : List(Str) })
+no_lists = []
 
 # The smaller of 2 copy times (R-DI12: the line names the oldest copy).
 older : Try(U64, [None]), U64 -> Try(U64, [None])

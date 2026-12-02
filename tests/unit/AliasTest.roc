@@ -1,5 +1,6 @@
 import lib.Alias
 import lib.Fail
+import lib.Ident
 
 AliasTest :: [].{}
 
@@ -141,6 +142,26 @@ expect {
 		("the group is in the header: Existing, also with --as of an unmanaged entry", go("someone/roc-json", "2.1.0", Bool.False, Ok("util"), [js_old, util_path]), Ok(Alias.Existing("js"))),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 279b. R-AD8 R-AD15 R-ID3 Q664 Q279-7 (B8): the default alias of a prefixed package is `<shown>` (R-ID3, P5) with `-` changed to `_`: the name of the release URL
+# (`Ident.of_url`) is `owner/repo/<shown>`, and `Alias.default` of that name takes the text after the last `/`. `roc-` of the repo is not in it, and `roc-` of the prefix is dropped in `<shown>`.
+# A bare package keeps the alias of its repo. Red before 279b: the prefixed URLs are foreign (no name).
+expect {
+	h = "AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU"
+	alias_of = |repo, prefix| match Ident.of_url("https://github.com/${repo}/releases/download/0.8.0/${prefix}${h}.tar.zst") {
+		Ok(i) => i.name.map_ok(Alias.default)
+		Err(Foreign) => Err(NoName)
+	}
+	rows = [
+		("lukewilliamboswell/roc-signals", "engine-", Ok("engine")),
+		("lukewilliamboswell/roc-blueprint", "roc-blueprint-core-", Ok("blueprint_core")),
+		("acme/json", "a.b.", Ok("a_b")),
+		("lukewilliamboswell/roc-signals", "", Ok("signals")),
+	]
+	bad = rows.keep_if(|(repo, prefix, want)| alias_of(repo, prefix) != want).map(|(repo, prefix, want)| (repo, prefix, want, alias_of(repo, prefix)))
 	dbg bad
 	bad == []
 }

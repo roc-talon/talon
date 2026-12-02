@@ -1,0 +1,3 @@
+Slice 279b (L2-B3). R-DI6 R-ID3 R-E1 Q664 (3) Q279-4 (A): ONLINE `tln add lukewilliamboswell/roc-signals` in `direct`. The newest release 0.8.0 has only prefixed packages (`engine-<E>`,
+`signals-<S>`): exit 2, and the text lists the shown names (P5), in the order of the assets (text P8, a proposal of this slice, TW24). No download, no header write.
+Red before 279b: the release has no package asset, so `add` says that it finds no release.

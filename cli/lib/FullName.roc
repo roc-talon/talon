@@ -3,6 +3,7 @@ import records.Index as WireIndex
 import Fail
 import Fx
 import Github
+import Ident
 import Index
 import Net
 import PrivacyGuard
@@ -125,10 +126,12 @@ FullName :: [].{
 			_ => Bool.False
 		}
 		pool = if (live.is_empty() and !named) kept else live
+		# Slice 279b (R-DI6, Q279-4): in a tie of `published_at`, the bare package (a group that ends with `/`) wins over a prefixed one, before the `log_index`.
+		bare = |row| row.group.ends_with("/")
 		newest = pool.fold(
 			Err(NoMatch),
 			|best, r| match best {
-				Ok(b) if b.published_at > r.published_at or (b.published_at == r.published_at and b.log_index >= r.log_index) => Ok(b)
+				Ok(b) if b.published_at > r.published_at or (b.published_at == r.published_at and bare(b) and !bare(r)) or (b.published_at == r.published_at and bare(b) == bare(r) and b.log_index >= r.log_index) => Ok(b)
 				_ => Ok(r)
 			},
 		)
@@ -228,11 +231,12 @@ FullName :: [].{
 			Source => return Ok(SourceBuild)
 			Registry => {}
 		}
-		(owner, repo) = match facts.name.split_on("/") {
-			[o, r] => (o, r)
-			_ => return Err(Fail.new(Usage, "'${facts.name}' is not a full name owner/repo"))
+		# Slice 279b (R-SC8, Q279-5): `owner/repo/<shown>` reads the repo `owner/repo`; `decoded` keeps the rows of its own name.
+		(owner, repo) = match Ident.github_repo(facts.name) {
+			Ok(r) => (r.owner, r.repo)
+			Err(NotGithub) => return Err(Fail.new(Usage, "'${facts.name}' is not a full name owner/repo"))
 		}
-		PrivacyGuard.check!(fx, { net: facts.net, roots: facts.roots, sources: [Repo(facts.name)], offline: facts.offline, frozen: Bool.False })?
+		PrivacyGuard.check!(fx, { net: facts.net, roots: facts.roots, sources: [Repo("${owner}/${repo}")], offline: facts.offline, frozen: Bool.False })?
 		path = Registry.releases_of_repo_url({ origin: facts.origin, owner, repo }).drop_prefix(facts.origin)
 		first = RegistryCache.get_via!(fx, { roots: facts.roots, origin: facts.origin, version: facts.version, path, now: facts.now, offline: facts.offline, newest: Bool.False, bookmark: Err(None), source: facts.source })?
 		match first {
@@ -258,7 +262,7 @@ FullName :: [].{
 		for w in found.warnings {
 			fx.err!("warning: ${w}\n")
 		}
-		list = FullName.select({ list: found.list, selector: chosen })
+		list = FullName.select({ list: if (own_only(facts.name)) found.list.keep_if(|c| c.ident.name == Ok(facts.name)) else found.list, selector: chosen })
 		if list.is_empty() {
 			return match facts.selector {
 				Ok(_) => Ok(NoMatch)
@@ -331,8 +335,13 @@ FullName :: [].{
 }
 
 decoded = |facts, body| match WireIndex.decode_releases(body) {
-	Ok(releases) => Ok(Found(releases))
+	# Slice 279b (Q279-5): a prefixed name keeps the rows of its own name (`Ident.of_url`): its own group.
+	Ok(releases) => Ok(Found(if (own_only(facts.name)) { ..releases, releases: releases.releases.keep_if(|r| Ident.of_url(r.url).map_ok(|i| i.name == Ok(facts.name)) ?? Bool.False) } else releases))
 	Err(BadJson(why)) => Err(Fail.new(Network, "the answer of ${facts.origin} for ${facts.name} is not a release list: ${why}"))
 }
 
 refused = |facts, answer| Registry.refuse({ origin: facts.origin, version: facts.version, method: Get, reply: { status: answer.status, body: answer.body }, retry_after: Registry.retry_after_of(answer.headers) })
+
+# Slice 279b: `owner/repo/<shown>` names one prefixed package of the repo.
+own_only : Str -> Bool
+own_only = |name| name.split_on("/").len() == 3

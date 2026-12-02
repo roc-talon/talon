@@ -1,0 +1,5 @@
+Slice 279b (round 2). R-IX6 R-AD37 R-DI12 R-SC7 R-ID3 Q658 part 2 Q664 (4) Q279-5 (template registry/ix6-offline-registry, entry `registry`): run 1 keeps the copy of
+`GET /v1/packages/acme/known/releases` (4 rows: bare and `engine-` groups, 1.0.0 and 1.1.0). Run 2: `PickIndex.index!` with `--offline` for the names `acme/known/engine` (a new name, no
+known URL) and `acme/known` (no known URL). The repository copy of a prefixed name is the copy of `owner/repo` (never `/v1/packages/acme/known/engine/releases`), and a prefixed name
+keeps only the rows of its own group (as in direct mode). The bare name keeps the rows of the repository as before (all forms; `add` takes the bare form, Q279-4).
+Red before round 2: ClosureIndex.offline! splits `acme/known/engine` at the first `/` (repo `known/engine`): no copy, `missing acme/known/engine`.

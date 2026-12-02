@@ -1,0 +1,6 @@
+Slice 279b (round 2, L2-B10). R-PUB2 R-DI4 R-AP75 R-TP2 R-OUT2 Q658 part 2 Q664 (6) Q279-8 (A): `tln publish` of the tag 2.1.0 of acme/json, whose release has 2 packages in this asset order:
+`engine-<E>` and the bare `<H>` (and `runtime.mjs`, not a package). Each package is published in asset order, with ONE OIDC token (the token route answers once: `token.2` is a 500, so a second
+token request fails the case), one POST for each package and one result line for each. Per package, the calls of pu1-publish-ok in their order (the facts, the `roc bump` group query of its own
+group); the token is read before the first POST only. The engine line names the package `acme/json/engine` (P5). The order of the calls of the second package is the reading of the test agent
+(R-PUB2 gives no order): the code agent disputes a different order.
+Red before round 2: `Publish.asset` stops with `has 2 package assets (...). A release has one.` (exit 2).

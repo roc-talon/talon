@@ -1,0 +1,9 @@
+env_all
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/packages/acme/known/releases
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/ae7fcf36e6e344437c63dea9b236a7cd.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/ae7fcf36e6e344437c63dea9b236a7cd.meta
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/ae7fcf36e6e344437c63dea9b236a7cd.meta $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/ae7fcf36e6e344437c63dea9b236a7cd.json
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/ae7fcf36e6e344437c63dea9b236a7cd.meta $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/ae7fcf36e6e344437c63dea9b236a7cd.json

@@ -1,0 +1,5 @@
+Slice 279b (round 2, L2-B5 for `add`). R-AD35 R-AD2 R-SC7 R-SC8 R-ID2 R-ID3 R-AP15 R-AP16 R-AP17 Q658 part 2 Q664 (4) Q279-5: `tln add acme/known/engine@^1 --no-check --dry-run` with a registry.
+The template is registry/ad35-add-closure. R-AP1 of the REPO (`/v1/packages/acme/known/releases`: owner and repo only, never `known/engine`) answers 4 rows: the bare group and the `engine-` group
+(`group` ends with `engine-`, R-AP15), 1.0.0 and 1.1.0 each. The privacy guard reads `acme/known`. ONE closure query whose `groups` item is the `engine-` form with the range `^1`. The candidates of
+the name are the rows of its own group (the code of PickIndex for direct mode, Q279-5). Output: `+ engine: acme/known/engine 1.1.0` (name P5, alias Q279-7), `talon.toml: engine = "^1"`.
+Red before round 2: `FullName.read_real!` (FullName.roc:231) refuses a 3-part name (`is not a full name owner/repo`).

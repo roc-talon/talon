@@ -1,0 +1,4 @@
+# R-FE2 R-FE3 (slice 279b): the archive is <hash>.tar.zst, with no prefix; roc unbundle makes the dir <hash>.
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst	0	-	-	dir:{cwd}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA;copy:{cwd}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA/main.roc={w}/fx/pkgs/pkg.roc
+G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.0123456789abcdef.tmp/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst	0	-	-	file:{out}

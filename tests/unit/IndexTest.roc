@@ -22,7 +22,9 @@ h8 = "HDQnwrX2Bcm8Jsf8RMC9ZdbVGwPiqD2nCLP7Zf1osfgU"
 
 # Not hashes: a letter that is not in the base58 alphabet (0), and a text of 31 characters (fewer than 32: slice 279a, U3).
 # Slice 279a: `too_short` had 38 characters. That text is the roc text of a hash with leading zero bytes (a number below 2^256 with no leading `1`), so under the rule of 279a it IS a hash.
-bad_alphabet = "0LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17"
+# Slice 279b (U7): `bad_alphabet` was `0LY5...` (a `0` first). By the prefix grammar that is the prefix `0` and a hash, so a package asset: the `l` is now inside, and the
+# trailing base58 run after it (20 characters) is short.
+bad_alphabet = "9LY5pVf1tPH1sGnyVhEC45zlR7SZc3MApWRN8QvUat17"
 
 too_short = "9LY5pVf1tPH1sGnyVhEC45z3R7SZc3M"
 
@@ -77,7 +79,8 @@ expect {
 			("1.5.0", "1.5.0", "1", "${form}/{v}/", 1782370800, 8, "https://github.com/acme/json/releases/download/1.5.0/${h3}.tar.zst"),
 			("0.26.0-rc1", "0.26.0-rc1", "0.26", "${form}/{v}/", 1780293600, 4000, "https://github.com/acme/json/releases/download/0.26.0-rc1/${h8}.tar.zst"),
 		],
-		warnings: ["acme/json 1.9.0: the release has 2 package assets (${h4}, ${h5}). It is not a candidate."],
+		# Slice 279b (R-DI4, Q658 part 2, text P4): 2 bare assets. The text names the prefix case `with no prefix` (it was `the release has 2 package assets (<h>, <h>). It is not a candidate.`).
+		warnings: ["acme/json 1.9.0: the release has 2 package assets with no prefix (${h4}, ${h5}). They are not candidates."],
 	})
 	got = view(Index.candidates({ owner: "acme", repo: "json", pages: [page1, page2], known: [] }))
 	dbg got
@@ -394,4 +397,114 @@ expect {
 	shown("*") == Ok((f1, ["0.26.0"]))
 		and shown("=0.25.0") == Ok((f2, ["v0.25.0", "v0.27.0-rc1"]))
 		and shown("^5") == Err(NoCandidate)
+}
+
+# ---- Slice 279b (docs/slices/279-hash-text-prefixes.md, Design Q658 part 2, Q664): prefixed bundle names in direct mode ----
+
+# The real hashes of roc-signals 0.8.0 (research/index-missing/fixtures/rel-signals-0.8.0.json).
+sig_bare = "G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA"
+
+sig_engine = "AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU"
+
+sig_signals = "7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y"
+
+# Slice 279b. L0-B4. R-DI4 R-DI5 R-ID2 Q658 part 2 Q664 Q279-9 (B5, M7): a release has at most one package asset for each prefix and one bare asset, and each is a candidate in its
+# own group (the form ends with the prefix). 0.8.0 (the assets of the real release, with the other files): 3 candidates. 0.7.0: 2 `engine-` assets: no `engine-` candidate and the
+# warning P4 that names the prefix; the bare and the `signals-` asset stay candidates. 0.6.0: 2 bare assets: no bare candidate (P4 `with no prefix`), `engine-` stays.
+# 0.5.0 and 0.4.0 (Q279-9 (A)): an asset name with a byte that a URL must percent-encode (a space, a non-ASCII letter) is not a package asset, with one warning each (text P7, a
+# proposal of this slice, TW24); the bare asset of 0.4.0 stays. The candidates are compared as a set (the order inside one release is not a rule).
+# Red before 279b: no prefixed asset is a package asset (279a: `engine-<H>` is no hash text), so 0.8.0 has 1 candidate, 0.7.0 and 0.6.0 have no P4 warning.
+expect {
+	at = |file| ("${file}.tar.zst", 10)
+	releases = page([
+		release({ repo: "roc-signals", tag: "0.8.0", draft: Bool.False, pre: Bool.False, published: "2026-11-30T22:32:16Z", assets: [at("engine-${sig_engine}"), ("environment.mjs", 5), at(sig_bare), at("signals-${sig_signals}"), ("signals.roc", 5)] }),
+		release({ repo: "roc-signals", tag: "0.7.0", draft: Bool.False, pre: Bool.False, published: "2026-10-07T10:00:00Z", assets: [at("engine-${h1}"), at(h3), at("engine-${h2}"), at("signals-${h4}")] }),
+		release({ repo: "roc-signals", tag: "0.6.0", draft: Bool.False, pre: Bool.False, published: "2026-10-06T10:00:00Z", assets: [at(h5), at("engine-${h7}"), at(h6)] }),
+		release({ repo: "roc-signals", tag: "0.5.0", draft: Bool.False, pre: Bool.False, published: "2026-10-05T10:00:00Z", assets: [at("engine x-${h8}")] }),
+		release({ repo: "roc-signals", tag: "0.4.0", draft: Bool.False, pre: Bool.False, published: "2026-10-04T10:00:00Z", assets: [at("motör-${h8}"), at(h1)] }),
+	])
+	base = "https://github.com/acme/roc-signals/releases/download"
+	form = "github.com/acme/roc-signals/releases/download/{v}/"
+	got = view(Index.candidates({ owner: "acme", repo: "roc-signals", pages: [releases], known: [] }))
+	c = |tag, prefix, hash, published| (tag, tag, "0.${tag.split_on(".").get(1) ?? "x"}", "${form}${prefix}", published, 10, "${base}/${tag}/${prefix}${hash}.tar.zst")
+	want_list = [
+		c("0.4.0", "", h1, 1791108000),
+		c("0.6.0", "engine-", h7, 1791280800),
+		c("0.7.0", "", h3, 1791367200),
+		c("0.7.0", "signals-", h4, 1791367200),
+		c("0.8.0", "", sig_bare, 1796077936),
+		c("0.8.0", "engine-", sig_engine, 1796077936),
+		c("0.8.0", "signals-", sig_signals, 1796077936),
+	]
+	want_warnings = [
+		"acme/roc-signals 0.7.0: the release has 2 package assets with the prefix engine- (${h1}, ${h2}). They are not candidates.",
+		"acme/roc-signals 0.6.0: the release has 2 package assets with no prefix (${h5}, ${h6}). They are not candidates.",
+		"acme/roc-signals 0.5.0: the asset engine x-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset.",
+		"acme/roc-signals 0.4.0: the asset motör-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset.",
+	]
+	same_list = match got {
+		Ok(found) => found.list.len() == want_list.len() and want_list.all(|w| found.list.contains(w))
+		Err(_) => Bool.False
+	}
+	dbg got
+	same_list and got.map_ok(|found| found.warnings) == Ok(want_warnings)
+}
+
+# Slice 279b. L0-B5. R-DI15 R-DI4 R-ID2 Q658 part 2 (B5): a re-release is checked inside the group of the prefix. Talon knows `engine-<h3>` of 1.0.0: the `engine-<h2>` asset of 1.0.0
+# is no candidate (a warning names both hashes, the text of R-DI15), and the bare asset `<h1>` of 1.0.0 is a candidate (another group). Talon knows the bare `<h4>` of 1.0.0: the
+# bare asset is no candidate, the `engine-` asset is.
+# Red before 279b: the `engine-` asset is never a candidate, and the known `engine-` URL is foreign.
+expect {
+	releases = page([release({ repo: "lib", tag: "1.0.0", draft: Bool.False, pre: Bool.False, published: "2026-10-01T10:00:00Z", assets: [("${h1}.tar.zst", 10), ("engine-${h2}.tar.zst", 20)] })])
+	base = "https://github.com/acme/lib/releases/download/1.0.0"
+	urls_of = |known| match view(Index.candidates({ owner: "acme", repo: "lib", pages: [releases], known })) {
+		Ok(found) => Ok((found.list.map(|(_, _, _, _, _, _, url)| url), found.warnings))
+		Err(e) => Err(e)
+	}
+	engine_known = urls_of(["${base}/engine-${h3}.tar.zst"])
+	bare_known = urls_of(["${base}/${h4}.tar.zst"])
+	dbg (engine_known, bare_known)
+	engine_known == Ok((["${base}/${h1}.tar.zst"], ["acme/lib 1.0.0: the release has the hash ${h2}, but Talon knows ${base}/engine-${h3}.tar.zst with the hash ${h3}. It is not a candidate."]))
+		and bare_known == Ok((["${base}/engine-${h2}.tar.zst"], ["acme/lib 1.0.0: the release has the hash ${h1}, but Talon knows ${base}/${h4}.tar.zst with the hash ${h4}. It is not a candidate."]))
+}
+
+# Slice 279b. R-DI6 R-ID3 Q664 Q279-4 (A) (B6): `tln add owner/repo` when the newest release has several packages with one `published_at`: the bare package gives the URL form, also
+# when a prefixed asset is first in the asset list (the old rule "the first one wins a tie" would take `engine-`). The prefixed packages are other URL forms (the note of R-DI6).
+# The case "only prefixed packages: exit 2" is the L2 case `add/pf2-only-prefixed`. Green before 279b (the prefixed assets are not candidates): a guard against "the first asset wins".
+expect {
+	releases = page([
+		release({ repo: "roc-signals", tag: "0.8.0", draft: Bool.False, pre: Bool.False, published: "2026-11-30T22:32:16Z", assets: [("engine-${sig_engine}.tar.zst", 10), ("${sig_bare}.tar.zst", 10), ("signals-${sig_signals}.tar.zst", 10)] }),
+	])
+	got = match Index.candidates({ owner: "acme", repo: "roc-signals", pages: [releases], known: [] }) {
+		Ok(found) => match Index.new_entry({ name: "acme/roc-signals", list: found.list, range: "*" }) {
+			Ok(entry) => Ok((entry.form, entry.list.map(|x| x.url)))
+			Err(NoCandidate) => Err(NoCandidate)
+		}
+		Err(_) => Err(NoCandidate)
+	}
+	dbg got
+	got == Ok(("github.com/acme/roc-signals/releases/download/{v}/", ["https://github.com/acme/roc-signals/releases/download/0.8.0/${sig_bare}.tar.zst"]))
+}
+
+# Slice 281a. R-DI6 Q662 Q281-14 (decided by the user, 2026-12-02): the note of a new entry (`also has releases in other URL forms`) does not name a URL form that has only pre-releases.
+# The form `v{v}` with only `v0.27.0-rc1` is not named; the form `json-{v}` with a final and a pre-release is named. Red before the change: the note names `v{v}` too.
+expect {
+	base = "https://github.com/acme/json/releases/download"
+	final = candidate({ url: "${base}/0.26.0/${h1}.tar.zst", tag: "0.26.0", published: 100 })
+	rc_only = candidate({ url: "${base}/v0.27.0-rc1/${h2}.tar.zst", tag: "v0.27.0-rc1", published: 200 })
+	other_final = candidate({ url: "${base}/json-0.25.0/${h3}.tar.zst", tag: "json-0.25.0", published: 50 })
+	other_rc = candidate({ url: "${base}/json-0.26.0-rc1/${h4}.tar.zst", tag: "json-0.26.0-rc1", published: 60 })
+	note_of = |list| Index.new_entry({ name: "acme/json", list, range: "*" }).map_ok(|entry| entry.note)
+	only_rc = note_of([final, rc_only])
+	mixed = note_of([final, rc_only, other_final, other_rc])
+	dbg (only_rc, mixed)
+	only_rc == Ok(Err(None)) and mixed == Ok(Ok("acme/json also has releases in other URL forms: github.com/acme/json/releases/download/json-{v}/"))
+}
+
+# Slice 279b gap (mutation M5). R-DI4 R-DI5 Q664 (7) Q279-9 (text P7): `%` counts as a byte that a URL must percent-encode (the name is not encoded). A name with `%` is no package asset: P7, no candidate.
+expect {
+	releases = page([release({ repo: "lib", tag: "1.0.0", draft: Bool.False, pre: Bool.False, published: "2026-10-01T10:00:00Z", assets: [("a%2Fb-${h8}.tar.zst", 10)] })])
+	got = view(Index.candidates({ owner: "acme", repo: "lib", pages: [releases], known: [] }))
+	dbg got
+	got.map_ok(|found| (found.list.len(), found.warnings)) == Ok((0, ["acme/lib 1.0.0: the asset a%2Fb-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset."]))
 }

@@ -31,7 +31,7 @@ ClosureIndex :: [].{
 	##
 	## | # | Rule |
 	## | --- | --- |
-	## | 1 | A row is of `name` when its `repo` is `Ok(name)` in lower case (R-AP49 `repo`, R-IK2). A row with `repo` null (another host) is of no name. |
+	## | 1 | A row is of `name` when its `repo` is `Ok(name)` in lower case (R-AP49 `repo`, R-IK2). A row with `repo` null (another host) is of no name. Slice 279b (R-ID3, Q279-5): for `owner/repo/<shown>` the `repo` is `owner/repo` and the name of the URL (`Ident.of_url`) is `name` (the rows of its own prefix). |
 	## | 2 | A row with `withdrawn` set (any text, also one that Talon does not know) is not a candidate (R-AP49, CLI 1 R-AU2, Resolution R-C6). |
 	## | 3 | A row whose `url` is not a release URL (`Ident.of_url` is `Err`), or whose text after `X.Y.Z` is not empty and not a semver pre-release (`Ident.url_kind` is `Refused`, slice 281a), is not a candidate. |
 	## | 4 | The rows are not filtered by a range or a series: the answer has only what the request asked for, and the release of a header value stays also outside the range (R-AP63, Resolution R-C9). The solver applies the range. |
@@ -40,10 +40,14 @@ ClosureIndex :: [].{
 	candidates : { releases : List(WireRelease.Row), artifacts : List(WireArtifact.Row), name : Str } -> List(Index.Candidate)
 	candidates = |facts| {
 		name = facts.name.with_ascii_lowercased()
+		(repo_name, prefixed) = match Ident.github_repo(facts.name) {
+			Ok(r) => ("${r.owner}/${r.repo}".with_ascii_lowercased(), "${r.owner}/${r.repo}".with_ascii_lowercased() != name)
+			Err(NotGithub) => (name, Bool.False)
+		}
 		facts.releases.keep_oks(
 			|row| {
 				mine = match row.repo {
-					Ok(repo) => repo.with_ascii_lowercased() == name
+					Ok(repo) => repo.with_ascii_lowercased() == repo_name and (!prefixed or (Ident.of_url(row.url).map_ok(|i| (i.name ?? "").with_ascii_lowercased() == name) ?? Bool.False))
 					Err(None) => Bool.False
 				}
 				# Slice 281a (R-DI5, R-PU6, Q662): a URL with other text after `X.Y.Z` than a semver pre-release is no candidate.
@@ -274,9 +278,13 @@ ClosureIndex :: [].{
 			}
 		}
 		if facts.forms.is_empty() or !$no_copy.is_empty() {
-			(owner, repo) = match facts.name.split_first("/") {
-				Ok({ before, after }) => (before, after)
-				Err(_) => (facts.name, "")
+			# Slice 279b (Q279-5): the copy of `owner/repo` also serves `owner/repo/<shown>`.
+			(owner, repo) = match Ident.github_repo(facts.name) {
+				Ok(r) => (r.owner, r.repo)
+				Err(NotGithub) => match facts.name.split_first("/") {
+					Ok({ before, after }) => (before, after)
+					Err(_) => (facts.name, "")
+				}
 			}
 			path = Registry.releases_of_repo_url({ origin: "", owner, repo })
 			match kept!(fx, facts, path)? {

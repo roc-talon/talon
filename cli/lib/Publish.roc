@@ -114,6 +114,44 @@ Publish :: [].{
 	## | `Err(Timeout)`, `Err(Failed(text))` | `Network` (15): `cannot reach <url>: <why>. Try again later.` (`why` is `no answer in 20 s` or the text) |
 	asset : { api : Str, owner : Str, repo : Str, tag : Str, now : U64, reply : Publish.Reply } -> Try(Str, Fail)
 	asset = |input| {
+		name = "${input.owner}/${input.repo}"
+		other = Github.status_failure({ url: Publish.release_url({ api: input.api, owner: input.owner, repo: input.repo, tag: input.tag }), status: 200 })
+		pairs = Publish.release_pairs_of(input)?
+		found = Index.assets_of(pairs)
+		match found {
+			[] => Err(Fail.new(Usage, "the release ${input.tag} of ${name} has no <hash>.tar.zst asset. The upload must run before tln publish."))
+			[one] => checked_url(input, pairs, one.name, other)
+			_ => Err(Fail.new(Usage, "the release ${input.tag} of ${name} has ${found.len().to_str()} package assets (${Str.join_with(found.map(|a| a.hash), ", ")}). A release has one."))
+		}
+	}
+
+	## Slice 279b (R-PUB2, R-DI4, Q664 (6), Q279-8): the URL of each package of the release (one for each prefix and one bare), in the order of the assets. The failures of `asset`
+	## stay, but 2 package assets of 2 prefixes are 2 packages. 2 or more assets of one prefix stop the whole publish (before the token), text P9 (TW24):
+	## `the release <tag> of <owner>/<repo> has <n> package assets with the prefix <prefix> (<hash>, <hash>). A release has one for each prefix.` (bare: `with no prefix`).
+	## A name that a URL must percent-encode is not a package asset (Q279-9), with no warning here.
+	assets : { api : Str, owner : Str, repo : Str, tag : Str, now : U64, reply : Publish.Reply } -> Try(List(Str), Fail)
+	assets = |input| {
+		name = "${input.owner}/${input.repo}"
+		other = Github.status_failure({ url: Publish.release_url({ api: input.api, owner: input.owner, repo: input.repo, tag: input.tag }), status: 200 })
+		pairs = Publish.release_pairs_of(input)?
+		found = Index.assets_of(pairs)
+		if found.is_empty() {
+			return Err(Fail.new(Usage, "the release ${input.tag} of ${name} has no <hash>.tar.zst asset. The upload must run before tln publish."))
+		}
+		prefixes = found.fold([], |seen, a| if (seen.contains(a.prefix)) seen else seen.append(a.prefix))
+		for prefix in prefixes {
+			same = found.keep_if(|a| a.prefix == prefix)
+			if same.len() > 1 {
+				which = if (prefix.is_empty()) "with no prefix" else "with the prefix ${prefix}"
+				return Err(Fail.new(Usage, "the release ${input.tag} of ${name} has ${same.len().to_str()} package assets ${which} (${Str.join_with(same.map(|a| a.hash), ", ")}). A release has one for each prefix."))
+			}
+		}
+		found.map_try(|a| checked_url(input, pairs, a.name, other))
+	}
+
+	## The release object of the answer of `release_url` (the failure rows of `asset` before the asset rows).
+	release_pairs_of : { api : Str, owner : Str, repo : Str, tag : Str, now : U64, reply : Publish.Reply } -> Try(List((Str, JsonDoc)), Fail)
+	release_pairs_of = |input| {
 		url = Publish.release_url({ api: input.api, owner: input.owner, repo: input.repo, tag: input.tag })
 		reply = match input.reply {
 			Ok(found) => found
@@ -142,24 +180,7 @@ Publish :: [].{
 		if Publish.flag(pairs, "prerelease") {
 			return Err(Fail.new(Usage, "the release ${input.tag} of ${name} is a prerelease. A prerelease is not used."))
 		}
-		found = Index.assets_of(pairs)
-		match found {
-			[] => Err(Fail.new(Usage, "the release ${input.tag} of ${name} has no <hash>.tar.zst asset. The upload must run before tln publish."))
-			[one] => {
-				asset_url = match Publish.download_url(pairs, one.name) {
-					Ok(text) => text
-					Err(None) => return Err(other)
-				}
-				match Ident.of_url(asset_url) {
-					Ok(_) => match (Ident.tag_kind(input.tag), Ident.tag_rest(input.tag)) {
-						(Refused, Ok(rest)) => Err(Fail.new(Usage, "the release ${input.tag} of ${name} has the text '${rest}' after its version. Only a semver pre-release (-rc1, -beta.2) can follow X.Y.Z."))
-						_ => Ok(asset_url)
-					}
-					Err(Foreign) => Err(Fail.new(Usage, "the asset URL ${asset_url} has no version X.Y.Z that tln can read. Name the tag with a version."))
-				}
-			}
-			_ => Err(Fail.new(Usage, "the release ${input.tag} of ${name} has ${found.len().to_str()} package assets (${Str.join_with(found.map(|a| a.hash), ", ")}). A release has one."))
-		}
+		Ok(pairs)
 	}
 
 	## R-TP2, R-TP17: the request of the OIDC token. `GET <oidc.url>&audience=<origin>`: `origin` is the base URL form (R-TP17), percent-encoded with `Registry.encode` (Q513, R-PUB4 item 7): `http://127.0.0.1:9` gives `http%3A%2F%2F127.0.0.1%3A9`. One header, in this
@@ -369,6 +390,25 @@ Publish :: [].{
 	data : { owner : Str, repo : Str, tag : Str, hash : Str, created : Bool, facts : U64 } -> JsonDoc
 	data = |run| Obj([("publish", Obj([("repository", Text("${run.owner}/${run.repo}")), ("tag", Text(run.tag)), ("hash", Text(run.hash)), ("created", Flag(run.created)), ("facts", Num(run.facts.to_i64_wrap()))]))])
 
+	## Slice 279b (R-PUB2, Q279-8, `--json` proposal, TW24): `data` of one package is `data` as before. Several packages: `{"publish": [<the object of each>]}`, in asset order.
+	data_all : List({ owner : Str, repo : Str, tag : Str, hash : Str, created : Bool, facts : U64 }) -> JsonDoc
+	data_all = |runs| match runs {
+		[one] => Publish.data(one)
+		_ => Obj([
+			(
+				"publish",
+				Arr(
+					runs.map(
+						|run| match Publish.data(run) {
+							Obj([(_, inner)]) => inner
+							other => other
+						},
+					),
+				),
+			),
+		])
+	}
+
 	## Q32 (Design), R-EC2: the `direct` registry is kind `Usage` (exit 2). `tln publish needs a registry, and the registry is direct. Set --registry, TALON_REGISTRY or registry in config.toml.` (as `ShareAccount.direct_text`)
 	direct : {} -> Fail
 	direct = |_none| Fail.new(Usage, "tln publish needs a registry, and the registry is direct. Set --registry, TALON_REGISTRY or registry in config.toml.")
@@ -483,5 +523,21 @@ Publish :: [].{
 		} else {
 			Err(None)
 		}
+	}
+}
+
+# R-PUB2, R-DI5: the `browser_download_url` of one package asset, with a version that `Ident` reads and a tag that `Ident.tag_kind` takes.
+checked_url : { api : Str, owner : Str, repo : Str, tag : Str, now : U64, reply : Publish.Reply }, List((Str, JsonDoc)), Str, Fail -> Try(Str, Fail)
+checked_url = |input, pairs, asset_name, other| {
+	asset_url = match Publish.download_url(pairs, asset_name) {
+		Ok(text) => text
+		Err(None) => return Err(other)
+	}
+	match Ident.of_url(asset_url) {
+		Ok(_) => match (Ident.tag_kind(input.tag), Ident.tag_rest(input.tag)) {
+			(Refused, Ok(rest)) => Err(Fail.new(Usage, "the release ${input.tag} of ${input.owner}/${input.repo} has the text '${rest}' after its version. Only a semver pre-release (-rc1, -beta.2) can follow X.Y.Z."))
+			_ => Ok(asset_url)
+		}
+		Err(Foreign) => Err(Fail.new(Usage, "the asset URL ${asset_url} has no version X.Y.Z that tln can read. Name the tag with a version."))
 	}
 }

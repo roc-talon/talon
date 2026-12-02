@@ -1,0 +1,5 @@
+Slice 279b (round 2). R-AU7 R-SP16 R-DI2 R-ID3 R-AD28 Q658 part 2 Q664 (4): direct, `tln update --no-check --dry-run`. The header holds only the prefixed `engine` (`engine-<e7>` of
+roc-signals 0.7.0), pinned by `talon.toml` to `=0.7.0`. The release list has only 0.7.1: the tag 0.7.0 is deleted. The entry stays (the pin), and the R-AU7 line names its deleted release,
+from the list that the pick read for the name `lukewilliamboswell/roc-signals/engine` (the list of the repo `lukewilliamboswell/roc-signals`). The bare form of this case (`base`, made with
+`mk_cases_b.py bare`) gives the line `base: ... has a deleted release` on the code of 279b.
+Red before round 2: AuditResolve.warn (AuditResolve.roc:52) keeps the pages only of a name `owner/repo`, so the prefixed entry gets no line.

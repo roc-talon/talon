@@ -49,9 +49,10 @@ AuditResolve :: [].{
 		} else {
 			# Q-244d-3: the pages that the pick read (no request). A name that is not `owner/repo` has no list.
 			lists = how.found.keep_if(|c| !c.pages.is_empty()).keep_oks(
-				|c| match c.name.split_on("/") {
-					[owner, repo] => Ok({ owner: owner.with_ascii_lowercased(), repo: repo.with_ascii_lowercased(), list: Pages({ pages: c.pages, redirected: Bool.False }) })
-					_ => Err(NoRepo)
+				# Slice 279b (R-ID3, Q279-5): `owner/repo/<shown>` has the list of its repo.
+				|c| match Ident.github_repo(c.name) {
+					Ok(r) => Ok({ owner: r.owner.with_ascii_lowercased(), repo: r.repo.with_ascii_lowercased(), list: Pages({ pages: c.pages, redirected: Bool.False }) })
+					Err(NotGithub) => Err(NoRepo)
 				},
 			)
 			entries = AuditCheck.entries({ members: closures, tools: [] })

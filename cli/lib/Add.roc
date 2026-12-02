@@ -153,10 +153,16 @@ Add := {
 			_ => finals.is_empty()
 		}
 		head = "no release of ${facts.name} matches '${facts.text}'"
+		match facts.selector {
+			# Q281-12 (the user, 2026-12-02): a named pre-release is "no release" in 281a, with the short text.
+			Ok(Exact(v)) if is_pre_release(v) => return usage("${facts.name} has no release ${v}.")
+			_ => {}
+		}
 		match (range, pres) {
 			# Slice 281a (Q662, Q281-8 (a), section 7 of the slice file, TW24): only pre-releases are left, or a pre-release is named.
 			(Ok(r), [_, ..]) if names_pre => usage("${facts.name} has no release that the range '${r}' admits. Pre-releases are not chosen unless named: ${Str.join_with(pres, ", ")}.")
-			_ => match close_versions(facts.selector, facts.versions) {
+			# Q281-13 (the user, 2026-12-02): a pre-release is never a close version.
+			_ => match close_versions(facts.selector, finals) {
 				[] => usage("${head}.")
 				close => usage("${head}. Close versions: ${Str.join_with(close, ", ")}.")
 			}
@@ -172,7 +178,7 @@ Add := {
 	## ` Close versions: <v>, <v>, <v>.` (a space first, a full stop at the end) for the versions of `close_versions` (the table of `no_release`: 3 nearest to an exact version, else the 3 newest). It is the empty
 	## text when no version parses. `versions` are the versions of all candidates of the repository, in any order. The exit code stays 10 (the answer of the manager to Q2 of slice 007).
 	close_note : { selector : Try(Selector, [None]), versions : List(Str) } -> Str
-	close_note = |facts| match close_versions(facts.selector, facts.versions) {
+	close_note = |facts| match close_versions(facts.selector, facts.versions.keep_if(|v| !is_pre_release(v))) {
 		[] => ""
 		close => " Close versions: ${Str.join_with(close, ", ")}."
 	}

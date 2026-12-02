@@ -67,7 +67,8 @@ expect {
 		("json@-1", Scope.Project, usage("selector '-1' in 'json@-1' is for a compiler: use it with 'tln roc'")),
 		("owner/app@+2", Scope.Tool, usage("selector '+2' in 'owner/app@+2' is for a compiler: use it with 'tln roc'")),
 		("owner/app@", Scope.Install, usage("'owner/app@' has an empty selector after '@'")),
-		("a/b/c", Scope.Install, usage("'a/b/c' is not a package name: use a short name, owner/repo or host/path")),
+		# Slice 279b (D3, R-SC8, Q664 (4)): `a/b/c` is now a full name in `Install` and `Project` (`owner/repo/<shown>`), so the bad name of this row has 4 parts.
+		("a/b/c/d", Scope.Install, usage("'a/b/c/d' is not a package name: use a short name, owner/repo or host/path")),
 		("/x", Scope.Install, usage("'/x' is not a package name: use a short name, owner/repo or host/path")),
 		("a/", Scope.Install, usage("'a/' is not a package name: use a short name, owner/repo or host/path")),
 	]

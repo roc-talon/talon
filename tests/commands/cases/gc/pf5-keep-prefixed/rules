@@ -1,0 +1,4 @@
+Slice 279b (L2-B4). R-GC2 R-GC4 R-ID5 Q658 part 2 (B4, M5): `tln cache gc --dry-run`, gc-age 30 days (default), TALON_NOW 2026-10-15. The live project `p1` holds the bare roc-signals 0.8.0
+platform `<B>`; its header (the real header of 0.8.0, cut to the `engine` entry) names `engine-<E>`. All package dirs are old (fx/mtimes). `packages/<B>` and `packages/<E>` stay (the keep set
+has `<E>`, never `engine-<E>`); `packages/<b7>` (no project uses it) goes, so the run shows that GC removes an old dir.
+Red before 279b: the `engine-` URL is foreign (279a), so it names nothing, and `packages/<E>` would go.

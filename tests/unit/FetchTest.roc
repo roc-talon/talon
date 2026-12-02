@@ -241,3 +241,27 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 279b. L0-B9 (and L0-B1 for the paths). R-SE18 R-FE3 R-DA4 R-ID5 R-LY1 Q658 part 2 (B3, M5, M9): the prefix never enters a path. For each prefix of the scope (section 5:
+# `engine-`, `..`, `a%20`, a backslash, `Engine-`, a NUL byte, 1000 bytes), the item is `<pkgs>/<H>` (the dir of roc, RESULT 4 F1), the temp is `<pkgs>/<H>.<hex>.tmp`, the archive is
+# `<temp>/<H>.tar.zst` (`roc unbundle` refuses `<prefix><H>.tar.zst`, F2) and the extracted dir `<temp>/<H>`. The URL keeps the prefix. The name in a message is the name P5 and the version.
+# Red before 279b: each URL is foreign (exit 2, `is not a package release URL`).
+expect {
+	h = "AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU"
+	at = |prefix| "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.8.0/${prefix}${h}.tar.zst"
+	temp = "/c/roc/packages/${h}.0123456789abcdef.tmp"
+	paths = Ok((h, "/c/roc/packages/${h}", temp, "${temp}/${h}.tar.zst", "${temp}/${h}"))
+	view = |url| match Fetch.plan({ roots, url, hex: "0123456789abcdef" }) {
+		Ok(p) => Ok((p.hash, p.item, p.temp, p.archive, p.extracted))
+		Err(fail) => Err((fail.kind.code(), fail.message))
+	}
+	prefixes = ["engine-", "..", "a%20", "\\", "Engine-", "\u(0)", "x".repeat(999).concat("-")]
+	# Only the index of a bad row: a NUL byte in the log would make it binary.
+	bad = prefixes.map_with_index(|prefix, i| (i, prefix)).keep_if(|(_, prefix)| view(at(prefix)) != paths).map(|(i, _)| i)
+	what = match Fetch.plan({ roots, url: at("engine-"), hex: "0123456789abcdef" }) {
+		Ok(p) => Ok((p.url, p.what))
+		Err(fail) => Err(fail.message)
+	}
+	dbg (bad, what)
+	bad == [] and what == Ok((at("engine-"), "lukewilliamboswell/roc-signals/engine 0.8.0"))
+}

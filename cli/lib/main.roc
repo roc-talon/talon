@@ -275,7 +275,7 @@ package
 	{
 		base58: "https://github.com/Karakatiza666/roc-base58/releases/download/0.2.0/Et5PLHREoFdP2utHnW6UKQUo9F1bfcNZKj6AeP5wTAGP.tar.zst",
 		ed25519: "https://github.com/Karakatiza666/roc-ed25519/releases/download/0.1.0/HrAdxCQXofHbDHhgxv6qywS5hozKum4dpEu3dn34h8op.tar.zst",
-		header: "https://github.com/Karakatiza666/roc-app-header/releases/download/0.1.1/Ev4sYWkY8XDbQsPxtaaXZaARYjH9KS2x2dbmVch2d4qS.tar.zst",
+		header: "https://github.com/Karakatiza666/roc-app-header/releases/download/0.2.0/FzQMiNUEVVqPzCqcXZjQvnYUEFJUshLZK63tCPytRyNU.tar.zst",
 		records: "../../packages/records/main.roc",
 		resolve: "../../packages/resolve/main.roc",
 		semver: "https://github.com/Karakatiza666/roc-semver/releases/download/0.2.1/6BPnjRNpioc4pS8vxuiYDV3kNi13wMC6emA4qiPHK75L.tar.zst",

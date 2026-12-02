@@ -377,3 +377,75 @@ expect {
 	dbg got
 	got == [("0.26.0-rc1", form_of("json"), "0.26"), ("0.26.0", form_of("json"), "0.26")]
 }
+
+# ---- Slice 279b (docs/slices/279-hash-text-prefixes.md, Design Q658 part 2) ----
+
+# Slice 279b. L0-B6. R-ID2 R-C2 R-C8 R-AL9 Q658 part 2 Q279-1 (B1, C12, M6): the header of the real roc-signals 0.8.0 platform (research/index-missing/fixtures/signals-0.8.0-main.roc).
+# The app holds the bare platform 0.8.0 (hash A), and the platform names `engine-<B>.tar.zst` of the same release (hash B). For roc these are 2 groups (the prefix is in the group, F3),
+# so the walk is `Done` with 2 release rows: no `ContentConflict`, no R-C8 clash. The row of the engine has the name P5 and the form with the prefix. 2 `engine-` URLs of one version with
+# 2 hashes are still one group: `ContentConflict` (byte order: `7uUr...` before `AEVC...`).
+# Red before 279b: the `engine-` URL is foreign (279a), so it is a `Foreign` row and never needed.
+expect {
+	base = "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.8.0"
+	pf = "${base}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst"
+	engine = "${base}/engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst"
+	engine2 = "${base}/engine-7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.tar.zst"
+	form = "github.com/lukewilliamboswell/roc-signals/releases/download/{v}/"
+	got = match Closure.step({ file, entries: [plat("pf", pf)], nodes: [node(pf, [dep("engine", engine)]), node(engine, [])] }) {
+		Done(walked) => Ok((walked.rows.map(|r| (r.id, r.kind, r.name, r.form, r.direct)), Closure.clashes(walked.rows).len()))
+		Need(ids) => Err(Need(ids))
+		Fail(problem) => Err(Fail(problem))
+	}
+	want = Ok((
+		[
+			(pf, Release, "lukewilliamboswell/roc-signals", form, Bool.True),
+			(engine, Release, "lukewilliamboswell/roc-signals/engine", "${form}engine-", Bool.False),
+		],
+		0,
+	))
+	two = Closure.step({ file, entries: [plat("pf", pf), dep("engine", engine2)], nodes: [node(pf, [dep("engine", engine)]), node(engine, []), node(engine2, [])] })
+	dbg (got, two)
+	got == want and two == Fail(ContentConflict([engine2, engine]))
+}
+
+# Slice 279b. R-H7 R-C2 (B1, risk of the scope brief "Closure.made_up"): a path entry gets a made-up release URL for Mvs (`made_up`: the bytes of the path as 3-digit numbers, in the
+# dir and in the file name). With roc-app-header 0.2.0 the hash is the trailing base58 run of the file name, and `0` is not base58: a path whose last byte has a code that ends in 0
+# (`n` 110, `d` 100) gives a made-up name that ends in `0`, so no hash (`NoHash`), and the path edge would lose its Mvs URL. The walk must be the same as for a path that ends in `.roc`
+# (`c` 99): each path file is a row, its node is read and its URL entries join the closure. Proposed fix (for the code agent): a made-up file name that always ends in a base58
+# character (for example `x<code>x.tar.zst`). This block is green with and without that trailing `x` (a path row is walked also with no Mvs URL), so it guards the rows only;
+# the check of the made-up hash is the gap test of mutation M12 below (a lost R-C2 `VersionConflict`).
+expect {
+	entries = [dep("fun", "../lib/fun"), dep("old", "../lib/old"), dep("main", "../lib/main.roc")]
+	n_fun = node("/p/lib/fun", [dep("lex", u("lex", "1.0.0"))])
+	n_old = node("/p/lib/old", [dep("text", u("text", "1.0.0"))])
+	n_main = node("/p/lib/main.roc", [])
+	nodes = [n_fun, n_old, n_main, node(u("lex", "1.0.0"), []), node(u("text", "1.0.0"), [])]
+	got = Closure.step({ file, entries, nodes: [] })
+	done = Closure.step({ file, entries, nodes })
+	want_rows = [
+		other(Path, "/p/lib/fun", "fun", "../lib/fun", Err(None)),
+		other(Path, "/p/lib/old", "old", "../lib/old", Err(None)),
+		other(Path, "/p/lib/main.roc", "main", "../lib/main.roc", Err(None)),
+		rel("lex", "1.0.0", "lex", { series: "1", via: Ok("fun"), raised: no_raise, is_pf: Bool.False }),
+		rel("text", "1.0.0", "text", { series: "1", via: Ok("old"), raised: no_raise, is_pf: Bool.False }),
+	]
+	rows_ok = match done {
+		Done(walked) => walked.rows == want_rows
+		_ => Bool.False
+	}
+	dbg (got, done)
+	got == Need(["/p/lib/fun", "/p/lib/old", "/p/lib/main.roc"]) and rows_ok
+}
+
+# Slice 279b gap (mutation M12). R-H7 R-C2 R-AL9 (N3): a path entry whose made-up URL has a hash joins Mvs. `../lib/fun` ends in `n` (110), so the made-up name ends in `0` without the trailing `x`:
+# no hash, no Mvs URL, and the dep `lex 1.1.0` of the path file is never compared with the header pin `lex 1.0.0` (R-C2 `VersionConflict` is lost, the walk says Done).
+expect {
+	entries = [dep("lex", u("lex", "1.0.0")), dep("fun", "../lib/fun")]
+	nodes = [node("/p/lib/fun", [dep("lex", u("lex", "1.1.0"))]), node(u("lex", "1.0.0"), []), node(u("lex", "1.1.0"), [])]
+	got = Closure.step({ file, entries, nodes })
+	dbg got
+	match got {
+		Fail(VersionConflict(rows)) => rows.len() == 1
+		_ => Bool.False
+	}
+}

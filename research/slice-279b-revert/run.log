@@ -1,0 +1,18 @@
+base L0: PASS
+base L2: commands: 12 passed, 0 failed 
+M1: killed by L0 [IdentTest IndexTest FetchTest GcTest]: FAIL(exit 1)  42 passed; 5 failed; 0 compiler errors; 
+M2: killed by L0 [IdentTest AliasTest LookupTest]: FAIL(exit 1)  27 passed; 1 failed; 0 compiler errors; 
+M3: killed by L0 [IdentTest IndexTest AliasTest]: FAIL(exit 1)  33 passed; 3 failed; 0 compiler errors; 
+M4: killed by L0 [IndexTest]: FAIL(exit 1)  14 passed; 2 failed; 0 compiler errors; 
+M5: L0 [IndexTest] PASS; L2 [add/pf2-bare]: commands: 1 passed, 0 failed 
+M6: killed by L0 [IndexTest AddTest PickTest]: FAIL(exit 1)  34 passed; 1 failed; 0 compiler errors; 
+M7: L0 [FullnameTest] PASS; L2 [registry/pf7b registry/pf7-add-prefixed]: registry/pf7b-add-bare-registry commands: 1 passed, 1 failed 
+M8: L0 [ClosureindexTest ClosureTest FullnameTest] PASS; L2 [registry/pf7-add-prefixed registry/pf8-offline-prefixed]: registry/pf8-offline-prefixed commands: 1 passed, 1 failed 
+M9: L0 [] PASS; L2 [update/pf9-audit]: update/pf9-audit-prefixed commands: 0 passed, 1 failed 
+M10: killed by L0 [PublishTest]: FAIL(exit 1)  30 passed; 1 failed; 0 compiler errors; 
+M11: L0 [PublishTest] PASS; L2 [publish/pf6-multi]: publish/pf6-multi-package commands: 0 passed, 1 failed 
+M12: L0 [ClosureTest] PASS; L2 [install/ht2-padded]: commands: 1 passed, 0 failed 
+
+real	1m42.271s
+user	5m51.090s
+sys	0m56.307s

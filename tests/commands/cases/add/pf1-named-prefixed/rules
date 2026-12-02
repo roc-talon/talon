@@ -1,0 +1,6 @@
+Slice 279b (L2-B1, L2-B3 naming). R-ID3 R-SC8 R-AD8 R-DI4 R-DI5 R-FE2 R-FE3 R-FE4 R-DA4 Q658 part 2 Q664 Q279-5 Q279-6 Q279-7: ONLINE `tln add lukewilliamboswell/roc-signals/engine` in `direct`.
+The release 0.8.0 has the assets of the real release: `engine-<E>`, the bare `<B>`, `signals-<S>` and other files. The name `owner/repo/<shown>` selects the `engine-` package (Q279-5).
+The list call is for `lukewilliamboswell/roc-signals` (owner and repo only). The download URL keeps the prefix; the file is `packages/<E>.<hex>.tmp/<E>.tar.zst` (no prefix: roc refuses
+`engine-<E>.tar.zst`, research/zero-hash/RESULT.md F2), `roc unbundle <E>.tar.zst`, and the dir is `packages/<E>` (the dir of roc, F1). The default alias is `engine` (Q279-7), the shown
+name is `lukewilliamboswell/roc-signals/engine` (P5). `--dry-run`: the header is not written. Exit 0.
+Red before 279b: `lukewilliamboswell/roc-signals/engine` is no GitHub repository name, and the `engine-` asset is no package asset.

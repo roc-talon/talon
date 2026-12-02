@@ -6,7 +6,7 @@ import Selector
 ##
 ## | Field | Holds |
 ## | --- | --- |
-## | `form` | `Bare`: an alias or a short name (no `/`). `Full`: `owner/repo` (R-SC7). `HostPath`: `host/path` with 2 or more `/` and a `.` in the first part (Design 4.1, R-ID3). |
+## | `form` | `Bare`: an alias or a short name (no `/`). `Full`: `owner/repo` (R-SC7), or `owner/repo/<shown>` of a prefixed package in the scopes `Install` and `Project` (slice 279b, R-SC8). `HostPath`: `host/path` with 2 or more `/` and a `.` in the first part (Design 4.1, R-ID3). |
 ## | `name` | The name text. For the short forms of `tln roc` (R-SL2): `roc-lang/roc`, with form `Full`. |
 ## | `selector` | `Err(None)` when the text has no `@`. Else the parsed selector (`Selector.parse`). |
 ##
@@ -67,7 +67,7 @@ parse_in = |text, scope, git| {
 		Ok({ before, after }) => (before, Ok(after))
 		Err(NotFound) => (text, Err(None))
 	}
-	form = form_of(name)?
+	form = form_of(name, scope)?
 	match sel {
 		Err(None) => Ok({ form, name, selector: Err(None) })
 		Ok(sel_text) => with_selector(text, name, sel_text, scope, git)
@@ -77,7 +77,7 @@ parse_in = |text, scope, git| {
 # A full ref: the selector text is read and checked for the scope.
 with_selector : Str, Str, Str, Scope, Bool -> Try(Ref, Fail)
 with_selector = |text, name, sel_text, scope, git| {
-	form = form_of(name)?
+	form = form_of(name, scope)?
 	selector = match Selector.parse(sel_text, git) {
 		Ok(sel) => sel
 		Err(Empty) => return Err(usage("'${text}' has an empty selector after '@'"))
@@ -109,8 +109,9 @@ check_scope = |selector, scope, text, sel_text| {
 }
 
 # D6: `Bare` has no `/`. `Full` has one, with 2 parts. `HostPath` has 2 or more, and a `.` in the first part.
-form_of : Str -> Try([Bare, Full, HostPath], Fail)
-form_of = |name| {
+# Slice 279b (R-SC8, R-ID3, Q664 (4), Q279-5): in the scopes `Install` and `Project`, `owner/repo/<shown>` (3 parts, no `.` in the first part) is `Full`: the name of a prefixed package.
+form_of : Str, Scope -> Try([Bare, Full, HostPath], Fail)
+form_of = |name, scope| {
 	parts = name.split_on("/")
 	bad = Err(usage("'${name}' is not a package name: use a short name, owner/repo or host/path"))
 	if parts.any(|part| part.is_empty()) {
@@ -119,7 +120,9 @@ form_of = |name| {
 		match parts {
 			[_] => Ok(Bare)
 			[_, _] => Ok(Full)
-			[first, ..] => if (first.contains(".")) Ok(HostPath) else bad
+			[first, ..] if first.contains(".") => Ok(HostPath)
+			[_, _, _] if scope == Scope.Install or scope == Scope.Project => Ok(Full)
+			[_, ..] => bad
 			[] => bad
 		}
 	}

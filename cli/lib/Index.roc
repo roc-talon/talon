@@ -32,7 +32,7 @@ Index :: [].{
 	## | # | Test | Rule |
 	## | --- | --- | --- |
 	## | 1 | It is not a draft and not a prerelease | R-DI3 |
-	## | 2 | Exactly one asset is named `<hash>.tar.zst` where `<hash>` is base58 text of 32 bytes. Other names do not count (`docs.tar.gz`, `<hash>.tar.zst.intoto.jsonl`, a name with a bad hash). With 2 or more such assets: no candidate, and a warning (below). With none: no candidate and no warning. | R-DI4 |
+	## | 2 | A package asset is named `<prefix><hash>.tar.zst`: `<hash>` is the trailing base58 run of the name before `.tar.zst` and the roc text of a hash (`Ident.hash_text`), `<prefix>` the text before it (slice 279b, U7). Other names do not count (`docs.tar.gz`, `<hash>.tar.zst.intoto.jsonl`, a name with a bad hash). A name with a byte that a URL must percent-encode is not a package asset, with a warning (Q279-9). Each prefix (and the bare name) with exactly one asset gives one candidate, in its own group. With 2 or more assets of one prefix: no candidate of that prefix, and a warning (below). With none: no candidate and no warning. | R-DI4 |
 	## | 3 | `Ident.tag_kind(<tag>)` is not `Refused` (nothing or a semver pre-release after the run, slice 281a), and `Ident.of_url(<the asset URL>)` is `Ok`: one `X.Y.Z` run, not `0.0.0`. The tag text before the run is part of the group. | R-DI5 |
 	## | 4 | It is not a re-release (R-DI15): no URL of `known` has the same group and the same version with another hash | R-DI15 |
 	##
@@ -43,7 +43,8 @@ Index :: [].{
 	##
 	## | Case | Text |
 	## | --- | --- |
-	## | 2 or more package assets | `<owner>/<repo> <tag>: the release has 2 package assets (<hash>, <hash>). It is not a candidate.` The count and the hashes are in the order of the assets. |
+	## | 2 or more package assets of one prefix (P4, slice 279b) | `<owner>/<repo> <tag>: the release has 2 package assets with the prefix <prefix> (<hash>, <hash>). They are not candidates.`, bare: `... with no prefix ...`. The count and the hashes are in the order of the assets. |
+	## | A name that a URL must percent-encode (P7, slice 279b, Q279-9) | `<owner>/<repo> <tag>: the asset <name> has a character that a URL must percent-encode. It is not a package asset.` |
 	## | Re-release | `<owner>/<repo> <tag>: the release has the hash <new>, but Talon knows <known URL> with the hash <old>. It is not a candidate.` |
 	candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str) } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
 	candidates = |facts| {
@@ -59,15 +60,15 @@ Index :: [].{
 			)
 	}
 
-	## Slice 221 (R-PUB2, R-DI4): the package assets of one release object (the pairs of its JSON object): the assets named `<hash>.tar.zst` with a base58 hash of 32 bytes, in the order of the assets. `tln publish` reads one release, not a page.
-	assets_of : List((Str, JsonDoc)) -> List({ name : Str, hash : Str, size : U64 })
+	## Slice 221 (R-PUB2, R-DI4): the package assets of one release object (the pairs of its JSON object): the assets named `<prefix><hash>.tar.zst` (slice 279b), in the order of the assets. `hash` has no prefix. `tln publish` reads one release, not a page.
+	assets_of : List((Str, JsonDoc)) -> List({ name : Str, prefix : Str, hash : Str, size : U64 })
 	assets_of = |pairs| package_assets(pairs)
 
 	## The candidates of one group (R-DI6): those whose `ident.group` equals `group`. The order stays.
 	in_group : { list : List(Candidate), group : { form : Str, series : Str } } -> List(Candidate)
 	in_group = |facts| facts.list.keep_if(|c| c.ident.group == facts.group)
 
-	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the newest candidate by `published_at` (the first one wins a tie) that `range` admits
+	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the newest candidate by `published_at` (a tie: `newest_admitted`) that `range` admits
 	## (slice 281a, Q281-6 (a): a newer pre-release never gives the form), and all candidates in that URL form, of every series, in the order of `list`. `note` is a note when the repository has candidates in
 	## other URL forms: `<name> also has releases in other URL forms: <form>, <form>` (the forms in byte order, `name` is `<owner>/<repo>`). With no
 	## candidate that `range` admits: `Err(NoCandidate)`. A caller with no selector gives `*`.
@@ -76,7 +77,8 @@ Index :: [].{
 		Err(None) => Err(NoCandidate)
 		Ok(newest) => {
 			form = newest.ident.group.form
-			others = Text.sorted_unique(facts.list.map(|c| c.ident.group.form).keep_if(|f| f != form))
+			# Q281-14 (the user, 2026-12-02): a form with only pre-releases is not named in the note.
+			others = Text.sorted_unique(facts.list.keep_if(|c| !c.ident.version.contains("-")).map(|c| c.ident.group.form).keep_if(|f| f != form))
 			Ok({
 				form,
 				list: facts.list.keep_if(|c| c.ident.group.form == form),
@@ -90,12 +92,24 @@ Index :: [].{
 	}
 
 	## Slice 263 (R-DI7, R-AD25, R-AD32, R-AD33, Design Q643): the candidate of a new name of `tln add` whose header gives the kind before the pick. It is the newest candidate
-	## (the highest `published_at`, the first one wins a tie) that `range` admits (`Ranges.admits`). A candidate that the range does not admit is never read (R-DI7: the archive
+	## (the highest `published_at`; in a tie a bare package before a prefixed one, slice 279b, R-DI6, Q279-4; else the first one wins a tie) that `range` admits (`Ranges.admits`). A candidate that the range does not admit is never read (R-DI7: the archive
 	## is read only when the solver can ask for it). `Err(None)` when the range admits no candidate.
 	newest_admitted : { list : List(Candidate), range : Str } -> Try(Candidate, [None])
 	newest_admitted = |facts| match facts.list.keep_if(|c| Ranges.admits({ ranges: [facts.range], version: c.ident.version })) {
 		[] => Err(None)
-		[first, .. as rest] => Ok(rest.fold(first, |best, c| if (c.published_at > best.published_at) c else best))
+		[first, .. as rest] => Ok(rest.fold(first, |best, c| if (c.published_at > best.published_at or (c.published_at == best.published_at and c.ident.prefix.is_empty() and !best.ident.prefix.is_empty())) c else best))
+	}
+
+	## Slice 279b (R-DI6, Q664 (3), Q279-4, text P8): `tln add owner/repo` stops when the newest candidate that `range` admits (`newest_admitted`) is a prefixed package: its release has
+	## no bare package. The message names the release and the shown names (R-ID3) of the candidates of that release, in the order of `list`:
+	## `<owner>/<repo> <tag> has only prefixed packages: <shown name>, <shown name>. Name one of them.` `Err(None)` when the newest one is bare, or when no candidate is admitted.
+	only_prefixed : { name : Str, list : List(Candidate), range : Str } -> Try(Str, [None])
+	only_prefixed = |facts| match Index.newest_admitted({ list: facts.list, range: facts.range }) {
+		Ok(newest) if !newest.ident.prefix.is_empty() => {
+			names = facts.list.keep_if(|c| c.tag == newest.tag).map(|c| c.ident.name ?? c.url)
+			Ok("${facts.name} ${newest.tag} has only prefixed packages: ${Str.join_with(names, ", ")}. Name one of them.")
+		}
+		_ => Err(None)
 	}
 
 	## The order in which the solver asks for candidates (R-DI9, the strategy): `Highest` is the newest version first, `Lowest` the oldest
@@ -164,29 +178,37 @@ read_assets = |ctx, found, pairs, tag| {
 	name = "${ctx.owner}/${ctx.repo} ${tag}"
 	base = "https://github.com/${ctx.owner}/${ctx.repo}/releases/download/${tag}"
 	assets = package_assets(pairs)
-	match assets {
-		[] => Ok(found)
-		[one] => {
-			url = "${base}/${one.name}"
-			match Ident.of_url(url) {
-				Err(Foreign) => Ok(found)
-				Ok(ident) => {
-					published_at = match field(pairs, "published_at") {
-						Ok(Text(t)) => Clock.parse_utc(t).map_err(|BadTime| Bad)?
-						_ => return Err(Bad)
-					}
-					match re_release(ctx.known, ident) {
-						Ok(old) => Ok({ ..found, warnings: found.warnings.append("${name}: the release has the hash ${ident.hash}, but Talon knows ${old.url} with the hash ${old.hash}. It is not a candidate.") })
-						Err(NotFound) => Ok({ ..found, list: found.list.append({ url, ident, tag, published_at, size: one.size }) })
+	# Q279-9 (P7): a name that a URL must percent-encode.
+	encoded = asset_names(pairs).keep_if(|n| asset_kind(n) == Encode).map(|n| "${name}: the asset ${n} has a character that a URL must percent-encode. It is not a package asset.")
+	start = { ..found, warnings: found.warnings.concat(encoded) }
+	# R-DI4 (slice 279b): one candidate for each prefix with exactly one asset, in the order of the first asset of each prefix.
+	prefixes = assets.fold([], |seen, a| if (seen.contains(a.prefix)) seen else seen.append(a.prefix))
+	prefixes.fold_try(
+		start,
+		|acc, prefix| match assets.keep_if(|a| a.prefix == prefix) {
+			[one] => {
+				url = "${base}/${one.name}"
+				match Ident.of_url(url) {
+					Err(Foreign) => Ok(acc)
+					Ok(ident) => {
+						published_at = match field(pairs, "published_at") {
+							Ok(Text(t)) => Clock.parse_utc(t).map_err(|BadTime| Bad)?
+							_ => return Err(Bad)
+						}
+						match re_release(ctx.known, ident) {
+							Ok(old) => Ok({ ..acc, warnings: acc.warnings.append("${name}: the release has the hash ${ident.hash}, but Talon knows ${old.url} with the hash ${old.hash}. It is not a candidate.") })
+							Err(NotFound) => Ok({ ..acc, list: acc.list.append({ url, ident, tag, published_at, size: one.size }) })
+						}
 					}
 				}
 			}
-		}
-		_ => {
-			hashes = Str.join_with(assets.map(|a| a.hash), ", ")
-			Ok({ ..found, warnings: found.warnings.append("${name}: the release has ${assets.len().to_str()} package assets (${hashes}). It is not a candidate.") })
-		}
-	}
+			same => {
+				hashes = Str.join_with(same.map(|a| a.hash), ", ")
+				which = if (prefix.is_empty()) "with no prefix" else "with the prefix ${prefix}"
+				Ok({ ..acc, warnings: acc.warnings.append("${name}: the release has ${same.len().to_str()} package assets ${which} (${hashes}). They are not candidates.") })
+			}
+		},
+	)
 }
 
 field : List((Str, JsonDoc)), Str -> Try(JsonDoc, [NotFound])
@@ -201,23 +223,24 @@ is_true = |pairs, key| match field(pairs, key) {
 	_ => Bool.False
 }
 
-# The assets named `<hash>.tar.zst` with a base58 hash of 32 bytes (R-DI4, G1).
-package_assets : List((Str, JsonDoc)) -> List({ name : Str, hash : Str, size : U64 })
+# The package assets (R-DI4, G1, slice 279b): `<prefix><hash>.tar.zst` with a hash text, and no byte that a URL must percent-encode. `hash` has no prefix.
+package_assets : List((Str, JsonDoc)) -> List({ name : Str, prefix : Str, hash : Str, size : U64 })
 package_assets = |pairs| match field(pairs, "assets") {
 	Ok(Arr(items)) => items.keep_oks(
 		|item| match item {
 			Obj(asset) => match field(asset, "name") {
-				Ok(Text(name)) => if is_package_name(name) {
-					Ok({
-						name,
-						hash: name.drop_suffix(".tar.zst"),
-						size: match field(asset, "size") {
-							Ok(Num(n)) => if (n >= 0) n.to_u64_wrap() else 0
-							_ => 0
-						},
-					})
-				} else {
-					Err(NotAPackage)
+				Ok(Text(name)) => match asset_kind(name) {
+					Package({ prefix, hash }) =>
+						Ok({
+							name,
+							prefix,
+							hash,
+							size: match field(asset, "size") {
+								Ok(Num(n)) => if (n >= 0) n.to_u64_wrap() else 0
+								_ => 0
+							},
+						})
+					_ => Err(NotAPackage)
 				}
 				_ => Err(NotAPackage)
 			}
@@ -227,9 +250,52 @@ package_assets = |pairs| match field(pairs, "assets") {
 	_ => []
 }
 
-# R-DI4 (slice 279a): the stem is a hash text by the one hash rule (`Ident.hash_text`). A padded or short stem is not a package asset.
-is_package_name : Str -> Bool
-is_package_name = |name| name.ends_with(".tar.zst") and Ident.hash_text(name.drop_suffix(".tar.zst")).is_ok()
+# The names of the assets (text names only), in order.
+asset_names : List((Str, JsonDoc)) -> List(Str)
+asset_names = |pairs| match field(pairs, "assets") {
+	Ok(Arr(items)) => items.keep_oks(
+		|item| match item {
+			Obj(asset) => match field(asset, "name") {
+				Ok(Text(name)) => Ok(name)
+				_ => Err(NoName)
+			}
+			_ => Err(NoName)
+		},
+	)
+	_ => []
+}
+
+# R-DI4 (slice 279a, 279b): an asset name `<prefix><hash>.tar.zst`. The hash is the trailing base58 run before `.tar.zst` (U7) and must pass the one hash rule (`Ident.hash_text`).
+# A padded or short run is not a package. A package name with a byte that a URL must percent-encode is `Encode` (Q279-9).
+asset_kind : Str -> [Package({ prefix : Str, hash : Str }), Encode, Other]
+asset_kind = |name| if !name.ends_with(".tar.zst") {
+	Other
+} else {
+	stem = name.drop_suffix(".tar.zst").to_utf8()
+	var $start = stem.len()
+	while $start > 0 and is_base58(stem.get($start - 1) ?? 0) {
+		$start = $start - 1
+	}
+	hash = Str.from_utf8_lossy(stem.drop_first($start))
+	if Ident.hash_text(hash).is_err() {
+		Other
+	} else if name.to_utf8().any(must_encode) {
+		Encode
+	} else {
+		Package({ prefix: Str.from_utf8_lossy(stem.take_first($start)), hash })
+	}
+}
+
+# A base58 character (no `0`, `O`, `I`, `l`), as roc reads a hash.
+is_base58 : U8 -> Bool
+is_base58 = |b| [('1', '9'), ('A', 'H'), ('J', 'N'), ('P', 'Z'), ('a', 'k'), ('m', 'z')].any(|(lo, hi)| b >= lo and b <= hi)
+
+# Q279-9: a byte that a URL path segment must percent-encode (RFC 3986 `pchar`: the bytes that are not unreserved, not a sub-delim, not `:` or `@`). `%` counts: the name is not encoded.
+must_encode : U8 -> Bool
+must_encode = |b| {
+	unreserved = (b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9') or b == '-' or b == '.' or b == '_' or b == '~'
+	!(unreserved or "!$&'()*+,;=:@".to_utf8().contains(b))
+}
 
 # R-DI15: a known URL with the same group and version and another hash.
 re_release : List(Str), Ident -> Try(Ident, [NotFound])

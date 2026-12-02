@@ -1,5 +1,7 @@
 # Staged L2-A2 of slice 279a (waits for Q279-2)
 
+Done (slice 279b test agent, 2026-12-02): Q279-2 is answered (A) (Design Q664 (2)). The case is `tests/commands/cases/install/ht2-padded-entry/` (the pf entry is `acme/pfx` 0.1.0 with its package in the cache). The plan below is kept as the record.
+
 Not active: the behavior (a warning, an exit, or nothing) is question Q279-2, and the text is the TW24 proposal P2. When Q279-2 is answered (A), the test agent makes the case
 `tests/commands/cases/install/ht2-padded-entry/` from this plan and fixes the expected files with `UPDATE=1` on the green code, then reads each file.
 

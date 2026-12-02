@@ -356,7 +356,25 @@ expect {
 	rows = [
 		("no selector, only pre-releases", line(Err(None), "", ["0.26.0-rc1", "0.27.0-beta.1", "0.27.0-rc1", "0.27.0-rc2"]), "${head} '*' admits. ${tail} 0.27.0-rc2, 0.27.0-rc1, 0.27.0-beta.1."),
 		("latest (T12)", line(Ok(Selector.Latest), "latest", ["0.27.0-rc1"]), "${head} '*' admits. ${tail} 0.27.0-rc1."),
-		("a named pre-release (Q281-8)", line(Ok(Selector.Exact("0.27.0-rc1")), "0.27.0-rc1", ["0.26.0", "0.27.0-rc1"]), "${head} '=0.27.0-rc1' admits. ${tail} 0.27.0-rc1."),
+		# Q281-12 (decided by the user, 2026-12-02): a named pre-release is "no release" in 281a, with the short text `<name> has no release <version>.` (no sentence "Pre-releases are not chosen unless named").
+		("a named pre-release (Q281-8, Q281-12)", line(Ok(Selector.Exact("0.27.0-rc1")), "0.27.0-rc1", ["0.26.0", "0.27.0-rc1"]), "tln: error[usage]: acme/json has no release 0.27.0-rc1."),
+		("a named pre-release that is not in the list (Q281-12)", line(Ok(Selector.Exact("0.28.0-rc1")), "0.28.0-rc1", ["0.26.0", "0.27.0-rc1"]), "tln: error[usage]: acme/json has no release 0.28.0-rc1."),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 281a. R-SL12 Q662 Q281-13 (decided by the user, 2026-12-02): a pre-release is never in the list "Close versions" (of `tln add`, `Add.no_release`, and of `tln update`,
+# `Add.close_note`). A selector that is not a pre-release with finals and pre-releases left: the old text with the close finals only. Red before the change: the nearest versions include `1.1.0-rc1`.
+expect {
+	mixed = ["1.0.0", "1.1.0-rc1", "1.1.0", "1.2.0-beta.1", "1.2.0", "2.0.0-rc1"]
+	line = |sel, text| Fail.line(Add.no_release({ name: "acme/lex", selector: sel, text, versions: mixed }))
+	head = "tln: error[usage]: no release of acme/lex matches"
+	rows = [
+		("an exact final", line(Ok(Selector.Exact("1.1.5")), "1.1.5"), "${head} '1.1.5'. Close versions: 1.2.0, 1.1.0, 1.0.0."),
+		("a range", line(Ok(Selector.Range("^5")), "^5"), "${head} '^5'. Close versions: 1.2.0, 1.1.0, 1.0.0."),
+		("update: close_note", Add.close_note({ selector: Ok(Selector.Range("^5")), versions: mixed }), " Close versions: 1.2.0, 1.1.0, 1.0.0."),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
 	dbg bad

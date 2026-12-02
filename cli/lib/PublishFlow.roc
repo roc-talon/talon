@@ -50,17 +50,33 @@ PublishFlow :: [].{
 
 	## Returns the exit code.
 	run! : Fx, Args => I32
+
+	## Slice 279b (R-PUB2, Q279-8): one result line for each package. A failure after earlier packages: their lines, then the failure with its exit code.
 	run! = |fx, args| match flow!(fx, args) {
 		Err(fail) => Common.failed!(fx, args, fail)
-		Ok(done) => {
-			if args.json {
-				fx.out!(Out.json_ok({ command: args.typed, data: Publish.data(done.report) }))
-			} else {
-				for line in Publish.lines(done.report) {
-					fx.out!(line)
+		Ok(done) => match done.failure {
+			Ok(fail) => {
+				if !args.json {
+					for report in done.reports {
+						for line in Publish.lines(report) {
+							fx.out!(line)
+						}
+					}
 				}
+				Common.failed!(fx, args, fail)
 			}
-			0
+			Err(None) => {
+				if args.json {
+					fx.out!(Out.json_ok({ command: args.typed, data: Publish.data_all(done.reports) }))
+				} else {
+					for report in done.reports {
+						for line in Publish.lines(report) {
+							fx.out!(line)
+						}
+					}
+				}
+				0
+			}
 		}
 	}
 }
@@ -69,7 +85,7 @@ Report : { owner : Str, repo : Str, tag : Str, hash : Str, created : Bool, facts
 
 Run : { origin : Str, setting : Str, net : Net.Settings, oidc : Publish.Oidc }
 
-flow! : Fx, Args => Try({ report : Report }, Fail)
+flow! : Fx, Args => Try({ reports : List(Report), failure : Try(Fail, [None]) }, Fail)
 flow! = |fx, args| {
 	env = fx.env_all!()
 	roots = Roots.of_run!(fx, env)?
@@ -86,21 +102,48 @@ flow! = |fx, args| {
 	Publish.operand(args.operands)?
 	job = Publish.job(env)?
 	oidc = Publish.oidc(env)?
-	url = release!(fx, net, job)?
-	hash = match Ident.of_url(url) {
-		Ok(ident) => ident.hash
-		Err(Foreign) => return Err(Fail.new(Internal, "the asset URL ${url} is not a package URL"))
-	}
-	found = facts!(fx, roots, hash)?
-	check!(fx, args, { roots, origin, setting: IndexQuery.source({ flag: args.registry, env: net.registry, config: config.registry }), url })
+	urls = release!(fx, net, job)?
 	run = { origin, setting: IndexQuery.source({ flag: args.registry, env: net.registry, config: config.registry }), net, oidc }
-	token = token!(fx, run)?
-	sent = post!(fx, run, { url, facts: found.list }, { token, retries: 0, tries: 0, renewed: Bool.False })?
-	Ok({ report: { owner: job.owner, repo: job.repo, tag: job.tag, hash, created: sent.created, facts: found.list.len() } })
+	# Slice 279b (R-PUB2, Q279-8): each package in asset order, one OIDC token (read before the first request). A failure stops after the earlier ones.
+	var $reports = no_reports
+	var $token = Err(None)
+	for url in urls {
+		match one!(fx, args, { roots, run, job, url, token: $token }) {
+			Ok(sent) => {
+				$reports = $reports.append(sent.report)
+				$token = Ok(sent.token)
+			}
+			Err(fail) => return if ($reports.is_empty()) Err(fail) else Ok({ reports: $reports, failure: Ok(fail) })
+		}
+	}
+	Ok({ reports: $reports, failure: Err(None) })
 }
 
-# Step 3: the release of the tag, and the asset URL.
-release! : Fx, Net.Settings, Publish.Job => Try(Str, Fail)
+no_reports : List(Report)
+no_reports = []
+
+# Steps 4 to 7 for one package URL. `token` is the token of an earlier package, if any.
+one! : Fx, Args, { roots : Roots, run : Run, job : Publish.Job, url : Str, token : Try(Str, [None]) } => Try({ report : Report, token : Str }, Fail)
+one! = |fx, args, facts| {
+	url = facts.url
+	run = facts.run
+	(hash, repo) = match Ident.of_url(url) {
+		# P5: a prefixed package is named `owner/repo/<shown>` in its result line.
+		Ok(ident) => (ident.hash, (ident.name ?? "${facts.job.owner}/${facts.job.repo}").drop_prefix("${facts.job.owner}/"))
+		Err(Foreign) => return Err(Fail.new(Internal, "the asset URL ${url} is not a package URL"))
+	}
+	found = facts!(fx, facts.roots, hash)?
+	check!(fx, args, { roots: facts.roots, origin: run.origin, setting: run.setting, url })
+	token = match facts.token {
+		Ok(t) => t
+		Err(None) => token!(fx, run)?
+	}
+	(sent, used) = post!(fx, run, { url, facts: found.list }, { token, retries: 0, tries: 0, renewed: Bool.False })?
+	Ok({ report: { owner: facts.job.owner, repo, tag: facts.job.tag, hash, created: sent.created, facts: found.list.len() }, token: used })
+}
+
+# Step 3: the release of the tag, and the asset URL of each package (slice 279b, `Publish.assets`).
+release! : Fx, Net.Settings, Publish.Job => Try(List(Str), Fail)
 release! = |fx, net, job| {
 	url = Publish.release_url({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag })
 	gh = match net.token {
@@ -113,7 +156,7 @@ release! = |fx, net, job| {
 		Ok(answer) => if (answer.status == 403 or answer.status == 429) fx.clock!() else 0
 		Err(_) => 0
 	}
-	Publish.asset({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag, now, reply })
+	Publish.assets({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag, now, reply })
 }
 
 # Steps 4 and 5: the facts of the hash. A `compat.db` that is busy or cannot be read is one warning and no facts (Q517).
@@ -279,13 +322,13 @@ token! = |fx, run| Publish.token(fx.http_send!(Publish.token_request({ oidc: run
 State : { token : Str, retries : U64, tries : U64, renewed : Bool }
 
 # Step 7: the request, with the waits and the new token (R-AP34).
-post! : Fx, Run, { url : Str, facts : List(Publish.Fact) }, State => Try({ created : Bool, hash : Str, version : Str }, Fail)
+post! : Fx, Run, { url : Str, facts : List(Publish.Fact) }, State => Try(({ created : Bool, hash : Str, version : Str }, Str), Fail)
 post! = |fx, run, body, state| {
 	reply = fx.http_send!(Publish.request({ origin: run.origin, version: Help.version, token: state.token, url: body.url, facts: body.facts }))
 	tries = state.tries + 1
 	match Publish.next({ retries: state.retries, renewed: state.renewed, reply }) {
 		Done => match reply {
-			Ok(answer) => Publish.answer({ origin: run.origin, status: answer.status, body: answer.body })
+			Ok(answer) => Publish.answer({ origin: run.origin, status: answer.status, body: answer.body }).map_ok(|done| (done, state.token))
 			Err(_) => Err(Fail.new(Internal, "no answer after a good answer"))
 		}
 		Renew => {

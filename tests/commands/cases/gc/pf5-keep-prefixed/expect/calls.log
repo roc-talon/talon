@@ -1,0 +1,17 @@
+args
+env_all
+tty
+env_all
+clock
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains $HOME/.cache/roc/packages $HOME/.cache/roc/talon $HOME/.cache/roc/talon/tmp $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x
+list_dirs $HOME/.cache/roc
+read_files $HOME/.cache/roc/talon/projects.json
+read_files $PROJECT/p1/main.roc
+read_files $HOME/.cache/roc/packages/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA/main.roc
+read_files $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU/main.roc
+list_dirs $PROJECT/p1
+list_dirs $PROJECT
+list_dirs $WORK
+read_files $PROJECT/p1/talon.toml $PROJECT/talon.toml $WORK/talon.toml
+tree_info $HOME/.cache/roc/packages/9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17

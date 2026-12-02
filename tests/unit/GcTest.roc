@@ -455,3 +455,20 @@ expect {
 		and Gc.data(sized).render()
 			== "{\"dry_run\":false,\"ran\":true,\"toolchains\":[\"t1\",\"t2\"],\"skipped\":[\"s1\"],\"compat\":[\"/c/c1\",\"/c/c1\"],\"stale\":[\"/c/x1\"],\"builds\":[\"/b/b1\"],\"packages\":[\"/c/roc/packages/p1\"],\"projects\":[\"/p/old/main.roc\"],\"sizes\":[{\"item\":\"t1\",\"bytes\":1500000},{\"item\":\"/c/c1\",\"bytes\":2000},{\"item\":\"/c/x1\",\"bytes\":999},{\"item\":\"/b/b1\",\"bytes\":3100000000},{\"item\":\"/c/roc/packages/p1\",\"bytes\":50}],\"freed\":3101503049}"
 }
+
+# Slice 279b. L0-B8. R-GC2 R-GC4 R-ID5 Q658 part 2 (B4): the keep set has the hash of each release URL that a live project uses, never with the file prefix. The header of roc-signals
+# 0.8.0 (the bare platform) names `engine-<H>` (research/index-missing/fixtures/signals-0.8.0-main.roc): the keep set has `<H>`, the name of the dir that roc and tln use (`packages/<H>`).
+# Red before 279b: the `engine-` URL is foreign, so it names nothing and `packages/<H>` is not kept.
+expect {
+	base = "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.8.0"
+	pf = "${base}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst"
+	engine = "${base}/engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst"
+	project = { path: "/p/web/main.roc", text: Ok("app [main] {\n\tpf: platform \"${pf}\",\n}\n\nmain = {}\n") }
+	# The header of the platform node as a package header: the walk reads its entries the same way (only the URL matters here).
+	pf_header = "package [Web] {\n\tengine: \"${engine}\",\n}\n"
+	step0 = Gc.protected({ projects: [project], nodes: [] })
+	step1 = Gc.protected({ projects: [project], nodes: [{ id: pf, read: Ok(pf_header) }] })
+	step2 = Gc.protected({ projects: [project], nodes: [{ id: pf, read: Ok(pf_header) }, { id: engine, read: Ok("package [Engine] {}\n") }] })
+	dbg (step0, step1, step2)
+	step0 == Need([pf]) and step1 == Need([engine]) and step2 == Done(["AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU", "G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA"])
+}

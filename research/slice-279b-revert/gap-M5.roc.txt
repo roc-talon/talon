@@ -1,0 +1,8 @@
+
+# Slice 279b gap (mutation M5, Q279-9): `%` counts as a byte that a URL must percent-encode (the name is not encoded). A name with `%` is no package asset: P7, no candidate.
+expect {
+	releases = page([release({ repo: "lib", tag: "1.0.0", draft: Bool.False, pre: Bool.False, published: "2026-10-01T10:00:00Z", assets: [("a%2Fb-${h8}.tar.zst", 10)] })])
+	got = view(Index.candidates({ owner: "acme", repo: "lib", pages: [releases], known: [] }))
+	dbg got
+	got.map_ok(|found| (found.list.len(), found.warnings)) == Ok((0, ["acme/lib 1.0.0: the asset a%2Fb-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset."]))
+}

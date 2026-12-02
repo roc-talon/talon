@@ -179,7 +179,9 @@ expect {
 		("31 characters", "2222222222222222222222222222222"),
 		("a short fixture hash", "Aaa"),
 		("1: the text of hash 0 is short", "1"),
-		("a 0 in the text", "0LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17"),
+		# Slice 279b (U7): this row was `0LY5...` (a `0` first). By the prefix grammar `0` is then a prefix and `LY5...` a hash (a row of L0-B1), so the row has an `l` inside:
+		# the trailing base58 run after it has 20 characters (short).
+		("an l in the text", "9LY5pVf1tPH1sGnyVhEC45zlR7SZc3MApWRN8QvUat17"),
 		("45 characters", "222222222222222222222222222222222222222222222"),
 		("2^256 (44)", "JEKNVnkbo3jma5nREBBJCDoXFVeKkD56V3xKrvRmWxFH"),
 		("zz and a 44-character hash", "zz${z0}"),
@@ -306,4 +308,93 @@ expect {
 	bad_refused = refused.keep_if(|t| Ident.tag_kind(t) != Refused)
 	dbg (bad_finals, bad_pres, bad_refused)
 	bad_finals == [] and bad_pres == [] and bad_refused == []
+}
+
+# ---- Slice 279b (docs/slices/279-hash-text-prefixes.md, Design Q658 part 2 and the prefix grammar, Q664): prefixed bundle names ----
+
+# The real assets of `lukewilliamboswell/roc-signals` 0.8.0 (research/index-missing/fixtures/rel-signals-0.8.0.json): the bare platform, `engine-` and `signals-`.
+sig_bare = "G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA"
+
+sig_engine = "AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU"
+
+sig_url = |file| "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.8.0/${file}.tar.zst"
+
+# L0-B1. R-ID2 R-ID5 R-DI4 R-DI5 Q658 U7 (279b, B2, M5, M6): a file prefix before the hash. The hash is the trailing base58 run of the file name (`<H>`, never with the prefix); the
+# group form ends with the prefix (`.../{v}/engine-`), and a leading `roc-` stays in it (U6, M8). The name is `owner/repo/<shown>` and the label `<name>@<version>` (R-ID3, R-ID4,
+# Q279-5, Q279-6, text P5): `<shown>` is the prefix with its trailing non-alphanumeric characters cut and a leading `roc-` dropped; when it is empty, the prefix as is.
+# The prefixes of the scope (section 5): `engine-`, `roc-blueprint-core-`, `roc_x_`, `a.b.`, `-`, `..`, a backslash, a NUL byte, upper case, a 1000-byte prefix, `a%20` (the last
+# character `0` is not base58, so `%20` stays in the prefix). Another host: no name, the form ends with the prefix.
+# Red before 279b: roc-app-header 0.1.1 gives the whole stem (`engine-<H>`) as the hash, which is no hash text (279a), so each URL is `Err(Foreign)`.
+expect {
+	h = sig_engine
+	gh = |repo, prefix| "https://github.com/acme/${repo}/releases/download/0.8.0/${prefix}${h}.tar.zst"
+	form = |repo, prefix| "github.com/acme/${repo}/releases/download/{v}/${prefix}"
+	view = |url| match Ident.of_url(url) {
+		Ok(i) => Ok((i.name, i.version, i.series, i.group, i.label, i.hash))
+		Err(e) => Err(e)
+	}
+	named = |repo, prefix, shown| Ok((Ok("acme/${repo}/${shown}"), "0.8.0", "0.8", { form: form(repo, prefix), series: "0.8" }, Ok("acme/${repo}/${shown}@0.8.0"), h))
+	long = "x".repeat(999).concat("-")
+	rows = [
+		("engine-", gh("roc-signals", "engine-"), named("roc-signals", "engine-", "engine")),
+		("roc- is dropped in the shown name only", gh("roc-blueprint", "roc-blueprint-core-"), named("roc-blueprint", "roc-blueprint-core-", "blueprint-core")),
+		("roc_x_: no roc- to drop", gh("json", "roc_x_"), named("json", "roc_x_", "roc_x")),
+		("a.b.", gh("json", "a.b."), named("json", "a.b.", "a.b")),
+		("-: the shown name is empty, so the prefix as is", gh("json", "-"), named("json", "-", "-")),
+		("..", gh("json", ".."), named("json", "..", "..")),
+		("a backslash", gh("json", "\\"), named("json", "\\", "\\")),
+		("a NUL byte", gh("json", "\u(0)"), named("json", "\u(0)", "\u(0)")),
+		("upper case", gh("json", "Engine-"), named("json", "Engine-", "Engine")),
+		("1000 bytes: not cut", gh("json", long), named("json", long, "x".repeat(999))),
+		("a%20: the 0 is not base58", gh("json", "a%20"), named("json", "a%20", "a%20")),
+		("0: a prefix of one character that is not base58 (the old row of L0-A3)", gh("json", "0"), named("json", "0", "0")),
+		(
+			"another host: no name",
+			"https://example.com/pkgs/json/2.1.0/engine-${h}.tar.zst",
+			Ok((Err(NoName), "2.1.0", "2", { form: "example.com/pkgs/json/{v}/engine-", series: "2" }, Err(NoName), h)),
+		),
+	]
+	# Only the labels: the NUL row would put a NUL byte in the log.
+	bad = rows.keep_if(|(_, url, want)| view(url) != want).map(|(label, _, _)| label)
+	dbg bad
+	bad == []
+}
+
+# L0-B3. R-ID2 R-DI4 Q658 part 2 (279b, M6): the bare asset and the `engine-` asset of one release (roc-signals 0.8.0) are 2 packages: 2 groups (one series, 2 forms), 2 hashes,
+# 2 names and 2 labels. The bare one keeps the name `owner/repo` (R-ID3 is not changed for it).
+# Red before 279b: the `engine-` URL is `Err(Foreign)`.
+expect {
+	got = match (Ident.of_url(sig_url(sig_bare)), Ident.of_url(sig_url("engine-${sig_engine}"))) {
+		(Ok(bare), Ok(engine)) => Ok((bare.group != engine.group, bare.group.series == engine.group.series, bare.hash, engine.hash, bare.label, engine.label))
+		_ => Err(Foreign)
+	}
+	dbg got
+	got == Ok((Bool.True, Bool.True, sig_bare, sig_engine, Ok("lukewilliamboswell/roc-signals@0.8.0"), Ok("lukewilliamboswell/roc-signals/engine@0.8.0")))
+}
+
+# R-ID5 R-H4 Q658 (1) (3) (279b): the hash rule of 279a applies to the trailing run after the prefix. A padded run (`engine-13vAU...`) and a short run (31 characters) make the
+# URL foreign. `engine-zz<H44>`: `zz` is part of the run (U7), so the run has 46 characters: no hash. Green before 279b (each is foreign as a whole stem): a guard that the split does not
+# skip the hash rule.
+expect {
+	rows = [
+		("padded after a prefix", "engine-1${sat}"),
+		("short after a prefix", "engine-2222222222222222222222222222222"),
+		("zz and a 44-character hash after a prefix", "engine-zz${z0}"),
+		("a prefix and no hash", "engine-"),
+	]
+	bad = rows.keep_if(|(_, file)| Ident.of_url(sig_url(file)).is_ok()).map(|(label, _)| label)
+	dbg bad
+	bad == []
+}
+
+# Slice 279b, moved from research/slice-279b/IdentPrefix.roc.txt (`Ident.prefix` exists now).
+# L0-B1b. R-ID2 R-ID5 Q658 part 2 U7 (B2): the prefix of the file name, as written (bytes, no case change); empty for a bare asset and for `zz<H>` (U7: `zz` is part of the hash).
+expect {
+	at = |file| "https://github.com/acme/json/releases/download/0.8.0/${file}.tar.zst"
+	prefix_of = |url| Ident.of_url(url).map_ok(|i| i.prefix)
+	prefix_of(at("engine-${sig_engine}")) == Ok("engine-")
+		and prefix_of(at("roc-blueprint-core-${sig_engine}")) == Ok("roc-blueprint-core-")
+		and prefix_of(at("Engine-${sig_engine}")) == Ok("Engine-")
+		and prefix_of(at(sig_engine)) == Ok("")
+		and prefix_of(at("zz${z2}")) == Ok("")
 }

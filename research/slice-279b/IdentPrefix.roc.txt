@@ -1,0 +1,14 @@
+# MOVED (2026-12-02): this block is in tests/unit/IdentTest.roc now. Kept as the record.
+# Staged L0-B1b of slice 279b (TW18). New field of `Ident` (scope B2): `prefix : Str`, the file prefix before the hash (`PackageUrl.prefix` of roc-app-header 0.2.0), empty for a
+# bare asset. The test agent puts this block in tests/unit/IdentTest.roc when the field exists.
+
+# L0-B1b. R-ID2 R-ID5 Q658 part 2 U7 (B2): the prefix of the file name, as written (bytes, no case change); empty for a bare asset and for `zz<H>` (U7: `zz` is part of the hash).
+expect {
+	at = |file| "https://github.com/acme/json/releases/download/0.8.0/${file}.tar.zst"
+	prefix_of = |url| Ident.of_url(url).map_ok(|i| i.prefix)
+	prefix_of(at("engine-${sig_engine}")) == Ok("engine-")
+		and prefix_of(at("roc-blueprint-core-${sig_engine}")) == Ok("roc-blueprint-core-")
+		and prefix_of(at("Engine-${sig_engine}")) == Ok("Engine-")
+		and prefix_of(at(sig_engine)) == Ok("")
+		and prefix_of(at("zz${z2}")) == Ok("")
+}

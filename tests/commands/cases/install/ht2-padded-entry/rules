@@ -1,0 +1,4 @@
+Slice 279a L2-A2, made active in slice 279b (Q279-2 (A), Q664 (2)). R-H4 R-ID5 R-OUT2 Q658 (1) TW24: `tln install --no-check` of a header with the entry `sat` whose hash is padded
+(`13vAU...`, a leading `1` that roc does not write). The entry is foreign (R-H4): no index call, no download, not changed. One warning P2 (a proposal, TW24) names the roc text `3vAU...`,
+and the run goes on (no stop): the `pf` entry runs as before. Exit 0.
+Red now: no warning (279a makes the entry foreign with no text).

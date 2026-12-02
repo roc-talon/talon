@@ -180,10 +180,11 @@ key_of = |url| {
 }
 
 # A path file needs a URL for Mvs. The URL has the bytes of the path as digits, so it has no second version number and 2 files never share a group.
+# Slice 279b (N3): the file name ends in `x`, a base58 character, so the URL always has a hash (roc-app-header 0.2.0: the hash is the trailing base58 run, and `0` is not base58).
 made_up : Str -> Str
 made_up = |path| {
 	code = Str.join_with(path.to_utf8().map(|b| if (b < 10) "00${b.to_str()}" else if (b < 100) "0${b.to_str()}" else b.to_str()), "")
-	"https://talon.path/x${code}/1.0.0/x${code}.tar.zst"
+	"https://talon.path/x${code}/1.0.0/x${code}x.tar.zst"
 }
 
 edge_of : Str, Bool, Closure.Entry -> Try(Edge, [Skip])
@@ -321,7 +322,7 @@ row_of = |r| {
 	}
 }
 
-# `<owner>/<repo>` for GitHub, else the URL form with the version, no scheme and no `/` at the end (the text of `Fetch.name_of` without the version).
+# `<owner>/<repo>` (or `<owner>/<repo>/<shown>`, slice 279b) for GitHub, else the URL form with the version, no scheme and no `/` at the end (the text of `Fetch.name_of` without the version).
 name_of : Ident -> Str
 name_of = |ident| ident.name ?? ident.group.form.replace_each("{v}", ident.version).drop_suffix("/")
 

@@ -3,6 +3,7 @@ import Compiler
 import ConfigToml
 import Fail
 import Fx
+import Ident
 import Intent
 import Locked
 import NightlyPlan
@@ -109,6 +110,17 @@ ResolveLoad :: [].{
 			},
 		)
 		checked = members.map_try(|(file, locked, toml)| locked.map_ok(|l| { file, locked: l, toml }))?
+		# Slice 279b (R-H4, Q279-2, P2): a header entry with a padded hash is foreign; one warning for each such entry.
+		for m in checked {
+			for row in m.locked.rows {
+				if row.what == Foreign {
+					match Ident.padded_warning({ file: m.file, alias: row.alias, url: row.value }) {
+						Ok(w) => fx.err!("warning: ${w}\n")
+						Err(NotPadded) => {}
+					}
+				}
+			}
+		}
 		# R-TG3, R-TG4: a bad `[build] target` is exit 19 for the member that uses the file, when it is an app.
 		for m in checked {
 			match m.toml {

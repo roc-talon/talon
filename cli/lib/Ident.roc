@@ -9,12 +9,13 @@ import base58.Base58
 ## | Field | Holds | Rule |
 ## | --- | --- | --- |
 ## | `url` | The URL text, as given | |
-## | `name` | `owner/repo` for `https://github.com/<owner>/<repo>/releases/download/<tag>/<hash>.tar.zst`. Other URLs: `Err(NoName)` until question Q6 of the slice file is answered. | R-ID3 |
+## | `name` | `owner/repo` for `https://github.com/<owner>/<repo>/releases/download/<tag>/<hash>.tar.zst`. A prefixed asset (`<prefix><hash>.tar.zst`): `owner/repo/<shown>` (`shown`, slice 279b, Q664). Other URLs: `Err(NoName)` until question Q6 of the slice file is answered. | R-ID3 |
 ## | `version` | The `X.Y.Z` run of the URL, as `X.Y.Z`. With a semver pre-release after the run (`0.26.0-rc1`): `X.Y.Z-<pre>` (slice 281a, Q662) | R-ID4 |
 ## | `series` | The major, or `0.minor` below 1.0 | R-ID1 |
-## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash) and the series. A semver pre-release after the run is not in the form (slice 281a, Q662). The closure walk keeps the roc rule (`PackageUrl.group`, Q281-1 (a)) | R-ID2 |
+## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash; it ends with the file prefix, slice 279b) and the series. A semver pre-release after the run is not in the form (slice 281a, Q662). The closure walk keeps the roc rule (`PackageUrl.group`, Q281-1 (a)) | R-ID2 |
 ## | `label` | `<name>@<version>`: `roc-lang/unicode@4.2.0`. `Err(NoName)` when `name` is. | R-ID4 |
-## | `hash` | The hash of the URL: the content id. It must be the roc text of the hash (`hash_text`), else the URL is foreign | R-ID5 |
+## | `hash` | The hash of the URL: the content id, the trailing base58 run of the file name (never with the prefix). It must be the roc text of the hash (`hash_text`), else the URL is foreign | R-ID5 |
+## | `prefix` | The text of the file name before the hash (`engine-`), as written. Empty for a bare asset (slice 279b, Q658 part 2, U7) | R-ID2, R-DI4 |
 Ident := {
 	url : Str,
 	name : Try(Str, [NoName]),
@@ -23,6 +24,7 @@ Ident := {
 	group : { form : Str, series : Str },
 	label : Try(Str, [NoName]),
 	hash : Str,
+	prefix : Str,
 }.{
 	is_eq : _
 
@@ -34,7 +36,7 @@ Ident := {
 		Ok(parsed) => if (!Ident.safe_part(parsed.hash()) or Ident.hash_text(parsed.hash()).is_err()) Err(Foreign) else {
 			v = parsed.version()
 			final = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
-			name = github_name(parsed.url_form())
+			name = github_name(parsed.url_form()).map_ok(|repo| if (parsed.prefix().is_empty()) repo else "${repo}/${Ident.shown(parsed.prefix())}")
 			# Slice 281a (R-DI5, R-ID2, R-ID4, Q662): a semver pre-release after the run is part of the version, not of the group. Other text stays in the group (roc rule, Q281-7 (a)).
 			(version, form) = match form_kind(parsed.url_form()) {
 				Ok({ kind: PreRelease(pre), before, suffix, after }) => ("${final}-${pre}", "${before}{v}${after.drop_prefix(suffix)}")
@@ -48,8 +50,30 @@ Ident := {
 				group: { form, series: parsed.series() },
 				label: name.map_ok(|n| "${n}@${version}"),
 				hash: parsed.hash(),
+				prefix: parsed.prefix(),
 			})
 		}
+	}
+
+	## Slice 279b (R-ID3, Q664, text P5): the shown part of a file prefix. The prefix with its trailing non-alphanumeric (ASCII) characters cut, then a leading `roc-` dropped:
+	## `engine-` gives `engine`, `roc-blueprint-core-` gives `blueprint-core`, `a.b.` gives `a.b`. When that is empty (`-`, `..`), the prefix as is. Display only: the identity keeps the prefix.
+	## Q279b-1 (the user, 2026-12-02): the cut is first, then `roc-` is dropped only when text is left after it (`roc-` gives `roc`, `roc-x-` gives `x`).
+	shown : Str -> Str
+	shown = |prefix| {
+		bytes = prefix.to_utf8()
+		var $end = bytes.len()
+		while $end > 0 and !is_alnum(bytes.get($end - 1) ?? 0) {
+			$end = $end - 1
+		}
+		cut = Str.from_utf8_lossy(bytes.take_first($end)).drop_prefix("roc-")
+		if (cut.is_empty()) prefix else cut
+	}
+
+	## Slice 279b (R-ID3, R-DI2): the GitHub repository of a name: `owner/repo`, or `owner/repo/<shown>` of a prefixed package. Other texts: `Err(NotGithub)`.
+	github_repo : Str -> Try({ owner : Str, repo : Str }, [NotGithub])
+	github_repo = |name| match name.split_on("/") {
+		[owner, repo] | [owner, repo, _] if !owner.is_empty() and !repo.is_empty() and !owner.contains(".") => Ok({ owner, repo })
+		_ => Err(NotGithub)
 	}
 
 	## Slice 281a (R-DI5, R-PU6, Q662, Q281-11 (b)): the kind of a release tag. A `tln` copy of the Worker `Ingest.tag_kind` (slice 274), with the same case table.
@@ -110,6 +134,17 @@ Ident := {
 		Err(_) => Err(NotPadded)
 	}
 
+	## Slice 279b (R-H4, Q664 (2), Q279-2, text P2): the warning for a header entry whose hash is padded (the entry is foreign, Talon does not stop). With no `warning: ` start:
+	## `<file>: <alias>: the hash <padded> has leading 1 characters that roc does not write; the text of this hash is <roc text>. Talon does not change this entry.` `Err(NotPadded)` for any other value.
+	padded_warning : { file : Str, alias : Str, url : Str } -> Try(Str, [NotPadded])
+	padded_warning = |entry| match PackageUrl.parse(entry.url) {
+		Ok(parsed) => match Ident.hash_text(parsed.hash()) {
+			Err(Padded(roc_text)) => Ok("${entry.file}: ${entry.alias}: the hash ${parsed.hash()} has leading 1 characters that roc does not write; the text of this hash is ${roc_text}. Talon does not change this entry.")
+			_ => Err(NotPadded)
+		}
+		Err(_) => Err(NotPadded)
+	}
+
 	## Slice 076 (R-ID3, R-H4, R-DI1): the one guard for a part of a path that comes from outside (a part of a URL, a header, a typed name). True when the text is a safe path part: not empty, not `.` or `..`, and with no `/`, no backslash
 	## and no NUL byte. So `v1..2`, `a.b` and `.hidden` are safe, and `a/b`, `..` and `a<backslash>b` are not. Every module that joins a text from outside into a path calls this function first (the audit table of the slice file).
 	## `of_url` uses it for the hash (an unsafe hash makes the URL foreign, R-H4) and for `owner` and `repo` (an unsafe one gives no name, R-ID3).
@@ -135,6 +170,10 @@ form_kind = |form| match form.split_first("{v}") {
 	Err(NotFound) => Err(NotFound)
 }
 
+# An ASCII letter or digit (P5: the trailing characters that are not are cut).
+is_alnum : U8 -> Bool
+is_alnum = |b| (b >= '0' and b <= '9') or (b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z')
+
 # Slice 281a: the kind of the text after the `X.Y.Z` run (the rules of `tag_kind`).
 suffix_kind : Str -> [Final, PreRelease(Str), Refused]
 suffix_kind = |suffix| if suffix.is_empty() {
@@ -149,9 +188,9 @@ suffix_kind = |suffix| if suffix.is_empty() {
 	Refused
 }
 
-# R-ID3: `owner/repo` of the URL form `github.com/<owner>/<repo>/releases/download/<tag>/`.
+# R-ID3: `owner/repo` of the URL form `github.com/<owner>/<repo>/releases/download/<tag>/<prefix>` (slice 279b: the last part is the file prefix, empty for a bare asset).
 github_name : Str -> Try(Str, [NoName])
 github_name = |form| match form.split_on("/") {
-	["github.com", owner, repo, "releases", "download", tag, ""] if Ident.safe_part(owner) and Ident.safe_part(repo) and !tag.is_empty() => Ok("${owner}/${repo}")
+	["github.com", owner, repo, "releases", "download", tag, _] if Ident.safe_part(owner) and Ident.safe_part(repo) and !tag.is_empty() => Ok("${owner}/${repo}")
 	_ => Err(NoName)
 }

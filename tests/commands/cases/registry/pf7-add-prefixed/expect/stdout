@@ -1,0 +1,8 @@
+== add acme/known/engine@^1 --no-check --dry-run --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + engine: acme/known/engine 1.1.0
+$PROJECT/p1/talon.toml: engine = "^1"
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0

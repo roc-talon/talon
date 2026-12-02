@@ -1,6 +1,6 @@
 # 279 Hash text and prefixed bundle names, client side
 
-Phase: P2. Status: 279a tests (red), 2026-12-02 (section 9a). 279b: scope.
+Phase: P2. Status: 279a tests (red), 2026-12-02 (section 9a). 279b: tests (red), 2026-12-02 (section 9c).
 Design question: Q658 (G-C288), parts 1 to 3 and the prefix grammar. Questions of this file: Q279-1 to Q279-11 (section 8; the lead gives the Q numbers). Registry side: slice 273a, 273b (`docs/slices/272-274-index-fixes.md`).
 Evidence: `research/zero-hash/RESULT.md` (marks RUN, SOURCE, READ, GUESS), `research/index-missing/RESULT.md`, `docs/slices/272-274-index-fixes.md` section 273, `research/slice-273a/gen_vectors.py` (vectors). Code lines are at `de8b5dab` plus the working tree of 2026-12-02.
 
@@ -305,6 +305,74 @@ A5 (Closure) needs no code: `Closure.shape_of` (`cli/lib/Closure.roc:171`) is `R
 | D1 | `tests/unit/OracledomainTest.roc:83`, `tests/unit/OracleprobeTest.roc:73` | The fixture migration adds `hash = fake_hash("jsonx${ver}")` in a body; the module has a top-level `hash` (`OracledomainTest.roc:44`, `OracleprobeTest.roc:31`). `roc test` gives the warning "duplicate definition", so the drivers `tests/unit/l0-4.roc` and `tests/unit/l0-8.roc` exit 2 and the `l0` step fails, with all `expect`s green. Not caused by the code of 279a | The test agent renames the local value (for example `json_hash`) |
 | D2 | `research/slice-279a/IdentHashText.roc.txt` | L0-A2 is staged and not yet in `IdentTest.roc`. `Ident.hash_text` exists now, so the test agent can move the block | The test agent moves it (TW18) |
 
+## 9c. Tests written (279b, test agent, 2026-12-02)
+
+Status of 279b: tests (red). Basis: Q279-1 to Q279-11 all (A) (Design Q664), the prefix grammar U7, roc-app-header 0.2.0 (`PackageUrl.prefix`, `hash()` = trailing base58 run, `url_form()` ends with the prefix). The CLI still pins roc-app-header 0.1.1 (`cli/lib/main.roc:278`): the pin is part of the code step.
+Check run of the lib alone: `roc test --replace-dep <0.1.1 URL> <0.2.0 URL>` on all 9 l0 drivers (no code change). Result: the new tests stay red (they need the Talon code), and no old test goes red because of the lib, except the 2 rows changed below (`0LY5...`).
+
+### New tests (active)
+
+| Id | File:line | Rules | Red now because |
+| --- | --- | --- | --- |
+| L0-B1 | `tests/unit/IdentTest.roc:328` | R-ID2 R-ID3 R-ID4 R-ID5 R-DI4 R-DI5 Q658 U7 Q279-5 Q279-6 | each prefixed URL is `Err(Foreign)` (0.1.1: the hash is the whole stem). Rows: `engine-`, `roc-blueprint-core-` (`roc-` kept in the form, dropped in the name), `roc_x_`, `a.b.`, `-`, `..`, backslash, NUL, `Engine-`, 1000 bytes, `a%20`, `0`, another host |
+| L0-B3 | `tests/unit/IdentTest.roc:366` | R-ID2 R-DI4 R-ID4 | the `engine-` URL is foreign (2 groups, 2 labels wanted) |
+| (guard) | `tests/unit/IdentTest.roc:378` | R-ID5 R-H4 U7 | green: padded, short, `zz<H44>` after a prefix stay foreign |
+| L0-B4 | `tests/unit/IndexTest.roc:417` | R-DI4 R-DI5 R-ID2 Q279-9 | prefixed assets are no package assets; no P4 and no P7 warning |
+| L0-B5 | `tests/unit/IndexTest.roc:457` | R-DI15 R-DI4 R-ID2 | the `engine-` asset is never a candidate; the known `engine-` URL is foreign |
+| (guard) | `tests/unit/IndexTest.roc:474` | R-DI6 Q279-4 | green: the bare package gives the form of `add owner/repo` (against "the first asset wins") |
+| L0-B6 | `tests/unit/ClosureTest.roc:388` | R-ID2 R-C2 R-C8 R-AL9 Q279-1 | the `engine-` dep of the real roc-signals 0.8.0 platform is a `Foreign` row |
+| (guard) | `tests/unit/ClosureTest.roc:416` | R-H7 R-C2 | green, also with the 0.2.0 lib alone: path files whose made-up name ends in `0` (`/p/lib/fun`, `/p/lib/old`) are walked as a `.roc` file is. See N3 |
+| L0-B8 | `tests/unit/GcTest.roc:462` | R-GC2 R-GC4 R-ID5 | the keep set has no `<E>` (the `engine-` URL names nothing) |
+| L0-B9 | `tests/unit/FetchTest.roc:249` | R-SE18 R-FE3 R-DA4 R-ID5 R-LY1 | every prefixed URL is exit 2 `is not a package release URL`; wanted: paths with `<H>` only, `what` = `lukewilliamboswell/roc-signals/engine 0.8.0` |
+| L0-B7/B8 | `tests/unit/AliasTest.roc:152` | R-AD8 R-AD15 R-ID3 Q279-7 | no name for a prefixed URL; wanted `engine`, `blueprint_core`, `a_b` |
+| L0-B11 | `tests/unit/LookupTest.roc:295` | R-SC8 R-SC7 R-AD2 Q279-5 | `Ref.parse` refuses `owner/repo/<shown>` |
+| L2-B1, naming | `tests/commands/cases/add/pf1-named-prefixed/` | R-ID3 R-SC8 R-AD8 R-DI4 R-DI5 R-FE2 R-FE3 R-FE4 R-DA4 Q279-5 Q279-6 Q279-7 | exit 2 `is not a package name`. Wanted: the download of `engine-<E>` to `<E>.0123456789abcdef.tmp/<E>.tar.zst`, `roc unbundle <E>.tar.zst`, dir `packages/<E>`, `+ engine: lukewilliamboswell/roc-signals/engine 0.8.0` |
+| L2-B3 | `tests/commands/cases/add/pf2-bare-of-several/` | R-DI6 R-DI4 R-AD8 Q279-4 | green (guard): the bare package of 3 is added |
+| L2-B3 | `tests/commands/cases/add/pf3-only-prefixed/` | R-DI6 R-ID3 R-E1 Q279-4 | stderr `no release of ... matches 'latest'`; wanted P8 |
+| L2-B2 | `tests/commands/cases/update/pf4-own-group/` | R-DI6 R-H3 R-C9 R-ID2 R-DI5 | the `engine` entry does not move; wanted `engine-<E>` of 0.7.1 written with the prefix |
+| L2-B4 | `tests/commands/cases/gc/pf5-keep-prefixed/` | R-GC2 R-GC4 R-ID5 | `packages/<E>` would be removed |
+| L2-A2 (P2) | `tests/commands/cases/install/ht2-padded-entry/` (moved in from `research/slice-279a/staged-l2/README.md`) | R-H4 R-ID5 R-OUT2 Q279-2 | no warning P2 |
+
+The expected files of the L2 cases were made with `UPDATE=1` on the code of today (red), then changed by hand to the wanted result, and read (TW21): no `/home/` or `/tmp` path (the ancestor lines of the gc case are in the CI form of `anc_filter`), no baked failure. The given and fx files come from `research/slice-279b/mk_cases.py`.
+
+### Staged (`research/slice-279b/`, TW18: no `cli/` edit by the test agent)
+
+| File | Signature or case | For |
+| --- | --- | --- |
+| `PublishAssets.roc.txt` | `Publish.assets : { api, owner, repo, tag, now, reply } -> Try(List(Str), Fail)`: the URL of each package, in asset order; 2 assets of one prefix (or 2 bare) stop before the token, text P9 | L0-B10, Q279-8 |
+| `IdentPrefix.roc.txt` | new field `Ident.prefix : Str` (empty for bare and for `zz<H>`) | L0-B1b, B2 |
+| `staged-l2/README.md` | `publish/pf6-multi-package` (one token, 2 POSTs in asset order, a failure after the first) and `registry/pf7-closure-prefix` (the closure rows with the group `.../{v}/engine-`) | L2-B10, L2-B5 |
+
+### Old tests changed (no row deleted without a successor)
+
+| File | Old | New |
+| --- | --- | --- |
+| `tests/unit/IndexTest.roc:83` | warning `... the release has 2 package assets (<h4>, <h5>). It is not a candidate.` | P4 bare: `... the release has 2 package assets with no prefix (<h4>, <h5>). They are not candidates.` |
+| `tests/commands/cases/registry/ad35-ingest/expect/stderr:1`, `tests/scenarios/index/di1-github-pages/expect/stderr` (5 lines) | the same old text (2 bare assets) | P4 bare text |
+| `tests/unit/IndexTest.roc:27` `bad_alphabet` | `0LY5...` (a `0` first) | `9LY5...zlR7...` (an `l` inside). By U7, `0<H43>` is the prefix `0` and a hash, so a package asset after 279b |
+| `tests/unit/IdentTest.roc:184` (L0-A3) | row `a 0 in the text` (`0LY5...` foreign) | row `an l in the text`; `0<H>` is a row of L0-B1 (prefix `0`). With the 0.2.0 lib alone the old row went red |
+
+### TW24 texts (proposals, the human accepts or changes)
+
+| Id | Where | Text |
+| --- | --- | --- |
+| P4 | direct mode, 2 assets of one prefix (as in section 5a) | `<owner>/<repo> <tag>: the release has 2 package assets with the prefix <prefix> (<hash>, <hash>). They are not candidates.`; bare: `... with no prefix ...` |
+| P7 | direct mode, an asset name that a URL must percent-encode (Q279-9), one warning for each asset | `<owner>/<repo> <tag>: the asset <name> has a character that a URL must percent-encode. It is not a package asset.` |
+| P8 | `tln add owner/repo`, the newest release has only prefixed packages (Q279-4), exit 2 | `<owner>/<repo> <tag> has only prefixed packages: <shown name>, <shown name>. Name one of them.` (shown names P5, in asset order) |
+| P9 | `tln publish`, 2 assets of one prefix | `the release <tag> of <owner>/<repo> has 2 package assets with the prefix <prefix> (<hash>, <hash>). A release has one for each prefix.`; bare: `with no prefix` |
+| P5 in a message | `Fetch.Plan.what`, the change lines of `add`/`update` | `<owner>/<repo>/<shown> <version>` (`+ engine: lukewilliamboswell/roc-signals/engine 0.8.0`) |
+
+### Notes and questions for the lead
+
+| # | Item |
+| --- | --- |
+| N1 | `%41` of the scope (section 5, L0-B9) is not a prefix: `4` and `1` are base58, so the hash run is `41<H>` (no hash). The tests use `a%20` (the `0` ends the prefix). Also `0<H>` (prefix `0`) is a package by U7: 2 old rows changed (above). |
+| N2 | The calls.log of `update/pf4-own-group` has the order `read_files <B> <E> <pfx>` for the 3 package headers (the header order; the code of today reads `<B> <pfx>`). It is a guess of the order, not a rule: the code agent may dispute it. |
+| N3 | `Closure.made_up` (scope brief risk): with 0.2.0 a made-up name of a path whose last byte code ends in `0` has no hash (`NoHash`), so the path edge has `url: Err(None)`. The walk test stays green with the 0.2.0 lib alone, so today no result changes. Proposed fix anyway: a made-up file name that ends in a base58 character (`x<code>x.tar.zst`), so the Mvs URL of every path stays. |
+| Q279b-1 | P5 order of the 2 steps is not given for a prefix such as `roc-` or `roc--`: cut first (`roc`) or drop `roc-` first (empty, so the prefix as is: `roc-`). The tests use no such prefix. |
+| Q279b-2 | `Fetch.Plan.what` (and other messages) for a prefixed URL on another host (no name): the form text ends with the prefix (`example.com/pkgs/json/2.1.0/engine-`). The tests do not fix it. |
+| Q279b-3 | The short name of a prefixed package (R-SC8 form 3): is `engine` (the shown part) a short name, and does `roc-signals` match the prefixed entity too? The tests only use the full name `owner/repo/<shown>`. |
+
 ## 10. Size and order
 
 | Slice | Depends on | Code (guess) | Tests | Size |
@@ -314,3 +382,142 @@ A5 (Closure) needs no code: `Closure.shape_of` (`cli/lib/Closure.roc:171`) is `R
 | 279b | 279a, roc-app-header 0.2.0, answers Q279-4 to Q279-9 | `Ident` (prefix, name), `Index` (per-prefix candidates), display P5, alias, publish: about 350 to 500 lines | 10 L0, 5 L2 | M (2 to 3 days) |
 
 279a can start now: it needs no answer except Q279-2 (P2 warning; A1 to A5 and A7 do not wait). 279b needs Q279-1 first (the library), then Q279-4 to Q279-9 for B5 to B11; B1 to B4 (the cache dir, unbundle name, GC, update in its group) need only Q279-1.
+
+## Answers of the user (2026-12-02, 279b)
+
+| Id | Answer |
+| --- | --- |
+| Q279b-1 | P5: cut the trailing non-alphanumeric characters first, then drop a leading `roc-` only if text is left (`roc-` shows as `roc`) |
+| Q279b-2 | A prefixed URL on a host other than GitHub is named by its group form with `{v}` filled in, prefix included, as for other hosts today |
+| Q279b-3 | The shown part is not a short name. A short name (`roc-signals`) matches only the main (bare) package; a prefixed package needs `owner/repo/<shown>` |
+
+## 9d. Code (279b, code agent, 2026-12-02)
+
+### Changes
+
+| File:line | Change | Rules |
+| --- | --- | --- |
+| `cli/lib/main.roc:278` | `header` pin: roc-app-header 0.1.1 to 0.2.0 (release URL only) | R-GP1, Q279-1 |
+| `cli/lib/Ident.roc:27` | New field `prefix : Str` (empty for bare and for `zz<H>`). `hash` is the trailing base58 run (0.2.0), `group.form` ends with the prefix | R-ID2, R-ID5, B2 |
+| `cli/lib/Ident.roc:39` | `name` of a prefixed GitHub URL: `owner/repo/<shown>`; `label` follows | R-ID3, R-ID4, Q279-5, Q279-6 |
+| `cli/lib/Ident.roc:61` | New pure `shown : Str -> Str` (P5): cut trailing non-alphanumeric ASCII, then drop `roc-`; empty gives the prefix as is (Q279b-1: `roc-` gives `roc`) | R-ID3, P5 |
+| `cli/lib/Ident.roc:73` | New pure `github_repo : Str -> Try({ owner, repo }, [NotGithub])`: `owner/repo` or `owner/repo/<shown>` | R-ID3, R-DI2 |
+| `cli/lib/Ident.roc:139` | New pure `padded_warning` (text P2) | R-H4, Q279-2 |
+| `cli/lib/Ident.roc:193` | `github_name`: the last part of the form is the prefix (any text) | C6 |
+| `cli/lib/Closure.roc:187` | N3: the made-up file name ends in `x` (base58), so a path URL always has a hash. The design gives no form for this internal URL | R-H7 |
+| `cli/lib/Index.roc:97`, `:105` | `newest_admitted`: in a tie of `published_at`, a bare candidate wins over a prefixed one. New pure `only_prefixed` (text P8) | R-DI6, Q279-4 |
+| `cli/lib/Index.roc:176` | `read_assets`: one candidate for each prefix with one asset; P4 for 2 or more of one prefix; P7 for a name to percent-encode | R-DI4, R-DI5, R-DI15, Q279-9 |
+| `cli/lib/Index.roc:227` | `package_assets` gives `{ name, prefix, hash, size }`; `asset_kind`, `must_encode` (RFC 3986 `pchar`; `%` counts) | R-DI4, Q279-9 |
+| `cli/lib/PickIndex.roc:58`, `:76` | Direct mode: the repo of `owner/repo/<shown>` (`Ident.github_repo`); each repo is read once in a run; a prefixed name keeps only the candidates of its own name | R-DI2, R-DI6, Q279-5 |
+| `cli/lib/PickIndex.roc:209` | `add owner/repo`: P8 (exit 2) when the newest release has only prefixed packages | R-DI6, Q279-4 |
+| `cli/lib/Ref.roc:113` | `owner/repo/<shown>` is `Full` in the scopes `Install` and `Project` | R-SC8, Q279-5 |
+| `cli/lib/ResolveLoad.roc:114` | P2: one warning for each header entry with a padded hash | R-H4, Q279-2 |
+| `cli/lib/Publish.roc:168` | STUB `Publish.assets` (`crash "todo"`), staged signature of L0-B10. The test agent can move `research/slice-279b/PublishAssets.roc.txt` in; the code follows in the next step. `Publish.asset` is not changed: a release with a bare and a prefixed asset still stops with its old text | R-PUB2, Q279-8 |
+| `cli/lib/Lookup.roc`, `cli/lib/Fetch.roc` (comments) | Q279b-3 (a prefixed package has no short name) and Q279b-2 (other hosts: the form with `{v}` filled in, prefix kept) need no code: the code already does this | R-SC8, Q7 |
+
+`Ident.prefix` exists now: the test agent can move `research/slice-279b/IdentPrefix.roc.txt` into `IdentTest.roc`.
+
+### TW24 texts (as the tests give them)
+
+| Id | Text |
+| --- | --- |
+| P2 | `warning: <file>: <alias>: the hash <padded> has leading 1 characters that roc does not write; the text of this hash is <roc text>. Talon does not change this entry.` |
+| P4 | `<owner>/<repo> <tag>: the release has <n> package assets with the prefix <prefix> (<hash>, ...). They are not candidates.`; bare: `with no prefix` |
+| P7 | `<owner>/<repo> <tag>: the asset <name> has a character that a URL must percent-encode. It is not a package asset.` (only for a name that is otherwise a package asset) |
+| P8 | `<owner>/<repo> <tag> has only prefixed packages: <shown name>, <shown name>. Name one of them.` (exit 2) |
+
+### Not done (follow-up, registry mode and other readers of a name)
+
+`FullName.roc:231`, `Init.roc:193`, `ToolFlow.roc:275` refuse a 3-part name (a clear usage error). `ClosureIndex.roc:277` (offline registry copy) splits `owner/repo/<shown>` at the first `/` (repo `repo/<shown>`), and `AuditResolve.roc:52` skips the pages of a 3-part name. These are registry mode and audit paths (staged L2-B5), not in the tests of this slice.
+
+## 9e. Tests written (279b round 2, test agent, 2026-12-02)
+
+The lead decided the disputes of section "Disputes (code agent 279b)": D3 the code is right (R-SC8, Q664 (4)), D4 bake again.
+
+### Disputes D3, D4
+
+| # | File | Change |
+| --- | --- | --- |
+| D3 | `tests/unit/RefTest.roc` (block of R-SL1), `tests/unit/WhyTest.roc` (block of R-SC14), L3 `tests/scenarios/refs/sl-bad-refs/cmd`, `expect/stderr` | The bad name is `a/b/c/d` (4 parts), with the same text. New row in WhyTest: `a/b/c` is a full name that is not in the closure (`'a/b/c' is not in the project`) |
+| D4 | `tests/commands/cases/update/pf4-own-group/expect/tree.diff` | Baked again with `UPDATE=1`: only the hunk header (`@@ -1,7 +1,7 @@`) and the last context line changed; stdout and calls.log are as written by hand (read) |
+
+### Staged tests moved in
+
+| From | To | State |
+| --- | --- | --- |
+| `research/slice-279b/IdentPrefix.roc.txt` | `tests/unit/IdentTest.roc:392` | green (`Ident.prefix` exists) |
+| `research/slice-279b/PublishAssets.roc.txt` | `tests/unit/PublishTest.roc:464` | red: the stub `Publish.assets` is `crash "todo"` |
+
+### New tests: the readers of a name that 279b did not cover
+
+| Id | File | Rules | Red now because |
+| --- | --- | --- | --- |
+| R2-1 | `tests/commands/cases/registry/pf7-add-prefixed/` | R-AD35 R-SC7 R-SC8 R-AP15 R-AP17 Q279-5 | `FullName.read_real!` (`FullName.roc:231`) refuses `acme/known/engine` (`is not a full name owner/repo`). Wanted: R-AP1 of the repo `acme/known`, one closure query with the group `{v}/engine-`, `+ engine: acme/known/engine 1.1.0`, `engine = "^1"` |
+| R2-2 | `tests/commands/cases/registry/pf7b-add-bare-registry/` | R-AD35 R-DI6 Q279-4 | NEW BUG found by the bake: with a registry, `add acme/known@^1` asks the closure for the `engine-` group (`{v}/engine-`) of the tie, while the output names `acme/known 1.1.0`. Wanted: the bare form `{v}/` (Q279-4) |
+| R2-3 | `tests/commands/cases/registry/pf8-offline-prefixed/` (entry `registry`) | R-IX6 R-AD37 R-DI12 R-SC7 | `ClosureIndex.offline!` (`ClosureIndex.roc:277`) reads the repo `known/engine`: no copy. Wanted: the copy of `/v1/packages/acme/known/releases`, the 2 rows of the `engine-` group for the name `acme/known/engine` |
+| R-AU7 | `tests/commands/cases/update/pf9-audit-prefixed/` | R-AU7 R-SP16 R-DI2 R-ID3 R-AD28 | The header holds only the prefixed entry, pinned `=0.7.0`, whose tag is deleted. `AuditResolve.warn` (`AuditResolve.roc:52`) keeps the pages of a 2-part name only: no R-AU7 line. (When a bare entry of the same repo is in the header, the line shows today: the case has no bare entry.) Wanted: `warning: engine: lukewilliamboswell/roc-signals/engine 0.7.0 has a deleted release. Fix: tln update engine.` |
+| L2-B10 | `tests/commands/cases/publish/pf6-multi-package/` | R-PUB2 R-DI4 R-AP75 R-TP2 Q279-8 | `Publish.asset` stops (2 package assets). Wanted: one token, 2 POSTs in asset order (engine, then bare), 2 result lines, 2 notes of `roc bump` |
+
+The given and fx files of R2-1, R2-3, R2-4 and L2-B10 come from `research/slice-279b/mk_cases_b.py`; R2-2 is a copy of R2-1 with the bare command. Each expected file was made with `UPDATE=1` on the code of 279b with the bare form of the command (`mk_cases_b.py bare`), then changed by hand to the wanted result, and read: no `/home/` or `/tmp` path, no baked failure.
+
+The order of calls of L2-B10 is the reading of the test agent (R-PUB2 gives none): for each package the calls of `pu1-publish-ok` (facts, the group query of its own group), the token once before the first POST. Texts (proposal, TW24): the result line of a prefixed package names it by P5 (`published acme/json/engine 2.1.0: <hash>, 4 facts sent`).
+
+### Slice 281a texts (decided by the user, 2026-12-02: Q281-12 to Q281-14)
+
+| Q | Test | Change |
+| --- | --- | --- |
+| Q281-12 | `tests/unit/AddTest.roc:352` (block of Q281-8), `tests/commands/cases/add/q662-add-named-rc-none/expect/stderr` | A named pre-release: `acme/json has no release 0.27.0-rc1.` (no sentence "Pre-releases are not chosen unless named"). New row: a named pre-release that is not in the list. The case keeps its calls, tree and exit code |
+| Q281-13 | `tests/unit/AddTest.roc:370` | A pre-release is never in "Close versions" (`Add.no_release` with an exact final and with a range, `Add.close_note`) |
+| Q281-14 | `tests/unit/IndexTest.roc:491` | The note of `Index.new_entry` does not name a URL form with only pre-releases; a form with a final and a pre-release is named |
+
+### Questions (TW17: these parts stop)
+
+| Id | Question | Where |
+| --- | --- | --- |
+| Q279b-4 | `tln init --platform owner/repo/<shown>`: a prefixed platform? R-IN1 writes `--platform <owner/repo>`; it says "with a registry the platform is read as a full name of `add` is (Q560)", which would take `owner/repo/<shown>` (R-SC7). Today `Init.roc:193` refuses it (`is not a platform name: use owner/repo`). Options: (A) accept it as `add` does, in both modes; (B) refuse it, as today, until a slice for it | `Init.start_url!` |
+| Q279b-5 | `tln tool install owner/repo/<shown>` and `tln x owner/repo/<shown>` (scopes Tool and X, R-SC3, R-SC4): R-SC7 says a prefixed package is `owner/repo/<shown>`, and Q664 (4) speaks of packages; a tool is an app. `Ref.roc` takes 3 parts only in `Install` and `Project`, and `ToolFlow.roc:275` refuses it. Options: (A) a full name in the scopes Tool and X too; (B) not a name there | `Ref.form_of`, `ToolFlow.release_list!` |
+
+### Verify (round 2, test agent)
+
+| Run | Result |
+| --- | --- |
+| `scripts/test.sh fmt l0` | fmt pass. l0: red only the new tests: `AddTest.roc:352` (Q281-12), `:370` (Q281-13), `IndexTest.roc:491` (Q281-14), `PublishTest.roc:464` (stub `crash "todo"`). D3 rows (RefTest, WhyTest) and `IdentTest.roc:392` pass |
+| L2 (13 cases of 279b and 281a) | 7 pass (pf1 to pf5, ht2, ad35-ingest, with pf4 baked again). Red for the intended reason: `add/q662-add-named-rc-none` (old text), `publish/pf6-multi-package` (stop "2 package assets"), `registry/pf7-add-prefixed` (`is not a full name owner/repo`), `registry/pf7b-add-bare-registry` (query of `{v}/engine-`), `registry/pf8-offline-prefixed` (`missing acme/known/engine`), `update/pf9-audit-prefixed` (no R-AU7 line) |
+| L3 `refs/sl-bad-refs`, `index/di1-github-pages` | pass |
+
+## Disputes (code agent 279b)
+
+| # | File:line | Fault | Proposal |
+| --- | --- | --- | --- |
+| D3 | `tests/unit/RefTest.roc:70`, `tests/unit/WhyTest.roc:171`, L3 `tests/scenarios/refs/sl-bad-refs/cmd:10` (`tln add a/b/c`: now a full name, so the run reads the network and exits 15) | The rows want `a/b/c` refused in the scopes `Install` and `Project` (`is not a package name`). R-SC8, Q664 (4) and the new `LookupTest.roc:295` want `owner/repo/<shown>` to be a full name there. One code can not give both | The test agent changes the rows to a 4-part name (`a/b/c/d`), or to the result of a full name (`New("a/b/c")` for `Install`, `'a/b/c' is not in the project` for `why`) |
+| D4 | `tests/commands/cases/update/pf4-own-group/expect/tree.diff:17` | The hand-edited hunk is `@@ -1,6 +1,6 @@` and has no last context line. The real `diff -u` of the written header is `@@ -1,7 +1,7 @@` with the blank line 7 as context: the header lines are the expected ones | The test agent bakes the hunk again (`UPDATE=1` on this case) and reads it |
+| N2 | `update/pf4-own-group/expect/calls.log` | No dispute: the code gives `read_files <B> <E> <pfx>` | none |
+
+### Verify results
+
+| Run | Result |
+| --- | --- |
+| `scripts/test.sh check fmt` | pass |
+| `JOBS=2 scripts/test.sh l0` | all new 279b tests pass (Ident, Index, Closure, Gc, Fetch, Alias, Lookup). 2 old rows fail: D3 (`RefTest.roc:59` block, `WhyTest.roc:123` block) |
+| `JOBS=2 scripts/test.sh l2` | 861 pass, 1 fail: `update/pf4-own-group` (D4 only: the tree hunk; stdout, calls.log and the written header are as expected). `add/pf1`, `add/pf2`, `add/pf3`, `gc/pf5`, `install/ht2`, `registry/ad35-ingest` pass |
+| `JOBS=1 scripts/test.sh l3` | 1 fail: `refs/sl-bad-refs` (D3). `index/di1-github-pages` passes |
+
+## 9f. Code (279b round 2, code agent, 2026-12-02)
+
+| File:line | Change | Rules |
+| --- | --- | --- |
+| `cli/lib/Publish.roc:133` | `Publish.assets` is now real (the stub is gone): the URL of each package in asset order; P9 for 2 or more assets of one prefix. `release_pairs_of` (`:153`) and `checked_url` (`:521`) are shared with `Publish.asset` (its texts do not change) | R-PUB2, Q279-8 |
+| `cli/lib/Publish.roc:394` | `data_all`: one package gives `data` as before; several give `{"publish": [<object>, ...]}` (a `--json` proposal, TW24) | R-OUT2 |
+| `cli/lib/PublishFlow.roc:105`, `:126` | One OIDC token, read before the first POST (a renewed token goes on to the next package). For each package: facts, the `roc bump` check, POST. A failure after earlier packages: their lines, then the failure and its exit code. The result line of a prefixed package names `owner/repo/<shown>` | R-PUB2, R-TP2, Q279-8 |
+| `cli/lib/FullName.roc:235` | `read_real!` takes `owner/repo/<shown>`: R-AP1 and the guard of the repo `owner/repo`; the answer (`:339`) and the GitHub fallback (`:265`) keep the rows of the name only | R-AD35, R-SC8, Q279-5 |
+| `cli/lib/FullName.roc:130` | `closure_item`: in a tie of `published_at` the bare group wins before `log_index` | R-DI6, Q279-4 |
+| `cli/lib/ClosureIndex.roc:43`, `:282` | `candidates` of `owner/repo/<shown>`: the rows of the repo whose URL name is the name. `offline!` reads the copy of `owner/repo` | R-IX6, R-AD37, Q279-5 |
+| `cli/lib/AuditResolve.roc:53` | The pages of `owner/repo/<shown>` count for its repo (R-AU7 line) | R-AU7 |
+| `cli/lib/Add.roc:157`, `:164`, `close_note` | Q281-12: a named pre-release is `<name> has no release <v>.`; Q281-13: no pre-release in "Close versions" | R-SL12 |
+| `cli/lib/Index.roc:80` | Q281-14: the note of `new_entry` names no form with only pre-releases | R-DI6 |
+
+Not changed (Q279b-4, Q279b-5 open): `Init.roc:193`, `ToolFlow.roc:275`. Not done: P8 with a registry (the closure answer has only the bare group then, so `only_prefixed` sees no tie); no test asks for it.
+
+Disputes (round 2): none. The call order of `publish/pf6-multi-package` is the one that the code gives.
+
+Verify (round 2, code agent): `JOBS=2 scripts/test.sh check fmt l0 l2`: check, l0 and l2 pass (all 13 L2 cases of the doc, `PublishTest.roc:464`, `AddTest.roc:352`, `:370`, `IndexTest.roc:491`). `JOBS=1 scripts/test.sh check fmt l3`: check and l3 pass. fmt failed twice, on `PublishFlow.roc` and then on `Publish.roc` (layout only); after `roc fmt` on both files, `scripts/test.sh fmt` passes.

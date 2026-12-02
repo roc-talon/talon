@@ -1,0 +1,3 @@
+Slice 279b (L2-B3). R-DI6 R-DI4 R-AD8 Q664 (3) Q279-4 (A): ONLINE `tln add lukewilliamboswell/roc-signals` in `direct`. The newest release 0.8.0 has 3 packages with one `published_at`
+(`engine-<E>` first in the asset list, the bare `<B>`, `signals-<S>`): `add owner/repo` takes the bare package, also when a prefixed asset is first. Download `<B>.tar.zst`, alias `signals`.
+Red before 279b: none, a guard (the prefixed assets are not candidates before 279b): the rule "the first asset wins" would take `engine-`.

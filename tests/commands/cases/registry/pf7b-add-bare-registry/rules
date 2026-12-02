@@ -1,0 +1,5 @@
+Slice 279b (round 2). R-AD35 R-DI6 R-ID2 R-AP15 R-AP17 Q664 (3) Q279-4 (A): `tln add acme/known@^1 --no-check --dry-run` with a registry (template registry/ad35-add-closure). R-AP1 of the repo answers
+the bare group and the `engine-` group (1.0.0 and 1.1.0 each, one `published_at`). `add owner/repo` takes the bare package (Q279-4, as `Index.newest_admitted` in direct mode), so the ONE
+closure query has the bare form `github.com/acme/known/releases/download/{v}/` with the range `^1`, and the output is `+ known: acme/known 1.1.0`.
+Red now (seen 2026-12-02 on the code of 279b): the query asks the `engine-` form (`{v}/engine-`), while the output names `acme/known 1.1.0`: the registry path of a new name does not take the bare package of a tie.
+The expected files were made with UPDATE=1 on the code of 279b, then the group of the POST body was changed by hand to the bare form (read: no /home/ or /tmp path).

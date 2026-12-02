@@ -288,3 +288,22 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 279b. R-SC8 R-SC7 R-ID3 R-AD2 Q664 (4) Q279-5 (A): a prefixed package is named `owner/repo/<shown>` (P5). `tln add` takes that full name as `New` (no search, R-AD2), and in the
+# project scope it names the one entity of the prefixed package, not the bare package of the same repo (`owner/repo`), and the reverse. With a selector it is a full name too.
+# Red before 279b: `Ref.parse` refuses `owner/repo/<shown>` ("is not a package name").
+expect {
+	project = [
+		ent("pf", "lukewilliamboswell/roc-signals", "0.8", "0.8.0", "platform (pf)"),
+		ent("engine", "lukewilliamboswell/roc-signals/engine", "0.8", "0.8.0", "via pf"),
+	]
+	rows = [
+		(Scope.Install, "lukewilliamboswell/roc-signals/engine", Ok(Lookup.New("lukewilliamboswell/roc-signals/engine"))),
+		(Scope.Install, "lukewilliamboswell/roc-blueprint/blueprint-core@0.3", Ok(Lookup.New("lukewilliamboswell/roc-blueprint/blueprint-core"))),
+		(Scope.Project, "lukewilliamboswell/roc-signals/engine", existing("engine", "lukewilliamboswell/roc-signals/engine", "0.8")),
+		(Scope.Project, "lukewilliamboswell/roc-signals", existing("pf", "lukewilliamboswell/roc-signals", "0.8")),
+	]
+	bad = rows.keep_if(|(scope, text, want)| find(scope, text, project) != want).map(|(_, text, want)| (text, want))
+	dbg bad
+	bad == []
+}

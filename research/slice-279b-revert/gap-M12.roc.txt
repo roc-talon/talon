@@ -1,0 +1,13 @@
+
+# Slice 279b gap (mutation M12, R-H7 R-C2, N3): a path entry whose made-up URL has a hash joins Mvs. `../lib/fun` ends in `n` (110), so the made-up name ends in `0` without the trailing `x`:
+# no hash, no Mvs URL, and the dep `lex 1.1.0` of the path file is never compared with the header pin `lex 1.0.0` (R-C2 `VersionConflict` is lost, the walk says Done).
+expect {
+	entries = [dep("lex", u("lex", "1.0.0")), dep("fun", "../lib/fun")]
+	nodes = [node("/p/lib/fun", [dep("lex", u("lex", "1.1.0"))]), node(u("lex", "1.0.0"), []), node(u("lex", "1.1.0"), [])]
+	got = Closure.step({ file, entries, nodes })
+	dbg got
+	match got {
+		Fail(VersionConflict(rows)) => rows.len() == 1
+		_ => Bool.False
+	}
+}

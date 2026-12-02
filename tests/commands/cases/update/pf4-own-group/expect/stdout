@@ -1,0 +1,7 @@
+== update --no-check --file u1/main.roc
+check: skipped
+$PROJECT/u1/main.roc
+  ~ base: lukewilliamboswell/roc-signals 0.7.0 -> 0.7.1
+  ~ engine: lukewilliamboswell/roc-signals/engine 0.7.0 -> 0.7.1
+resolved at 2026-10-15T12:00:00Z, 0 probes
+exit 0

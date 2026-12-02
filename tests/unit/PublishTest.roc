@@ -452,3 +452,30 @@ expect {
 	dbg bad
 	bad == [] and of_tag("0.26.0-rc1") == Ok("https://github.com/acme/json/releases/download/0.26.0-rc1/${h1}.tar.zst")
 }
+
+# ---- Slice 279b, moved from research/slice-279b/PublishAssets.roc.txt (the stub `Publish.assets` exists: red by "todo" until the code step) ----
+
+assets_of = |reply| Publish.assets({ api: "https://api.github.com", owner: "acme", repo: "json", tag: "2.1.0", now: 1792065600, reply })
+
+named = |tag, file| js("{'name':'${file}.tar.zst','size':1234,'browser_download_url':'https://github.com/acme/json/releases/download/${tag}/${file}.tar.zst'}")
+
+# L0-B10. R-PUB2 R-DI4 R-DI5 Q658 part 2 Q664 Q279-8 (A) (B9): a release with 3 packages (the assets of roc-signals 0.8.0: `engine-`, bare, `signals-`) gives 3 URLs in the order of the
+# assets, and the other files do not count. 2 `engine-` assets stop with exit 2 (P9), also when a bare asset is there; 2 bare assets stop with the bare text. A space in a name: not a package asset.
+expect {
+	flags = "'draft':false,'prerelease':false,"
+	at = |file| "https://github.com/acme/json/releases/download/2.1.0/${file}.tar.zst"
+	e = "AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU"
+	b = "G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA"
+	s = "7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y"
+	other = js("{'name':'runtime.mjs','size':5,'browser_download_url':'https://github.com/acme/json/releases/download/2.1.0/runtime.mjs'}")
+	three = release("2.1.0", flags, [named("2.1.0", "engine-${e}"), other, named("2.1.0", b), named("2.1.0", "signals-${s}")])
+	two_engine = release("2.1.0", flags, [named("2.1.0", b), named("2.1.0", "engine-${e}"), named("2.1.0", "engine-${s}")])
+	two_bare = release("2.1.0", flags, [named("2.1.0", b), named("2.1.0", e)])
+	space = release("2.1.0", flags, [named("2.1.0", "engine x-${e}"), named("2.1.0", b)])
+	assets_of(ok_reply(three)) == Ok([at("engine-${e}"), at(b), at("signals-${s}")])
+		and assets_of(ok_reply(release("2.1.0", flags, [named("2.1.0", "engine-${e}")]))) == Ok([at("engine-${e}")])
+		and msg_of(assets_of(ok_reply(two_engine))) == "the release 2.1.0 of acme/json has 2 package assets with the prefix engine- (${e}, ${s}). A release has one for each prefix."
+		and kind_of(assets_of(ok_reply(two_engine))) == "usage"
+		and msg_of(assets_of(ok_reply(two_bare))) == "the release 2.1.0 of acme/json has 2 package assets with no prefix (${b}, ${e}). A release has one for each prefix."
+		and assets_of(ok_reply(space)) == Ok([at(b)])
+}

@@ -180,7 +180,7 @@ program_name = |program| match program {
 	Wget => "wget"
 }
 
-# `<owner>/<repo> <version>` for GitHub, else the URL form with the version, no scheme, no `/` at the end (Q7).
+# `<owner>/<repo> <version>` for GitHub (`<owner>/<repo>/<shown>` of a prefixed package), else the URL form with the version, no scheme, no `/` at the end (Q7). Q279b-2: the form keeps the prefix.
 name_of : Ident -> Str
 name_of = |ident| match ident.name {
 	Ok(name) => "${name} ${ident.version}"

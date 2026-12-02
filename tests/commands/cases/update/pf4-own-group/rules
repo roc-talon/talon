@@ -1,0 +1,4 @@
+Slice 279b (L2-B2). R-DI6 R-H3 R-C9 R-ID2 R-DI5 Q658 part 2 (B6, M6, M8): `tln update` in `direct`. The header holds the bare `base` (roc-signals 0.7.0, `<b7>`) and `engine` (`engine-<e7>` of 0.7.0).
+The release 0.7.1 (same series) has both packages. Each entry moves in its own group: `base` to the bare `<B>`, `engine` to `engine-<E>`. The written URL of `engine` keeps the prefix `engine-`
+(the candidate URL), never the bare URL. All packages are in the cache (no download). Not a dry run: tree.diff has the header.
+Red before 279b: the `engine` entry is foreign (279a), so it does not move.
