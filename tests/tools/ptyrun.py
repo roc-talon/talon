@@ -20,18 +20,23 @@ def main():
     if answers_file != "-" and os.path.exists(answers_file):
         with open(answers_file, "rb") as f:
             answers = f.read()
+    # The child signals through this pipe when its terminal attributes are set.
+    ready_r, ready_w = os.pipe()
     pid, fd = pty.fork()
     if pid == 0:
+        os.close(ready_r)
         attrs = termios.tcgetattr(0)
         attrs[1] &= ~termios.OPOST
         attrs[3] &= ~termios.ECHO
         termios.tcsetattr(0, termios.TCSANOW, attrs)
+        os.write(ready_w, b"x")
+        os.close(ready_w)
         os.execvp(command[0], command)
-    # The terminal of the command is the slave side: turn echo off from here too.
-    attrs = termios.tcgetattr(fd)
-    attrs[1] &= ~termios.OPOST
-    attrs[3] &= ~termios.ECHO
-    termios.tcsetattr(fd, termios.TCSANOW, attrs)
+    # Only the child sets the attributes. The parent must not touch the terminal
+    # while the command writes: on macOS this can lose queued output.
+    os.close(ready_w)
+    os.read(ready_r, 1)
+    os.close(ready_r)
     if answers:
         os.write(fd, answers)
     out = sys.stdout.buffer
