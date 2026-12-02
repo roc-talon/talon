@@ -939,6 +939,22 @@ The tag form that has an id (Design Q75). A text that does not have this form ha
 
 Facts: each of the 348 tags of `roc-lang/nightlies` on 2026-11-01 has this form: a sha of 7 lower-case hex digits, a day of 2 digits, a month of 2 digits (79 tags) or a name (269 tags), and a date that exists. roc reads more in a `roc:` pin: a sha of any length and case, a day or a month of 1 digit, a day up to 31 in each month (`roc:src/base/roc_version.zig:142-175`, nightly `258ab27`). Talon gives no id to these, because no real tag has them, and the id needs exactly 28 bits of sha. Such a pin has no registry facts.
 
+R-IK9: The id of a compiler (Design Q651, the user, 2026-12-02). One signed 64-bit INTEGER: a code of 5 bits (bits 59 to 63), then a payload of 59 bits. An even code has the date form of R-IK4 (`days << 28 + sha`); an odd code has the version form `X << 47 + Y << 34 + Z << 9 + P` (X up to 4095, Y up to 8191, Z up to 2^25 - 1; `P = kind * 128 + number`, kind 0 alpha, 1 beta, 2 rc, number 0 to 127, and `P = 511` a final). The codes:
+
+| Code | Line |
+| --- | --- |
+| 0 | nightly: the ids of R-IK4, unchanged |
+| 1 | stable, `roc-lang/roc` |
+| 2, 3 | the `-safe` twins of 0 and 1 (Design Q657) |
+| 4, 5 | spare for `roc-lang` |
+| 6, 7 | not used |
+| 8 to 13 | hosted lines |
+| 14 | 4096 hosted dated lines: a sub number of 12 bits at bit 47 |
+| 15 | never used (it holds 2^63 - 1) |
+| 16 to 31 (an id under 0) | local only: the registry refuses them |
+
+The line of an id is `CASE WHEN id >> 59 = 14 THEN id >> 47 ELSE id >> 59 END`. The order of the compilers (R-MX16) is by the line first, then `CASE WHEN (id >> 59) & 1 THEN id ELSE id >> 28 END`, then `t`, then the id. The place `ord` is global and unique, with a gap between lines (`ROW_NUMBER` + `DENSE_RANK` of the line), and `prev` is per line, so runs, epochs, transitions and the nearest facts never cross a line. A bound on ids uses `<=`. A tool that reads an id reads it as text (`CAST(... AS TEXT)`). The id is in D1 only (7 columns of 6 tables), not in a leaf, an answer or R2: a later change of the layout is a D1 migration. The text of a tag stays the name on the wire and in the leaf. No date before 1970 and none from 3405-06-15 gives a nightly id.
+
 `toolchains` keeps the tag text (R-RE4). `PUT /v1/toolchains/{tag}` (R-AP6) for a tag with the id of another recorded tag gets 422 `not-a-candidate`. A tag that is not a nightly tag has no id: when roc publishes its first release that is not a nightly (R-CV1), a design change gives its id.
 
 R-IK5: Versions. A version is one 64-bit order key in the column `version`, and a text in `version_text`. The key is a function of `roc-semver` (Design 6.1, R-PK2: `Semver.to_key`). Prior art: the OpenStack Glance spec for semver in a database packs major, minor and patch in 16 bits each, keeps 16 bits for a release flag, and keeps the pre-release label in a second column with one composite index. CPython `PY_VERSION_HEX` puts a release level (alpha, beta, candidate, final) and a serial in its low bits. Talon uses the Glance layout, and the low 16 bits are a pre-release code, so the key alone gives the order of most pre-releases too.
