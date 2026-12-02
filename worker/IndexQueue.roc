@@ -199,7 +199,7 @@ IndexQueue :: [].{
 		session = db.with_session!(Primary).map_err(fault)?
 		write_changes!(session, job.repository_id, read, step)?
 		if job.asset.is_empty() {
-			warn_many(job, found.full_name, read, step)
+			warn_many!(job, found.full_name, read, step)
 		}
 		match step {
 			Index(url) => if (job.asset.is_empty() or url.ends_with("/${job.asset}")) index_label!(session, job, via, found, url) else Ok(Nothing)
@@ -228,8 +228,8 @@ IndexQueue :: [].{
 	}
 
 	## Q668 (4): ONE warn line for a final release with 2 or more package assets of one prefix.
-	warn_many : IndexQueue.ReleaseJob, Str, Webhook.ReleaseRead, Webhook.Step => {}
-	warn_many = |job, full_name, read, step| match step {
+	warn_many! : IndexQueue.ReleaseJob, Str, Webhook.ReleaseRead, Webhook.Step => {}
+	warn_many! = |job, full_name, read, step| match step {
 		Index(_) | IndexMany(_) | NoAsset | TooMany =>
 			match Ingest.many_warning({ full_name, tag: read.tag, assets: read.release.assets }) {
 				Ok(text) => Log.warn!(text, { repository_id: job.repository_id, release_id: job.release_id })
