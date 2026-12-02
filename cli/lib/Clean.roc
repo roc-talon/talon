@@ -43,20 +43,20 @@ Clean :: [].{
 	## | 1 | `Roots.item(roots, Index)`: `<cache>/talon/index` | always (R-GC12) |
 	## | 2 | `<cache>/talon/x` | always (R-GC12) |
 	## | 3 | `roots.pkgs` (the whole `packages/` dir, with the sidecars) | `all` (R-GC13) |
-	## | 4 | Each directory of `builds` (`Gc.entries` of the listing of `roots.build`) whose name starts with `compat-`, `nightly-` or `debug-` and has one more character, sorted by path, each path once (the rule of `Gc.candidates`: a file with such a name is not a dir and is left out) | `all` (R-GC13) |
+	## | 4 | Each directory of `builds` (`Gc.entries` of the listing of `roots.build`) whose name starts with `compat-`, `nightly-` or `debug-` and has one more character, or is named `files-v2` (roc's own build cache, RQ27, 269b2; GC never removes it), sorted by path, each path once (the rule of `Gc.candidates`: a file with such a name is not a dir and is left out) | `all` (R-GC13) |
 	##
 	## No toolchain, no tool, no `talon/compat.db`, no `talon/projects.json` is ever in the list (R-GC13, R-GC14), also the compat dir of an installed compiler is in row 4 (the design says `clean --all` keeps toolchains, not their build caches).
 	## `builds` is ignored when `all` is false (the command makes no listing then).
 	asks : { roots : Roots, all : Bool, builds : List({ path : Str, is_dir : Bool, mtime : U64 }) } -> List(Gc.Ask)
 	asks = |facts| {
 		always = [Roots.item(facts.roots, Index), Text.join(facts.roots.cache, "talon/x")]
-		dirs = facts.builds.keep_if(|one| one.is_dir and Gc.is_build_name(Text.last_segment(one.path))).map(|one| one.path)
+		dirs = facts.builds.keep_if(|one| one.is_dir and (Gc.is_build_name(Text.last_segment(one.path)) or Text.last_segment(one.path) == "files-v2")).map(|one| one.path)
 		paths = if (facts.all) always.append(facts.roots.pkgs).concat(Text.sorted_unique(dirs)) else always
 		paths.map(|path| { item: path, path })
 	}
 
 	## Slice 269b3 (B12, Q669, R-CM17): the items of `tln cache list`. The rows of `asks` with `all`, and roc's own build cache `<build root>/files-v2` (each compiler of 2026-11 and 0.1.0 writes only it) as one item:
-	## the whole dir, in the order of the build-cache dirs (by path). GC never removes it (`Gc.is_build_name` is false for it). `clean --all` does not use this list (RQ27 is open).
+	## the whole dir, in the order of the build-cache dirs (by path). GC never removes it (`Gc.is_build_name` is false for it). `clean --all` asks the same paths (RQ27).
 	list_asks : { roots : Roots, builds : List({ path : Str, is_dir : Bool, mtime : U64 }) } -> List(Gc.Ask)
 	list_asks = |facts| {
 		always = [Roots.item(facts.roots, Index), Text.join(facts.roots.cache, "talon/x"), facts.roots.pkgs]

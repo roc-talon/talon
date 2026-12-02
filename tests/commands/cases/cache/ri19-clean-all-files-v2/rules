@@ -1,0 +1,6 @@
+Q669 RQ27 R-GC13 R-GC2 R-GC3 R-GC14 269b2. Answer of RQ27 (the user, 2026-12-02): `tln cache clean --all` also removes roc's `files-v2/` (an explicit request). GC still never removes it (Q669). The home has compat-old, files-v2 (2 hashes, 500 B), the index.
+Run 1 (GUARD, green today): `cache gc` removes compat-old only, files-v2 stays.
+Run 2 (red today): `clean --all --dry-run` lists files-v2 (500 B).
+Run 3 (GUARD): `clean` with no --all removes the index only, files-v2 stays.
+Run 4 (red today): `clean --all --yes` removes files-v2 too.
+Run 5: nothing left.

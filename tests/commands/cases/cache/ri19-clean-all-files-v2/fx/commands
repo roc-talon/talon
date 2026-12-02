@@ -1,0 +1,10 @@
+# Q669 R-GC2 R-GC3 (GUARD, green today): the automatic path. GC removes the old compat-old and never files-v2, although its files are as old.
+cache gc
+# RQ27 R-GC13 (red today): a dry run of `clean --all` lists files-v2 as one item (the whole dir, 500 B), after the packages dir, in the order of the build-cache dirs (the listing is the same as `cache list`). The calls: list_dirs of the build root, one tree_info that has files-v2.
+cache clean --all --dry-run
+# Q669 R-GC13 (the plain `clean` keeps the build caches): without --all, files-v2 is not asked and not removed.
+cache clean --yes
+# RQ27 R-GC13 (red today): the real run with --all removes files-v2 too (an explicit request of the user). One delete with files-v2. tree.diff shows files-v2 gone.
+cache clean --all --yes
+# R-GC14: nothing is left: the line nothing to remove.
+cache clean --all --yes

@@ -77,6 +77,27 @@ expect {
 		and paths({ roots: split, all: Bool.True, builds: [] }) == ["/c/roc/talon/index", "/c/roc/talon/x", "/c/roc/packages"]
 }
 
+# R-GC13, Q669, RQ27 (269b2): `clean --all` also asks roc's own build cache `files-v2` (an explicit request of the user), one item for the whole dir, sorted with the other build-cache dirs. Without `all` it is never asked. `files-v2x` and a file named `files-v2` are no item.
+expect {
+	from = |env| match Roots.from_env(env) {
+		Ok(r) => r
+		Err(_) => crash "the test roots do not parse"
+	}
+	split = from([("HOME", "/h"), ("XDG_CACHE_HOME", "/c"), ("ROC_CACHE_DIR", "/b")])
+	e = |path, is_dir| { path, is_dir, mtime: 0 }
+	builds = [
+		e("/b/nightly-2026-01-01-abc1234", Bool.True),
+		e("/b/files-v2", Bool.True),
+		e("/b/compat-aaaaaaa", Bool.True),
+		e("/b/files-v2x", Bool.True),
+	]
+	paths = |all, listing| Clean.asks({ roots: split, all, builds: listing }).map(|ask| ask.path)
+	dbg paths(Bool.True, builds)
+	paths(Bool.True, builds) == ["/c/roc/talon/index", "/c/roc/talon/x", "/c/roc/packages", "/b/compat-aaaaaaa", "/b/files-v2", "/b/nightly-2026-01-01-abc1234"]
+		and paths(Bool.False, builds) == ["/c/roc/talon/index", "/c/roc/talon/x"]
+		and paths(Bool.True, [e("/b/files-v2", Bool.False)]) == ["/c/roc/talon/index", "/c/roc/talon/x", "/c/roc/packages"]
+}
+
 # R-GC14: which asked paths are items. A path that is missing (`NotFound`) is no item: nothing to remove. A path that cannot be read (`Denied`, `Other`) is an item with no size (question Q5). `sizes` has a row for each `Ok` row, the `item` is the path.
 expect {
 	row = |path, info| { item: path, path, info }

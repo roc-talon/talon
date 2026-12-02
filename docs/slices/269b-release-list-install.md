@@ -266,3 +266,7 @@ Question RQ27 (TW17, not tested): `tln cache list` shows "what `cache clean --al
 | D6 | L3 `compilers/ri2-refusals`, `compilers/ru1-update`, `compilers/ru2-exclude-age`: route `given/http/api/repos/roc-lang/roc/releases%3Fper_page=100` = `[]`. `UPDATE=1` and read: `expect/http.log` gets one `GET /api/repos/roc-lang/roc/releases?per_page=100 200` line in each such run (2, 2, 5), `expect/tree.diff` gets the cached page `talon/index/github/roc-lang/roc/1.json` (`[]`). `UPDATE=1` also made a new `expect/facts.tsv` in ri2 and ru1: removed (not an output of this slice, TW21) |
 
 Point for the review: with `--offline` and no kept release list (up1 run 8), the code prints no D7 note. The run stops with exit 15 for the nightlies list anyway, so the case does not show it.
+
+Answer RQ27 (the user, 2026-12-02): yes. `tln cache clean --all` also removes roc's `files-v2/` (an explicit request of the user). GC still never removes it (Q669). Follow-up 269b2: a test of `clean --all` with `files-v2/` (test agent), then `Clean.asks` (code agent).
+
+269b2 tests (test agent, 2026-12-02): RED. L0 `tests/unit/CleanTest.roc` (expect before "R-GC14: which asked paths are items"): `Clean.asks` with `all` includes `files-v2` (sorted with the build-cache dirs), never without `all`, never as a file or as `files-v2x` (R-GC13 Q669 RQ27). L2 `cache/ri19-clean-all-files-v2`: run 1 GC keeps `files-v2` (guard, green), run 2 dry run and run 4 `clean --all --yes` list and remove it (red), run 3 `clean` without `--all` keeps it (guard). Expected files are by hand from the design.

@@ -1,0 +1,21 @@
+== cache gc
+removed $HOME/.cache/roc/compat-old (10 B)
+freed 10 B
+exit 0
+== cache clean --all --dry-run
+would remove $HOME/.cache/roc/talon/index (11 B)
+would remove $HOME/.cache/roc/files-v2 (500 B)
+would free 511 B
+dry run: nothing was removed
+exit 0
+== cache clean --yes
+removed $HOME/.cache/roc/talon/index (11 B)
+freed 11 B
+exit 0
+== cache clean --all --yes
+removed $HOME/.cache/roc/files-v2 (500 B)
+freed 500 B
+exit 0
+== cache clean --all --yes
+nothing to remove
+exit 0
