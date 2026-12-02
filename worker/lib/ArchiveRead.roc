@@ -146,7 +146,8 @@ ArchiveRead :: {
 	url_hash : Str -> Try(Str, [NoHash])
 	url_hash = |url| {
 		last = url.split_on("/").last() ?? ""
-		hash = last.drop_suffix(".tar.zst")
+		# Slice 273b: the trailing base58 run, with no file prefix.
+		hash = PackageUrl.parse("https://h/1.0.0/${last}").map_ok(|p| p.hash()) ?? ""
 		if (last.ends_with(".tar.zst") and hash != "") Ok(hash) else Err(NoHash)
 	}
 

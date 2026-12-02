@@ -1,0 +1,1 @@
+Slice 280: the fake of the binding ALERT (hooks.js part 5, run.mjs expect/mails.jsonl). No Roc code: the path /__test/mail. The first send is refused (TEST_ALERT_FAIL_SENDS 1), the second is recorded. Both are in the list, in order.

@@ -1,0 +1,1 @@
+Slice 280 (docs/slices/280-email-alert.md), red until the code slice (migration 0006 and the alert code). The 5 min log cron checks the facts after its step (Design Q666). fail_count 11 is no fault, 12 and 300 are. Ids are in the order of `repo`. No name of a repository (R-PU32).

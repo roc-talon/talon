@@ -1,7 +1,7 @@
 // The SQL of the closure query (Registry R-AP16 to R-AP18, slice 110) for the W1 cases of sql/tests/cases/closure/.
 // The Worker embeds the same files (worker/sql/closure/*.sql). The statement `<name>` is the text of `prefix.sql`, a newline, and the text of `<name>.sql`.
-// All statements take the same 4 parameters: ?1 the groups (JSON text), ?2 the hashes (JSON text), ?3 the nightly id of `compilers.from` or NULL,
-// ?4 the nightly id of `compilers.to` or NULL. The columns of each statement are in docs/slices/110-closure.md section 4.
+// All statements take the same 3 parameters (slice 283, Design Q667): ?1 the groups (JSON text), ?2 the hashes (JSON text), ?3 the windows of `compilers` (JSON text):
+// [{"from":<compiler id|null>,"to":<compiler id|null>},...], one item for each window, `null` for a missing end. The columns of each statement are in docs/slices/110-closure.md section 4.
 // Env: CLOSURE_SQL_DIR (another dir of the same files, for the private reference and its mutations).
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,7 +27,12 @@ export function closureSql() {
 }
 
 // The parameters. groups: [{form, lo, hi}] as JSON text (the caller writes 64-bit values as JSON numbers in the text). hashes: JSON text.
-export function params(groupsJson, hashesJson, from, to) { return [groupsJson, hashesJson, from ?? null, to ?? null]; }
+// windows: a list of [from, to] pairs (an id as a number, a decimal text or a BigInt, or null). The text writes each id as a JSON integer.
+export function windowsJson(windows) {
+  const id = (v) => (v === null || v === undefined ? 'null' : String(BigInt(v)));
+  return `[${windows.map(([from, to]) => `{"from":${id(from)},"to":${id(to)}}`).join(',')}]`;
+}
+export function params(groupsJson, hashesJson, windows) { return [groupsJson, hashesJson, typeof windows === 'string' ? windows : windowsJson(windows)]; }
 
 // A BLOB cell (a hash: names.value) as upper-case hex, so that node:sqlite (Uint8Array) and local D1 (an array of bytes) give one text.
 const cell = (v) => {

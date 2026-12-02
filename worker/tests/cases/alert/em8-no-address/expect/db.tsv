@@ -1,0 +1,2 @@
+@ SELECT count(*) FROM alert_sent
+0

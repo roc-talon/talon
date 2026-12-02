@@ -1,0 +1,5 @@
+1: a bot row of a plain nightly and of its twin (the twin has a toolchains row): 201, 2 bot rows, each with its own id (Q663 (2))
+2: GET /v1/sweeps of a twin tag that has a toolchains row: 404 no sweep for a twin (the D1 call count is not fixed: Q663 does not say if D1 is read)
+3: the same for a twin tag with no row
+4: a sweep of a twin in POST /v1/compat: 400 (Q663 (4), Q278-7), static, no D1 call
+5: a bot row of a twin that has no toolchains row (the plain build has one): 201, written as a plain row is (Q278-8, corrected)

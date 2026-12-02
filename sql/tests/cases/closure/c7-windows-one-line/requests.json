@@ -1,0 +1,676 @@
+[
+ {
+  "note": "R-AP83: one window [0.1.0, 0.1.1] in line 1 (the base of the next requests)",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293183,\"to\":576460769483293695}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.1"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.5",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q667: the same window 2 times: a fact that 2 windows share is given once, so the answer is the answer of one window",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293183,\"to\":576460769483293695},{\"from\":576460769483293183,\"to\":576460769483293695}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.1"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.5",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q667, Q283-2: 2 overlapping windows [0.1.0, 0.1.1] and [0.1.1, 0.1.5] in one line join first, then the line rule: the answer of [0.1.0, 0.1.5] (one run 0.1.0 to 0.1.5, the nearest facts of the joined ends)",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293183,\"to\":576460769483293695},{\"from\":576460769483293695,\"to\":576460769483295743}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.5"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.5",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q283-2: a window inside another ([0.1.1, 0.1.1] and [0.1.0, 0.1.5]) joins into the larger one; the order of the windows does not matter",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293695,\"to\":576460769483293695},{\"from\":576460769483293183,\"to\":576460769483295743}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.5"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.5",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q283-2: 2 windows in one line that do not overlap ([0.1.0, 0.1.0] and [0.1.5, 0.1.5], 0.1.1 between them): no join, a run never goes across them; the hints of each (the nearest facts of the 2 windows are not tested: Q283-8)",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293183,\"to\":576460769483293183},{\"from\":576460769483295743,\"to\":576460769483295743}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.0"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.5",
+     "to": "0.1.5"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.5",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q283-9: 2 windows of one line that touch ([0.1.0, 0.1.0] and [0.1.1, 0.1.1], no compiler between them) are joined: the answer of [0.1.0, 0.1.1]",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293183,\"to\":576460769483293183},{\"from\":576460769483293695,\"to\":576460769483293695}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.1"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.5",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q283-9: the same 2 touching windows in the other order",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293695,\"to\":576460769483293695},{\"from\":576460769483293183,\"to\":576460769483293183}]"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.1.1"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.5",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q283-8: 2 separate windows [0.1.0] and [0.1.5] (0.1.1 between): the nearest facts of each window, a fact that both give (B after 0.2.0) once, in the order of R-MX16 (A: before rc1 and 0.1.1, after 0.1.1 and 0.2.0; B: before 0.1.0, after 0.2.0)",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483293183,\"to\":576460769483293183},{\"from\":576460769483295743,\"to\":576460769483295743}]"
+  ],
+  "expect": {
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.1",
+     "side": "after"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "nightly": "0.1.0",
+     "side": "before"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, Q283-8: the same 2 separate windows in the other order give the same nearest rows",
+  "params": [
+   "[]",
+   "[10,11]",
+   "[{\"from\":576460769483295743,\"to\":576460769483295743},{\"from\":576460769483293183,\"to\":576460769483293183}]"
+  ],
+  "expect": {
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.1",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.1",
+     "side": "after"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "nightly": "0.1.0",
+     "side": "before"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ]
+  }
+ }
+]

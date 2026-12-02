@@ -215,9 +215,9 @@ expect {
 		== [
 			Err(Ingest.not_final("2.0.0", "a draft")),
 			Err(Ingest.not_final("2.0.0", "a prerelease")),
-			Err(Ingest.no_package_asset("2.0.0")),
-			Err(Ingest.many_package_assets("2.0.0", 2)),
-			Err(Ingest.many_package_assets("2.0.0", 3)),
+			Err(Ingest.no_package_asset("2.0.0", "")),
+			Err(Ingest.many_package_assets("2.0.0", "", 2)),
+			Err(Ingest.many_package_assets("2.0.0", "", 3)),
 			Err(Ingest.other_asset("2.0.0", "${h2}.tar.zst")),
 			Err(Ingest.github_bad("release")),
 			Ok(5000),

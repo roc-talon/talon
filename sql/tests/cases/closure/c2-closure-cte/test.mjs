@@ -1,4 +1,4 @@
-// The fixed rows of the closure batch (slice 110). requests.json: [{note, params: [groups, hashes, from, to], expect: {statement: rows}}].
+// The fixed rows of the closure batch (slice 110). requests.json: [{note, params: [groups, hashes, windows], expect: {statement: rows}}].
 // The setup and the expected rows are made by research/slice-110-revert/gen/mk_w1.py from the design, not from the SQL.
 // c2-closure-cte: R-AP59 (unknown), R-AP64 (checked: all releases of the form), R-AP17 (artifacts, releases, unknown, checked, log_size), R-RE19 (the closure follows deps.dep, to the end, with a cycle),
 // R-AP28 (unknown), R-AP29 (checked), R-AP32 (repos), R-AP41 row 1 (a recursive CTE) and row 2 (one JSON parameter, a 64-bit id), R-IK2, R-IK5, R-AP18 (one batch).

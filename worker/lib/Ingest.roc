@@ -114,14 +114,19 @@ Ingest :: [].{
 			return refuse
 		}
 		match url.split_on("/") {
-			["https:", "", "github.com", owner, repo, "releases", "download", tag, file] if owner != "" and repo != "" and tag != "" and file.ends_with(".tar.zst") => {
-				hash = file.drop_suffix(".tar.zst")
+			["https:", "", "github.com", owner, repo, "releases", "download", tag, file] if owner != "" and repo != "" and tag != "" and file.ends_with(".tar.zst") and file.to_utf8().all(plain_byte) => {
+				# Slice 273b: the hash is the trailing base58 run of the file name, the text before it is the prefix (roc-app-header 0.2.0).
+				parsed = PackageUrl.parse(url)
+				hash = match parsed {
+					Ok(p0) => p0.hash()
+					Err(_) => return refuse
+				}
 				# P1 (TW24): a padded text is refused with the text of roc.
 				match Reads.hash_of_text(hash) {
 					Err(Padded(roc_text)) => return Err(Problem.new(NotACandidate, "the hash ${hash} in the url has leading 1 characters that roc does not write; the text of this hash is ${roc_text}: ${url}"))
 					_ => {}
 				}
-				match (hash_bytes(hash), PackageUrl.parse(url)) {
+				match (hash_bytes(hash), parsed) {
 					(Ok(_), Ok(p)) => {
 						v = p.version()
 						name = "${owner}/${repo}".with_ascii_lowercased()
@@ -132,7 +137,7 @@ Ingest :: [].{
 							Final => Ok({ url, owner, repo, name, tag, hash, form: p.url_form(), version: final, column: Version.column(final) })
 							PreRelease(pre) =>
 								match (Semver.parse("${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}-${pre}"), p.url_form().split_on("{v}")) {
-									(Ok(version), [before, _]) => Ok({ url, owner, repo, name, tag, hash, form: "${before}{v}/", version, column: Version.column(version) })
+									(Ok(version), [before, _]) => Ok({ url, owner, repo, name, tag, hash, form: "${before}{v}/${p.prefix()}", version, column: Version.column(version) })
 									_ => refuse
 								}
 						}
@@ -265,23 +270,61 @@ Ingest :: [].{
 	## The result is `published_at` in ms.
 	candidate : Ingest.Target, Ingest.GithubRelease -> Try(U64, Problem)
 	candidate = |target, release| {
-		found = release.assets.keep_if(is_package_asset)
+		mine = target.url.split_on("/").last() ?? ""
+		found = release.assets.keep_if(|n| is_package_asset(n) and prefix_of(n) == prefix_of(mine))
 		if release.draft {
 			Err(not_final(target.tag, "a draft"))
 		} else if release.prerelease {
 			Err(not_final(target.tag, "a prerelease"))
 		} else {
 			match found {
-				[] => Err(no_package_asset(target.tag))
-				[one] if one != "${target.hash}.tar.zst" => Err(other_asset(target.tag, one))
+				[] => Err(no_package_asset(target.tag, prefix_of(mine)))
+				[one] if one != mine => Err(other_asset(target.tag, one))
 				[_] => release.published_at.map_err(|_| github_bad("release"))
-				_ => Err(many_package_assets(target.tag, found.len()))
+				_ => Err(many_package_assets(target.tag, prefix_of(mine), found.len()))
 			}
 		}
 	}
 
 	is_package_asset : Str -> Bool
-	is_package_asset = |name| name.ends_with(".tar.zst") and hash_bytes(name.drop_suffix(".tar.zst")).is_ok()
+	is_package_asset = |name| name.ends_with(".tar.zst") and name.to_utf8().all(plain_byte) and hash_bytes(hash_of_file(name)).is_ok()
+
+	# The package URL of a file name, as roc-app-header 0.2.0 reads it (a fixed host and version).
+	file_parts : Str -> Try(PackageUrl, _)
+	file_parts = |name| PackageUrl.parse("https://h/1.0.0/${name}")
+
+	hash_of_file : Str -> Str
+	hash_of_file = |name| file_parts(name).map_ok(|p| p.hash()) ?? ""
+
+	prefix_of : Str -> Str
+	prefix_of = |name| file_parts(name).map_ok(|p| p.prefix()) ?? ""
+
+	# RFC 3986 pchar without `%`: a file name byte that needs no percent-encoding (Q668 (6), the rule of `cli/lib/Index.roc`).
+	plain_byte : U8 -> Bool
+	plain_byte = |b| (b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9') or "-._~!$&'()*+,;=:@".to_utf8().contains(b)
+
+	## Slice 273b (Design Q658 part 2, R-DI4, R-PU6): the package assets of a release, in groups by prefix. `chosen` are the names of the package assets that are the ONLY package asset of their
+	## prefix, in asset order (the bare asset has the prefix ""). `many` are the prefixes with 2 or more package assets, in order of first sight: each has no candidate, and the caller logs one warning.
+	package_assets : List(Str) -> { chosen : List(Str), many : List(Str) }
+	package_assets = |names| {
+		found = names.keep_if(is_package_asset)
+		prefixes = found.map(prefix_of)
+		many = many_of(prefixes)
+		{ chosen: found.keep_if(|n| !many.contains(prefix_of(n))), many }
+	}
+
+	# The prefixes that occur 2 or more times, in order of first sight.
+	many_of : List(Str) -> List(Str)
+	many_of = |prefixes| prefixes.fold([], |acc, pre| if (!acc.contains(pre) and prefixes.keep_if(|q| q == pre).len() > 1) acc.append(pre) else acc)
+
+	## Slice 273b (Design Q668 (4)): the one warn log line of a release with 2 or more package assets of one prefix: `Ok(text)`, or `Err(None)` when no prefix has 2 or more.
+	## Text (a proposal, TW24): `<full_name> <tag>: no candidate for the prefix engine- (2 package assets), no candidate for no prefix (3 package assets)`, the prefixes in order of first sight, joined with `, `.
+	many_warning : { full_name : Str, tag : Str, assets : List(Str) } -> Try(Str, [None])
+	many_warning = |input| {
+		prefixes = input.assets.keep_if(is_package_asset).map(prefix_of)
+		parts = many_of(prefixes).map(|pre| "no candidate for ${if (pre == "") "no prefix" else "the prefix ${pre}"} (${prefixes.keep_if(|q| q == pre).len().to_str()} package assets)")
+		if (parts.is_empty()) Err(None) else Ok("${input.full_name} ${input.tag}: ${Str.join_with(parts, ", ")}")
+	}
 
 	## The text of `.roc-version` at the tag (R-AP49): no white space at the ends.
 	roc_version_of : Str -> Str
@@ -457,11 +500,12 @@ Ingest :: [].{
 	not_final : Str, Str -> Problem
 	not_final = |tag, what| Problem.new(NotACandidate, "the release ${tag} is ${what}")
 
-	no_package_asset : Str -> Problem
-	no_package_asset = |tag| Problem.new(NotACandidate, "the release ${tag} has no package asset <hash>.tar.zst")
+	## Slice 273b (Design Q668 (9)): `no_package_asset(tag, prefix)` and `many_package_assets(tag, prefix, count)` name the prefix when it is not empty (`engine-<hash>.tar.zst`).
+	no_package_asset : Str, Str -> Problem
+	no_package_asset = |tag, prefix| Problem.new(NotACandidate, "the release ${tag} has no package asset ${prefix}<hash>.tar.zst")
 
-	many_package_assets : Str, U64 -> Problem
-	many_package_assets = |tag, n| Problem.new(NotACandidate, "the release ${tag} has ${n.to_str()} package assets <hash>.tar.zst, not 1")
+	many_package_assets : Str, Str, U64 -> Problem
+	many_package_assets = |tag, prefix, n| Problem.new(NotACandidate, "the release ${tag} has ${n.to_str()} package assets ${prefix}<hash>.tar.zst, not 1")
 
 	other_asset : Str, Str -> Problem
 	other_asset = |tag, name| Problem.new(NotACandidate, "the package asset of the release ${tag} is ${name}, not the asset of the url")

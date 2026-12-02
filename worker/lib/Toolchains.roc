@@ -5,7 +5,9 @@
 ## The tests are in `worker/tests/unit/ToolchainsTest.roc` (W0) and `worker/tests/cases/toolchains/` (W2).
 ## The texts of the `detail` of a problem and the member order of the bodies are proposals (TW24): `docs/slices/109-toolchains.md` section 5.
 ## Every body is built here as text, so that two answers of one state have the same bytes and the same ETag (R-AP24).
+import records.Id
 import records.Toolchain
+import ClosureQuery
 import Problem
 
 Toolchains :: [].{
@@ -152,16 +154,21 @@ Toolchains :: [].{
 	## Exactly one asset that counts gives a `Picked` with its `size`; none, or 2 or more, give nothing for that target (the other targets stay). The date and the sha
 	## in the name are not compared with the tag. An asset for another target, `roc_nightly-source-*`, and `*.wasm.zst` are not compilers. `sha256` is the hex text of `digest` without the prefix.
 	select_assets : List(Toolchains.Asset) -> List(Toolchains.Picked)
-	select_assets = |assets| Toolchains.host_targets.join_map(|target| picked_for(target, assets))
+	select_assets = |assets| select_assets_for(Bool.False, assets)
+
+	## `select_assets` for a plain tag (`twin` false: an asset that ends with `-safe` is never taken) or a `-safe` twin tag (`twin` true: only such assets are taken), R-CV2.
+	select_assets_for : Bool, List(Toolchains.Asset) -> List(Toolchains.Picked)
+	select_assets_for = |twin, assets| Toolchains.host_targets.join_map(|target| picked_for(twin, target, assets))
 
 	## The one asset of a target, or none.
-	picked_for : Str, List(Toolchains.Asset) -> List(Toolchains.Picked)
-	picked_for = |target, assets| {
+	picked_for : Bool, Str, List(Toolchains.Asset) -> List(Toolchains.Picked)
+	picked_for = |twin, target, assets| {
 		prefix = "roc_nightly-${target}-"
-		suffix = archive_suffix(target)
+		suffix = if (twin) "-safe${archive_suffix(target)}" else archive_suffix(target)
+		safe_suffix = "-safe${archive_suffix(target)}"
 		found = assets.keep_oks(
 			|a| match a.digest {
-				Ok(digest) if a.name.starts_with(prefix) and a.name.ends_with(suffix) and safe_part(a.name) => match (sha256_of(digest), a.size) {
+				Ok(digest) if a.name.starts_with(prefix) and a.name.ends_with(suffix) and (twin or !a.name.ends_with(safe_suffix)) and safe_part(a.name) => match (sha256_of(digest), a.size) {
 					(Ok(sha256), Ok(size)) if size > 0 => Ok({ target, asset_name: a.name, sha256, size })
 					_ => Err(Skip)
 				}
@@ -230,6 +237,14 @@ Toolchains :: [].{
 		Err(NotANightly) => Refuse(not_nightly(tag))
 	}
 
+	## STUB (slice 278, test agent): step 1 of R-AP57 from the tag, through `Id.compiler_id` (R-IK9, Q657). A tag with a nightly id or a -safe twin id is `ReadRows(id)`,
+	## any other text is `Refuse(not_nightly(tag))`. The code agent replaces `start` with this function and moves the route.
+	start_compiler : Str -> [Refuse(Problem), ReadRows(I64)]
+	start_compiler = |tag| match ClosureQuery.nightly_compiler_id(tag) {
+		Ok(id) => ReadRows(id)
+		Err(NotACompiler) => Refuse(not_nightly(tag))
+	}
+
 	## Step 2: the rows with the id of the requested tag (`SELECT ... WHERE nightly = ?`, in `log_index` order). No row: `ReadGithub`. Each row has the requested tag:
 	## `Answer(rows)` (200 with these rows, no GitHub call, R-PU9, R-PU10). A row with another tag text: `Refuse(id_taken(tag, <that tag>))`, the first such row (R-IK4: for example the
 	## same nightly in the other form of CLI 6.2, R-CV1).
@@ -246,7 +261,7 @@ Toolchains :: [].{
 		if release.draft or release.prerelease {
 			Err(not_final(tag))
 		} else {
-			match select_assets(release.assets) {
+			match select_assets_for(tag.ends_with("-safe"), release.assets) {
 				[] => Err(no_candidate(tag))
 				picked => Ok(picked)
 			}

@@ -1,0 +1,5 @@
+@ SELECT channel, at FROM alert_sent ORDER BY channel
+digest	1767225600000
+fault	1767225600000
+@ SELECT kind, key, count FROM faults ORDER BY kind, key
+log	step	1

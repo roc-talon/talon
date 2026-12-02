@@ -1,0 +1,4 @@
+Slice 280 (docs/slices/280-email-alert.md), red until the code slice. Copy of webhook/pu13-refused with the check of the fault row (Design Q666).
+1: a refusal with a 4xx problem is final: acked, the warn line, and one `faults` row (kind refused, key repo/release, detail the problem type).
+2: the failed job (502) is retried and writes no `faults` row (a retry is no fault; the dead-letter consumer records a message that is dead).
+The key and detail shapes are a proposal (TW24).

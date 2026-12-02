@@ -1,0 +1,2 @@
+{"status":201,"headers":{"content-type":"application/json","cache-control":"no-store"},"body":"{\"written\":1,\"first\":1,\"skipped\":[{\"row\":1,\"reason\":\"unknown-nightly\"},{\"row\":2,\"reason\":\"unknown-nightly\"},{\"row\":3,\"reason\":\"unknown-nightly\"}]}"}
+{"status":400,"problem":{"type":"/errors/bad-request"}}

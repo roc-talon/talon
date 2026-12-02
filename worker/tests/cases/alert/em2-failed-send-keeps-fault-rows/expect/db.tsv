@@ -1,0 +1,4 @@
+@ SELECT kind, key FROM faults
+refused	5/9
+@ SELECT count(*) FROM alert_sent
+0

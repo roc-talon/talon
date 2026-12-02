@@ -183,7 +183,7 @@ async function fromAnswer(b, st) {
   const ids = st.closure.map((h) => st.hashes[h].id);
   const from = st.strange === 'from' ? 12345 : st.D[st.window[0]].id;
   const to = st.strange === 'to' ? 12345 : st.window[1] === null ? null : st.D[st.window[1]].id;
-  const ans = await runBatch(b, params('[]', `[${ids.join(',')}]`, from, to));
+  const ans = await runBatch(b, params('[]', `[${ids.join(',')}]`, [[from, to]]));
   const problems = [];
   if (!sorted(ans.epochs, (e) => [e.target, ord.get(e.from)])) problems.push('epochs are not in the order (target, from)');
   if (!sorted(ans.runs, (r) => [r.hash, r.target, r.source, ord.get(r.from)])) problems.push('runs are not in the order (hash, target, source, from)');

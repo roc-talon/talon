@@ -37,22 +37,23 @@ Reconcile :: [].{
 	claim_sql = || {
 		due = "SELECT repo FROM repo_checks WHERE next_check_at <= ?1 ORDER BY next_check_at, repo LIMIT ?2"
 		same_id = "SELECT repository_id FROM repos WHERE repos.repo = repo_checks.repo"
-		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
-		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
+		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, l.grp AS form, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
+		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'form', x.form, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
 		"UPDATE repo_checks SET next_check_at = ?1 + 900000 WHERE repo IN (${due}) RETURNING CAST(repo AS TEXT) AS repo, (SELECT CAST(repository_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_id, COALESCE(etag, '') AS etag, fail_count, app_installed, ${releases}, COALESCE(repo_etag, '') AS repo_etag, COALESCE((SELECT value FROM names WHERE names.id = repo_checks.repo AND names.kind = 3), '') AS name, (SELECT CAST(repository_owner_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_owner_id, COALESCE((SELECT state FROM repos WHERE repos.repo = repo_checks.repo), 0) AS state"
 	}
 
 	## An indexed release of the repository of a claimed row (from the JSON of the claim): its `releases.log_index`, its `tag`, the hash of its artifact (base58) and its `withdrawn` value.
-	Indexed : { log_index : U64, tag : Str, hash : Str, withdrawn : Try(Str, [None]) }
+	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`, with the file prefix). The claim JSON has the member `form`.
+	Indexed : { log_index : U64, tag : Str, hash : Str, form : Str, withdrawn : Try(Str, [None]) }
 
 	## The column `releases` of the claim: a JSON array of `{ log_index, tag, hash, withdrawn }`, with an empty `withdrawn` for NULL. Any other text is `Err(BadRows)`.
 	indexed_of : Str -> Try(List(Reconcile.Indexed), [BadRows])
 	indexed_of = |text| {
 		items = claim_rows(text)?
-		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
+		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, form: r.form, withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
 	}
 
-	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, withdrawn : Str }
+	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, form : Str, withdrawn : Str }
 
 	claim_rows : Str -> Try(List(Reconcile.ClaimRow), [BadRows])
 	claim_rows = |text| {
@@ -156,29 +157,37 @@ Reconcile :: [].{
 				if input.old.contains(r.log_index) {
 					return Webhook.stale_changes({ tag: r.tag, rows: [{ log_index: r.log_index, version_text: "", withdrawn: r.withdrawn }] })
 				}
-				state = state_of(input.list.find_first(|item| item.tag == r.tag))
+				recorded = Webhook.recorded_asset(r.hash, r.form)
+				# Slice 273b: the row is a candidate when its recorded asset is the only package asset of its prefix.
+				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
+					Final({ assets, candidate: _ }) => Final({ assets, candidate: Ingest.package_assets(assets).chosen.contains(recorded) })
+					other => other
+				}
 				match (state, r.withdrawn) {
-					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains("${r.hash}.tar.zst")) [{ log_index: r.log_index, to: Err(Clear) }] else []
-					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, withdrawn: r.withdrawn }] })
+					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains(recorded)) [{ log_index: r.log_index, to: Err(Clear) }] else []
+					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }] })
 				}
 			},
 		)
 		candidates = input.list.keep_oks(
 			|item| {
-				if input.rows.any(|r| r.tag == item.tag and !input.old.contains(r.log_index)) or item.release.draft or item.release.prerelease {
+				if item.release.draft or item.release.prerelease {
 					return Err(No)
 				}
-				match item.release.assets.keep_if(Ingest.is_package_asset) {
-					[one] => match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${one}") {
-						Ok(_) => Ok(item.id)
-						Err(_) => Err(No)
-					}
-					_ => Err(No)
+				# Slice 273b (Q668 (2)): the skip is per label (form and tag), and each prefix with one package asset is a label.
+				new_label = |asset| match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${asset}") {
+					Ok(t) => !input.rows.any(|r| r.tag == item.tag and file_prefix(r.form) == file_prefix(t.form) and !input.old.contains(r.log_index))
+					Err(_) => Bool.False
 				}
+				if (Ingest.package_assets(item.release.assets).chosen.any(new_label)) Ok(item.id) else Err(No)
 			},
 		)
 		{ changes, candidates }
 	}
+
+	## The file prefix of a group form: the text after the last `/`. A row of an old name of the repository has another repo in its form, but the same label.
+	file_prefix : Str -> Str
+	file_prefix = |form| form.split_on("/").last() ?? ""
 
 	## Slice 274: a row of an earlier run with a tag that is not final and no `version_text` (indexed as a final version in a group with the suffix). It is not the row of its tag.
 	is_old_row : Str, Str -> Bool

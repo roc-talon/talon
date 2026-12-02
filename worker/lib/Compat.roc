@@ -86,7 +86,7 @@ Compat :: [].{
 	row_of : Wire.Row -> Try(Compat.Row, Compat.Reject)
 	row_of = |r| {
 		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
-		nightly = Id.nightly_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
+		nightly = ClosureQuery.nightly_compiler_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
 		result = Code.result_from_str(r.result).map_err(|_| bad("the result ${r.result} of a row is not pass, fail, hang or crash"))?
 		Ok({ hash: r.hash, artifact, nightly, target: r.target, result, error_digest: r.error_digest })
 	}
@@ -94,6 +94,10 @@ Compat :: [].{
 	## The values of the sweep (R-MX4): the tag, the target `any`, the bound in 0 to 2^63 - 1.
 	sweep_of : Wire.Sweep -> Try(Compat.Sweep, Compat.Reject)
 	sweep_of = |s| {
+		# A twin has no sweep (Q663 (4)).
+		if s.nightly.ends_with("-safe") and ClosureQuery.nightly_compiler_id(s.nightly).is_ok() {
+			return Err(bad("the nightly ${s.nightly} of the sweep is a -safe twin: a twin has no sweep"))
+		}
 		nightly = Id.nightly_id(s.nightly).map_err(|_| bad("the nightly ${s.nightly} of the sweep is not a nightly tag"))?
 		if s.target != "any" {
 			return Err(bad("the sweep target must be any, got ${s.target}"))

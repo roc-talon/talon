@@ -1,0 +1,1 @@
+Slice 280 (docs/slices/280-email-alert.md), red until the code slice (migration 0006 and the alert code). The 5 min log cron checks the facts after its step (Design Q666). The repository 101 has fail_count 12 and the last digest is 25 h old: one digest. The stamp `digest` is the clock of the run.

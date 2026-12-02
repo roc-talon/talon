@@ -17,5 +17,6 @@ import MoveTest
 import OwnerChangedTest
 import YankTest
 import TlogTest
+import WindowsTest
 
 main! = |_args| Ok({})

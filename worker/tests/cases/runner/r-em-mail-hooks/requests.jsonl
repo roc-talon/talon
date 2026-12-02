@@ -1,0 +1,2 @@
+{"method":"GET","path":"/__test/mail?subject=one"}
+{"method":"GET","path":"/__test/mail?subject=two"}

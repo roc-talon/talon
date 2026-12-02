@@ -30,7 +30,7 @@ zst : Str -> Str
 zst = |h| "${h}.tar.zst"
 
 row : U64, Str, Str, Try(Str, [None]) -> Reconcile.Indexed
-row = |log_index, tag, hash, withdrawn| { log_index, tag, hash, withdrawn }
+row = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form: "github.com/acme/lib/releases/download/{v}/", withdrawn }
 
 final : U64, Str, List(Str) -> Reconcile.ListItem
 final = |id, tag, assets| { id, tag, release: { draft: Bool.False, prerelease: Bool.False, published_at: Ok(1792497600000), assets } }
@@ -173,7 +173,7 @@ expect {
 		final(9115, "16.0.0", ["docs.tar.gz", zst(h4)]),
 		pre(9116, "13.0.0", [zst(h3)]),
 	]
-	work = Reconcile.list_work({ full_name: "Acme/Lib", rows, list })
+	work = Reconcile.list_work({ full_name: "acme/lib", rows, list })
 	want_changes = [set(2, "prereleased"), set(3, "deleted"), set(4, "deleted"), set(5, "asset-replaced"), clear(6), clear(7), set(10, "deleted")]
 	work.changes == want_changes and work.candidates == [9108, 9115]
 }

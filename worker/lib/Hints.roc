@@ -7,6 +7,7 @@ import records.Code
 import records.Id
 import records.Compat as Wire
 import semver.Semver
+import ClosureQuery
 import Compat
 import Problem
 import Reads
@@ -79,7 +80,11 @@ Hints :: [].{
 	row_of : Wire.HintRow -> Try(Hints.Row, Compat.Reject)
 	row_of = |r| {
 		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
-		nightly = Id.nightly_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
+		# A -safe tag with no id is kept with the id 0 (no `toolchains` row has it): the SQL skips the row as `unknown-nightly` (Q663 (4)).
+		nightly = match ClosureQuery.nightly_compiler_id(r.nightly) {
+			Ok(id) => id
+			Err(_) => if (r.nightly.ends_with("-safe")) 0 else return Err(bad("the nightly ${r.nightly} of a row is not a nightly tag"))
+		}
 		result = match Code.result_from_str(r.result) {
 			Ok(Hang) => return Err(bad("the result hang of a row is not a hint"))
 			Ok(found) => found

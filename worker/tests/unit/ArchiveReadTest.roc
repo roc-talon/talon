@@ -224,14 +224,14 @@ expect
 		== Ok({ kind: App, exposed: [], platform_hash: Err(None), roc_pin: Err(None), deps: [json_dep] })
 
 # R-PU38 row 14, R-RE19: each `deps` entry is an `https://` package URL whose hash is base58 of 32 bytes. A path, `http://`, no hash, 2 versions, `0.0.0`,
-# a bad base58 character, a number over 256 bits (44 `z`) and a text of 45 characters are refused (slice 273a, Design Q658: no length rule, so a short text of 31 bytes is a hash). A URL with no version passes (the app row above).
+# a bad base58 character in the middle (slice 273b: a bad character at the start is a file prefix, Design Q658 part 2; the hash after it is then too short), a number over 256 bits (44 `z`) and a text of 45 characters are refused (slice 273a, Design Q658: no length rule, so a short text of 31 bytes is a hash). A URL with no version passes (the app row above).
 bad_deps = [
 	"../util/main.roc",
 	"http://github.com/t/u/releases/download/1.0.0/${json_hash}.tar.zst",
 	"https://github.com/t/u/releases/download/1.0.0/main.roc",
 	"https://github.com/t/u/releases/download/1.0.0/2.0.0/${json_hash}.tar.zst",
 	"https://github.com/t/u/releases/download/0.0.0/${json_hash}.tar.zst",
-	"https://github.com/t/u/releases/download/1.0.0/0Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst",
+	"https://github.com/t/u/releases/download/1.0.0/7Hc1J9u5WrD1NGTHxmFr6t3C0Q4F9VXPUCyRcZ1HGnFno.tar.zst",
 	"https://github.com/t/u/releases/download/1.0.0/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.tar.zst",
 	"https://github.com/t/u/releases/download/1.0.0/6541KsXhNYsav4wZjH4ZfEdkqQ6Wv7csYioYgd82EUrfi.tar.zst",
 ]

@@ -1,0 +1,2 @@
+@ SELECT kind, key, first_at, last_at, count, detail FROM faults
+dead	100/9001	1767225600000	1767225601000	2	release published

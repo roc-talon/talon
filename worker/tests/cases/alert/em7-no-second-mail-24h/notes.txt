@@ -1,0 +1,1 @@
+Slice 280 (docs/slices/280-email-alert.md), red until the code slice (migration 0006 and the alert code). The 5 min log cron checks the facts after its step (Design Q666). Four runs: at 0 (mail, no stamp before), at +1 h and at +24 h minus 5 min (no mail), at +24 h (the second digest: 24 h or more).

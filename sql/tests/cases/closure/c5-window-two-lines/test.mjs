@@ -1,6 +1,6 @@
 // Slice 267, case c5-window-two-lines. R-AP83 (Design Q660, Q267-T1: a window with ends in 2 lines), R-IK9, R-AP16, R-AP17.
-// requests.json: [{note, params: [groups, hashes, from, to], expect: {statement: rows}}]. Only the statements in `expect` are compared.
-// The expected rows come from the R-IK9 text and setup.sql, not from the SQL. A 64-bit id in params is text (R-IK2).
+// requests.json: [{note, params: [groups, hashes, windows], expect: {statement: rows}}]. Only the statements in `expect` are compared.
+// The expected rows come from the R-IK9 text and setup.sql, not from the SQL. The windows (?3) are one JSON text; a 64-bit id in it is a JSON integer (slice 283, Q667).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runBatch, sameRows } from '../../../closure.mjs';

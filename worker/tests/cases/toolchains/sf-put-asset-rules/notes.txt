@@ -1,0 +1,4 @@
+1: a twin tag, the release has only plain assets: 422
+2: a plain tag, the release has only -safe assets: 422
+3: a plain tag, plain and -safe assets: 5 rows, the plain assets only
+4: a twin tag, plain and -safe assets, 2 -safe assets for linux_arm64: 4 rows, -safe assets only, no row for linux_arm64

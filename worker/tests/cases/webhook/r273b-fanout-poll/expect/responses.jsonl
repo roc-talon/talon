@@ -1,0 +1,3 @@
+{"outcome":"ok","acked":["m0"],"retried":[],"queue_sent":[{"body":{"action":"poll","installation_id":0,"repository_id":500,"release_id":9001,"asset":"engine-7XLjywmoYDZJNNrjftyqesb2Vy3sAmsUCi2K4fYH7C2J.tar.zst"},"delay_s":0},{"body":{"action":"poll","installation_id":0,"repository_id":500,"release_id":9001,"asset":"3wSiK7wXpyfyGaYsSrd3Wp5aP2Wq6dUdBnmX9xUJBmq4.tar.zst"},"delay_s":0}]}
+{"outcome":"ok","acked":["p1"],"retried":[]}
+{"outcome":"ok","acked":["p2"],"retried":[]}

@@ -53,6 +53,58 @@ Publish :: [].{
 		Ok({ url: wire.url, facts })
 	}
 
+	## STUB (slice 278, test agent; Design Q663 (1)): `parse_body` with the skip. A fact whose `nightly` ends with `-safe` and has no `Id.compiler_id` is dropped and counted in `skipped`
+	## (never a 400). The other facts keep the order of the body, and every other check is as in `parse_body`, with `Id.compiler_id` for the id. The code agent replaces `parse_body` with it.
+	parse_body_counted : List(U8) -> Try({ url : Str, facts : List(Publish.Fact), skipped : U64 }, ClosureQuery.Reject)
+	parse_body_counted = |bytes| {
+		text = Str.from_utf8(bytes).map_err(|_| bad_body("it is not UTF-8"))?
+		wire = Wire.decode_publish(text).map_err(|BadJson(why)| bad_body(why))?
+		wire_facts = wire.compat ?? []
+		if wire_facts.len() > fact_limit {
+			return Err(TooLarge(Problem.new(TooLarge, "the compat member of the publish request has more than ${fact_limit.to_str()} facts"), { field: "compat", limit: fact_limit }))
+		}
+		# A -safe tag with no id (no twin of that build can exist) is dropped and counted, never a 400 (Q663 (1)). Its target and result are still checked.
+		checked = wire_facts.map_try(|f| if (no_twin_id(f.nightly)) skipped_fact(f) else fact_of(f).map_ok(|x| Ok(x)))?
+		facts = checked.keep_oks(|c| c)
+		Ok({ url: wire.url, facts, skipped: wire_facts.len() - facts.len() })
+	}
+
+	## A fact that is skipped: only its target and result are checked.
+	skipped_fact : Wire.Fact -> Try(Try(Publish.Fact, [Skipped]), ClosureQuery.Reject)
+	skipped_fact = |f| {
+		if f.target != "any" {
+			return Err(bad_value("the target ${f.target} of a fact is not any"))
+		}
+		_ = Code.result_from_str(f.result).map_err(|_| bad_value("the result ${f.result} of a fact is not pass, fail, hang or crash"))?
+		Ok(Err(Skipped))
+	}
+
+	## A -safe tag that has no compiler id.
+	no_twin_id : Str -> Bool
+	no_twin_id = |tag| tag.ends_with("-safe") and ClosureQuery.nightly_compiler_id(tag).is_err()
+
+	## The id of a twin starts at 2 << 59 (Id.compiler_id, R-IK9); a plain id is below it.
+	is_twin : I64 -> Bool
+	is_twin = |id| id >= 1152921504606846976
+
+	## The twin facts whose id is not in `known` (the ids that have a `toolchains` row) are dropped. Plain facts stay. The count of dropped facts is `skipped`.
+	keep_known : List(Publish.Fact), List(I64) -> { facts : List(Publish.Fact), skipped : U64 }
+	keep_known = |facts, known| {
+		kept = facts.keep_if(|f| !is_twin(f.nightly) or known.contains(f.nightly))
+		{ facts: kept, skipped: facts.len() - kept.len() }
+	}
+
+	## The distinct twin ids of the facts, as a JSON array of integers (the text is bound and read by SQLite, so no digit is lost).
+	twin_ids_json : List(Publish.Fact) -> Str
+	twin_ids_json = |facts| {
+		ids = facts.keep_if(|f| is_twin(f.nightly)).fold([], |acc, f| if (acc.contains(f.nightly)) acc else acc.append(f.nightly))
+		"[${Str.join_with(ids.map(I64.to_str), ",")}]"
+	}
+
+	## The statement that reads which twin ids have a `toolchains` row (?1 is `twin_ids_json`). Ids are read as text.
+	known_twins_sql : () -> Str
+	known_twins_sql = || "SELECT DISTINCT CAST(nightly AS TEXT) AS nightly FROM toolchains WHERE nightly IN (SELECT CAST(value AS INTEGER) FROM json_each(?1))"
+
 	bad_body : Str -> ClosureQuery.Reject
 	bad_body = |why| Bad(Problem.new(BadRequest, "the publish request body is not valid: ${why}"))
 
@@ -62,7 +114,7 @@ Publish :: [].{
 	## The values of one fact (Design Q291): `nightly`, then `target`, then `result`.
 	fact_of : Wire.Fact -> Try(Publish.Fact, ClosureQuery.Reject)
 	fact_of = |f| {
-		nightly = Id.nightly_id(f.nightly).map_err(|_| bad_value("the nightly ${f.nightly} of a fact is not a nightly tag"))?
+		nightly = ClosureQuery.nightly_compiler_id(f.nightly).map_err(|_| bad_value("the nightly ${f.nightly} of a fact is not a nightly tag"))?
 		if f.target != "any" {
 			return Err(bad_value("the target ${f.target} of a fact is not any"))
 		}

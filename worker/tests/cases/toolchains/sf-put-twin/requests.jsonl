@@ -1,0 +1,4 @@
+{"method":"PUT","path":"/v1/toolchains/nightly-2026-10-21-5349569-safe","token":"bot","now":1767225630000}
+{"method":"PUT","path":"/v1/toolchains/nightly-2026-10-21-5349569-safe","token":"bot"}
+{"method":"PUT","path":"/v1/toolchains/nightly-2026-10-21-5349569","token":"bot","now":1767225640000}
+{"method":"GET","path":"/v1/toolchains?target=linux_x86_64"}

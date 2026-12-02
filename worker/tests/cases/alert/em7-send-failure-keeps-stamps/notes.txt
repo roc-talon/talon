@@ -1,0 +1,1 @@
+Slice 280 (docs/slices/280-email-alert.md), red until the code slice (migration 0006 and the alert code). The 5 min log cron checks the facts after its step (Design Q666). The first send is refused (TEST_ALERT_FAIL_SENDS 1): the run is still ok, one error line, no stamp. The next run sends and sets the stamp. The text of the line is a proposal (TW24).

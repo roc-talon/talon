@@ -31,6 +31,7 @@ import pf.WebCrypto
 import records.Tlog
 import lib.LogStep
 import lib.LogTrigger
+import AlertFx
 
 LogWriter :: [].{
 
@@ -46,26 +47,44 @@ LogWriter :: [].{
 	}
 
 	## R-PU35, R-SG7: the cron job "Tile catch-up". `step!` while `LogStep.again`; the log lines of the header.
+	## R-EM4, R-EM7: after the step, a failed step writes the fault of the log, an ok run clears it, and the alert check runs (also after a failed step). The run gives the result of the step.
 	run! : Worker.Scheduled => Try({}, [Fault(Str)])
 	run! = |_s| {
 		var $go = Bool.True
+		var $size = Err(Unknown)
+		var $result = Ok({})
 		while $go {
 			match step!() {
 				Ok(outcome) => {
 					match outcome {
-						Wrote(w) => Log.info!("log wrote", { from: w.from, size: w.size, tiles: w.tiles })
-						Lost(l) => Log.warn!("log checkpoint changed", { size: l.size, theirs: l.theirs })
-						Same(_) => {}
+						Wrote(w) => {
+							Log.info!("log wrote", { from: w.from, size: w.size, tiles: w.tiles })
+							$size = Ok(w.size)
+						}
+						Lost(l) => {
+							Log.warn!("log checkpoint changed", { size: l.size, theirs: l.theirs })
+							$size = Ok(l.theirs)
+						}
+						Same(n) => {
+							$size = Ok(n)
+						}
 					}
 					$go = LogStep.again(outcome)
 				}
 				Err(Fault(text)) => {
 					Log.error!("log step failed", { error: text })
-					return Err(Fault(text))
+					$result = Err(Fault(text))
+					$size = Err(Unknown)
+					$go = Bool.False
 				}
 			}
 		}
-		Ok({})
+		match $result {
+			Ok(_) => AlertFx.resolve!("log")
+			Err(Fault(text)) => AlertFx.fault!("log", "step", text)
+		}
+		AlertFx.check!($size)
+		$result
 	}
 
 	## Slice 257c (R-SG7, R-PU1, R-AP41; Design Q636; slice file section 3.6): ONE step after an answer or at the end of a queue batch. No loop: a step after an answer

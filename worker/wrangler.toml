@@ -73,6 +73,10 @@ queue = "talon-index-dlq"
 binding = "LOG"
 bucket_name = "talon-log"
 
+# The email alert (slice 280, Registry R-EM8, Design Q666): the binding ALERT has no destination_address. The address is the secret ALERT_TO (wrangler secret put ALERT_TO), never in this file.
+[[send_email]]
+name = "ALERT"
+
 # The daily job (slice 120, R-CT5, R-CT15, R-PU35): 03:00 UTC. The text is `Daily.cron`; `roc-cfw sync --check` compares it with the manifest.
 # The reconcile (slice 119b, R-PU23): every 5 min. The text is `Reconcile.cron`.
 # The tile catch-up (slice 257b, R-PU35, Design Q636): every 5 min at minute 2. The text is `LogStep.cron`.

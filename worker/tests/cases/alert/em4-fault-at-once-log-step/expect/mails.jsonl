@@ -1,0 +1,1 @@
+{"from":"alerts@roc-talon.org","to":["ops@example.org"],"subject":"[talon-registry] fault: log step failed","text":"log step failed\n","ok":true}

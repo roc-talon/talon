@@ -1,0 +1,1 @@
+Slice 280 (docs/slices/280-email-alert.md), R-EM5. Two cron rows from an earlier run: the daily job (0 3 * * *) and the reconcile (*/5 * * * *). The daily job runs ok: it deletes its own row only (resolve by kind AND key). The row of the reconcile stays. Both mail times are 1 h old, so no mail goes (also if the daily run checks the faults). Red until migration 0006 and the code.

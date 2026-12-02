@@ -261,28 +261,49 @@ Webhook :: [].{
 	## - `NoAsset`: final, and no package asset: the job reads again later (R-PU13).
 	## - `TooMany`: final, and 2 or more package assets: not a candidate (CLI 7.3, R-DI4), no read again.
 	## - `Skip`: not final, and `action` is `published` or `released` (an event that is old, R-PU12): the job does nothing (Q338). The action `deleted` never comes here: the job does no release read for it (Q336).
-	Step : [Index(Str), Withdraw(Str), NoAsset, TooMany, Skip]
+	## Slice 273b: `IndexMany(urls)` is a final release with 2 or more candidates (one for each prefix with exactly one package asset, `Ingest.package_assets`), in asset order.
+	Step : [Index(Str), IndexMany(List(Str)), Withdraw(Str), NoAsset, TooMany, Skip]
 
 	release_step : { action : Str, full_name : Str, read : Webhook.ReleaseRead } -> Webhook.Step
 	release_step = |input| {
 		release = input.read.release
-		found = release.assets.keep_if(Ingest.is_package_asset)
+		pa = Ingest.package_assets(release.assets)
+		urls = pa.chosen.map(|n| "https://github.com/${input.full_name}/releases/download/${input.read.tag}/${n}")
 		if release.draft or release.prerelease {
 			if (["unpublished", "prereleased", "edited"].contains(input.action)) Withdraw(input.action) else Skip
 		} else if Ingest.tag_kind(input.read.tag) == Refused {
 			# Slice 274: a tag with text that is no semver pre-release is no candidate.
 			Skip
 		} else {
-			match found {
-				[] => NoAsset
-				[one] => Index("https://github.com/${input.full_name}/releases/download/${input.read.tag}/${one}")
-				_ => TooMany
+			match (urls, pa.many) {
+				([], []) => NoAsset
+				([], _) => TooMany
+				([one], _) => Index(one)
+				_ => IndexMany(urls)
 			}
 		}
 	}
 
 	## An indexed label of the release: the `releases` row (`log_index`), the `hash` of its artifact (base58) and its `withdrawn` value.
-	Indexed : { log_index : U64, hash : Str, withdrawn : Try(Str, [None]) }
+	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`), which ends with the file prefix. The recorded asset is the text after the last `/` of `form`, the `hash`, and `.tar.zst`.
+	Indexed : { log_index : U64, hash : Str, form : Str, withdrawn : Try(Str, [None]) }
+
+	## Slice 273b (Design Q668 (3)): the message of one package of a release with 2 or more candidates (`IndexMany`). `asset` is the file name of the package.
+	PackageMessage : { action : Str, installation_id : U64, repository_id : U64, release_id : U64, asset : Str }
+
+	## Slice 273b: one `PackageMessage` for each URL of `IndexMany(urls)`, in order (the file name is the text after the last `/`). Each message is its own job with its own failures and retries.
+	## Fewer than 2 URLs give no message (a single candidate is indexed by the job itself).
+	package_messages : { action : Str, installation_id : U64, repository_id : U64, release_id : U64, urls : List(Str) } -> List(Webhook.PackageMessage)
+	package_messages = |input| {
+		if input.urls.len() < 2 {
+			return []
+		}
+		input.urls.map(|u| { action: input.action, installation_id: input.installation_id, repository_id: input.repository_id, release_id: input.release_id, asset: u.split_on("/").last() ?? "" })
+	}
+
+	## The recorded asset of an indexed row (Q668 (1)): the file prefix is the text after the last `/` of the group form.
+	recorded_asset : Str, Str -> Str
+	recorded_asset = |hash, form| "${form.split_on("/").last() ?? ""}${hash}.tar.zst"
 
 	## The state of the release for `row_changes`: `Final({ assets, candidate })` when the release is final (`assets` are all its asset names, also the ones that are not packages; `candidate` is True when the step is `Index`, False for
 	## `NoAsset` and `TooMany`, Q360), `Withdrawn(value)` for the `Withdraw(value)` step.
@@ -305,7 +326,7 @@ Webhook :: [].{
 		(Withdrawn(value), Err(None)) => Ok({ log_index: row.log_index, to: Ok(value) })
 		(Withdrawn(_), Ok(_)) => Err(NoChange)
 		(Final({ assets, candidate }), withdrawn) => {
-			there = assets.contains("${row.hash}.tar.zst")
+			there = assets.contains(recorded_asset(row.hash, row.form))
 			match withdrawn {
 				Err(None) => if (there) Err(NoChange) else Ok({ log_index: row.log_index, to: Ok("asset-replaced") })
 				Ok("repo-missing") => Err(NoChange)

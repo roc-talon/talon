@@ -56,6 +56,10 @@ CompatReads :: [].{
 	no_tag : Str -> Problem
 	no_tag = |tag| Problem.new(NotFound, "no toolchain for the tag ${tag}")
 
+	## R-AP39, Q663 (4), 404: a twin tag has no sweep, also when it has a `toolchains` row.
+	no_twin_sweep : Problem
+	no_twin_sweep = Problem.new(NotFound, "no sweep for a twin")
+
 	## The `sweeps` row of (nightly, `any`).
 	SweepRow : { upto_log_index : U64, time : U64 }
 

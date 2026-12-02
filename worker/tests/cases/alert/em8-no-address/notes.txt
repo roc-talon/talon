@@ -1,0 +1,1 @@
+Slice 280 (docs/slices/280-email-alert.md), red until the code slice (migration 0006 and the alert code). The 5 min log cron checks the facts after its step (Design Q666). No ALERT_TO: no mail and no stamp, and one warn line for each run (2 runs, 2 lines). The text of the line is a proposal (TW24).

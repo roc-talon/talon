@@ -27,6 +27,10 @@ ClosureQuery :: [].{
 	hash_limit : U64
 	hash_limit = 1_000
 
+	## R-AP16, Design Q667: the windows of `compilers` (first guess).
+	window_limit : U64
+	window_limit = 4
+
 	## R-AP3: the `Cache-Control` of the answer.
 	cache_control : Str
 	cache_control = "no-store"
@@ -39,7 +43,8 @@ ClosureQuery :: [].{
 	##   `lo` and `hi` are the stored version bounds (`Version.to_stored`, as JSON integers): `Version.series_bounds(series)` for a `series`, `Version.range_bounds` of
 	##   the `range`, both: the larger `lo` and the smaller `hi` (as I64), neither: `I64.lowest` and `I64.highest`.
 	## `hashes_json` (?2): `[<id>,...]`: `Reads.artifact_id` of each text of `hashes` that is a hash, in the order of the request, also a repeated one.
-	## `from` (?3) and `to` (?4): `Id.nightly_id` of the tags of `compilers`, `Err(None)` (bound as NULL) for a missing end, a tag with no nightly id, or no `compilers` (R-AP60).
+	## `from` and `to`: `Id.nightly_id` of the tags of the first window of `compilers`, `Err(None)` for a missing end, a tag with no nightly id, or no `compilers` (R-AP60).
+	##   The batch does not bind them (slice 283): its ?3 is `windows_json`.
 	## `hash_texts`: each text of `hashes` as sent, in order. `filters`: one for each group, in order.
 	Query : {
 		groups_json : Str,
@@ -61,7 +66,8 @@ ClosureQuery :: [].{
 
 	## The checks of R-AP48 rows 4 and 6, in this order. The first that fails gives the problem, and the route makes no D1 call:
 	## 1. More than `body_limit` bytes: 413 `too-large`, field `body`, limit `body_limit`.
-	## 2. `Closure.decode_request` fails (not JSON, a missing `groups` or `hashes`, a wrong type, R-AP51): 400 `bad-request`.
+	## 2. `Closure.decode_request` fails (not JSON, a missing `groups` or `hashes`, a wrong type, R-AP51): 400 `bad-request`. Also `compilers` as `[]` or as a list of more than
+	##    `window_limit` windows (slice 283, Q283-1, Q283-5): 400 `bad-request`.
 	## 3. More than `group_limit` groups: 413, field `groups`, limit 300. Then more than `hash_limit` hashes: 413, field `hashes`, limit 1000.
 	## 4. A `series` that `Version.series_bounds` refuses, or a `range` that `VersionReq.parse` refuses: 400 (R-AP62).
 	## A tag of `compilers` that `Id.nightly_id` refuses is a missing end, `Err(None)`, not an error (R-AP60). A member of `compilers` that is not text is 400 (step 2).
@@ -69,19 +75,10 @@ ClosureQuery :: [].{
 	## A 413 is `TooLarge` (with `field` and `limit`), a 400 is `Bad`.
 	parse : List(U8) -> Try(ClosureQuery.Query, ClosureQuery.Reject)
 	parse = |body| {
-		if body.len() > body_limit {
-			return Err(too_large("body", body_limit))
-		}
-		req = decode(body)?
-		if req.groups.len() > group_limit {
-			return Err(too_large("groups", group_limit))
-		}
-		if req.hashes.len() > hash_limit {
-			return Err(too_large("hashes", hash_limit))
-		}
+		req = checked(body)?
 		items = req.groups.map_try(group_item)?
 		ids = req.hashes.keep_oks(Reads.artifact_id)
-		window = req.compilers ?? { from: Err(None), to: Err(None) }
+		window = (req.compilers ?? []).first() ?? open_window
 		Ok({
 			groups_json: "[${Str.join_with(items, ",")}]",
 			hashes_json: "[${Str.join_with(ids.map(I64.to_str), ",")}]",
@@ -90,6 +87,17 @@ ClosureQuery :: [].{
 			hash_texts: req.hashes,
 			filters: req.groups,
 		})
+	}
+
+	## Slice 283 (R-AP16, R-AP62, Design Q667), a stub of the test agent: the ?3 parameter of the batch, from the request body, with the same checks and the same refusals as `parse`.
+	## `[{"from":<id|null>,"to":<id|null>},...]`, one item for each window of `compilers`, in the order of the request, no white space, `from` then `to`.
+	## No `compilers`: `[{"from":null,"to":null}]`. See docs/slices/283-compilers-windows.md.
+	windows_json : List(U8) -> Try(Str, ClosureQuery.Reject)
+	windows_json = |body| {
+		req = checked(body)?
+		_items = req.groups.map_try(group_item)?
+		windows = req.compilers ?? [open_window]
+		Ok("[${Str.join_with(windows.map(window_item), ",")}]")
 	}
 
 	## R-AP16, R-AP41 row 4, R-AP63: a release whose `group` is the `group` of a filter of the query stays only when it fits each such filter: its `series` is the `series`
@@ -209,6 +217,41 @@ ClosureQuery :: [].{
 	bad : Str -> ClosureQuery.Reject
 	bad = |detail| Bad(Problem.new(BadRequest, detail))
 
+	## Checks 1 to 3 of `parse` (R-AP62). The count of windows is part of check 2 (Q283-5).
+	checked : List(U8) -> Try(Closure.Request, ClosureQuery.Reject)
+	checked = |body| {
+		if body.len() > body_limit {
+			return Err(too_large("body", body_limit))
+		}
+		req = decode(body)?
+		match req.compilers {
+			Ok([]) => return Err(bad("the closure request body is not valid: compilers is an empty list"))
+			Ok(list) if list.len() > window_limit => return Err(bad("the closure request body is not valid: compilers has ${list.len().to_str()} windows, at most ${window_limit.to_str()} windows"))
+			_ => {}
+		}
+		if req.groups.len() > group_limit {
+			return Err(too_large("groups", group_limit))
+		}
+		if req.hashes.len() > hash_limit {
+			return Err(too_large("hashes", hash_limit))
+		}
+		Ok(req)
+	}
+
+	## No `compilers`: one window with 2 missing ends, the whole domain (R-AP16).
+	open_window : Closure.Window
+	open_window = { from: Err(None), to: Err(None) }
+
+	## One item of `windows_json`: an end with no nightly id is `null` (R-AP60).
+	window_item : Closure.Window -> Str
+	window_item = |w| "{\"from\":${id_text(nightly_of(w.from))},\"to\":${id_text(nightly_of(w.to))}}"
+
+	id_text : Try(I64, [None]) -> Str
+	id_text = |id| match id {
+		Ok(n) => n.to_str()
+		Err(None) => "null"
+	}
+
 	## Step 4 of `parse`: one item of `groups_json`. The bounds of the series and of the range meet: the larger `lo`, the smaller `hi`.
 	group_item : ClosureQuery.Filter -> Try(Str, ClosureQuery.Reject)
 	group_item = |g| {
@@ -236,10 +279,17 @@ ClosureQuery :: [].{
 	stored : Version.Bounds -> { lo : I64, hi : I64 }
 	stored = |b| { lo: I64.from_str(b.lo) ?? I64.lowest, hi: I64.from_str(b.hi) ?? I64.highest }
 
+	## Until slice 271: the id of a nightly tag (code 0) or of a nightly twin (code 2). A release tag and its twin have no id here (R-IK9 codes 1 and 3).
+	nightly_compiler_id : Str -> Try(I64, [NotACompiler])
+	nightly_compiler_id = |tag| match Id.compiler_id(tag) {
+		Ok(id) if id // 576460752303423488 == 0 or id // 576460752303423488 == 2 => Ok(id)
+		_ => Err(NotACompiler)
+	}
+
 	## R-AP60: a tag with no nightly id is a missing end.
 	nightly_of : Try(Str, [None]) -> Try(I64, [None])
 	nightly_of = |tag| match tag {
-		Ok(text) => Id.nightly_id(text).map_err(|_| None)
+		Ok(text) => nightly_compiler_id(text).map_err(|_| None)
 		Err(None) => Err(None)
 	}
 

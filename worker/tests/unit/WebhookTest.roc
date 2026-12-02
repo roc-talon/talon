@@ -340,7 +340,7 @@ expect {
 # R-PU17, R-PU20, Design Q339, Q360: the writes for the indexed rows of the release. `Withdrawn(value)` sets the value on the rows that have none. `Final(assets)`: the recorded asset of a row is `<hash>.tar.zst` (the whole name). A row whose asset is gone
 # and that has no value gets `asset-replaced`. A row with a value whose asset is there is cleared (the release is a candidate again with the same hash, or the replaced asset is back). A row that needs no write is not in the list.
 expect {
-	row = |log_index, hash, withdrawn| { log_index, hash, withdrawn }
+	row = |log_index, hash, withdrawn| { log_index, hash, form: "github.com/acme/lib/releases/download/{v}/", withdrawn }
 	none = Err(None)
 	fin = |assets| Final({ assets, candidate: Bool.True })
 	not_candidate = |assets| Final({ assets, candidate: Bool.False })

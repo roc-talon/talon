@@ -12,6 +12,9 @@
 //      The setting TEST_LOG_RACE (a key): just before the first put of `checkpoint` in the case, the object of that key is copied to `checkpoint` (another run that wrote first, R-SG7 row 4).
 //      Slice 257b verify (Q257-18): TEST_LOG_RACE can also be a JSON array of keys: the n-th put of `checkpoint` gets the n-th copy (one race for each put).
 //      The copy and the seeds of `/__test/r2seed` use the binding with no wrapper, so they are not in the list and no fault hits them. `/__test/arm` arms both settings again.
+//   5. Slice 280: the binding ALERT (`send_email`, the email alert, Design Q666). run.mjs gives the app a queue producer named ALERT in the raw env (the shim checks the raw env for a `send` function; miniflareOptions.queueProducers), and this module puts a fake `send_email` over it: `env.ALERT.send({ from, to, subject, text })` records the call
+//      in a list (`/__test/mails`: { from, to, subject, text, ok }, then the list is empty) and gives `{ messageId: 'test-<n>' }`. No mail is sent. The setting TEST_ALERT_FAIL_SENDS ("N"): the first N sends
+//      of the case are rejected (ok false), as a refused destination. `/__test/arm` arms it again. `/__test/mail?subject=S` is a send through the fake: the runner self-tests.
 let timing = 0;
 const timingOrig = crypto.subtle.timingSafeEqual;
 crypto.subtle.timingSafeEqual = function (a, b) { timing++; return timingOrig.call(crypto.subtle, a, b); };
@@ -73,6 +76,22 @@ const wrapR2 = (b) => new Proxy(b, {
 });
 const rawR2 = (b) => b?.[RAW] ?? b;
 
+// Slice 280: the fake of the binding ALERT. `failMails` -1: not read yet (the first wrapEnv of the case reads the setting).
+let mails = [];
+let failMails = -1;
+const fakeAlert = {
+  async send(msg) {
+    const rec = { from: msg?.from, to: msg?.to, subject: msg?.subject, text: msg?.text };
+    if (failMails > 0) {
+      failMails--;
+      mails.push({ ...rec, ok: false });
+      throw new Error('test: the mail is refused (TEST_ALERT_FAIL_SENDS)');
+    }
+    mails.push({ ...rec, ok: true });
+    return { messageId: `test-${mails.length}` };
+  },
+};
+
 // Runs after the count of startApp, so the wrapped INDEX is the counted one.
 export function wrapEnv(env) {
   if (!env) return env;
@@ -81,6 +100,8 @@ export function wrapEnv(env) {
     if (failSends < 0) failSends = Number(env.TEST_INDEX_FAIL_SENDS ?? 0);
     out = { ...out, INDEX: wrapQueue(env.INDEX) };
   }
+  if (failMails < 0) failMails = Number(env.TEST_ALERT_FAIL_SENDS ?? 0);
+  out = { ...out, ALERT: fakeAlert }; // over the queue producer of run.mjs: no mail leaves the test, the calls are in the list
   if (env.LOG) {
     if (failPuts === null) failPuts = new Set(JSON.parse(env.TEST_LOG_FAIL_PUTS ?? '[]'));
     if (failGets === null) failGets = new Set(JSON.parse(env.TEST_LOG_FAIL_GETS ?? '[]'));
@@ -141,7 +162,20 @@ async function selfTest(url, req, env) {
       return json(500, { ok: false, error: String(e?.stack ?? e) });
     }
   }
-  if (p === '/__test/arm') { failSends = -1; failPuts = null; failGets = null; race = null; r2ops = []; return json(200, { ok: true }); }
+  if (p === '/__test/arm') { failSends = -1; failPuts = null; failGets = null; race = null; r2ops = []; failMails = -1; mails = []; return json(200, { ok: true }); }
+  if (p === '/__test/mails') {
+    const list = mails;
+    mails = [];
+    return json(200, { mails: list });
+  }
+  if (p === '/__test/mail') {
+    try {
+      const r = await env.ALERT.send({ from: 'alerts@roc-talon.org', to: ['ops@example.org'], subject: url.searchParams.get('subject') ?? 's', text: 'b' });
+      return json(200, { ok: true, id: r.messageId });
+    } catch (e) {
+      return json(502, { ok: false, error: String(e?.message ?? e) });
+    }
+  }
   // Slice 257b. `POST /__test/r2seed?bucket=LOG`: the body is a JSON array of { key, text | base64, content_type? }, written with no wrapper (one request for the seed of a case).
   // `GET /__test/r2dump?bucket=LOG`: the objects of the bucket (dumpR2). `GET /__test/r2ops`: the calls on LOG since the last read, then the list is empty.
   // `POST /__test/r2write`: the body is a JSON array of { key, text, cond?: "absent" | "etag" }, written THROUGH the wrapper (the list, TEST_LOG_FAIL_PUTS, TEST_LOG_RACE): the runner self-tests.

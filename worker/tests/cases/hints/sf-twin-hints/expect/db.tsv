@@ -1,0 +1,2 @@
+@ SELECT hex(substr(n.value, 1, 1)) AS h, CAST(x.nightly AS TEXT), x.target, x.pass_count, x.fail_count, x.crash_count FROM compat_hints x JOIN names n ON n.id = x.artifact ORDER BY n.value, x.nightly, x.target
+11	1152927076163693226	0	1	0	0

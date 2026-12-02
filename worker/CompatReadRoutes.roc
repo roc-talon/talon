@@ -36,6 +36,9 @@ CompatReadRoutes :: [].{
 	sweep! : Request, Str => Try(Response, ReadRoutes.Error)
 	sweep! = |req, tag| {
 		CompatReads.parse_sweep_target(req.query("target")).map_err(|problem| Refuse(problem))?
+		if tag.ends_with("-safe") and ClosureQuery.nightly_compiler_id(tag).is_ok() {
+			return Err(Refuse(CompatReads.no_twin_sweep))
+		}
 		nightly = Id.nightly_id(tag).map_err(|_| Refuse(CompatReads.no_tag(tag)))?
 		bound = (nightly, 0.I64, Sql.null)
 		stmts = [

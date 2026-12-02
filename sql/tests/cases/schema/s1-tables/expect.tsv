@@ -1,4 +1,5 @@
 @ SELECT t.name, t.ncol, t.wr, t.strict FROM pragma_table_list t WHERE t.schema = 'main' AND t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY t.name
+alert_sent	2	0	1
 artifact_targets	2	1	1
 artifacts	6	0	1
 compat	8	1	1
@@ -7,6 +8,7 @@ contributions	7	1	1
 contributor_totals	8	0	1
 contributors	5	0	1
 deps	8	1	1
+faults	6	0	1
 hint_days	2	0	1
 links	3	0	1
 log	5	0	1
@@ -22,6 +24,8 @@ toolchains	8	1	1
 transitions	5	1	1
 yanks	7	0	1
 @ SELECT t.name, c.name, c.type, CASE WHEN c.pk > 0 THEN NULL ELSE c."notnull" END, c.pk, c.hidden FROM pragma_table_list t, pragma_table_xinfo(t.name) c WHERE t.schema = 'main' AND t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY t.name, c.name
+alert_sent	at	INTEGER	1	0	0
+alert_sent	channel	TEXT	\N	1	0
 artifact_targets	artifact	INTEGER	\N	1	0
 artifact_targets	target	INTEGER	\N	2	0
 artifacts	artifact	INTEGER	\N	1	0
@@ -75,6 +79,12 @@ deps	platform	INTEGER	1	0	0
 deps	url	TEXT	1	0	0
 deps	version	INTEGER	0	0	0
 deps	version_text	TEXT	0	0	0
+faults	count	INTEGER	1	0	0
+faults	detail	TEXT	1	0	0
+faults	first_at	INTEGER	1	0	0
+faults	key	TEXT	\N	2	0
+faults	kind	TEXT	\N	1	0
+faults	last_at	INTEGER	1	0	0
 hint_days	counted	INTEGER	1	0	0
 hint_days	day	INTEGER	\N	1	0
 links	contributor	INTEGER	1	0	0
@@ -157,6 +167,7 @@ yanks	release	INTEGER	\N	1	0
 yanks	seq	INTEGER	\N	2	0
 yanks	time	INTEGER	1	0	0
 @ SELECT t.name, CASE WHEN i.origin = 'c' THEN i.name END, i."unique", i.origin, (SELECT group_concat(x.name, ',') FROM (SELECT name FROM pragma_index_info(i.name) ORDER BY seqno) x) FROM pragma_table_list t, pragma_index_list(t.name) i WHERE t.schema = 'main' AND t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY 1, 4, 5
+alert_sent	\N	1	pk	channel
 artifact_targets	\N	1	pk	artifact,target
 compat	compat_artifact_target	0	c	artifact,target,nightly
 compat	compat_nightly	0	c	nightly,target,source,artifact
@@ -166,6 +177,7 @@ contributions	contributions_pair	0	c	artifact,nightly,target,time
 contributions	contributions_nightly	0	c	nightly
 contributions	\N	1	pk	contributor,artifact,nightly,target
 deps	\N	1	pk	artifact,alias
+faults	\N	1	pk	kind,key
 names	\N	1	u	kind,value
 provenance	\N	1	pk	release,via
 releases	releases_artifact	0	c	artifact,log_index

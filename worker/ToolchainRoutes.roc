@@ -3,7 +3,7 @@
 ## (400, 404, 422, 502): `main.roc` turns it into the problem answer. `Err(Fault(text))` is a fault of the Worker: 500 `internal` (R-AP48, never a `crash`).
 ##
 ## `put!` flow (R-AP57, R-AP80, R-AP6, R-PU7 to R-PU10; the bot check of R-TP7 is done by `main.roc` with `Auth.bot!` before this function; no D1 call and no GitHub call before it):
-## 1. `Id.nightly_id(tag)` of `records` (R-IK4), then `Toolchains.start`. `Refuse` is 422 `not-a-candidate` with no D1 call and no GitHub call.
+## 1. `Toolchains.start_compiler(tag)` (`Id.compiler_id`, R-IK9). `Refuse` is 422 `not-a-candidate` with no D1 call and no GitHub call.
 ## 2. D1 call 1: `SELECT tag, target, asset_name, sha256, size, published_at, log_index FROM toolchains WHERE nightly = ? ORDER BY log_index` (the nightly id bound as text, R-IK2).
 ##    `Toolchains.after_rows(tag, rows)`: `Answer(rows)` is 200 with `Toolchains.put_body(rows)` and no GitHub call (R-PU9, R-PU10); `Refuse` is 422 (R-IK4); `ReadGithub` goes on.
 ## 3. One `GET` of `Toolchains.release_url(tag)`, with the headers `User-Agent` and `Accept: application/vnd.github+json` (GitHub refuses a call with no `User-Agent`).
@@ -31,7 +31,6 @@ import pf.Time
 import lib.Problem
 import lib.Reads
 import lib.Toolchains
-import records.Id
 
 ToolchainRoutes :: [].{
 
@@ -47,7 +46,7 @@ ToolchainRoutes :: [].{
 	## `PUT /v1/toolchains/{tag}` (R-AP6): 201 with the new rows, 200 for a tag that has rows.
 	put! : Request, Str => Try(Response, ToolchainRoutes.Error)
 	put! = |_req, tag| {
-		nightly = match Toolchains.start(tag, Id.nightly_id(tag)) {
+		nightly = match Toolchains.start_compiler(tag) {
 			Refuse(problem) => return Err(Refuse(problem))
 			ReadRows(id) => id
 		}
@@ -63,7 +62,7 @@ ToolchainRoutes :: [].{
 	read_rows! : I64 => Try(List(Toolchains.Row), ToolchainRoutes.Error)
 	read_rows! = |nightly| {
 		rows : Try(List(Toolchains.Row), _)
-		rows = db.all!("SELECT ${columns} FROM toolchains WHERE nightly = ? ORDER BY log_index", [nightly])
+		rows = db.all!("SELECT ${columns} FROM toolchains WHERE nightly = CAST(? AS INTEGER) ORDER BY log_index", [nightly.to_str()])
 		rows.map_err(|e| Fault(Str.inspect(e)))
 	}
 
@@ -73,7 +72,7 @@ ToolchainRoutes :: [].{
 		release = read_release!(tag)?
 		picked = Toolchains.candidates(tag, release).map_err(|problem| Refuse(problem))?
 		writes = Toolchains.writes_of({ tag, nightly, published_at: release.published_at, now_ms: Time.now_ms!(), picked })
-		statements = writes.join_map(statements_of).append(Sql.stmt("SELECT ${columns} FROM toolchains WHERE nightly = ? ORDER BY log_index", [nightly]))
+		statements = writes.join_map(statements_of).append(Sql.stmt("SELECT ${columns} FROM toolchains WHERE nightly = CAST(? AS INTEGER) ORDER BY log_index", [nightly.to_str()]))
 		results = db.batch!(statements).map_err(|e| Fault(Str.inspect(e)))?
 		changes = toolchain_changes(results.take_first(2 * writes.len()))
 		last = results.last().map_err(|_| Fault("the batch gave no result"))?
@@ -114,12 +113,12 @@ ToolchainRoutes :: [].{
 	statements_of : Toolchains.Write -> List(Sql.Stmt)
 	statements_of = |w| [
 		Sql.stmt(
-			"INSERT INTO log (idx, grp, version, hash, time) SELECT (SELECT COALESCE(MAX(idx), 0) + 1 FROM log), ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM toolchains WHERE nightly = ? AND target = ?)",
-			(w.leaf.grp, w.leaf.version, w.leaf.hash, w.leaf.time, w.nightly, w.target),
+			"INSERT INTO log (idx, grp, version, hash, time) SELECT (SELECT COALESCE(MAX(idx), 0) + 1 FROM log), ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM toolchains WHERE nightly = CAST(? AS INTEGER) AND target = ?)",
+			(w.leaf.grp, w.leaf.version, w.leaf.hash, w.leaf.time, w.nightly.to_str(), w.target),
 		),
 		Sql.stmt(
-			"INSERT INTO toolchains (nightly, target, tag, asset_name, sha256, size, published_at, log_index) SELECT ?, ?, ?, ?, ?, ?, ?, (SELECT MAX(idx) FROM log) WHERE NOT EXISTS (SELECT 1 FROM toolchains WHERE nightly = ? AND target = ?)",
-			(w.nightly, w.target, w.tag, w.asset_name, w.sha256, w.size, w.published_at, w.nightly, w.target),
+			"INSERT INTO toolchains (nightly, target, tag, asset_name, sha256, size, published_at, log_index) SELECT CAST(? AS INTEGER), ?, ?, ?, ?, ?, ?, (SELECT MAX(idx) FROM log) WHERE NOT EXISTS (SELECT 1 FROM toolchains WHERE nightly = CAST(? AS INTEGER) AND target = ?)",
+			(w.nightly.to_str(), w.target, w.tag, w.asset_name, w.sha256, w.size, w.published_at, w.nightly.to_str(), w.target),
 		),
 	]
 

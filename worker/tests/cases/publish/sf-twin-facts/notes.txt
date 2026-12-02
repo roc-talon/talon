@@ -1,0 +1,1 @@
+1: a publish with 4 facts: the plain nightly (no toolchains row, as slice 115a), its twin (it has a toolchains row), a twin with no toolchains row, and a -safe tag with no id (0.1.0-rc1-safe). 201 (Q663 (1)). The twin with a row is an author row of its own id. The two others are skipped and counted: one log line, count 2. A plain row never stands for the twin.

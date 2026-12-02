@@ -1,0 +1,222 @@
+--- a/worker/lib/Ingest.roc	2026-12-02 14:02:37.420305294 +0200
++++ b/worker/lib/Ingest.roc	2026-12-02 14:04:49.553412245 +0200
+@@ -114,8 +114,11 @@
+ 			return refuse
+ 		}
+ 		match url.split_on("/") {
+-			["https:", "", "github.com", owner, repo, "releases", "download", tag, file] if owner != "" and repo != "" and tag != "" and file.ends_with(".tar.zst") => {
+-				hash = file.drop_suffix(".tar.zst")
++			["https:", "", "github.com", owner, repo, "releases", "download", tag, file] if owner != "" and repo != "" and tag != "" and file.ends_with(".tar.zst") and file.to_utf8().all(plain_byte) => {
++				hash = match PackageUrl.parse(url) {
++					Ok(p0) => p0.hash()
++					Err(_) => file.drop_suffix(".tar.zst")
++				}
+ 				# P1 (TW24): a padded text is refused with the text of roc.
+ 				match Reads.hash_of_text(hash) {
+ 					Err(Padded(roc_text)) => return Err(Problem.new(NotACandidate, "the hash ${hash} in the url has leading 1 characters that roc does not write; the text of this hash is ${roc_text}: ${url}"))
+@@ -265,33 +268,61 @@
+ 	## The result is `published_at` in ms.
+ 	candidate : Ingest.Target, Ingest.GithubRelease -> Try(U64, Problem)
+ 	candidate = |target, release| {
+-		found = release.assets.keep_if(is_package_asset)
++		mine_file = target.url.split_on("/").last() ?? ""
++		found = release.assets.keep_if(|n| is_package_asset(n) and prefix_of(n) == prefix_of(mine_file))
+ 		if release.draft {
+ 			Err(not_final(target.tag, "a draft"))
+ 		} else if release.prerelease {
+ 			Err(not_final(target.tag, "a prerelease"))
+ 		} else {
+ 			match found {
+-				[] => Err(no_package_asset(target.tag, ""))
+-				[one] if one != "${target.hash}.tar.zst" => Err(other_asset(target.tag, one))
++				[] => Err(no_package_asset(target.tag, prefix_of(mine_file)))
++				[one] if one != mine_file => Err(other_asset(target.tag, one))
+ 				[_] => release.published_at.map_err(|_| github_bad("release"))
+-				_ => Err(many_package_assets(target.tag, "", found.len()))
++				_ => Err(many_package_assets(target.tag, prefix_of(mine_file), found.len()))
+ 			}
+ 		}
+ 	}
+ 
+ 	is_package_asset : Str -> Bool
+-	is_package_asset = |name| name.ends_with(".tar.zst") and hash_bytes(name.drop_suffix(".tar.zst")).is_ok()
++	is_package_asset = |name| match PackageUrl.parse("https://h/1.0.0/${name}") {
++		Ok(p0) => name.to_utf8().all(plain_byte) and hash_bytes(p0.hash()).is_ok()
++		Err(_) => Bool.False
++	}
++
++	plain_byte : U8 -> Bool
++	plain_byte = |b| (b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9') or "-._~!$&'()*+,;=:@".to_utf8().contains(b)
+ 
+ 	## Slice 273b (STUB, Design Q658 part 2, R-DI4, R-PU6): the package assets of a release, in groups by prefix. `chosen` are the names of the package assets that are the ONLY package asset of their
+ 	## prefix, in asset order (the bare asset has the prefix ""). `many` are the prefixes with 2 or more package assets, in order of first sight: each has no candidate, and the caller logs one warning.
+ 	package_assets : List(Str) -> { chosen : List(Str), many : List(Str) }
+-	package_assets = |_names| crash "todo"
++	package_assets = |names| {
++		pk = names.keep_if(is_package_asset)
++		prefixes = pk.map(prefix_of)
++		many = prefixes.fold([], |acc, pre| if (prefixes.keep_if(|q| q == pre).len() > 1 and !acc.contains(pre)) acc.append(pre) else acc)
++		{ chosen: pk.keep_if(|n| !many.contains(prefix_of(n))), many }
++	}
++
++	prefix_of : Str -> Str
++	prefix_of = |name| match PackageUrl.parse("https://h/1.0.0/${name}") {
++		Ok(p0) => p0.prefix()
++		Err(_) => ""
++	}
+ 
+ 	## Slice 273b (STUB, Design Q668 (4)): the one warn log line of a release with 2 or more package assets of one prefix: `Ok(text)`, or `Err(None)` when no prefix has 2 or more.
+ 	## Text (a proposal, TW24): `<full_name> <tag>: no candidate for the prefix engine- (2 package assets), no candidate for no prefix (3 package assets)`, the prefixes in order of first sight, joined with `, `.
+ 	many_warning : { full_name : Str, tag : Str, assets : List(Str) } -> Try(Str, [None])
+-	many_warning = |_input| crash "todo"
++	many_warning = |input| {
++		pk = input.assets.keep_if(is_package_asset)
++		prefixes = pk.map(prefix_of)
++		many = package_assets(input.assets).many
++		if many.is_empty() {
++			Err(None)
++		} else {
++			parts = many.map(|pre| "no candidate for ${if (pre == "") "no prefix" else "the prefix ${pre}"} (${prefixes.keep_if(|q| q == pre).len().to_str()} package assets)")
++			Ok("${input.full_name} ${input.tag}: ${Str.join_with(parts, ", ")}")
++		}
++	}
+ 
+ 	## The text of `.roc-version` at the tag (R-AP49): no white space at the ends.
+ 	roc_version_of : Str -> Str
+@@ -469,10 +500,10 @@
+ 
+ 	## Slice 273b (Design Q668 (9)): `no_package_asset(tag, prefix)` and `many_package_assets(tag, prefix, count)` name the prefix when it is not empty (`engine-<hash>.tar.zst`). STUB: the prefix is not used yet.
+ 	no_package_asset : Str, Str -> Problem
+-	no_package_asset = |tag, _prefix| Problem.new(NotACandidate, "the release ${tag} has no package asset <hash>.tar.zst")
++	no_package_asset = |tag, prefix| Problem.new(NotACandidate, "the release ${tag} has no package asset ${prefix}<hash>.tar.zst")
+ 
+ 	many_package_assets : Str, Str, U64 -> Problem
+-	many_package_assets = |tag, _prefix, n| Problem.new(NotACandidate, "the release ${tag} has ${n.to_str()} package assets <hash>.tar.zst, not 1")
++	many_package_assets = |tag, prefix, n| Problem.new(NotACandidate, "the release ${tag} has ${n.to_str()} package assets ${prefix}<hash>.tar.zst, not 1")
+ 
+ 	other_asset : Str, Str -> Problem
+ 	other_asset = |tag, name| Problem.new(NotACandidate, "the package asset of the release ${tag} is ${name}, not the asset of the url")
+--- a/worker/lib/Webhook.roc	2026-12-02 14:02:32.858409321 +0200
++++ b/worker/lib/Webhook.roc	2026-12-02 14:04:49.545837108 +0200
+@@ -267,17 +267,19 @@
+ 	release_step : { action : Str, full_name : Str, read : Webhook.ReleaseRead } -> Webhook.Step
+ 	release_step = |input| {
+ 		release = input.read.release
+-		found = release.assets.keep_if(Ingest.is_package_asset)
++		pa = Ingest.package_assets(release.assets)
++		found = pa.chosen.map(|n| "https://github.com/${input.full_name}/releases/download/${input.read.tag}/${n}")
+ 		if release.draft or release.prerelease {
+ 			if (["unpublished", "prereleased", "edited"].contains(input.action)) Withdraw(input.action) else Skip
+ 		} else if Ingest.tag_kind(input.read.tag) == Refused {
+ 			# Slice 274: a tag with text that is no semver pre-release is no candidate.
+ 			Skip
+ 		} else {
+-			match found {
+-				[] => NoAsset
+-				[one] => Index("https://github.com/${input.full_name}/releases/download/${input.read.tag}/${one}")
+-				_ => TooMany
++			match (found, pa.many) {
++				([], []) => NoAsset
++				([], _) => TooMany
++				([one], _) => Index(one)
++				_ => IndexMany(found)
+ 			}
+ 		}
+ 	}
+@@ -292,7 +294,10 @@
+ 	## Slice 273b (STUB): one `PackageMessage` for each URL of `IndexMany(urls)`, in order (the file name is the text after the last `/`). Each message is its own job with its own failures and retries.
+ 	## Fewer than 2 URLs give no message (a single candidate is indexed by the job itself).
+ 	package_messages : { action : Str, installation_id : U64, repository_id : U64, release_id : U64, urls : List(Str) } -> List(Webhook.PackageMessage)
+-	package_messages = |_input| crash "todo"
++	package_messages = |input| if (input.urls.len() < 2) [] else input.urls.map(|u| { action: input.action, installation_id: input.installation_id, repository_id: input.repository_id, release_id: input.release_id, asset: u.split_on("/").last() ?? "" })
++
++	recorded : Webhook.Indexed -> Str
++	recorded = |row| "${row.form.split_on("/").last() ?? ""}${row.hash}.tar.zst"
+ 
+ 	## The state of the release for `row_changes`: `Final({ assets, candidate })` when the release is final (`assets` are all its asset names, also the ones that are not packages; `candidate` is True when the step is `Index`, False for
+ 	## `NoAsset` and `TooMany`, Q360), `Withdrawn(value)` for the `Withdraw(value)` step.
+@@ -315,7 +320,7 @@
+ 		(Withdrawn(value), Err(None)) => Ok({ log_index: row.log_index, to: Ok(value) })
+ 		(Withdrawn(_), Ok(_)) => Err(NoChange)
+ 		(Final({ assets, candidate }), withdrawn) => {
+-			there = assets.contains("${row.hash}.tar.zst")
++			there = assets.contains(recorded(row))
+ 			match withdrawn {
+ 				Err(None) => if (there) Err(NoChange) else Ok({ log_index: row.log_index, to: Ok("asset-replaced") })
+ 				Ok("repo-missing") => Err(NoChange)
+--- a/worker/lib/Reconcile.roc	2026-12-02 14:02:32.866302435 +0200
++++ b/worker/lib/Reconcile.roc	2026-12-02 14:04:49.553306166 +0200
+@@ -37,8 +37,8 @@
+ 	claim_sql = || {
+ 		due = "SELECT repo FROM repo_checks WHERE next_check_at <= ?1 ORDER BY next_check_at, repo LIMIT ?2"
+ 		same_id = "SELECT repository_id FROM repos WHERE repos.repo = repo_checks.repo"
+-		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
+-		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
++		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, l.grp AS form, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
++		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'form', x.form, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
+ 		"UPDATE repo_checks SET next_check_at = ?1 + 900000 WHERE repo IN (${due}) RETURNING CAST(repo AS TEXT) AS repo, (SELECT CAST(repository_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_id, COALESCE(etag, '') AS etag, fail_count, app_installed, ${releases}, COALESCE(repo_etag, '') AS repo_etag, COALESCE((SELECT value FROM names WHERE names.id = repo_checks.repo AND names.kind = 3), '') AS name, (SELECT CAST(repository_owner_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_owner_id, COALESCE((SELECT state FROM repos WHERE repos.repo = repo_checks.repo), 0) AS state"
+ 	}
+ 
+@@ -50,10 +50,10 @@
+ 	indexed_of : Str -> Try(List(Reconcile.Indexed), [BadRows])
+ 	indexed_of = |text| {
+ 		items = claim_rows(text)?
+-		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, form: "", withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
++		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, form: r.form, withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
+ 	}
+ 
+-	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, withdrawn : Str }
++	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, form : Str, withdrawn : Str }
+ 
+ 	claim_rows : Str -> Try(List(Reconcile.ClaimRow), [BadRows])
+ 	claim_rows = |text| {
+@@ -157,25 +157,29 @@
+ 				if input.old.contains(r.log_index) {
+ 					return Webhook.stale_changes({ tag: r.tag, rows: [{ log_index: r.log_index, version_text: "", withdrawn: r.withdrawn }] })
+ 				}
+-				state = state_of(input.list.find_first(|item| item.tag == r.tag))
++				rec = "${r.form.split_on("/").last() ?? ""}${r.hash}.tar.zst"
++				state0 = state_of(input.list.find_first(|item| item.tag == r.tag))
++				state = match state0 {
++					Final({ assets, candidate: _ }) => Final({ assets, candidate: Ingest.package_assets(assets).chosen.contains(rec) })
++					other => other
++				}
+ 				match (state, r.withdrawn) {
+-					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains("${r.hash}.tar.zst")) [{ log_index: r.log_index, to: Err(Clear) }] else []
++					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains(rec)) [{ log_index: r.log_index, to: Err(Clear) }] else []
+ 					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }] })
+ 				}
+ 			},
+ 		)
+ 		candidates = input.list.keep_oks(
+ 			|item| {
+-				if input.rows.any(|r| r.tag == item.tag and !input.old.contains(r.log_index)) or item.release.draft or item.release.prerelease {
++				if item.release.draft or item.release.prerelease {
+ 					return Err(No)
+ 				}
+-				match item.release.assets.keep_if(Ingest.is_package_asset) {
+-					[one] => match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${one}") {
+-						Ok(_) => Ok(item.id)
+-						Err(_) => Err(No)
+-					}
+-					_ => Err(No)
++				chosen = Ingest.package_assets(item.release.assets).chosen
++				fresh = |one| match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${one}") {
++					Ok(t) => !input.rows.any(|r| r.tag == item.tag and r.form == t.form and !input.old.contains(r.log_index))
++					Err(_) => Bool.False
+ 				}
++				if chosen.any(fresh) Ok(item.id) else Err(No)
+ 			},
+ 		)
+ 		{ changes, candidates }
+--- a/worker/lib/ArchiveRead.roc	2026-12-02 08:51:53.302307606 +0200
++++ b/worker/lib/ArchiveRead.roc	2026-12-02 14:04:49.553505590 +0200
+@@ -146,7 +146,7 @@
+ 	url_hash : Str -> Try(Str, [NoHash])
+ 	url_hash = |url| {
+ 		last = url.split_on("/").last() ?? ""
+-		hash = last.drop_suffix(".tar.zst")
++		hash = PackageUrl.parse("https://h/1.2.3/${last}").map_ok(|p0| p0.hash()) ?? ""
+ 		if (last.ends_with(".tar.zst") and hash != "") Ok(hash) else Err(NoHash)
+ 	}
+ 

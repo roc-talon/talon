@@ -13,8 +13,8 @@ Closure :: [].{
 	## The window W of compilers, as tags (R-AP16). Each end is optional.
 	Window : { from : Try(Str, [None]), to : Try(Str, [None]) }
 
-	## The body of `POST /v1/closure` (R-AP16).
-	Request : { groups : List(Closure.GroupQuery), hashes : List(Str), compilers : Try(Closure.Window, [None]) }
+	## The body of `POST /v1/closure` (R-AP16). `compilers` is a list of windows (Design Q667): a single object on the wire reads as a list of 1, and a list of 1 is written as the single object.
+	Request : { groups : List(Closure.GroupQuery), hashes : List(Str), compilers : Try(List(Closure.Window), [None]) }
 
 	## An epoch of the registry for one target (R-AP17 `epochs`). `from` and `to` are compiler tags.
 	Epoch : { target : Str, from : Str, to : Str }
@@ -90,6 +90,9 @@ Closure :: [].{
 	GroupWire : { group : Str, series : Try(Nullable(Str), [Missing]), range : Try(Nullable(Str), [Missing]) }
 	WindowWire : { from : Try(Nullable(Str), [Missing]), to : Try(Nullable(Str), [Missing]) }
 	RequestWire : { groups : List(Closure.GroupWire), hashes : List(Str), compilers : Try(Nullable(Closure.WindowWire), [Missing]) }
+
+	## Slice 283: the request with `compilers` as a list of windows (Design Q667).
+	RequestListWire : { groups : List(Closure.GroupWire), hashes : List(Str), compilers : Try(Nullable(List(Closure.WindowWire)), [Missing]) }
 	RunWire : { hash : Str, target : Str, source : Str, result : Str, error_digest : Nullable(Str), from : Str, to : Str }
 	NearestWire : { hash : Str, target : Str, source : Str, result : Str, error_digest : Nullable(Str), nightly : Str, side : Str }
 	CheckedWire : { name : Str, checked_at : Nullable(U64), stale : Bool }
@@ -201,25 +204,48 @@ Closure :: [].{
 		}
 	}
 
+	## Slice 283 (R-AP16, Design Q667): `compilers` is a single object (a list of 1) or a list of windows, in order. The limit of 4 windows is the Worker's (R-AP62).
 	decode_request : Str -> Try(Closure.Request, [BadJson(Str)])
 	decode_request = |text| {
-		parsed : Try(Closure.RequestWire, _)
-		parsed = Json.parse(text)
-		parsed.map_ok(
-			|w| {
-				groups: w.groups.map(|g| { group: g.group, series: Nullable.read_opt(g.series), range: Nullable.read_opt(g.range) }),
-				hashes: w.hashes,
-				compilers: Nullable.read_opt(w.compilers).map_ok(|c| { from: Nullable.read_opt(c.from), to: Nullable.read_opt(c.to) }),
-			},
-		).map_err(|e| BadJson(Str.inspect(e)))
+		single : Try(Closure.RequestWire, _)
+		single = Json.parse(text)
+		match single {
+			Ok(w) => Ok(request_of(w.groups, w.hashes, Nullable.read_opt(w.compilers).map_ok(|c| [c])))
+			Err(e) => {
+				many : Try(Closure.RequestListWire, _)
+				many = Json.parse(text)
+				match many {
+					Ok(w) => Ok(request_of(w.groups, w.hashes, Nullable.read_opt(w.compilers)))
+					Err(_) => Err(BadJson(Str.inspect(e)))
+				}
+			}
+		}
 	}
 
+	## Slice 283 (R-AP44): a list of 1 window is written as the single object (the bytes of a client of today), 2 or more as a list.
 	encode_request : Closure.Request -> Str
-	encode_request = |req| Json.to_str({
-		groups: req.groups.map(|g| { group: g.group, series: Nullable.write_opt(g.series), range: Nullable.write_opt(g.range) }),
-		hashes: req.hashes,
-		compilers: Nullable.write_opt(req.compilers.map_ok(|c| { from: Nullable.write_opt(c.from), to: Nullable.write_opt(c.to) })),
-	})
+	encode_request = |req| {
+		groups = req.groups.map(|g| { group: g.group, series: Nullable.write_opt(g.series), range: Nullable.write_opt(g.range) })
+		match req.compilers {
+			Ok([one]) => Json.to_str({ groups, hashes: req.hashes, compilers: Nullable.write_opt(Ok(window_to_wire(one))) })
+			Ok(list) => Json.to_str({ groups, hashes: req.hashes, compilers: Nullable.write_opt(Ok(list.map(window_to_wire))) })
+			Err(None) => {
+				none : Try(Closure.WindowWire, [None])
+				none = Err(None)
+				Json.to_str({ groups, hashes: req.hashes, compilers: Nullable.write_opt(none) })
+			}
+		}
+	}
+
+	request_of : List(Closure.GroupWire), List(Str), Try(List(Closure.WindowWire), [None]) -> Closure.Request
+	request_of = |groups, hashes, compilers| {
+		groups: groups.map(|g| { group: g.group, series: Nullable.read_opt(g.series), range: Nullable.read_opt(g.range) }),
+		hashes,
+		compilers: compilers.map_ok(|list| list.map(|c| { from: Nullable.read_opt(c.from), to: Nullable.read_opt(c.to) })),
+	}
+
+	window_to_wire : Closure.Window -> Closure.WindowWire
+	window_to_wire = |c| { from: Nullable.write_opt(c.from), to: Nullable.write_opt(c.to) }
 
 	decode_answer : Str -> Try(Closure.Answer, [BadJson(Str)])
 	decode_answer = |text| {

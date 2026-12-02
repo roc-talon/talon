@@ -75,7 +75,7 @@ request_row : Closure.Request
 request_row = {
 	groups: [{ group: form, series: Ok("4"), range: Ok("^4.1") }, { group: form, series: Err(None), range: Err(None) }],
 	hashes: ["H1"],
-	compilers: Ok({ from: Ok("nightly-2026-10-09-258ab27"), to: Err(None) }),
+	compilers: Ok([{ from: Ok("nightly-2026-10-09-258ab27"), to: Err(None) }]),
 }
 
 expect (Closure.decode_request(request_json) == Ok(request_row)) and (Closure.decode_request(js("{'groups':[],'hashes':[]}")) == Ok({ groups: [], hashes: [], compilers: Err(None) }))

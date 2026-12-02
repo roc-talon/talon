@@ -150,6 +150,117 @@ Unrun, and why:
 
 Roc finding (nightly 2026-11-27 worker compiler, seen in `.tmp/probe273/q.roc`): a top-level constant list of records with Str fields from other constants gave a wrong `map(|v| v.t)` result in `roc test`, and a lambda pattern `|(_, text, _)|` on a list of tuples gave a wrong member. `ZeroHashTest.roc` uses plain calls (`each`, `each_zero`, `each_live`) for this reason.
 
+### Tests (red, 273b) (test agent, 2026-12-02)
+
+Scope: Design Q658 part 2 and Q664 (7): a file prefix before the hash is part of the package identity (CLI R-DI4, R-DI5; Registry R-AP15, R-PU6, R-PU13, R-PU38 rows 14 and 18). Slice 273a (hash text, floor) stays as it is. Fix sketch that makes all these tests pass (a check that they can be met, not product code): `research/slice-273b/fix-sketch.patch` (it has no check for percent-encode names in `parse_url`: test 6 below is a guard that catches this).
+
+Done in this step (no product logic):
+
+| Item | Where |
+| --- | --- |
+| roc-app-header 0.1.1 to 0.2.0 (`FzQMiN...`) | `worker/main.roc`, `worker/lib/main.roc`, `worker/archive-test.roc`, `worker/tests/unit/w0.roc`. `cli/lib/main.roc` is slice 279 |
+| Stub `Ingest.package_assets : List(Str) -> { chosen, many }` (`crash "todo"`) | `worker/lib/Ingest.roc` (after `is_package_asset`) |
+| New tag `IndexMany(List(Str))` in `Webhook.Step` (no logic) and one arm in the `match` of `write_changes!` | `worker/lib/Webhook.roc`, `worker/IndexQueue.roc` |
+| Fixture: the real `main.roc` of roc-signals 0.8.0 (copy of `research/index-missing/fixtures/signals-0.8.0-main.roc`) | `worker/tests/unit/fixtures/signals-0.8.0-main.roc` |
+| New W0 file, imported in `w0.roc` | `worker/tests/unit/PrefixTest.roc` |
+| 2 W2 cases | `worker/tests/cases/ingest/r273b-prefix-and-bare`, `.../r273b-two-of-prefix` |
+
+Vectors: `h_engine`, `h_bare`, `h_sig` are the 3 real package hashes of roc-signals 0.8.0 (`engine-AEVCB1...`, `G8My2G...`, `signals-7uUrkh...`; the real asset list is in the test). `t32`, `t31`, `t_z1` come from `research/slice-273a/gen_vectors.py`. Prefixes: `engine-`, `roc_x_`, `a.b.`, `-`, `roc-blueprint-core-`.
+
+Command: `scripts/test.sh w0` (under the 16G cap, TMPDIR in `.tmp/tmp`). First step, result with all stubs: 16 of the 25 `expect`s of `PrefixTest.roc` fail, the other 9 pass (guards and the 3 that the bump alone makes green). Before the bump: 19 fail (the 3 that the bump fixes were red because `hash()` of 0.1.1 has the prefix). The rest of W0 is green (976 tests, 960 pass).
+
+| # | Test (`PrefixTest.roc` line) | Rules | What it checks | Red reason now |
+| --- | --- | --- | --- | --- |
+| 1 | 45 | R-ID5, R-AP15, R-ID2, R-DI5, R-PU34 row 4 | `parse_url` of `<prefix><hash>.tar.zst` for the 5 prefixes: hash with no prefix, form ends with the prefix, tag, name | `parse_url` cuts only `.tar.zst`: hash text `engine-<hash>` is no hash, `not-a-candidate` |
+| 2 | 55 | R-ID2, R-DI4, R-PU14 | the bare, `engine-` and `signals-` URLs of the real release are 3 candidates in 3 groups (forms differ only by the prefix) | the 2 prefixed URLs are refused |
+| 3 | 67 (guard) | R-ID5, Q658 | `zz<t32>` has NO prefix: hash text `zz<t32>`, group is the bare form. `zz<44 chars>` is over 256 bits: not a candidate | green now. A split that takes `zz` as prefix fails it |
+| 4 | 77 | R-DI4, R-PK3, Q658 part 3, 273a | the floor and the padded text apply to the hash part: `engine-<t32>` accepted, `engine-<t31>` plain refusal, `engine-1<t_z1>` gives the P1 text with the padded hash and the roc text | `engine-<t32>` is refused |
+| 5 | 87 (guard) | R-DI4, R-DI5 | `engine-.tar.zst`, `-.tar.zst`, `.tar.zst` have no hash; a prefix with a second `X.Y.Z` gives 2 versions: refused | green now |
+| 6 | 95 (guard) | R-DI4, Q664 (7), Q279-9 | names with a space, `é`, `%`, `?`, `#` in the prefix: no package asset, no candidate URL | green now (the whole name is no base58). With the new split the trailing hash is valid, so only a prefix check refuses them: a mutant without the check fails this test |
+| 7 | 105 | R-DI4, R-PU6 | `is_package_asset` is true for each prefixed name; false for `engine-.tar.zst`, `.tar.zst`, short hash, `.intoto.jsonl`, `docs.tar.gz`; `zz<t32>` true, `zz<44 chars>` false | prefixed names are false |
+| 8 | 137 | R-DI4, R-PU6, Q658 part 2 | `package_assets` of the REAL release roc-signals 0.8.0: `chosen` is `engine-`, bare, `signals-` in asset order, `many` is empty | stub `crash "todo"` |
+| 9 | 140 | R-DI4, R-PU6, R-PU13 | bare and prefixed asset are 2 candidates in both orders; noise and percent-encode names are ignored | stub |
+| 10 | 149 | R-DI4, R-PU6, R-PU13 | 2 assets of one prefix give no candidate of that prefix (`many` names the prefix, for the warning); the other prefixes stay; 2 bare assets: prefix `""` | stub |
+| 11 | 165 | R-DI4, R-PU6, R-AP68 row 8, R-AP75 row 12 | `Ingest.candidate`: the target of each prefix finds the one asset of ITS prefix in a release with 2 or 3 packages | `parse_url` refuses; then `many_package_assets` |
+| 12 | 176 | R-DI4, R-PU6 | 2 `engine-` assets: `many_package_assets("0.8.0", 2)` for the `engine-` target, `Ok` for the bare target | `parse_url` refuses; then the prefixed names are no assets |
+| 13 | 182 | R-DI4, R-PU6 | no asset of the prefix: `no_package_asset`; one asset of the prefix with another hash: `other_asset` | `parse_url` refuses; then `other_asset` / `no_package_asset` swapped |
+| 14 | 189 (guard) | R-DI4, Q664 (7) | a percent-encode name is not a second asset of the prefix | green now |
+| 15 | 195 | R-SG8 row 1, R-AP15, R-ID2, R-IK3 | `Ingest.plan`: `leaf.grp` is the form with the prefix and is also a `names` value of kind 2; a dep with a prefixed group keeps its prefix in `names` | `parse_url` refuses |
+| 16 | 224 | R-PU13, R-PU6, R-DI4 | `Webhook.release_step`: real release gives `IndexMany` of 3 URLs in asset order; 1 candidate is `Index`; 2 of every prefix is `TooMany` (no read again); 2 of one prefix and a bare gives `Index(bare)`; a percent-encode name only is `NoAsset` | `TooMany` for 2 or 3 packages; `NoAsset` for one prefixed asset |
+| 17 | 243 | R-PU23, R-PU6, R-DI4 | `Reconcile.list_work` candidates: a release with bare and prefixed, with a prefixed asset only, and with 2 of one prefix and a bare is a candidate; 2 of every prefix is not | no candidate for the first 3 |
+| 18 | 256 (guard) | R-PU20, R-PU17, R-DI4 | a bare row with a `withdrawn` value in a release that has also a prefixed asset is cleared (the bare package is still a candidate) | green now. A fix that counts the prefixed asset as "2 package assets" turns it red |
+| 19 | 265 | R-ID5, R-PU38 row 14 | `ArchiveRead.url_hash` is the trailing base58 run (no prefix); `NoHash` when none | whole name is returned |
+| 20 | 276 | R-PU38 row 14, R-AP49, R-ID2 | `dep_of`, URL with a version and a prefix: alias, hash with no prefix, group with the prefix, version | before the bump: `hash()` has the prefix, `BadDep`. After the bump alone: green |
+| 21 | 282 | R-PU38 row 14, R-ID5 | `dep_of`, URL with NO version and a prefix: hash with no prefix (the group is pinned in the second step, Q668 (5)) | `url_hash` keeps the prefix: `BadDep` |
+| 22 | 289 (guard) | R-PU38 row 14, Q658 parts 1 and 3 | a prefixed dep with a padded or a short hash is `BadDep` in both branches | green after the bump |
+| 23 | 296 | R-PU38 row 18, R-AP49 | the platform URL of an app has a prefix: `platform_hash` has no prefix | before the bump `BadDep`. After the bump alone: green |
+| 24 | 302 | R-PU38 row 14, TW24 | `ArchiveRead.problem(BadDep)` of a prefixed padded dep names the roc text of the hash (text of 273a P3) | the old text (`url_hash` keeps the prefix) |
+| 25 | 311 | R-PU38 rows 14 and 18, R-AP49, R-ID5 | THE REAL CASE: the real `main.roc` of the platform roc-signals 0.8.0: 4 deps in order; `engine` has hash `AEVCB1...` and group `.../{v}/engine-`, version 0.8.0 | before the bump: `BadDep` (the live fault of `research/index-missing/RESULT.md`). After the bump alone: green |
+
+Line numbers of the first step shift by one after line 250 (test 18 is at 255). Old tests that I changed (Design Q658 part 2 makes a bad character at the START of a file name a prefix, so `0<hash>` is a valid package):
+
+| Test | Change |
+| --- | --- |
+| `ArchiveReadTest.roc:239` `bad_deps` | `0Hc1J9...` is now `7Hc1J9u5WrD1NGTHxmFr6t3C0Q4F9VXPUCyRcZ1HGnFno` (the bad character in the middle: the trailing run is 20 characters, too short) |
+| `ZeroHashTest.roc:104` | `"0${t_z1}"` is now `QQDJPYyP6nNocYk0Rfv9W3qnQM8faJL8XgM6uJX178` (same reason) |
+
+Revert check (TW5 style, on a mirror of `worker/` in `.tmp/273b-mirror`, not in the tree): (a) with only `parse_url` and `is_package_asset` made prefix-aware: tests 1 to 5, 7, 15 and 19 to 25 pass; 8 to 13, 16 and 17 stay red; guards 6 and 18 turn red (this is the naive fix that they must catch). (b) With `package_assets`, `candidate`, `release_step`, `list_work` also done (`fix-sketch.patch`): all 25 pass.
+
+W2 cases (the build is the newest under `.work/worker/`, `4007408760-723928`, from before this slice, run with `W2_DIR=... node worker/tests/run.mjs r273b r274-pre-ingest`; the control `r274-pre-ingest` passes):
+
+| Case | Rules | What | Red reason (seen in the run) |
+| --- | --- | --- | --- |
+| `ingest/r273b-prefix-and-bare` | R-AP68, R-PU6, R-DI4, R-DI5, R-AP15, R-ID2, R-ID5, R-SG8 | release 1.2.3 with a bare and an `engine-` asset; ingest of the `engine-` URL: 201, hash with no prefix, group `.../{v}/engine-`, 4 GitHub reads, 2 D1 calls | 422: `the url is not a GitHub release asset URL with a version and a hash ...`, no GitHub read |
+| `ingest/r273b-two-of-prefix` | R-AP68, R-AP75, R-PU6, R-DI4, R-ID2 | release with 2 `engine-` assets and a bare one; ingest of an `engine-` URL: 422 with the `many_package_assets` text, 2 GitHub reads, 1 D1 call | 422 with the `not_release_url` text, no GitHub read |
+
+The 201 body of `r273b-prefix-and-bare` was copied from the passing case `r274-pre-ingest` and edited by hand (group, version, url, tag): it was NOT seen green. Check it first when the code is green.
+
+Unrun: a W2 archive case for a prefixed dep (needs a new archive-test wasm, `--opt=speed`, CI only); a W2 webhook or reconcile case for `IndexMany` (the queue step is not designed, Q-273b-3); `wbuild` (CI only). `roc check worker/main.roc` now fails only in `worker/lib/Publish.roc:67` and `:78` (slice 278 stubs of another agent), not in a file of this slice.
+
+### 273b, second step: the 9 answers (Design Q668)
+
+The user accepted all 9 proposals (Q-273b-1 to Q-273b-9). Each is now pinned. Tests 26 to 35 are in `PrefixTest.roc` (after line 320). Result of `scripts/test.sh w0`: 26 of the 35 `expect`s of `PrefixTest.roc` fail. The 9 that pass are guards (3, 5, 6, 14, 22, 28) and the 3 that the bump makes green (20, 23, 25). W0 has 1000 tests; the other 6 failures are `ClosureQueryTest.roc` (another agent, `ClosureQuery.roc` in the working tree). The fix sketch (`research/slice-273b/fix-sketch.patch`, made by `research/slice-273b/mirror-fix.py` on a mirror) makes all 35 pass.
+
+Stubs added (no logic): `Ingest.many_warning`, `Webhook.package_messages` and the type `Webhook.PackageMessage`, `form : Str` in both `Indexed` types, and a `prefix` argument in `Ingest.no_package_asset(tag, prefix)` and `Ingest.many_package_assets(tag, prefix, count)`. The stubs set `form: ""` in `Reconcile.indexed_of` and in `IndexQueue.roc` (the 2 places that make a row), so the code step must read the form there.
+
+| # | Q668 | Test (line) | Rules | What it checks | Red reason now |
+| --- | --- | --- | --- | --- | --- |
+| 26 | (6) | 325 | R-DI4, Q279-9 | the rule of the CLI (`cli/lib/Index.roc:293`, RFC 3986 `pchar`). The CLI function is not in a shared module, so the same cases are used: 18 names with a byte to encode (control, space, `"`, `%`, `<`, `>`, `\`, `^`, backtick, `{`, `|`, `}`, `[`, `]`, `?`, `#`, non-ASCII) are no asset and no candidate URL; 14 names with unreserved bytes or sub-delims (`+ ! $ & ' ( ) * , ; = : @ ~ _`) are packages with that prefix | the second part: prefixed names are refused. The first part is a guard |
+| 27 | (7) | 334 | R-PU38 row 14 | a dep URL with a trailing `/` stays `BadDep` in both branches, with and without a prefix; `parse_url` refuses it too | green now (guard) |
+| 28 | (8) | 343 | R-DI5, R-ID2 | prefixes with digits follow roc-app-header 0.2.0: `v2-`, `e2e-`, `x1.2-`, `1.2.3.4-` are prefixes; `x1.2.3-`, `a.1.2.3-` have a second run: refused | the first part is red (prefixed names refused); the second is a guard |
+| 29 | (9) | 350 | R-PU6, R-DI4, TW24 | `no_package_asset(tag, prefix)` and `many_package_assets(tag, prefix, n)` say `engine-<hash>.tar.zst`; the bare text is as before | texts have `<hash>.tar.zst` for each prefix |
+| 30 | (4) | 362 | R-PU6, R-PU13, TW24 | `Ingest.many_warning`: ONE line for a release, with each prefix with 2 or more assets and its count: `<full_name> <tag>: no candidate for the prefix engine- (2 package assets), no candidate for no prefix (2 package assets)`; `Err(None)` when none | stub |
+| 31 | (3) | 373 | R-PU13 | `Webhook.package_messages`: one message for each URL of `IndexMany`, in order, with the file name, the action, the installation and the ids; 0 or 1 URL gives none | stub |
+| 32 | (1) | 384 | R-PU20, R-PU17, R-AP15 | `Webhook.row_changes` with `form`: a prefixed row whose asset is there is not `asset-replaced`; a row whose recorded asset is gone is; a value is cleared when the recorded asset is there | recorded asset is `<hash>.tar.zst` |
+| 33 | (1) | 397 | R-PU20, R-PU23 | `list_work` with `form`: the same, and a row is a candidate of its own prefix: an `engine-` row with a value is not cleared when the release has 2 `engine-` assets | same |
+| 34 | (1) | 408 | R-PU23 | the claim statement has `l.grp` and `'form', x.form`; `indexed_of` keeps `form` | no `grp`; `form` is "" |
+| 35 | (2) | 417 | R-PU14, R-PU19, R-PU23 | `list_work` candidates per label (form and tag): the tag with the bare row gives a candidate for its `engine-` asset; both rows, or the same label with another hash, give none | a tag with a row gives none |
+
+Test 18 (line 255) changed: the bare row is cleared and the release is also a candidate (id 5) for the `engine-` label. It was `candidates == []` (per tag).
+
+Old tests that I changed in this step: `WebhookTest.roc:343` and `ReconcileTest.roc:32` (the `row` helper has `form`, the bare form of `acme/lib`); `ReconcileTest.roc:176` (`full_name` is `acme/lib`, so that the label of the list matches the row form: forms are compared as they are, with the case of the URL); `IngestTest.roc:218` to `:220` (the new `prefix` argument, `""`).
+
+W2: `r273b-two-of-prefix` now expects the text with the prefix (`2 package assets engine-<hash>.tar.zst, not 1`). The index job fan-out (3), the warn line (4) and the form of a row (1) are W0 only: a W2 case needs the code (queue and D1 rows) and is for the code step.
+
+Smaller points that the tests fix without a question (tell me if one is wrong): a row is a candidate of its prefix when its recorded asset is in `chosen`; `many_warning` counts bare assets as "no prefix"; the form of a row is compared as it is, with no case folding.
+
+### 273b, third step: W2 cases for the fan-out (test agent, 2026-12-02)
+
+Cases in `worker/tests/cases/webhook/` (the queue lines send the message bodies of `IndexQueue.roc`: the whole-release message of `Webhook.Message`, and the package message `{action, installation_id, repository_id, release_id, asset}`). The 2 archives are real ones of other cases (`3wSiK7...` bare, `7XLjyw...` as `engine-7XLjyw...`).
+
+| Case | Rules | What it pins | Mutant that it catches |
+| --- | --- | --- | --- |
+| `r273b-fanout` | R-PU13, R-PU15, R-DI4, Q668 (3) | a release with a bare and an `engine-` asset: the whole-release job reads only the repository and the release (no tag, no archive); each package job reads the tag, ITS archive and `.roc-version` only; at the end 2 releases, 2 labels (`.../{v}/engine-` and `.../{v}/`), 2 leaves, provenance via 1 | one job for all packages: the whole-release job would read the tag and 2 archives (`github.log`) |
+| `r273b-fanout-poll` | R-PU15, Q668 (3) | the package message with `action: "poll"` runs with via 2 and indexes its package; one with `published` runs with via 1 (`provenance`: release 1 via 2, release 2 via 1) | the poll fan-out gets via 1 |
+| `r273b-many-warn` | R-PU6, R-PU13, Q668 (4) | 2 `engine-` assets and one bare: the bare one is indexed (1 label) and the log has the `warn` line `Acme/Lib 1.0.0: no candidate for the prefix engine- (2 package assets)` from `Ingest.many_warning`. The harness checks that a line is there, not that it is the only one | no warn line |
+| `r273b-package-fail` | R-PU45, Q668 (3) | one batch with 2 package messages: the archive of `engine-` answers 502, the bare one is fine: `acked` `["p2"]`, `retried` `p1` after 60 s, the log has `index job failed ... status 502`, only the bare label is indexed | one job for all packages (a failure of one stops or repeats the other) |
+
+Harness (`worker/tests/run.mjs`, queue branch): a queue line can now have `"queue_sent"` in its expected line: the sends of the consumer to INDEX during that line, compared in any order (the cron branch did this already). The first line of `r273b-fanout` expects the 2 package messages (action `published`, installation 55); the first line of `r273b-fanout-poll` is a poll whole-release message and expects 2 messages with action `poll`, installation 0. The package lines that follow pin via 2 for `poll` and via 1 for `published`.
+
+Results (current build `.work/worker/2861838386-760816`, capped): whole W2 335 passed, 7 failed; the 7 are `archive/pu38-*`, which need `archive-test.wasm`, not built in that dir (not a case of this slice). All 6 `r273b-*` cases pass and every queue case still passes.
+
+Mutant (mirror `.tmp/273b-mut`, built with `--opt=speed`): the whole-release job indexes all URLs itself in place of sending package messages. `r273b-fanout` fails (no `queue_sent`, and `github.log` has the tag and archive reads in the first job) and `r273b-fanout-poll` fails (no `queue_sent`, `github.log`, and a third provenance row `2 2` because the poll job indexes the bare package via 2 too). `r273b-package-fail` passes under this mutant (it does not run the whole-release job): it catches a different mutant, one job for the failure of the other package.
+
 ## 274: a version with a suffix is not a candidate
 
 | Layer | Rule |

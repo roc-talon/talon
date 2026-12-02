@@ -1,0 +1,20 @@
+@ SELECT CAST(nightly AS TEXT), target, tag, asset_name, sha256, size, published_at, log_index FROM toolchains ORDER BY log_index
+5570250460364	linux_arm64	nightly-2026-10-24-ccccccc	roc_nightly-linux_arm64-2026-10-24-ccccccc.tar.gz	c9d9302c6c41feb01113427b2fb8fa16e243042e2195455c217e471f4977c581	60000001	1792836000000	1
+5570250460364	linux_x86_64	nightly-2026-10-24-ccccccc	roc_nightly-linux_x86_64-2026-10-24-ccccccc.tar.gz	29a69687463eb9fc0e3781e88b551b28497c70bcbae861f545377d7d9a574553	60000003	1792836000000	2
+5570250460364	macos_apple_silicon	nightly-2026-10-24-ccccccc	roc_nightly-macos_apple_silicon-2026-10-24-ccccccc.tar.gz	7e97fb96e4167652961a56a9d0c2e7570600e9f65d919fbba71b01e5a64cba60	60000005	1792836000000	3
+5570250460364	macos_x86_64	nightly-2026-10-24-ccccccc	roc_nightly-macos_x86_64-2026-10-24-ccccccc.tar.gz	c0a8b662f25162bd819b3dcbde096f22e4790f73c9702e3795454a436b60f45f	60000007	1792836000000	4
+5570250460364	windows_x86_64	nightly-2026-10-24-ccccccc	roc_nightly-windows_x86_64-2026-10-24-ccccccc.zip	d7203fddcbae5d2670469a02da0ecffc7be15de08ac4835809c32db8030f93ac	60000009	1792836000000	5
+1152927075143638493	linux_x86_64	nightly-2026-10-25-ddddddd-safe	roc_nightly-linux_x86_64-2026-10-25-ddddddd-safe.tar.gz	915aefefd35c9ac374f18ae82eed6b429ee1afb82962bd685d597be677dfeef8	70000005	1792922400000	6
+1152927075143638493	macos_apple_silicon	nightly-2026-10-25-ddddddd-safe	roc_nightly-macos_apple_silicon-2026-10-25-ddddddd-safe.tar.gz	11232c6ad8d5697ed4a742ef86bd40676c81e88d5730eae40edf6ea1b9f70f05	70000007	1792922400000	7
+1152927075143638493	macos_x86_64	nightly-2026-10-25-ddddddd-safe	roc_nightly-macos_x86_64-2026-10-25-ddddddd-safe.tar.gz	e07bd622df246f78b58f4f2800521d2b8e8dae8641197fea74fba15b7f02e762	70000009	1792922400000	8
+1152927075143638493	windows_x86_64	nightly-2026-10-25-ddddddd-safe	roc_nightly-windows_x86_64-2026-10-25-ddddddd-safe.zip	430fdbc6fe89ff56340c534513083885bfb109c35188bf9c1e87e7eb51e863ed	70000011	1792922400000	9
+@ SELECT idx, grp, version, hash, time FROM log ORDER BY idx
+1	roc-lang/nightlies:linux_arm64	nightly-2026-10-24-ccccccc	sha256:c9d9302c6c41feb01113427b2fb8fa16e243042e2195455c217e471f4977c581	1767225632000
+2	roc-lang/nightlies:linux_x86_64	nightly-2026-10-24-ccccccc	sha256:29a69687463eb9fc0e3781e88b551b28497c70bcbae861f545377d7d9a574553	1767225632000
+3	roc-lang/nightlies:macos_apple_silicon	nightly-2026-10-24-ccccccc	sha256:7e97fb96e4167652961a56a9d0c2e7570600e9f65d919fbba71b01e5a64cba60	1767225632000
+4	roc-lang/nightlies:macos_x86_64	nightly-2026-10-24-ccccccc	sha256:c0a8b662f25162bd819b3dcbde096f22e4790f73c9702e3795454a436b60f45f	1767225632000
+5	roc-lang/nightlies:windows_x86_64	nightly-2026-10-24-ccccccc	sha256:d7203fddcbae5d2670469a02da0ecffc7be15de08ac4835809c32db8030f93ac	1767225632000
+6	roc-lang/nightlies:linux_x86_64	nightly-2026-10-25-ddddddd-safe	sha256:915aefefd35c9ac374f18ae82eed6b429ee1afb82962bd685d597be677dfeef8	1767225633000
+7	roc-lang/nightlies:macos_apple_silicon	nightly-2026-10-25-ddddddd-safe	sha256:11232c6ad8d5697ed4a742ef86bd40676c81e88d5730eae40edf6ea1b9f70f05	1767225633000
+8	roc-lang/nightlies:macos_x86_64	nightly-2026-10-25-ddddddd-safe	sha256:e07bd622df246f78b58f4f2800521d2b8e8dae8641197fea74fba15b7f02e762	1767225633000
+9	roc-lang/nightlies:windows_x86_64	nightly-2026-10-25-ddddddd-safe	sha256:430fdbc6fe89ff56340c534513083885bfb109c35188bf9c1e87e7eb51e863ed	1767225633000

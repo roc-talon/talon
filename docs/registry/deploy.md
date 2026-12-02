@@ -165,3 +165,14 @@ Check of the file (2026-11-23): the TOML parses and each row has only `path`, `s
 ### The bench
 
 See the slice file, section 257e. The bench has its own bucket `talon-log-bench`, its own key and origin, and no cron. The platform session deploys it.
+
+## Order for tln 0.0.2
+
+`tln` 0.0.2 needs a registry with these slices live. Deploy the registry first. Each step with a live write needs the user's OK.
+
+| # | Step | Why |
+|---|---|---|
+| 1 | Deploy the Worker with slices 267, 272 to 274, 278, 280 and 283, and apply the D1 migrations 0005 (compiler lines) and 0006 (alert tables) | 283 (a list of windows in `compilers`) has no fallback in `tln` (Design Q667): an older Worker answers 400 |
+| 2 | Before the deploy of 280: Email Routing on roc-talon.org, the verified address, `wrangler secret put ALERT_TO` (the user) | Design Q666 |
+| 3 | After the deploy: clear the `etag` of the `roc-lang/path` row once, and of each repository with prefixed assets after 273b (live D1 writes) | A kept etag gives 304 and hides the new candidates (Design Q662, Q658 part 2) |
+| 4 | Smoke checks, then release `tln` 0.0.2 (slices 277, 279, 281) | `tln` sends one closure request with 2 windows for a `-safe` twin |

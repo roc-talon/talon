@@ -77,6 +77,9 @@
 //                         (for "copies", the calls are the sum, and "queue_sent" is compared as a list of any order).
 //   github/<file>.meta.json  Slice 119b: a status 304 (or 204) answer has no body. In "require", the value null means that the request must NOT have the header (for example `if-none-match`).
 //   settings.json         Slice 119b: TEST_INDEX_FAIL_SENDS ("N") makes the first N sends to the INDEX queue of the case fail (hooks.js rejects them, so startApp records no send).
+//   Slice 280 (the email alert, hooks.js item 5): expect/mails.jsonl is optional. One JSON object in each line: the calls of the Worker on the binding ALERT (`send`), in order, exactly this count (an empty file: no call).
+//                         Each expected object must be a subset of the call: { from, to (list), subject, text, ok }. `ok` false is a send that TEST_ALERT_FAIL_SENDS ("N", a setting) rejected: the first N sends of the case.
+//                         The secret ALERT_TO (the address) is a setting of the case (settings.json).
 //   timeout               optional. The seconds for this case, in place of CASE_TIMEOUT (default 30). For a case with a large seed that is slow when many builds run at the same time. A window_s line still adds its P s.
 //   Slice 257b (R2, the binding LOG: the log tiles and the checkpoint; hooks.js part 4):
 //   r2.jsonl              optional. The R2 objects of the case before the first request, one in each line: {"key":"tile/0/000.p/3","base64":".."} or {"key":"checkpoint","text":".."},
@@ -417,6 +420,9 @@ async function startEntry(cfg) {
     now: DEFAULT_NOW,
     count: ['DB', 'INDEX'],
     bindings: cfg.settings,
+    // Slice 280: the shim checks the raw env before hooks.js runs, and it needs a `send` function in env.ALERT (a `send-email` binding of Miniflare has none there, and a value of `bindings` is only data).
+    // So ALERT is a queue producer in the raw env, and hooks.js puts the fake `send_email` over it. Nothing is ever sent to that queue. `miniflareOptions.queueProducers` replaces the list of the helper, so INDEX is named again (the queue of wrangler-test.toml).
+    ...(declared.has('ALERT') ? { miniflareOptions: { queueProducers: { ...(declared.has('INDEX') ? { INDEX: 'talon-index' } : {}), ALERT: 'talon-alert-unused' } } } : {}),
     ratelimits: Object.fromEntries(Object.entries(cfg.ratelimits).filter(([n]) => declared.has(n))),
     outbound: (req) => ref.fn(req),
     miniflare: mfDir,
@@ -492,7 +498,15 @@ async function runCase(c, entry) {
       if (spec.window_s !== undefined) { const w = spec.window_s * 1000, left = w - (Date.now() % w); if (left < spec.need_ms) await new Promise((r) => setTimeout(r, left + 50)); continue; }
       if (spec.queue !== undefined) {
         counts.push({ calls: NaN, ops: '' });
+        // Slice 273b: a queue line can have "queue_sent": the sends of the consumer to INDEX during the line (a fan-out), compared in any order.
+        if (expected[i].queue_sent !== undefined) await h.calls({ reset: true });
         checkQueue(i + 1, expected[i], await queueCall(h, spec, st), errs);
+        if (expected[i].queue_sent !== undefined) {
+          await h.idle();
+          const sorted = (x) => x.map(canon).sort();
+          const got = sentOf((await h.calls({ reset: true })).INDEX);
+          if (JSON.stringify(sorted(got)) !== JSON.stringify(sorted(expected[i].queue_sent))) errs.push(`request ${i + 1}: queue_sent (any order): expected ${canon(expected[i].queue_sent)}, got ${canon(got)}`);
+        }
         await r2Line(i + 1, expected[i]);
         i++;
         continue;
@@ -542,6 +556,18 @@ async function runCase(c, entry) {
       if (missing.length) errs.push(`r2: no object for: ${missing.join(', ')}`);
       for (const w of want) { const got = objs.find((o) => o.key === w.key); if (got) r2Compare(`r2 ${w.key}`, w, got, errs); }
     }
+    // Slice 280: the calls on ALERT (the fake of hooks.js), after the last request.
+    if (existsSync(join(c.dir, 'expect', 'mails.jsonl'))) {
+      await h.idle();
+      const want = lines(join(c.dir, 'expect', 'mails.jsonl')).map((l) => JSON.parse(l));
+      const got = (await testCall(h, '/__test/mails')).mails;
+      if (want.length !== got.length) errs.push(`mails: expected ${want.length} sends, got ${got.length}: ${jstr(got.map((m) => m.subject))}`);
+      want.forEach((w, i) => {
+        for (const [k, v] of Object.entries(w)) {
+          if (got[i] && JSON.stringify(v) !== JSON.stringify(got[i][k])) errs.push(`mails ${i + 1}: ${k}: expected ${jstr(v)}, got ${jstr(got[i][k])}`);
+        }
+      });
+    }
     for (const [name, got] of [['tokens.log', st.tokenLog], ['auth.log', st.authLog]]) {
       if (!existsSync(join(c.dir, 'expect', name))) continue;
       const wantLog = lines(join(c.dir, 'expect', name));
@@ -572,7 +598,7 @@ async function prepare(entry, c) {
     await h.reset();
     if (entry.hasDb) await migrate(h);
     // A module global of hooks.js: reset() does not clear it. Slice 257b: also the R2 hooks (TEST_LOG_FAIL_PUTS, TEST_LOG_RACE).
-    if (['TEST_INDEX_FAIL_SENDS', 'TEST_LOG_FAIL_PUTS', 'TEST_LOG_FAIL_GETS', 'TEST_LOG_RACE'].some((k) => k in c.cfg.settings)) await (await h.fetch('/__test/arm')).text();
+    if (['TEST_INDEX_FAIL_SENDS', 'TEST_LOG_FAIL_PUTS', 'TEST_LOG_FAIL_GETS', 'TEST_LOG_RACE', 'TEST_ALERT_FAIL_SENDS'].some((k) => k in c.cfg.settings) || existsSync(join(c.dir, 'expect', 'mails.jsonl'))) await (await h.fetch('/__test/arm')).text();
   }
   entry.used = true;
   clocks.set(h, DEFAULT_NOW); // start and reset() give the clock of the option `now`

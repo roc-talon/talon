@@ -15,6 +15,7 @@ import lib.Problem
 import lib.Reads
 import lib.LogTrigger
 import LogWriter
+import AlertFx
 import GithubRead
 import IngestRoutes
 
@@ -23,6 +24,10 @@ IndexQueue :: [].{
 	## The producer binding `INDEX` (R-WH14): the queue `Webhook.queue_name`, messages of the type `Webhook.Message` (content type `json`).
 	index : Queue(Webhook.Message)
 	index = Queue.json("INDEX")
+
+	## Slice 273b (Q668 (3)): the same queue, for the message of one package of a release with 2 or more candidates. It has no `declare`: `index` is the binding.
+	package_index : Queue(Webhook.PackageMessage)
+	package_index = Queue.json("INDEX")
 
 	## The consumer of the Worker: one `queue!` for all the queues of the Worker. `Queue.Batch.queue` is the name of the queue.
 	## - `Webhook.dlq_name`: for each message write ONE log line and ack it: `Log.error!("index job dead", fields)`. `fields` are `event`, `action`, `repository_id`, `release_id` of the message (no name, R-PU32).
@@ -65,7 +70,10 @@ IndexQueue :: [].{
 		read : Try(Webhook.Message, _)
 		read = Cbor.parse(m.body())
 		match read {
-			Ok(x) => Log.error!("index job dead", { event: x.event, action: x.action, repository_id: x.repository_id, release_id: x.release_id })
+			Ok(x) => {
+				Log.error!("index job dead", { event: x.event, action: x.action, repository_id: x.repository_id, release_id: x.release_id })
+				AlertFx.fault!("dead", "${x.repository_id.to_str()}/${x.release_id.to_str()}", "${x.event} ${x.action}")
+			}
 			Err(_) => Log.error!("index job dead", { readable: Bool.False })
 		}
 		m.ack!()
@@ -89,14 +97,28 @@ IndexQueue :: [].{
 	run! = |m| {
 		read : Try(Webhook.Message, _)
 		read = Cbor.parse(m.body())
-		message = read.map_err(|_| "the body is not an index message")?
-		job = Webhook.job_of(message).map_err(|_| "the message is not a job of this Worker")?
-		job!(job, m.attempts())
+		match read {
+			Ok(message) => {
+				job = Webhook.job_of(message).map_err(|_| "the message is not a job of this Worker")?
+				job!(job, m.attempts())
+			}
+			Err(_) => {
+				pm : Try(Webhook.PackageMessage, _)
+				pm = Cbor.parse(m.body())
+				p = pm.map_err(|_| "the body is not an index message")?
+				# The fan-out of a poll job has the action `poll` (Q668 (3)): the package job has the provenance `poll`.
+				if p.action == "poll" {
+					release!({ action: "published", repository_id: p.repository_id, release_id: p.release_id, installation_id: p.installation_id, asset: p.asset }, m.attempts(), 2)
+				} else {
+					release!({ action: p.action, repository_id: p.repository_id, release_id: p.release_id, installation_id: p.installation_id, asset: p.asset }, m.attempts(), 1)
+				}
+			}
+		}
 	}
 
 	job! : Webhook.Job, U32 => Try({}, Str)
 	job! = |job, attempts| match job {
-		Release(r) => release!(r, attempts, 1)
+		Release(r) => release!({ action: r.action, repository_id: r.repository_id, release_id: r.release_id, installation_id: r.installation_id, asset: "" }, attempts, 1)
 		Privatized(id) => privatized!(id)
 		Publicized(id) => publicized!(id)
 		AppInstalled({ repository_ids, installed }) => app_installed!(repository_ids, installed)
@@ -107,12 +129,12 @@ IndexQueue :: [].{
 	## provenance `poll` (via 2) in place of `webhook` (via 1): the label pre-read (`IngestRoutes.label_sql_of(2)`), `AddProvenance` (the row `via` 2 only) and the flow of `IngestRoutes.index!` (`via: 2`).
 	## Thread the `via` through `release!`, `release_work!` and `index_label!`; a webhook job keeps via 1. A message that comes 2 times is not a fault (R-PU14): the second time writes nothing.
 	poll! : { repository_id : U64, release_id : U64 }, U32 => Try({}, Str)
-	poll! = |job, attempts| release!({ action: "published", repository_id: job.repository_id, release_id: job.release_id, installation_id: 0 }, attempts, 2)
+	poll! = |job, attempts| release!({ action: "published", repository_id: job.repository_id, release_id: job.release_id, installation_id: 0, asset: "" }, attempts, 2)
 
 	## Slice 118b: the job `Release`, in the order of the comment of `Webhook` (section 118b). `attempts` is the attempt of the message (the first delivery is 1): a release with no package asset at the fifth attempt ends with `Ok` and the
 	## info line `Log.info!("index job no asset", { repository_id, release_id })` (Design Q334). The action `deleted` does no release read and no `releases` write (Q336). Every job whose repository read shows public sets `app_installed` when `installation_id` >= 1 (Q362). A 4xx refusal of the shared flow is acked with `Log.warn!("index job refused", { repository_id, release_id, type })` (Q361). `Ok({})` is an ack. `Err(text)` is a failure: the consumer retries (`work!`).
 	## `via` is the provenance code of a new release: 1 (`webhook`) for a webhook job, 2 (`poll`) for the job `Poll`.
-	release! : { action : Str, repository_id : U64, release_id : U64, installation_id : U64 }, U32, U8 => Try({}, Str)
+	release! : IndexQueue.ReleaseJob, U32, U8 => Try({}, Str)
 	release! = |job, attempts, via| {
 		answer = read_repository!(job.repository_id)?
 		match answer.outcome {
@@ -135,7 +157,8 @@ IndexQueue :: [].{
 	## What a job leaves for the last step: `Added` when the index added the `repos` row of the name (its check interval is then 24 h if the app is installed, Q335).
 	Outcome : [Added({ repo : I64, now : U64 }), Nothing]
 
-	ReleaseJob : { action : Str, repository_id : U64, release_id : U64, installation_id : U64 }
+	## `asset` is the file name of the one package of a package job (Q668 (3)), or "" for the job of the whole release.
+	ReleaseJob : { action : Str, repository_id : U64, release_id : U64, installation_id : U64, asset : Str }
 
 	## Step 1: `GET /repositories/<id>`, then `Webhook.repository_outcome`. The body is the text of a 200 answer.
 	read_repository! : U64 => Try({ outcome : [Withdraw, Stale], body : Str }, Str)
@@ -175,8 +198,24 @@ IndexQueue :: [].{
 		step = Webhook.release_step({ action: job.action, full_name: found.full_name, read })
 		session = db.with_session!(Primary).map_err(fault)?
 		write_changes!(session, job.repository_id, read, step)?
+		if job.asset.is_empty() {
+			warn_many(job, found.full_name, read, step)
+		}
 		match step {
-			Index(url) => index_label!(session, job, via, found, url)
+			Index(url) => if (job.asset.is_empty() or url.ends_with("/${job.asset}")) index_label!(session, job, via, found, url) else Ok(Nothing)
+			IndexMany(urls) => match job.asset.is_empty() {
+				# The job of the release gives one job for each package, each with its own failures and retries.
+				Bool.True => {
+					action = if (via == 2) "poll" else job.action
+					messages = Webhook.package_messages({ action, installation_id: job.installation_id, repository_id: job.repository_id, release_id: job.release_id, urls })
+					package_index.send_batch!(messages).map_err(fault)?
+					Ok(Nothing)
+				}
+				Bool.False => match urls.find_first(|u| u.ends_with("/${job.asset}")) {
+					Ok(url) => index_label!(session, job, via, found, url)
+					Err(_) => Ok(Nothing)
+				}
+			}
 			NoAsset => match Webhook.after_no_asset(attempts) {
 				Retry(_) => Err("the release has no package asset yet")
 				Done => {
@@ -188,6 +227,17 @@ IndexQueue :: [].{
 		}
 	}
 
+	## Q668 (4): ONE warn line for a final release with 2 or more package assets of one prefix.
+	warn_many : IndexQueue.ReleaseJob, Str, Webhook.ReleaseRead, Webhook.Step => {}
+	warn_many = |job, full_name, read, step| match step {
+		Index(_) | IndexMany(_) | NoAsset | TooMany =>
+			match Ingest.many_warning({ full_name, tag: read.tag, assets: read.release.assets }) {
+				Ok(text) => Log.warn!(text, { repository_id: job.repository_id, release_id: job.release_id })
+				Err(None) => {}
+			}
+		_ => {}
+	}
+
 	## Step 3: R-PU17 and R-PU20 on the rows of the release. The writes are one batch, before the rest of the job (Q363).
 	write_changes! : D1.Session, U64, Webhook.ReleaseRead, Webhook.Step => Try({}, Str)
 	write_changes! = |session, repository_id, read, step| {
@@ -195,17 +245,16 @@ IndexQueue :: [].{
 		final = !read.release.draft and !read.release.prerelease
 		state = match step {
 			Withdraw(value) => Ok(Withdrawn(value))
-			Index(_) => Ok(Final({ assets: read.release.assets, candidate: Bool.True }))
-			NoAsset | TooMany => Ok(Final({ assets: read.release.assets, candidate: Bool.False }))
+			Index(_) | IndexMany(_) | NoAsset | TooMany => Ok(Final({ assets: read.release.assets, candidate: Bool.True }))
 			Skip => Err(None)
 		}
 		match state {
 			Err(None) => if (!final) return Ok({})
 			Ok(_) => {}
 		}
-		found : Try(List({ log_index : U64, hash : Str, version_text : Str, withdrawn : Try(Str, [Missing]) }), _)
+		found : Try(List({ log_index : U64, hash : Str, form : Str, version_text : Str, withdrawn : Try(Str, [Missing]) }), _)
 		found = session.all!(
-			"SELECT r.log_index AS log_index, l.hash AS hash, COALESCE(r.version_text, '') AS version_text, r.withdrawn AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.tag = ?2 AND r.repo IN (SELECT repo FROM repos WHERE repository_id = ?1) ORDER BY r.log_index",
+			"SELECT r.log_index AS log_index, l.hash AS hash, l.grp AS form, COALESCE(r.version_text, '') AS version_text, r.withdrawn AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.tag = ?2 AND r.repo IN (SELECT repo FROM repos WHERE repository_id = ?1) ORDER BY r.log_index",
 			(repository_id, read.tag),
 		)
 		rows = found.map_err(fault)?.map(
@@ -214,13 +263,23 @@ IndexQueue :: [].{
 					Ok(value) => Ok(value)
 					Err(Missing) => Err(None)
 				}
-				{ log_index: r.log_index, hash: r.hash, version_text: r.version_text, withdrawn }
+				{ log_index: r.log_index, hash: r.hash, form: r.form, version_text: r.version_text, withdrawn }
 			},
 		)
 		# An old row (no `version_text`, tag that is not final) is for `stale_changes` only, when the release is final.
 		old = |r| final and r.version_text == "" and Ingest.tag_kind(read.tag) != Final
 		by_state = match state {
-			Ok(s) => Webhook.row_changes({ state: s, rows: rows.keep_if(|r| !old(r)).map(|r| { log_index: r.log_index, hash: r.hash, withdrawn: r.withdrawn }) })
+			Ok(Withdrawn(value)) => Webhook.row_changes({ state: Withdrawn(value), rows: rows.keep_if(|r| !old(r)).map(|r| { log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }) })
+			# Slice 273b: a row is a candidate when its recorded asset is the only package asset of its prefix.
+			Ok(Final({ assets, candidate: _ })) => {
+				chosen = Ingest.package_assets(assets).chosen
+				rows.keep_if(|r| !old(r)).join_map(
+					|r| {
+						row = { log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }
+						Webhook.row_changes({ state: Final({ assets, candidate: chosen.contains(Webhook.recorded_asset(row.hash, row.form)) }), rows: [row] })
+					},
+				)
+			}
 			Err(None) => []
 		}
 		stale = if (final) Webhook.stale_changes({ tag: read.tag, rows: rows.map(|r| { log_index: r.log_index, version_text: r.version_text, withdrawn: r.withdrawn }) }) else []
@@ -295,6 +354,7 @@ IndexQueue :: [].{
 	refused! : IndexQueue.ReleaseJob, Problem => Try(IndexQueue.Outcome, Str)
 	refused! = |job, problem| {
 		Log.warn!("index job refused", { repository_id: job.repository_id, release_id: job.release_id, type: problem.type_of() })
+		AlertFx.fault!("refused", "${job.repository_id.to_str()}/${job.release_id.to_str()}", problem.type_of())
 		Ok(Nothing)
 	}
 

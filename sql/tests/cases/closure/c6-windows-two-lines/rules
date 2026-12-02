@@ -1,0 +1,4 @@
+Slice 283, case c6-windows-two-lines (Design Q667, Registry R-AP16, R-AP83): `compilers` as a list of 2 windows, a twin and its plain compiler.
+  R-AP83: each window of a list is answered by the rule of its lines; a run never mixes 2 lines (R-IK9). The facts are in global `ord` order.
+  R-AP16, Q667: the windows are ?3, one JSON text [{"from":<id|null>,"to":<id|null>},...]. The statements have 3 parameters (?1 groups, ?2 hashes, ?3 windows).
+  The open points (the `nearest` facts of disjoint windows in one line: Q283-8) are not tested here.

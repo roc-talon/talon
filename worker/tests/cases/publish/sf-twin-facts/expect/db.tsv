@@ -1,0 +1,6 @@
+@ SELECT CAST(artifact AS TEXT), CAST(nightly AS TEXT), target, source, result, error_digest, time, log_index FROM compat ORDER BY nightly, target, source
+-4615891099891934445	5572174540651	0	1	0	\N	1767225630000	2
+-4615891099891934445	1152927076781387627	0	1	1	boom: E0001	1767225630000	2
+@ SELECT idx, grp, version FROM log ORDER BY idx
+1	roc-lang/nightlies:linux_x86_64	nightly-2026-10-31-f7bef6b-safe
+2	github.com/acme/roc-json/releases/download/{v}/	1.2.0

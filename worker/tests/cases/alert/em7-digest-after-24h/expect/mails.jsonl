@@ -1,0 +1,1 @@
+{"from":"alerts@roc-talon.org","to":["ops@example.org"],"subject":"[talon-registry] digest: failing 1","text":"failing repos (12 or more failures in a row): 1\n  repo 101\n","ok":true}

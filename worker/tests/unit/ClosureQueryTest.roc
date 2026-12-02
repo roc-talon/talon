@@ -145,7 +145,10 @@ expect {
 		"{\"groups\":[{\"group\":\"${g1}\",\"range\":\"1.2.3+build\"}],\"hashes\":[]}",
 		"{\"groups\":[],\"hashes\":[],\"compilers\":{\"from\":5}}",
 		"{\"groups\":[],\"hashes\":[],\"compilers\":{\"to\":{}}}",
+		# Slice 283 (Q667, Q283-1): a list is a valid `compilers`, but an empty list is 400. `[{}]` is valid (one open window).
 		"{\"groups\":[],\"hashes\":[],\"compilers\":[]}",
+		"{\"groups\":[],\"hashes\":[],\"compilers\":\"x\"}",
+		"{\"groups\":[],\"hashes\":[],\"compilers\":5}",
 	]
 	bad.all(|text| status_of(text) == 400 and json_of(text).contains("\"type\":\"/errors/bad-request\""))
 }
@@ -196,6 +199,124 @@ expect {
 		and parse_text("{\"groups\":[],\"hashes\":[],\"compilers\":{\"from\":\"nightly-2026-10-21-534956\",\"to\":\"\"}}") == Ok(empty)
 		and parse_text("{\"snapshot\":\"log:3\",\"groups\":[],\"x\":{\"y\":[1]},\"hashes\":[]}") == Ok(empty)
 		and parse_text("{\"groups\":[{\"group\":\"${g3}\",\"series\":null,\"range\":null,\"z\":1}],\"hashes\":[]}") == Ok({ ..empty, groups_json: "[{\"form\":-6694716967130615478,\"lo\":-9223372036854775808,\"hi\":9223372036854775807}]", filters: [{ group: g3, series: Err(None), range: Err(None) }] })
+}
+
+# ---- slice 283: `compilers` as a list of windows (R-AP16, Design Q667). The ids are made with research/slice-110-revert/gen/ids.py (python):
+# t1 = 5569317737833, t2 = 5572174540651, the twin of t1 (`<tag>-safe`, R-IK9) = t1 + (2 << 59) = 1152927073924584809.
+
+twin1 : Str
+twin1 = "${t1}-safe"
+
+with_compilers : Str -> Str
+with_compilers = |c| "{\"groups\":[],\"hashes\":[],\"compilers\":${c}}"
+
+windows_of : Str -> Try(Str, ClosureQuery.Reject)
+windows_of = |text| ClosureQuery.windows_json(text.to_utf8())
+
+win : Str, Str -> Str
+win = |from, to| "{\"from\":\"${from}\",\"to\":\"${to}\"}"
+
+windows_list : U64 -> Str
+windows_list = |n| "[${Str.join_with(List.repeat(win(t1, t2), n), ",")}]"
+
+# R-AP16, R-AP60, Q667: `windows_json` of a single object (the form of today), of no `compilers`, of null, of one end and of ends that the Worker cannot place.
+# No `compilers`, null, `{}` and an end with no id are windows with null ends: the end of the domain.
+expect {
+	open = Ok("[{\"from\":null,\"to\":null}]")
+	windows_of("{\"groups\":[],\"hashes\":[]}") == open
+		and windows_of(with_compilers("null")) == open
+		and windows_of(with_compilers("{}")) == open
+		and windows_of(with_compilers(win(t1, t2))) == Ok("[{\"from\":5569317737833,\"to\":5572174540651}]")
+		and windows_of(with_compilers("{\"to\":\"${t1}\"}")) == Ok("[{\"from\":null,\"to\":5569317737833}]")
+		and windows_of(with_compilers("{\"from\":\"${t2}\",\"to\":null}")) == Ok("[{\"from\":5572174540651,\"to\":null}]")
+		and windows_of(with_compilers(win("v1.2.3", t1))) == Ok("[{\"from\":null,\"to\":5569317737833}]")
+		and windows_of(with_compilers(win(t2, "nightly-2026-02-30-5349569"))) == Ok("[{\"from\":5572174540651,\"to\":null}]")
+}
+
+# R-AP16, Q667: a list of 1 window gives the same text as the single object. A twin tag has its own id (R-IK9), so the window of a twin and the window of its plain
+# compiler are 2 windows, in the order of the request.
+expect {
+	twin_id = "1152927073924584809"
+	windows_of(with_compilers("[${win(t1, t2)}]")) == windows_of(with_compilers(win(t1, t2)))
+		and windows_of(with_compilers("[${win(twin1, twin1)},${win(t1, t1)}]"))
+			== Ok("[{\"from\":${twin_id},\"to\":${twin_id}},{\"from\":5569317737833,\"to\":5569317737833}]")
+		and windows_of(with_compilers("[${win(t1, t1)},${win(twin1, twin1)}]"))
+			== Ok("[{\"from\":5569317737833,\"to\":5569317737833},{\"from\":${twin_id},\"to\":${twin_id}}]")
+}
+
+# R-AP16, R-AP60: each window of a list has its own missing and unplaceable ends. A list of 4 is valid, in the order of the request.
+expect {
+	windows_of(with_compilers("[${win("v1.2.3", t1)},{},{\"from\":null,\"to\":\"${t2}\"},${win(t2, t1)}]"))
+		== Ok("[{\"from\":null,\"to\":5569317737833},{\"from\":null,\"to\":null},{\"from\":null,\"to\":5572174540651},{\"from\":5572174540651,\"to\":5569317737833}]")
+		and windows_of(with_compilers(windows_list(1))).is_ok()
+		and windows_of(with_compilers(windows_list(4))).is_ok()
+}
+
+# R-AP16, Q667: at most 4 windows (first guess). 5 windows are 400 `bad-request`, and the detail names the limit (the text is a proposal, TW24).
+expect {
+	five = with_compilers(windows_list(5))
+	match windows_of(five) {
+		Err(r) => reject_status(r) == 400 and reject_json(r).contains("\"type\":\"/errors/bad-request\"") and reject_json(r).contains("at most 4 windows")
+		Ok(_) => Bool.False
+	}
+		and match windows_of(with_compilers(windows_list(40))) {
+			Err(r) => reject_status(r) == 400
+			Ok(_) => Bool.False
+		}
+}
+
+# R-AP16, R-AP51: a member of the list that is not an object, a member of a window that is not text or null, and a `compilers` that is neither object, list nor null are 400.
+expect {
+	bad = [
+		"[]",
+		"[1]",
+		"[\"x\"]",
+		"[null]",
+		"[[]]",
+		"[true]",
+		"[{},3]",
+		"[${win(t1, t2)},\"x\"]",
+		"[{\"from\":5}]",
+		"[{\"to\":{}}]",
+		"[${win(t1, t2)},{\"from\":[1]}]",
+	]
+	bad.all(
+		|c| match windows_of(with_compilers(c)) {
+			Err(r) => reject_status(r) == 400 and reject_json(r).contains("\"type\":\"/errors/bad-request\"")
+			Ok(_) => Bool.False
+		},
+	)
+}
+
+# R-AP62: the order of the checks with a list. Check 1 (the body size, 413) comes before the decode. Check 2 (the decode, 400: a member that is not an object) comes
+# before check 3 (the counts, 413): 301 groups with a bad member is 400. Q283-5: the limit of 4 windows is in check 2 too, so 301 groups with 5 windows (or `[]`) is 400. A list of windows does not change check 3: 301 groups with good windows is 413.
+expect {
+	over = "x".repeat(ClosureQuery.body_limit + 1)
+	g301 = groups_text(301, g1)
+	bad_member = "{\"groups\":${g301},\"hashes\":[],\"compilers\":[1]}"
+	five_windows = "{\"groups\":${g301},\"hashes\":[],\"compilers\":${windows_list(5)}}"
+	empty_list = "{\"groups\":${g301},\"hashes\":[],\"compilers\":[]}"
+	good_list = "{\"groups\":${g301},\"hashes\":[],\"compilers\":[${win(t1, t2)},${win(t2, t2)}]}"
+	match windows_of(over) {
+		Err(r) => reject_status(r) == 413 and reject_json(r).contains("\"field\":\"body\"")
+		Ok(_) => Bool.False
+	}
+		and match windows_of(bad_member) {
+			Err(r) => reject_status(r) == 400
+			Ok(_) => Bool.False
+		}
+		and match windows_of(five_windows) {
+			Err(r) => reject_status(r) == 400
+			Ok(_) => Bool.False
+		}
+		and match windows_of(empty_list) {
+			Err(r) => reject_status(r) == 400
+			Ok(_) => Bool.False
+		}
+		and match windows_of(good_list) {
+			Err(r) => reject_status(r) == 413 and reject_json(r).contains("\"field\":\"groups\"")
+			Ok(_) => Bool.False
+		}
 }
 
 release : Str, Str, Str -> Release.Row

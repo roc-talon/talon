@@ -1,6 +1,6 @@
 app [event!] {
 	base58: "https://github.com/Karakatiza666/roc-base58/releases/download/0.2.0/Et5PLHREoFdP2utHnW6UKQUo9F1bfcNZKj6AeP5wTAGP.tar.zst",
-	header: "https://github.com/Karakatiza666/roc-app-header/releases/download/0.1.1/Ev4sYWkY8XDbQsPxtaaXZaARYjH9KS2x2dbmVch2d4qS.tar.zst",
+	header: "https://github.com/Karakatiza666/roc-app-header/releases/download/0.2.0/FzQMiNUEVVqPzCqcXZjQvnYUEFJUshLZK63tCPytRyNU.tar.zst",
 	jwt: "https://github.com/Karakatiza666/roc-jwt/releases/download/0.0.2/7ESeFAzCDh6EXL1J5Mv4ThPDuPq6tUb9EgL5ur6Y8J7f.tar.zst",
 	lib: "lib/main.roc",
 	pf: platform "https://github.com/Karakatiza666/roc-cloudflare-workers/releases/download/0.0.12/DPWcTDdBdS1dqpjHiMJnu1GkneuUJDpiBBuLVTQQCurq.tar.zst",
@@ -42,6 +42,7 @@ import IndexQueue
 import DailyCrons
 import ReconcileCron
 import LogWriter
+import AlertFx
 import LogRoutes
 import lib.LogStep
 
@@ -188,6 +189,6 @@ trap_fixed = |cause| {
 }
 
 ## Slice 120: the daily job. Slice 119b: the reconcile cron (every 5 min). Slice 257b: the job "Tile catch-up" (R-PU35, R-SG7) and the R2 binding LOG (R-WH14).
-worker = Worker.new({ fetch!: fetch!, scheduled!: scheduled!, crons: [Worker.cron(Daily.cron, DailyCrons.run!), Worker.cron(Reconcile.cron, ReconcileCron.run!), Worker.cron(LogStep.cron, LogWriter.run!)], queue!: queue!, on_trap: { default: trap_fixed(Failed), crashed: trap_fixed(Crashed), alarm: trap_fixed(Alarm), cpu: trap_fixed(Cpu), oom: trap_fixed(Oom), shed: trap_fixed(Shed), deadline: trap_fixed(Deadline), cancelled: trap_fixed(Cancelled), event: trap_fixed(Event), failed: trap_fixed(Failed) }, bindings: [db.declare(), HintRoutes.limiter.declare(), IngestRoutes.limiter.declare(), LoginRoutes.limiter.declare(), IndexQueue.index.declare(), LogWriter.log.declare()] })
+worker = Worker.new({ fetch!: fetch!, scheduled!: scheduled!, crons: [Worker.cron(Daily.cron, |s| AlertFx.guard!(DailyCrons.run!, s)), Worker.cron(Reconcile.cron, |s| AlertFx.guard!(ReconcileCron.run!, s)), Worker.cron(LogStep.cron, LogWriter.run!)], queue!: queue!, on_trap: { default: trap_fixed(Failed), crashed: trap_fixed(Crashed), alarm: trap_fixed(Alarm), cpu: trap_fixed(Cpu), oom: trap_fixed(Oom), shed: trap_fixed(Shed), deadline: trap_fixed(Deadline), cancelled: trap_fixed(Cancelled), event: trap_fixed(Event), failed: trap_fixed(Failed) }, bindings: [db.declare(), HintRoutes.limiter.declare(), IngestRoutes.limiter.declare(), LoginRoutes.limiter.declare(), IndexQueue.index.declare(), LogWriter.log.declare(), AlertFx.mail.declare()] })
 
 event! = |e| worker.event!(e)

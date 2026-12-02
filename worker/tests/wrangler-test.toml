@@ -16,3 +16,7 @@ queue = "talon-index"
 [[r2_buckets]]
 binding = "LOG"
 bucket_name = "talon-log"
+
+# Slice 280: the email alert (Design Q666). run.mjs gives the app a queue producer named ALERT in the raw env and hooks.js puts the fake over it. The entry has no destination_address (the address is the secret ALERT_TO).
+[[send_email]]
+name = "ALERT"

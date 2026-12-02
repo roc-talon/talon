@@ -1,0 +1,6 @@
+Slice 283, case c7-windows-one-line (Design Q667, Registry R-AP16, R-AP83): `compilers` as a list of windows in one line.
+  R-AP83: a fact that 2 windows share is given once. The same window 2 times gives the answer of one window.
+  Q283-2 (the user, 2026-12-02): overlapping windows of one line join into disjoint windows first, then each is answered by R-AP83. So 2 overlapping windows give the answer of their union, and a window inside another gives the answer of the larger one.
+  Q283-9 (the user): windows that touch (no compiler between them) join too.
+  Q283-8 (the user): separate windows of one line give the nearest facts of each window, each fact once, in R-MX16 order. A run never goes across 2 separate windows.
+  R-AP16, Q667: the windows are ?3 (see c6-windows-two-lines).

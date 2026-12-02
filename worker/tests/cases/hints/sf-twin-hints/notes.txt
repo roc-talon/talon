@@ -1,0 +1,1 @@
+1: 2 hint rows of the artifact 11: a twin that has a toolchains row (written, a hint of its own id), a twin with no toolchains row while the plain build has one, `0.1.0-rc1-safe` and a twin of a bad date (all skipped as unknown-nightly with their row index, never a 400, Q663 (4)). Request 2: a plain bad tag is still a 400 for the whole request. A plain row of ct4 is not touched.

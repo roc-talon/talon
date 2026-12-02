@@ -23,6 +23,7 @@
 ##    `Constraint` errors as the ingest (`Ingest.batch_failure`): `LabelConflict` 409 (`Ingest.label_conflict(target, Err(None))`), `IdCollision` D1 call 3 and 409.
 ## 8. The answer: as the ingest (`IngestRoutes.answer!`): `Ingest.status_of(<changes of the release statement>)` (200 for steps 5 `Answer` and `Write`), `content-type: application/json`,
 ##    `cache-control: no-store`, `Ingest.answer_body`, `talon-bookmark`, and `location` for a 201. After a 200 of `Write` and a 201: the cache drop of R-AP69 (`IngestRoutes.dropping`).
+import pf.Log
 import pf.Request
 import pf.Response
 import pf.Sql
@@ -44,7 +45,7 @@ PublishRoutes :: [].{
 			Err(TooLarge) => return Ok(too_large)
 			Err(BodyErr(_)) => []
 		}
-		body = match Publish.parse_body(bytes) {
+		body = match Publish.parse_body_counted(bytes) {
 			Ok(parsed) => parsed
 			Err(Bad(problem)) => return Err(Refuse(problem))
 			Err(TooLarge(problem, extra)) => return Ok(Response.from_bytes(413, "application/problem+json", Problem.to_json_with(problem, extra).to_utf8()))
@@ -56,7 +57,10 @@ PublishRoutes :: [].{
 		session = IngestRoutes.db.with_session!(Primary).map_err(IngestRoutes.fault)?
 		repo_id = Reads.repo_id(target.owner, target.repo)
 		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(0), IngestRoutes.label_params(target))
-		first = session.batch!([label_stmt, Sql.stmt(IngestRoutes.repo_sql, [repo_id]), IngestRoutes.reason_stmt(target)]).map_err(IngestRoutes.fault)?
+		# The twin ids of the facts are checked against `toolchains` in the pre-read (the reasons statement stays last).
+		twin_json = Publish.twin_ids_json(body.facts)
+		twin_stmts = if (twin_json == "[]") [] else [Sql.stmt(Publish.known_twins_sql(), [twin_json])]
+		first = session.batch!([label_stmt, Sql.stmt(IngestRoutes.repo_sql, [repo_id])].concat(twin_stmts).append(IngestRoutes.reason_stmt(target))).map_err(IngestRoutes.fault)?
 		rows = IngestRoutes.label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?.all())?
 		reasons = IngestRoutes.checked_reasons(first, rows)?
 		old = IngestRoutes.old_row(first, 1, repo_id)?
@@ -68,12 +72,17 @@ PublishRoutes :: [].{
 		}
 		artifact = Reads.artifact_id(target.hash).map_err(|_| Fault("the hash of the asset URL has no artifact id"))?
 		form = Reads.form_id(target.form)
-		facts = if body.facts.is_empty() {
+		known : Try(List({ nightly : Str }), _)
+		known = if (twin_stmts.is_empty()) Ok([]) else first.get(2).map_err(|_| Fault("the pre-read gave no twin result"))?.all()
+		known_ids = known.map_err(IngestRoutes.fault)?.keep_oks(|r| I64.from_str(r.nightly))
+		kept = Publish.keep_known(body.facts, known_ids)
+		Log.info!("publish facts skipped", { count: body.skipped + kept.skipped })
+		facts = if kept.facts.is_empty() {
 			[]
 		} else {
-			[Sql.stmt(Publish.facts_sql(), (Compat.rows_json(Publish.fact_rows(body.facts, artifact)), now, form, target.column.version, target.column.version_text))]
+			[Sql.stmt(Publish.facts_sql(), (Compat.rows_json(Publish.fact_rows(kept.facts, artifact)), now, form, target.column.version, target.column.version_text))]
 		}
-		have = { facts: !body.facts.is_empty(), events: done.has_events }
+		have = { facts: !kept.facts.is_empty(), events: done.has_events }
 		match Publish.after_read(target, rows, have).map_err(IngestRoutes.bad_row)? {
 			Conflict(problem) => Err(Refuse(problem))
 			Answer(release) => IngestRoutes.answer!(session, 200, IngestRoutes.with_reason(reasons, release))

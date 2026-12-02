@@ -132,7 +132,7 @@ R-AP16: The body of `POST /v1/closure`:
 | --- | --- |
 | `groups` | A list of `{group, series, range}`. `series` and `range` are optional. It holds each group that the resolve must choose a version for (CLI 7.3, R-DI1): each free direct dep, the platform, each `[overrides]` group (Resolution 6), the group of `tln add`, and the rows of `tln outdated`. The first query does not hold the groups of the movable variables of a held move (Resolution 9, R-SP23). Only when the search with the held variables fixed finds no tuple (R-SP16), the client sends a second query for the second search (R-SP24): `groups` holds only these groups, each with the ranges of a moved variable (R-SP23), `hashes` is empty (the first answer has their records), and `compilers` is the same. The client applies the `log_size` of the first answer to the second answer as a `log:N` snapshot (R-AP19, with the smaller N when the user gave one: Design Q404), so the 2 answers show one state of the log, and the command prints the first `log_size` (Resolution 11, R-DT5). "The first answer" is the answer that the first search used: after the second query of R-AP28 case 2 it is that second answer (Design Q460). With no `series`, all series of the URL form. `range` is a range in the form of `talon.toml` (Design 4.3). With a range, the answer has only the candidates in it. With no range, the answer has every release of the group, for example where R-UP1 (Resolution 10) says that the range does not apply. |
 | `hashes` | The hashes whose records the client needs: the value of each header entry that has a hash (Design 4.2), for example a hash of a hand edit (Design 4.1, R-ID7), also when the group of the entry is in `groups` (R-AP63). The client sends each hash once (R-AP74 row 5). |
-| `compilers` | `{from, to}`: the window W of compilers that the command can choose, as tags of the compiler list (CLI 6.2), in the order of Resolution 1, R-NS1. Optional, and each end is optional: a missing end is the end of the domain. A held nightly (Resolution 9, R-RP2) gives `from` = `to` = the held compiler. A free nightly gives the oldest and the newest compiler that the `nightly` switch, the `[toolchain] roc` range, `min-release-age` and the snapshot allow (R-NS3, R-NS7, R-C7). `tln probe --range` sends no window. An end that the Worker cannot place is a missing end (R-AP60). `from` after `to` is an empty W (R-AP61). |
+| `compilers` | `{from, to}`: the window W of compilers that the command can choose, as tags of the compiler list (CLI 6.2), in the order of Resolution 1, R-NS1. Optional, and each end is optional: a missing end is the end of the domain. A held nightly (Resolution 9, R-RP2) gives `from` = `to` = the held compiler. A free nightly gives the oldest and the newest compiler that the `nightly` switch, the `[toolchain] roc` range, `min-release-age` and the snapshot allow (R-NS3, R-NS7, R-C7). `tln probe --range` sends no window. An end that the Worker cannot place is a missing end (R-AP60). `from` after `to` is an empty W (R-AP61). `compilers` can also be a list of windows, each `{from, to}` as above (Design Q667): at most 4 windows (first guess). A list member that is not an object is 400 (R-AP51). A single object stays valid. |
 
 R-AP17: The answer of `POST /v1/closure`:
 
@@ -190,7 +190,7 @@ R-AP60: A `compilers` end that the Worker cannot place (Design Q116, Q117) is re
 
 R-AP61: `from` after `to` in the order of R-MX16 (Design Q118) gives an empty W. Then E is empty, and `epochs`, `runs`, `nearest` and `hints` are `[]`. The other members are as for any request. Reason: a client that has no compiler to ask about needs no fact on a compiler (R-AP42). `tln` sends no empty window (R-AP74 row 4).
 
-R-AP83: The window and the lines (Design Q660; R-IK9). The closure answer never mixes the facts of two lines in one run.
+R-AP83: The window and the lines (Design Q660; R-IK9). The closure answer never mixes the facts of two lines in one run. Each window of a list in `compilers` (R-AP16, Design Q667) is answered by this rule, and a fact that two windows share is given once.
 
 | Window | The answer |
 | --- | --- |
@@ -1575,6 +1575,22 @@ Tests (Miniflare handler tests, R-WH4, except the first):
 | R-PU36, R-PU37 row 1 | Two `GET /cdn-cgi/local/scheduled` calls at once, and 2 calls with the same `time`. Fake GitHub counts 1 read for each repo, and the D1 state is the same as after 1 run | Select with no claim: 2 reads |
 | R-PU35 trim | A `RAISE` for one compiler: the other compilers are still trimmed. 2 runs give the same `contributor_totals` | Stop at the first failure |
 | R-PU35 index retries | Miniflare queue. A release with no asset: the message comes back after each delay, and the asset that comes later is indexed. A job that always fails goes to the dead-letter queue after the last attempt, with a log line. | No `delay_ms` on the retry: the message comes back at once |
+
+### Email alert (Design Q666)
+
+The Worker sends one email to the operator when a fault of the registry stays. The tables `faults(kind, key, first_at, last_at, count, detail)` and `alert_sent(channel, at)` come from migration 0006 (`sql/0006_alert.sql`). Each rule is Design Q666.
+
+| Rule | Text |
+| --- | --- |
+| R-EM1 | A repository whose `repo_checks.fail_count` is 12 or more is a fault (R-PU37 row 4, Design Q661). The Worker reads it from `repo_checks` at each check. It clears when the repository passes (`fail_count` 0). |
+| R-EM2 | An index job that the shared flow refuses with a 4xx problem is a fault (R-PU45 "Refusals"). The consumer writes one row in the table `faults` with the kind `refused`, in the same step as its warn log line. The mail shows the ids and the problem `type` as the reason. The row clears after a mail that lists it was sent. |
+| R-EM3 | A message of the dead-letter queue is a fault (R-PU45). The consumer writes one row in the table `faults` with the kind `dead`, in the same step as its error log line. The mail shows the ids, the event and the action. The row clears after a mail that lists it was sent. The same message again changes the same row (`count` + 1, `last_at`). |
+| R-EM4 | A failed log step is a fault of the log (R-SG7). `LogWriter.run!` writes a row with the kind `log`. The next ok run of the job deletes the rows of that kind, before the check of the facts. |
+| R-EM5 | A failed run of a cron job is a fault of the cron. A run that gives `Err` writes a row with the kind `cron` and the cron expression as its key. The next ok run of that job deletes its row. A run that traps is not recorded (R-PU37 row 2: a reconcile run that has failed rows is still `Done`). |
+| R-EM6 | A log checkpoint that is behind the D1 log for MORE than 30 min is a fault of the log. The lag is the age of the oldest leaf above the checkpoint size. It clears when the checkpoint has caught up. |
+| R-EM7 | The Worker checks the faults at the end of each run of the 5 min log cron (`LogStep.cron`), after the log step, and sends at most one mail in a run. Two times are kept in the table `alert_sent` (`digest` and `fault`). A fault of the log or of a cron (R-EM4 to R-EM6) is mailed at once when the time `fault` is missing or 24 h old or more, also when a digest went out a minute ago. Else, a digest goes when any fault is there and the time `digest` is missing or 24 h old or more. The mail at once lists all faults and sets both times. A fault of R-EM1 to R-EM3 alone never goes at once. A failed send changes no time and no row. The next run tries again. It writes one error log line. |
+| R-EM8 | The address is the secret `ALERT_TO` (`wrangler secret put ALERT_TO`). It is never in the repository and never in a log line. The sender is `alerts@roc-talon.org`. A missing setting, an empty text or a text with no `@` sends nothing and writes one warn log line in each run. |
+| R-EM9 | A mail lists at most 20 items of each kind, then `  and N more`. It has ids only, never a name of a repository (R-PU32). The text is a proposal (CLI 3, R-OUT2). |
 
 ### 7.1 Trusted publishing
 

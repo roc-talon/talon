@@ -99,11 +99,12 @@ expect {
 		and (Ingest.parse_url(url_of("1${t_z0_43}")) == want("1${t_z0_43}", t_z0_43))
 }
 
-# R-PK3, Design Q658 (no length rule, guard: green before and after): a text that is not the text of roc of any hash stays `not-a-candidate` with the plain text: a character that is not base58 (`0`),
+# R-PK3, Design Q658 (no length rule, guard: green before and after): a text that is not the text of roc of any hash stays `not-a-candidate` with the plain text: a character that is not base58 (`0`) in the middle
+# (slice 273b: a `0` at the start is a file prefix, Design Q658 part 2, and the hash after it is then valid),
 # and a number that does not fit in 256 bits (`z` in front of a 44-character text).
 expect {
 	overflow = "z${t_z0}"
-	bad = ["0${t_z1}", overflow, "${t_z0}0"]
+	bad = ["QQDJPYyP6nNocYk0Rfv9W3qnQM8faJL8XgM6uJX178", overflow, "${t_z0}0"]
 	bad.all(|text| Ingest.parse_url(url_of(text)) == Err(Ingest.not_release_url(url_of(text))))
 }
 

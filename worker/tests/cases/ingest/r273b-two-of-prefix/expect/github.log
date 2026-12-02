@@ -1,0 +1,2 @@
+GET https://api.github.com/repos/acme/roc-thing
+GET https://api.github.com/repos/acme/roc-thing/releases/tags/1.2.3

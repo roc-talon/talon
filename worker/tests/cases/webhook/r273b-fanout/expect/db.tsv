@@ -1,0 +1,9 @@
+@ SELECT r.log_index, n.value, r.tag, r.withdrawn, r.withdrawn_at FROM releases r JOIN names n ON n.id = r.repo ORDER BY r.log_index
+1	acme/lib	1.0.0	\N	\N
+2	acme/lib	1.0.0	\N	\N
+@ SELECT idx, grp, version, hash, time FROM log ORDER BY idx
+1	github.com/Acme/Lib/releases/download/{v}/engine-	1.0.0	7XLjywmoYDZJNNrjftyqesb2Vy3sAmsUCi2K4fYH7C2J	1767225600000
+2	github.com/Acme/Lib/releases/download/{v}/	1.0.0	3wSiK7wXpyfyGaYsSrd3Wp5aP2Wq6dUdBnmX9xUJBmq4	1767225600000
+@ SELECT release, via, claims, time FROM provenance ORDER BY release, via
+1	1	\N	1767225600000
+2	1	\N	1767225600000

@@ -50,3 +50,7 @@ dead_letter_queue = "talon-bench-index-dlq"
 
 [[queues.consumers]]
 queue = "talon-bench-index-dlq"
+
+# Slice 280: main.roc declares the binding ALERT, so the bench has it too. The bench has no crons and no ALERT_TO, so it sends nothing.
+[[send_email]]
+name = "ALERT"

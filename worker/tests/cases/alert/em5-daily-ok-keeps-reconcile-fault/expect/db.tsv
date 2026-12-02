@@ -1,0 +1,2 @@
+@ SELECT kind, key, count FROM faults ORDER BY kind, key
+cron	*/5 * * * *	3
