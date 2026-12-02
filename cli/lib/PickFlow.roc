@@ -68,7 +68,7 @@ PickFlow :: [].{
 
 	## Slice 206d2 (Registry R-AP16 second query, R-AP19, Design Q403, Q404, Q460): what the second closure query of a held move needs, from the first query of a run with a registry. `Err(None)` with no registry answer.
 	## `first` is the answer that the first search used (the answer of `UnknownValues.settle!`, not hidden), `compilers` the window of the first request, `keep` its `hashes`, `user` the N of `--snapshot log:N`, `anchors` the anchor URLs (R-DI11).
-	Second : { origin : Str, first : Wire.Answer, compilers : Try(Wire.Window, [None]), keep : List(Str), user : Try(U64, [None]), anchors : List(Str), source : Str }
+	Second : { origin : Str, first : Wire.Answer, compilers : Try(List(Wire.Window), [None]), keep : List(Str), user : Try(U64, [None]), anchors : List(Str), source : Str }
 
 	## Slice 039: `free` are the values of the compiler slot (`NightlyFlow.Plan.free`). Slice 039b: `optional` are the optional compilers (`NightlyFlow.Plan.optional`). Slice 039c: `newest` is N (`NightlyFlow.Plan.newest`).
 	prepare! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, Settings, Try(U64, [None]), Try(Str, [None]), Try(List(Str), [Held]), Try(Str, [NoneKnown]), { ids : List(Str), sizes : List({ id : Str, size : U64 }) } => Try(PickFlow.Ready, Fail)

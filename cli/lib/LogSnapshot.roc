@@ -56,7 +56,7 @@ LogSnapshot :: [].{
 	at_text = |n| "log:${n.to_str()}"
 
 	## R-AP16 (second query), R-SP24: the body of the second query. `groups` as given (the caller chooses them: only the groups of the movable variables, each with the ranges of a moved variable, R-SP23). `hashes` is empty (the first answer has their records). `compilers` is the one of the first query.
-	second_request : { groups : List(ClosureRequest.Group), compilers : Try(Wire.Window, [None]) } -> Wire.Request
+	second_request : { groups : List(ClosureRequest.Group), compilers : Try(List(Wire.Window), [None]) } -> Wire.Request
 	second_request = |facts| { groups: facts.groups, hashes: [], compilers: facts.compilers }
 
 	## R-AP16, R-AP19, R-AP18, R-SP24, R-AP3, R-AP34, R-IX3: the second closure query of a held move. The calls, in order (the L2 case `registry/ap16-second-query` fixes them):
@@ -68,7 +68,7 @@ LogSnapshot :: [].{
 	## | 3 | R-AP16, Q404: `hide_above` with `n` = `second_cut({ user, first })` and `keep` (the `hashes` of the first request: the second request has none). The second answer shows the state of the first one. |
 	##
 	## The result is the second answer after step 3. `user` is the N of `--snapshot log:N`, `Err(None)` for none.
-	second! : Fx, { origin : Str, version : Str, first : Wire.Answer, compilers : Try(Wire.Window, [None]), groups : List(ClosureRequest.Group), keep : List(Str), user : Try(U64, [None]), source ?: Str } => Try(Wire.Answer, Fail)
+	second! : Fx, { origin : Str, version : Str, first : Wire.Answer, compilers : Try(List(Wire.Window), [None]), groups : List(ClosureRequest.Group), keep : List(Str), user : Try(U64, [None]), source ?: Str } => Try(Wire.Answer, Fail)
 	second! = |fx, facts| {
 		request = LogSnapshot.second_request({ groups: facts.groups, compilers: facts.compilers })
 		checked = ClosureIndex.send!(fx, { origin: facts.origin, version: facts.version, request, headers: Registry.headers({ version: facts.version, body: Json }), source: facts.?source ?? "" })?

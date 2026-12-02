@@ -36,8 +36,8 @@ ClosureRequest :: [].{
 	## | `window` | `compilers` |
 	## | --- | --- |
 	## | `None` | `Err(None)` (no member) |
-	## | `Held(id)` | `Ok({ from: Ok(id), to: Ok(id) })` |
-	## | `Free(domain)` | `Ok({ from: Ok(oldest), to: Ok(newest) })` of the compilers that stay (below). No compiler stays: `Err(NoCompiler)` (R-AP61: the command stops, see `no_compiler`). |
+	## | `Held(id)` | `Ok([{ from: Ok(id), to: Ok(id) }])` |
+	## | `Free(domain)` | `Ok([{ from: Ok(oldest), to: Ok(newest) }])` (a list of 1 window, Design Q667) of the compilers that stay (below). No compiler stays: `Err(NoCompiler)` (R-AP61: the command stops, see `no_compiler`). |
 	## | `Report(domain)` | As `Free`. No compiler stays: `Err(None)` (no member). |
 	##
 	## The compilers that stay, in the order of R-NS1 (`Pin.order` with the `published_at` of the rows): a row stays when
@@ -45,7 +45,7 @@ ClosureRequest :: [].{
 	## (3) it is not hidden by `min_age` and `exclude` (`Age.hides`, R-C7, R-C15); (4) the `snapshot` allows it: `Time(t)`: `published_at <= t`; `Log(n)`: `log_index <= n`; `None`: always.
 	request : ClosureRequest.Facts -> Try(Wire.Request, [NoCompiler])
 	request = |facts| {
-		compilers = ClosureRequest.window_of(facts.window)?
+		compilers = ClosureRequest.window_of(facts.window)?.map_ok(|window| [window])
 		found = facts.entries.keep_oks(|entry| Ident.of_url(entry).map_ok(|ident| ident.hash))
 		hashes = found.fold([], |acc, hash| if (acc.contains(hash)) acc else acc.append(hash))
 		Ok({ groups: facts.groups, hashes, compilers })

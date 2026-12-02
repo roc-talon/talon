@@ -47,7 +47,7 @@ free = { rows, nightly: Bool.True, req: Err(Unset), now: 1791972000, min_age: tw
 # The compilers member of the request for a window.
 compilers_of = |window| ClosureRequest.request({ groups: [], entries: [], window }).map_ok(|r| r.compilers)
 
-win = |from, to| Ok(Ok({ from: Ok(from), to: Ok(to) }))
+win = |from, to| Ok(Ok([{ from: Ok(from), to: Ok(to) }]))
 
 # R-AP16, R-ID7, R-DI1 (registry part), R-AP60, R-AP74 row 5, G-C28 (Design Q198): the groups as given, the hash of each entry that is a release URL, in the order of first appearance, each hash once (the client removes a repeat). No window for `tln probe --range`.
 # A hash is sent also when its group is in `groups` (g_cli is in `groups`). A path entry and a URL with no version give no hash. The body text has the members in the order of the codec of `records` and leaves out an absent optional member.
@@ -116,7 +116,7 @@ expect {
 	# A `Free` that has no compiler is still `NoCompiler` (the command stops).
 	free_stops = compilers_of(Free({ ..free, nightly: Bool.False })) == Err(NoCompiler)
 	never_empty = |window| match compilers_of(window) {
-		Ok(Ok({ from: Err(_), to: Err(_) })) => Bool.False
+		Ok(Ok([{ from: Err(_), to: Err(_) }])) => Bool.False
 		_ => Bool.True
 	}
 	never = never_empty(Free(free)) and never_empty(Report(free)) and never_empty(Report({ ..free, rows: [] })) and never_empty(Free({ ..free, rows: [] })) and never_empty(Held(n1)) and never_empty(None)

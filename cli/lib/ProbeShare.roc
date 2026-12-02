@@ -84,16 +84,16 @@ ProbeShare :: [].{
 		{ send: list.chunks_of(QueueSend.batch_rows).take_first(ProbeShare.max_requests), unsent: list.drop_first(cut) }
 	}
 
-	## R-PB6 (3), Design Q491: the body of the one `POST /v1/closure` of `--share`: `groups` empty, `hashes` the one hash, `compilers` from the oldest to the newest nightly (text order of the tag) of the facts that can be sent without the answer:
+	## R-PB6 (3), Design Q491: the body of the one `POST /v1/closure` of `--share`: `groups` empty, `hashes` the one hash, `compilers` a list of 1 window (Design Q667), from the oldest to the newest nightly (text order of the tag) of the facts that can be sent without the answer:
 	## a unit check (empty `closure`), not a `Hang`, the compiler a nightly (`Compiler.kind`) that is in `recorded`. No such fact: `compilers` is `Err(None)` (no member). The facts of other hashes are ignored.
-	closure_request : { hash : Str, facts : List(Db.Fact), recorded : List(Str) } -> { groups : List({ group : Str, series : Try(Str, [None]), range : Try(Str, [None]) }), hashes : List(Str), compilers : Try({ from : Try(Str, [None]), to : Try(Str, [None]) }, [None]) }
+	closure_request : { hash : Str, facts : List(Db.Fact), recorded : List(Str) } -> { groups : List({ group : Str, series : Try(Str, [None]), range : Try(Str, [None]) }), hashes : List(Str), compilers : Try(List({ from : Try(Str, [None]), to : Try(Str, [None]) }), [None]) }
 	closure_request = |input| {
 		ids = input.facts
 			.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.outcome != Hang and Compiler.kind(f.nightly) == Nightly and input.recorded.any(|id| PinOrder.same_id(id, f.nightly)))
 			.map(|f| f.nightly)
 			.sort_with(|a, b| text_order(a, b))
 		compilers = match (ids.first(), ids.last()) {
-			(Ok(from), Ok(to)) => Ok({ from: Ok(from), to: Ok(to) })
+			(Ok(from), Ok(to)) => Ok([{ from: Ok(from), to: Ok(to) }])
 			_ => Err(None)
 		}
 		{ groups: [], hashes: [input.hash], compilers }

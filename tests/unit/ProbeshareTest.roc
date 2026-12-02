@@ -263,8 +263,8 @@ expect {
 	all = [fact("H1", c4, "any", Pass, ""), fact("H1", c2, "any", Fail, ""), fact("H1", c3, "any", Pass, ""), fact("H1", c1, "any", Hang, ""), fact("H1", c5, "x", Pass, "abc"), fact("H2", "nightly-2026-09-01-aaaaaaa", "any", Pass, ""), fact("H1", "0.4.1", "any", Pass, "")]
 	rec = [c1, c2, c3, c4, c5, "0.4.1", "nightly-2026-09-01-aaaaaaa"]
 	one = r([fact("H1", c3, "any", Pass, "")], [c3])
-	r(all, rec) == { groups: [], hashes: ["H1"], compilers: Ok({ from: Ok(c2), to: Ok(c4) }) }
-		and one.compilers == Ok({ from: Ok(c3), to: Ok(c3) })
+	r(all, rec) == { groups: [], hashes: ["H1"], compilers: Ok([{ from: Ok(c2), to: Ok(c4) }]) }
+		and one.compilers == Ok([{ from: Ok(c3), to: Ok(c3) }])
 }
 
 # R-PB6 (1), (4), Q494, Q498, R-EC15: `--offline` and the cap are exit 15 (kind `network`).

@@ -113,7 +113,7 @@ expect {
 		{ group: g, series: Ok("1"), range: Ok(">=1.1.0, <2.0.0") },
 		{ group: "github.com/roc-lang/basic-cli/releases/download/{v}/", series: Err(None), range: Err(None) },
 	]
-	window = Ok({ from: Ok("nightly-2026-10-01-aaaaaaa"), to: Ok("nightly-2026-10-09-bbbbbbb") })
+	window = Ok([{ from: Ok("nightly-2026-10-01-aaaaaaa"), to: Ok("nightly-2026-10-09-bbbbbbb") }])
 	LogSnapshot.second_request({ groups, compilers: window }) == { groups, hashes: [], compilers: window } and LogSnapshot.second_request({ groups, compilers: Err(None) }) == { groups, hashes: [], compilers: Err(None) }
 }
 
