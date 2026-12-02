@@ -1,0 +1,2 @@
+# A16 Q277b-3 (b) R-DL9: the setting is on, p1 pins X (installed), the twin is not on the first page of the list. Talon asks GET releases/tags/<twin>: it has the twin, so the twin is downloaded (X never) and runs.
+@roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes

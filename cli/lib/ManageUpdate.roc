@@ -47,14 +47,17 @@ ManageUpdate :: [].{
 	## Slice 243 (R-CH15, Design Q619 U1): `Stay(default)` has 3 texts, by the id `default`. A user-channel build: `note: the default compiler <default> is a build of the channel <name>, so it stays. To change it, run: tln roc default <id>` (`<name>` is the channel of `default`).
 	## A nightly or a release (the new `id` is a user build): `note: the default compiler <default> is not a build of the channel <name>, so it stays. To change it, run: tln roc default <id>` (`<name>` is the channel of `id`). `NoDefault` (no default is set, `id` is a user build):
 	## `note: no default compiler is set, and <id> is a build of the channel <name>, so it is not made the default. To use it, run: tln roc default <id>`.
-	update_report : { id : Str, installed : Bool, default : [Set, Moved(Str), Stay(Str), Same, NoDefault], compat : Try(Str, [Unknown, Several(List(Str))]) } -> { stdout : List(Str), stderr : List(Str) }
+	##
+	## Slice 277b (Q277-13 (a), M8): `default_id` is the id of the default lines when it is not `id` (the plain id of an installed twin). Left out: `id`.
+	update_report : { id : Str, installed : Bool, default : [Set, Moved(Str), Stay(Str), Same, NoDefault], compat : Try(Str, [Unknown, Several(List(Str))]), default_id ?: Str } -> { stdout : List(Str), stderr : List(Str) }
 	update_report = |facts| {
 		first = if (facts.installed) "installed ${facts.id}\n" else "${facts.id} is the newest\n"
+		to = facts.?default_id ?? facts.id
 		after = match facts.default {
-			Set => ["${facts.id} is now the default compiler\n"]
-			Moved(old) => ["the default compiler moved from ${old} to ${facts.id}\n"]
-			Stay(kept) => [stay_note(facts.id, kept)]
-			NoDefault => ["note: no default compiler is set, and ${facts.id} is a build of the channel ${channel_of(facts.id)}, so it is not made the default. To use it, run: tln roc default ${facts.id}\n"]
+			Set => ["${to} is now the default compiler\n"]
+			Moved(old) => ["the default compiler moved from ${old} to ${to}\n"]
+			Stay(kept) => [stay_note(to, kept)]
+			NoDefault => ["note: no default compiler is set, and ${to} is a build of the channel ${channel_of(to)}, so it is not made the default. To use it, run: tln roc default ${to}\n"]
 			Same => []
 		}
 		warnings = if (facts.installed) Toolchain.report({ id: facts.id, how: Installed, default: Kept, compat: facts.compat }).stderr else []

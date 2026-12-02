@@ -1,0 +1,29 @@
+# R-PX2 R-SO1 R-SO2 R-SO3 R-LY3 R-LY4 Q277-1 Q277-2 (slice 277b, A12, F3): the `roc` proxy on the real binary with the setting `safe-roc = true` in config.toml.
+# The 2 compilers are fake scripts in toolchains/: the plain one and its -safe twin. Both print the PLAIN id for `version` (F3), and a different marker for any other call.
+# TALON_NOW=2026-10-22T12:00:00Z. The runner has CI=true, so no run has a prompt.
+TLN=$(command -v tln)
+D=$TALON_TEST_DIR
+X=nightly-2026-10-14-38a3029
+T=$HOME/.cache/roc/toolchains
+chmod +x $T/$X/roc $T/$X-safe/roc
+mkdir -p $D/launch
+cp "$TLN" $D/launch/roc
+L=$D/launch/roc
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+
+echo "== Q277-2 (b) R-SO3: the header pin of p1 is the plain id X. The setting is on: the twin runs."
+st $L check p1/main.roc
+echo "== Q277-1 (a): TALON_SAFE_ROC=0 is over config.toml: the plain build runs."
+st env TALON_SAFE_ROC=0 $L check p1/main.roc
+echo "== Q277-1 (a): no config.toml (XDG_CONFIG_HOME is an empty dir): the setting is off, the plain build runs."
+mkdir -p $D/nocfg
+st env XDG_CONFIG_HOME=$D/nocfg $L check p1/main.roc
+echo "== Q277-2 (b) R-SO1: roc +X names the plain build: it runs exactly X."
+st $L +$X check p1/main.roc
+echo "== Q277-2 (b) R-SO2: ROC_TOOLCHAIN=X names the plain build: it runs exactly X."
+st env ROC_TOOLCHAIN=$X $L check p1/main.roc
+echo "== F3 Q277-2 (b): roc +X-safe names the twin. Both builds print the plain id for version."
+st $L +$X-safe version
+st $L +$X version
+echo "last use of X: $(cat $T/$X/.last-use)"
+echo "last use of X-safe: $(cat $T/$X-safe/.last-use)"

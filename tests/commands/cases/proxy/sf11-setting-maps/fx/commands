@@ -1,0 +1,10 @@
+# A12 A17 Q277-2 (b) R-SO3: rank 3, the pin is X, the setting is on: the twin runs, and its .last-use is written (never X's)
+@roc check p1/main.roc
+# R-SO6: rank 6, no pin, the default-roc is X: the twin runs
+@roc check p2/main.roc
+# Q277-2 (b) R-SO1: rank 1 names the plain build: X runs
+@roc +nightly-2026-10-14-38a3029 check p1/main.roc
+# Q277-2 (b) R-SO2: rank 2 names the plain build: X runs
+@roc check p1/main.roc env:ROC_TOOLCHAIN=nightly-2026-10-14-38a3029
+# Q277-1 (a) R-LY4: TALON_SAFE_ROC=0 is over config.toml (p3 pins X): X runs
+@roc check p3/main.roc env:TALON_SAFE_ROC=0

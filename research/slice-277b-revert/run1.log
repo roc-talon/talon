@@ -1,0 +1,5 @@
+M1: killed by L0 [l0-12]: FAIL(exit 1)  16 passed; 1 failed; 0 compiler errors;
+M2: killed by L0 [l0-12]: FAIL(exit 1)  15 passed; 2 failed; 0 compiler errors;
+M3: killed by L0 [l0-12]: FAIL(exit 1)  16 passed; 1 failed; 0 compiler errors;
+M4: killed by L0 [l0-12]: FAIL(exit 1)  16 passed; 1 failed; 0 compiler errors;
+M5: killed by L0 [l0-12]: FAIL(exit 1)  16 passed; 1 failed; 0 compiler errors;

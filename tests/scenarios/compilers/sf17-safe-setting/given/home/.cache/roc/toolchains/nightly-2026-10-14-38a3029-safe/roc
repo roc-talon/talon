@@ -1,0 +1,4 @@
+#!/bin/sh
+# A fake -safe compiler of the case (slice 277b). `version` prints the PLAIN id, on purpose (F3): one pin works with both builds. Only the marker differs.
+case "$1" in version) echo "Roc compiler version nightly-2026-10-14-38a3029"; exit 0 ;; esac
+echo "ran safe: $*"

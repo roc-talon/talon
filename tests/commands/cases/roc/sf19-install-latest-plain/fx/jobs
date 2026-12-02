@@ -1,0 +1,6 @@
+# R-DA3 the download, R-HF5 the extract, R-HF2 the chmod. No compat rule: the compat id is not known (A3: a twin is installed as a plain nightly).
+curl --fail	0	-	-	file:{out}
+.zip -C	0	-	-	file:{dir}/roc.exe;file:{dir}/LICENSE;file:{dir}/legal_details
+tar -xf	0	-	-	file:{dir}/roc;file:{dir}/LICENSE;file:{dir}/legal_details
+chmod 0755	0	-	-	-
+version	0	Roc compiler version nightly-2026-10-13-91fa0c2	-	-

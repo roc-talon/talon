@@ -16,7 +16,9 @@ import Launch
 import Locked
 import Mode
 import Net
+import Nightlies
 import NoRank
+import OnPath
 import Out
 import Patched
 import Pin
@@ -24,7 +26,9 @@ import Project
 import Prompt
 import RocInstall
 import Roots
+import SafeRoc
 import Text
+import Toolchain
 
 ## The `roc` proxy (CLI 6.2, R-PX1 to R-PX7; slice 023). `tln` runs as the proxy when its program name is `roc` (R-ST8): it selects the compiler (Resolution 13),
 ## writes the `.last-use` of the compiler (R-CC9) and runs it in place of itself (R-HF6: a child with the terminal of the process, the exit code passes through, R-E1).
@@ -62,6 +66,10 @@ import Text
 ## | 9d | `Install`: `Prompt.ask!` with `Consent.proxy_download({ id, source, size })`, `flag: Ok(Yes)` (the answer line goes to stderr, R-NM6). `Ask`: the same with `flag: Err(NoFlag)`, the mode of 9b (`Interactive`, so one `ask!` call). The answer `No`: `Consent.roc_install_declined(id)` (exit 13). No lock is taken yet (R-CC3 point 5, R-CC4 step 2). | R-DL1, R-DL3, R-DL5, R-NI5 |
 ## | 9e | `RocInstall.install_offer!(fx, offer)` (the steps 8 to 12 of `tln roc install`: the lock, the download: no default, R-SO15). A failure is returned (its kind gives the exit code). | R-CC4, R-SO15 |
 ## | 9f | The compiler is the `id` of the offer or of the result (the id of the list: the other tag form of a pin gives the id of the list). Steps 10 to 12 go on with it as an installed compiler: `.last-use` is written, `exec!` runs it. | R-CC9, R-PX2 |
+##
+## Slice 277b (Q277-1 to Q277-5, Q277-9, Q277b-3): the setting `safe-roc` (`SafeRoc.switch`: `TALON_SAFE_ROC` over `config.toml`). Step 8 maps each selection with `SafeRoc.map` before the `PATH` check, and the pick of R-SO14 and of rank 4 after it.
+## Ranks 1 and 2 are never mapped. The map reads no file (`platform!` only for the text of a stop). A mapped twin that is not installed is a required download: `SafeRoc.missing` for a refusal, the request by tag when the list
+## does not have it, `SafeRoc.no_twin` (exit 10) when no twin is there. The install sets `default-roc` to the plain id when none is set.
 ##
 ## Where the output goes (slice 023 D10: the stdout and stderr of the proxy belong to roc): stdout gets nothing from the install, never. stderr gets only these lines: the prompt text (`Fx.ask!`), the answer line (R-NM6), the warnings of `config.toml` that `offer!` prints (D7 of slice 021), `waiting for another tln: <id>` (R-CC5)
 ## and the line of a failure (R-E4). No progress line (R-DA6 is not built). No `installed ...` line, no `... is now the default compiler` line, no compat warning (Q3).
@@ -191,17 +199,7 @@ no_file_command = |args| {
 }
 
 source_text : { id : Str, rank : Proxy.Rank } -> Str
-source_text = |run| match run.rank {
-	Argument => "roc +${run.id}"
-	Env => "ROC_TOOLCHAIN"
-	Pin => "the roc: entry of the header"
-	Range => "the compiler range"
-	VersionFile => ".roc-version"
-	Default => "the global default"
-	Newest => "the newest installed compiler"
-	Path => "the roc on PATH"
-	Picked => "no compiler is selected"
-}
+source_text = |run| Base.rank_text(run)
 
 # The steps 1 to 12 of the table in the doc of `Proxy`.
 go! : Fx => Try([Exited(I32), Signaled(I32)], Fail)
@@ -235,21 +233,27 @@ go! = |fx| {
 		Base.pin_trust!(fx, { text: loaded.req_text, installed, times, config: loaded.channels, project: loaded.project_channels })?
 	}
 	facts = Base.facts({ argument: split.argument, toolchain, loaded, env_nightly: Common.nightly_of(env), installed, times })
-	picked = Base.choose!(fx, { roots, env, pin: loaded.pin, facts })
+	# Slice 277b (Q277-1 (a)): the setting `safe-roc`. An early run reads no `config.toml`, and its ranks 1 and 2 are never mapped (Q277-2 (b)).
+	safe = SafeRoc.switch({ env: SafeRoc.env_of(env), config: loaded.config_safe })
+	picked = choose!(fx, { roots, env, pin: loaded.pin, facts, safe })?
 	on_path = picked.on_path
 	selected = picked.selected
 	known = installed
-	chosen = match selected {
+	plain = match selected {
 		Ok(sel) => sel
 		Err(NoCompiler) => picked!(fx, { loaded, roots, env, known })?
 		Err(NoneInRange) => ranged!(fx, { loaded, roots, env, now, off })?
 	}
+	# Slice 277b (A12, Q277-2 (b)): the pick of R-SO14 and of rank 4 are mapped too. The map of a twin gives the twin, so a mapped selection does not change again.
+	chosen = mapped!(fx, safe, installed, plain)?
 	# R-SO24 case 3: the note goes to stderr. No file is written (R-PX3: stdout is the output of `roc`).
 	if chosen.rank == Newest {
-		fx.err!("note: ${Compiler.newest_note(chosen.id)}\n")
+		fx.err!("note: ${Compiler.newest_note(SafeRoc.written(chosen.id))}\n")
 	}
 	missing = chosen.state == Missing
-	id = if (missing) install_missing!(fx, { id: chosen.id, rank: chosen.rank, env })? else chosen.id
+	# A16: a twin of ranks 3 to 7 (or of the pick) is always the work of the setting: a header pin, `.roc-version` and `default-roc` cannot name a twin (277a, F4).
+	twin = Pin.plain_of(chosen.id).is_ok() and chosen.rank != Argument and chosen.rank != Env
+	id = if (missing) install_missing!(fx, { id: chosen.id, rank: chosen.rank, env, mapped: if (twin) Ok(safe.source) else Err(None) })? else chosen.id
 	have = if (missing) known.append(id) else known
 	program = Launch.program!(fx, { roots, id, installed: have, path: on_path })?
 	if !off and have.contains(id) {
@@ -264,8 +268,44 @@ go! = |fx| {
 	}
 }
 
+# Slice 277b (Q277-5 (a)): step 8 (`Base.choose!`) with the map of the setting. The map is made before the `PATH` check, so a mapped twin that is not installed asks for the `roc` on `PATH`
+# as any missing compiler does, and a `PATH` compiler (rank 7) is mapped too: the `PATH` file never runs under the setting.
+choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, safe : { on : Bool, source : SafeRoc.Source } } => Try({ selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }, Fail)
+choose! = |fx, run| {
+	first = mapped_try!(fx, run.safe, run.facts.installed, Base.select({ pin: run.pin, facts: run.facts }))?
+	on_path = match first {
+		Ok(sel) if sel.state == Installed and sel.rank != Range => Err(NoCompiler)
+		_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots)
+	}
+	selected = match on_path {
+		Ok(file) => mapped_try!(fx, run.safe, run.facts.installed, Base.select({ pin: run.pin, facts: { ..run.facts, path: Ok(file.id) } }))?
+		Err(NoCompiler) => first
+	}
+	Ok({ selected, on_path })
+}
+
+mapped_try! : Fx, { on : Bool, source : SafeRoc.Source }, List(Str), Try(Base.Selected, [NoCompiler, NoneInRange]) => Try(Try(Base.Selected, [NoCompiler, NoneInRange]), Fail)
+mapped_try! = |fx, safe, installed, found| match found {
+	Ok(sel) => Ok(Ok(mapped!(fx, safe, installed, sel)?))
+	Err(e) => Ok(Err(e))
+}
+
+# Slice 277b: `SafeRoc.map`, the note dropped (the proxy prints none, Q277-4 (b)). The host is read (`platform!`) only for the text of a stop.
+mapped! : Fx, { on : Bool, source : SafeRoc.Source }, List(Str), Base.Selected => Try(Base.Selected, Fail)
+mapped! = |fx, safe, installed, selected| {
+	run = { on: safe.on, source: safe.source, host: "", selected, installed }
+	match SafeRoc.map(run) {
+		Ok(done) => Ok(done.selected)
+		Err(_) => {
+			host = Nightlies.target(Toolchain.host(fx.platform!())?)
+			Ok(SafeRoc.map({ ..run, host })?.selected)
+		}
+	}
+}
+
 # Steps 9a to 9f: the compiler that is not installed. It gives the id of the compiler that is installed after it.
-install_missing! : Fx, { id : Str, rank : Proxy.Rank, env : List((Str, Str)) } => Try(Str, Fail)
+# Slice 277b (A16): `mapped` is the source of the setting when the id is a twin that the setting chose: the refusal is `SafeRoc.missing`, and a twin that no list has is `SafeRoc.no_twin` (exit 10).
+install_missing! : Fx, { id : Str, rank : Proxy.Rank, env : List((Str, Str)), mapped : Try(SafeRoc.Source, [None]) } => Try(Str, Fail)
 install_missing! = |fx, run| {
 	auto = Consent.auto_install(run.env)
 	mode = Mode.from_env({ env: Dict.from_list(run.env), json: Bool.False })
@@ -274,19 +314,30 @@ install_missing! = |fx, run| {
 	match Proxy.want({ id: run.id, auto, mode: known }) {
 		Install => offer_and_install!(fx, run, { mode: known, flag: Ok(Yes) })
 		Ask => offer_and_install!(fx, run, { mode: known, flag: Err(NoFlag) })
-		Refuse | NeedTty => Err(Proxy.missing({ id: run.id, rank: run.rank }))
+		Refuse | NeedTty => if (run.mapped.is_ok()) Err(SafeRoc.missing({ id: run.id, rank: run.rank })) else Err(Proxy.missing({ id: run.id, rank: run.rank }))
 	}
 }
 
 # Steps 9c to 9f. The prompt comes after the offer (it needs the size) and before the lock (R-CC3 point 5).
-offer_and_install! : Fx, { id : Str, rank : Proxy.Rank, env : List((Str, Str)) }, { mode : Mode, flag : Try(Answer, [NoFlag]) } => Try(Str, Fail)
-offer_and_install! = |fx, run, how| match RocInstall.offer!(fx, { id: run.id, env: run.env, offline: Bool.False, registry: if (run.rank == Range or run.rank == Picked) Later(Err(Unset)) else First(Err(Unset)) })? {
+offer_and_install! : Fx, { id : Str, rank : Proxy.Rank, env : List((Str, Str)), mapped : Try(SafeRoc.Source, [None]) }, { mode : Mode, flag : Try(Answer, [NoFlag]) } => Try(Str, Fail)
+offer_and_install! = |fx, run, how| {
+	safe = match run.mapped {
+		Ok(source) => Mapped(source)
+		Err(None) => Off
+	}
+	offered = RocInstall.offer!(fx, { id: run.id, env: run.env, offline: Bool.False, registry: if (run.rank == Range or run.rank == Picked) Later(Err(Unset)) else First(Err(Unset)), safe })?
+	offered_install!(fx, run, how, offered)
+}
+
+offered_install! : Fx, { id : Str, rank : Proxy.Rank, env : List((Str, Str)), mapped : Try(SafeRoc.Source, [None]) }, { mode : Mode, flag : Try(Answer, [NoFlag]) }, RocInstall.Offer => Try(Str, Fail)
+offered_install! = |fx, run, how, offered| match offered {
 	Present(found) => Ok(found.id)
 	Download(offer) => {
 		prompt = Consent.proxy_download({ id: offer.id, source: source_text({ id: run.id, rank: run.rank }), size: offer.size })
 		asked = Prompt.ask!(fx, prompt, { mode: how.mode, yes: Bool.False, quiet: Bool.False, flag: how.flag })?
 		if asked.answer == Yes {
-			done = RocInstall.install_offer!(fx, offer)?
+			# Slice 277b (Q277-9 (a), Q277b-4 (a)): an install for a run sets `default-roc` to the plain id when none is set.
+			done = RocInstall.install_offer!(fx, { ..offer, ctx: { ..offer.ctx, for_run: Bool.True } })?
 			Ok(done.id)
 		} else {
 			Err(Consent.roc_install_declined(offer.id))

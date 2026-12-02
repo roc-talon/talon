@@ -1,0 +1,4 @@
+# A12 Q277-3 (a) Q277-12 R-NS2: the setting is on, p1 pins X, the list has X and no X-safe. The twin is a required download that no one can make: the list is read, then exit 10 with the text of section 5. Nothing runs, X never runs.
+@roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes
+# Q277-1 (a): TALON_SAFE_ROC=0 for this run: p3 pins X and X runs
+@roc check p3/main.roc env:TALON_SAFE_ROC=0 env:CI=true env:TALON_AUTO_INSTALL=yes

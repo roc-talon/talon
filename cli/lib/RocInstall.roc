@@ -26,6 +26,7 @@ import PinOrder
 import Project
 import Prompt
 import Roots
+import SafeRoc
 import Temp
 import Text
 import Toolchain
@@ -70,12 +71,12 @@ RocInstall :: [].{
 	## Steps 2 to 6 of the table. `id` is the text of the compiler (as `Toolchain.read` gives it for `roc install`: a full id, a prefix, `@latest`). `env` is the environment (`Fx.env_all!` of the caller). A failure is the failure of the step
 	## (as `run!` prints it): the usage, network, integrity, environment and consent failures of slices 020 and 021.
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list (`Nightlies.list_of!`). Left out: `Direct`. A compiler of a registry list gets `sha256_source` `registry` in `.talon.json`.
-	offer! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))] } => Try(RocInstall.Offer, Fail)
+	offer! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] } => Try(RocInstall.Offer, Fail)
 	offer! = |fx, run| Ok(RocInstall.offer_noted!(fx, run)?.offer)
 
 	## R-C16 (slice 084): `offer!` with the note of a compiler that Talon selects by itself (`@latest`, `@+N`, `@-N`) when it is young and only a pattern of `min-release-age-exclude` keeps it visible. A text that names the compiler gets no note (R-NS4).
 	## The caller prints the note (`print_note!`) only when the selection changes something.
-	offer_noted! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))] } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
+	offer_noted! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
 	offer_noted! = |fx, run| {
 		roots = Roots.of_run!(fx, run.env)?
 		real = fx.clock!()
@@ -154,7 +155,7 @@ RocInstall :: [].{
 			_ => Bool.False
 		}
 		match list {
-			Direct if plain_name and PinOrder.is_stable(run.id) => return named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/roc", registry: Bool.False, switch })
+			Direct if plain_name and PinOrder.is_stable(run.id) => return named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/roc", registry: Bool.False, switch, absent: Err(None) })
 			_ => {}
 		}
 		# Slice 269b1 (B4; Q651 (E), Q650 D7): `@latest` in `direct` mode on the release line (`Nightlies.reads_releases`) reads the release list of `roc-lang/roc` too.
@@ -193,7 +194,33 @@ RocInstall :: [].{
 			}
 			_ => listed_auto
 		}
-		id = match Nightlies.pick({ text: pick_text, named: lists.named, auto, base }) {
+		# Slice 277b (Q277-13 (a), Q277b-2 (a)): `tln roc update` under the setting installs the twin of the newest allowed plain nightly that has one. The twin takes the gates of its plain (Q277-12 (a)).
+		safe = run.?safe ?? Off
+		update_twin = match safe {
+			Update(source) if no_user(user) and pick_text == "@latest" => {
+				rows = auto.keep_if(|one| Pin.plain_of(one).is_err()).map(|one| { id: one, published_at: RocInstall.published_of(found.releases, one) })
+				twins = found.releases.keep_if(|r| Pin.plain_of(r.id).is_ok() and r.asset.is_ok()).map(|r| r.id)
+				match SafeRoc.update_pick({ on: Bool.True, rows, twins }) {
+					Ok(pick) => Ok(pick.install)
+					Err(NoTwin(plain)) => return Err(SafeRoc.no_twin({ id: plain, host: Nightlies.target(system), source }))
+					Err(NoCandidate) => Err(None)
+				}
+			}
+			_ => Err(None)
+		}
+		# Slice 277b (Q277b-3 (b)): a mapped twin that the list does not have is asked by its tag; a 404 or no asset for the host is the stop of the setting (exit 10).
+		absent = match safe {
+			Mapped(source) => match Pin.plain_of(run.id) {
+				Ok(plain) => Ok(SafeRoc.no_twin({ id: plain, host: Nightlies.target(system), source }))
+				Err(_) => Err(None)
+			}
+			_ => Err(None)
+		}
+		picked_id = match update_twin {
+			Ok(twin) => Ok(twin)
+			Err(None) => Nightlies.pick({ text: pick_text, named: lists.named, auto, base })
+		}
+		id = match picked_id {
 			Ok(picked) => {
 				warn_changed!(fx, found.changed)
 				picked
@@ -203,10 +230,14 @@ RocInstall :: [].{
 					Ok(fail) => return Err(fail)
 					Err(NotNamed) => warn_changed!(fx, found.changed)
 				}
+				match (absent, list) {
+					(Ok(_), Direct) => return named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/nightlies", registry: Bool.False, switch, absent })
+					_ => {}
+				}
 				# Slice 269b (Q647, Q651 (D), Q650 D8, B5 to B8): a named full id that the registry list does not have comes from GitHub (`Nightlies.named_source`).
 				match list {
 					Registry(r) if plain_name and Nightlies.repo_of(run.id).is_ok() => match Nightlies.named_source({ id: run.id, list: Read(found.tags), seen: Bool.False, log: r.log })? {
-						Github(repo) => return named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo, registry: Bool.True, switch })
+						Github(repo) => return named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo, registry: Bool.True, switch, absent })
 						Listed => {}
 					}
 					_ => {}
@@ -232,7 +263,7 @@ RocInstall :: [].{
 			Direct => {}
 		}
 		item = Roots.item(roots, Item.Toolchain(id))
-		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user), first_seen: Err(None), github: Bool.False }
+		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user), first_seen: Err(None), github: Bool.False, for_run: Bool.False }
 		Ok({ offer: Download({ id, size: asset.size, ctx }), note })
 	}
 
@@ -367,7 +398,7 @@ RocInstall :: [].{
 	## Slice 037c and 039b (R-NI4, R-DL5, R-DL6): the fetch of one optional compiler of a probe search. `offer!`, then the answer line `Consent.optional_line` on stderr, then `install_offer!`.
 	## `Present`: another process installed the compiler, so no download was made.
 	## Slice 206e2: `list` as in `offer!`.
-	fetch_optional! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))] } => Try([Present, Installed], Fail)
+	fetch_optional! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] } => Try([Present, Installed], Fail)
 	fetch_optional! = |fx, run| match RocInstall.offer!(fx, run)? {
 		Present(_) => Ok(Present)
 		Download(offer) => {
@@ -617,7 +648,8 @@ Done : { id : Str, item : Str, how : [Installed, Present], default : [Set, Kept]
 # What the steps after the pick need.
 # Slice 206e2 (R-CV5): `source` is the `sha256_source` of `.talon.json`.
 # Slice 269b (B7): `first_seen` is the R-CV6 row that `install_offer!` writes after the consent (a named compiler from GitHub that has no row yet). `github` is true for a named compiler that the registry does not list.
-Ctx : { roots : Roots, net : Net.Settings, now : U64, published_at : U64, typed : Str, id : Str, item : Str, asset : Nightlies.Asset, sha : Str, system : Nightlies.Host, source : Db.Source, first_seen : Try(Db.Pinned, [None]), github : Bool }
+# Slice 277b (Q277-9 (a)): `for_run` is true for an install for a run (the proxy, `roc update` under the setting): a twin then sets `default-roc` to its plain id. A named twin install (`false`) sets none.
+Ctx : { roots : Roots, net : Net.Settings, now : U64, published_at : U64, typed : Str, id : Str, item : Str, asset : Nightlies.Asset, sha : Str, system : Nightlies.Host, source : Db.Source, first_seen : Try(Db.Pinned, [None]), github : Bool, for_run : Bool }
 
 # Steps 2 to 12: `offer!`, the consent, `install_offer!`. `roc install` is a user act: it sets the default when none is set (R-SO15).
 flow! : Fx, Args, Str => Try(Done, Fail)
@@ -678,9 +710,9 @@ install! = |fx, ctx, dir| {
 			# R-SO24: the default is set under the lock of the item, before the final rename. Slice 240 (R-CH15, Design Q615 item 6): a user build never sets it.
 			default = match ctx.source {
 				GithubChannel(_) => Kept
-				# Slice 277a (Q277-9 (a)): a named twin install sets no default.
-				_ if Pin.plain_of(ctx.id).is_ok() => Kept
-				_ => match set_default!(fx, ctx.roots, ctx.id) {
+				# Slice 277a (Q277-9 (a)): a named twin install sets no default. Slice 277b (Q277-9 (a), Q277b-4 (a)): an install for a run (`for_run`) sets the PLAIN id.
+				_ if Pin.plain_of(ctx.id).is_ok() and !ctx.for_run => Kept
+				_ => match set_default!(fx, ctx.roots, SafeRoc.written(ctx.id)) {
 					Ok(kind) => kind
 					Err(fail) => {
 						_ = fx.delete!([p.temp, p.probe_dir])
@@ -827,6 +859,13 @@ print! = |fx, shown, args, done| {
 	}
 }
 
+# Slice 277b: no user channel is named or selected.
+no_user : Try({ name : Str, source : Str, tag_prefix : Str }, [None]) -> Bool
+no_user = |user| match user {
+	Ok(_) => Bool.False
+	Err(None) => Bool.True
+}
+
 # Slice 269b (Q650 D9, TW24 proposal of the slice file): `data.compiler` of a named compiler that the registry does not list: `{"source":"github","in_log":false}`.
 with_compiler : JsonDoc -> JsonDoc
 with_compiler = |data| match data {
@@ -838,7 +877,7 @@ with_compiler = |data| match data {
 # (`Nightlies.tag_release`: no asset is the text of `Toolchain.pick_failed`, exit 2), the digest (`Toolchain.require_digest`, exit 16), then the first-seen rows of the asset (`Facts.recorded!`):
 # a row with the source `registry` is the exit 16 of Q651 (D) (`registry` only), another sha256 is R-CV6 (exit 16), no row is the row that `install_offer!` writes after the consent.
 # Then the note of Q650 D9 on stderr when a registry is set (always: also with no terminal and with `--json`). The source of `.talon.json` is `github-digest`.
-named_offer! : Fx, { roots : Roots, env : List((Str, Str)), id : Str, offline : Bool, system : Nightlies.Host, now : U64, real : U64, repo : Str, registry : Bool, switch : { nightly : Bool, source : Pin.Source } } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
+named_offer! : Fx, { roots : Roots, env : List((Str, Str)), id : Str, offline : Bool, system : Nightlies.Host, now : U64, real : U64, repo : Str, registry : Bool, switch : { nightly : Bool, source : Pin.Source }, absent : Try(Fail, [None]) } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
 named_offer! = |fx, run| {
 	if (run.offline) return Err(Toolchain.offline_missing(run.id))
 	net = Net.from_env(run.env)
@@ -848,7 +887,7 @@ named_offer! = |fx, run| {
 	}
 	body = match Github.tag!(fx, { net, owner, repo, tag: run.id, now: run.real })? {
 		Ok(text) => text
-		Err(NotFound) => return Err(Nightlies.failure(NoMatch(run.id)))
+		Err(NotFound) => return Err(run.absent ?? Nightlies.failure(NoMatch(run.id)))
 	}
 	release = match Nightlies.tag_release({ host: run.system, id: run.id, body }) {
 		Ok(found) => found
@@ -856,7 +895,7 @@ named_offer! = |fx, run| {
 	}
 	asset = match release.asset {
 		Ok(found) => found
-		Err(_) => return Err(Toolchain.pick_failed({ error: NoMatch(run.id), releases: [release], host: run.system, switch: run.switch }))
+		Err(_) => return Err(run.absent ?? Toolchain.pick_failed({ error: NoMatch(run.id), releases: [release], host: run.system, switch: run.switch }))
 	}
 	sha = Toolchain.require_digest({ id: run.id, asset })?
 	listed = { tag: run.id, target: Nightlies.target(run.system), sha256: sha, source: GithubDigest }
@@ -879,6 +918,6 @@ named_offer! = |fx, run| {
 		fx.err!("${Nightlies.not_in_log(run.id)}\n")
 	}
 	item = Roots.item(run.roots, Item.Toolchain(run.id))
-	ctx = { roots: run.roots, net, now: run.now, published_at: release.published_at, typed: run.id, id: run.id, item, asset, sha, system: run.system, source: GithubDigest, first_seen: first, github: run.registry }
+	ctx = { roots: run.roots, net, now: run.now, published_at: release.published_at, typed: run.id, id: run.id, item, asset, sha, system: run.system, source: GithubDigest, first_seen: first, github: run.registry, for_run: Bool.False }
 	Ok({ offer: Download({ id: run.id, size: asset.size, ctx }), note: Err(None) })
 }

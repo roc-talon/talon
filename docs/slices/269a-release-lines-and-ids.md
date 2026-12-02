@@ -279,3 +279,18 @@ No new question (TW17). Verify (capped scope, `JOBS=2`): `check` pass, `fmt` pas
 | D4 | Code agent right (no `roc` call; C order) | `expect/roc.log` removed, `tree.diff` in the order of the runner |
 
 Staged: `EpochsDirectOnly.roc.txt` uses `List.map`; the README names the channel signature of `Pin.line`.
+
+## 14. Answers (the user, 2026-12-02, for 269c and 269d)
+
+Scope of tln 0.0.2 (the user): 269c, 269d1, 269d2 and 269d3 are in. 281b is not.
+
+| Id | Answer |
+| --- | --- |
+| RQ3 | (a) `@latest`, `@-N`, `@+N` with no line word: the line of the held compiler or default, else RQ1. `stable@latest` and `nightly@latest` are the explicit words |
+| RQ4 | (a) all words: `stable`, `stable@latest`, `roc update stable`, both lines in `roc channel list` |
+| RQ6 | (c) `setup`: the newest allowed nightly with a note. `init` and R-SO14 try all releases, then nightlies |
+| RQ7 | (a) pins of two lines in one workspace (or header and `talon.toml`): exit 10, the text names both, `roc use <id>` settles it |
+| RQ16 | (b) NOT the recommendation: facts of a release are shared, hinted and published by the tag form `X.Y.Z` (no check that the run's `GET /v1/toolchains` lists the id) |
+| RQ18 | (a) a listed release with no row for the host target is listed: exit as "no asset for the host", never GitHub |
+| RQ20 | (a) `tln roc list` and `--json`: releases first (newest first), then nightlies |
+| RQ24 | (b) NOT the recommendation: the client checks both the `asset_name` of a release row (D-ASSET) and its age against the leaf `time` (IR-B4) |

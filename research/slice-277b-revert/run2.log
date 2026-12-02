@@ -1,0 +1,5 @@
+M6: killed by L0 [l0-12]: FAIL(exit 1)  16 passed; 1 failed; 0 compiler errors;
+M7: L0 PASS; L2 [proxy/sf11 proxy/sf12 proxy/sf13 proxy/sf14 proxy/sf15 proxy/sf18 roc/sf16 roc/sf19 roc/ proxy/]: commands: 70 passed, 0 failed 
+M8: killed by L0 [l0-12]: FAIL(exit 2) 
+M9: L0 PASS; L2 [proxy/sf11 proxy/sf12 proxy/sf13 proxy/sf14 proxy/sf15 proxy/sf18 roc/sf16 roc/sf19]: proxy/sf12-no-twin commands: 7 passed, 1 failed 
+M10: L0 PASS; L2 [proxy/sf11 proxy/sf12 proxy/sf13 proxy/sf14 proxy/sf15 proxy/sf18 roc/sf16 roc/sf19]: proxy/sf13-twin-download proxy/sf14-twin-default proxy/sf18-twin-by-tag commands: 5 passed, 3 failed 

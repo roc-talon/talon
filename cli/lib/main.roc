@@ -192,6 +192,7 @@ package
 		RunPlan,
 		RunSteps,
 		RunTools,
+		SafeRoc,
 		Scan,
 		Scope,
 		ScriptsToml,

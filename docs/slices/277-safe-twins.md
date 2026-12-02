@@ -286,6 +286,112 @@ Proposed rule group (human decides the name): R-SF1 header pin, R-SF2 `.roc-vers
 
 No row is missing: the output is the header line only (the groups of the 277a rows of section 2 have a test; the new tests name R-CV1, R-CV2, R-CV6, R-LY1 (through the `toolchains/X-safe/` rows), R-SC10 to R-SC12, R-CS1, R-U1 as well). Run results are in section "Verify results" after the code step.
 
+## 9b. 277b tests (test agent, 2026-12-02)
+
+State: tests (red). All Q277-1 to Q277-17 and Q277a-1 to Q277a-3 take the recommended or answered option. Q663 part 5 and Q667 (twin and plain evidence in ONE closure request, a list of 2 windows, no fallback) are read as: the window of a held twin is the list `[twin window, plain window]`. Slice 283 is in the code (`Closure.Request.compilers` is a list of windows). Prototype tools: `research/slice-277b/` (`gen_cases.py`, `fix.py`, `README.txt`). The L2 case ids are `sf11` to `sf16`, the L3 case is `sf17` (the ids `sf2` to `sf9` of section 9 are renamed, section 9a).
+
+### Signatures for the code agent (new)
+
+| Where | Signature | Meaning |
+| --- | --- | --- |
+| `cli/lib/SafeRoc.roc` (new module, exposed in `cli/lib/main.roc`) | `SafeRoc.Source : [Env, Config, Default]` | Where the setting comes from (for the texts) |
+| `SafeRoc.env_of` | `List((Str, Str)) -> Try(Bool, [Unset])` | `TALON_SAFE_ROC`: `0`, `false` give `Ok(False)`; `1`, `true` give `Ok(True)`; any other value, an empty value and no variable give `Err(Unset)`; the first variable counts (as `Common.nightly_of`, R-EV4) |
+| `SafeRoc.switch` | `{ env : Try(Bool, [Unset]), config : Try(Bool, [Unset]) } -> { on : Bool, source : SafeRoc.Source }` | Environment over `config.toml` over off (`Default`). `talon.toml` has no part |
+| `ConfigToml.Config.safe_roc` | field `Try(Bool, [Unset])` | The key `safe-roc` of `config.toml`: a boolean, no unknown-key warning. Another type: exit 19, `<path>:<line>: safe-roc: must be true or false` and the R-TF8 hint. The literals of `Config` in `Base.roc` and `ResolveLoad.roc` get `safe_roc: Err(Unset)` |
+| `SafeRoc.map` | `{ on : Bool, source : SafeRoc.Source, host : Str, selected : Base.Selected, installed : List(Str) } -> Try({ selected : Base.Selected, note : Try(Str, [None]) }, Fail)` | The pure selection step. Setting off, rank `Argument` or `Env`, an id that is a twin already: as it is. Else a nightly (`Pin.twin_of` is `Ok`) gives the twin: `state` `Installed` with the id of `installed` (`Pin.same_id`, so the other tag form is found) or `Missing` with the twin id (a required download, R-DL2). A rank-7 `PATH` compiler is mapped as the others: the file never runs. A local build (`git-`, `link-`, `copy-`) and a user-channel build run as they are, with `note` `<id> has no -safe build; it runs as it is (safe-roc = true)` (the proxy drops the note). A release or a prerelease (`Pin.has_source`, no nightly, no twin): `Err(SafeRoc.no_twin(...))` |
+| `SafeRoc.no_twin` | `{ id : Str, host : Str, source : SafeRoc.Source } -> Fail` | Kind `NoTuple` (exit 10). Text in "Proposed texts". `id` is the PLAIN id. Also the failure of the download step when the list has no twin row for the host |
+| `SafeRoc.missing` | `{ id : Str, rank : Base.Rank } -> Fail` | Kind `Consent` (exit 13), the refusal of a mapped twin that is not installed. As `Proxy.missing` with the words `, mapped by safe-roc` after the source |
+| `SafeRoc.written` | `Str -> Str` | The pin that Talon writes: the plain id of a twin, any other id as it is |
+| `SafeRoc.default_to_set` | `{ installed : Str, default : Try(Str, [Unset]) } -> Try(Str, [Keep])` | Q277-9 (a): the install for a run sets `default-roc` to the PLAIN id when none is set; a default that is set is `Err(Keep)` |
+| `SafeRoc.update_pick` | `{ on : Bool, rows : List({ id : Str, published_at : U64 }), twins : List(Str) } -> Try({ default : Str, install : Str }, [NoCandidate, NoTwin(Str)])` | Q277-13 (a), Q277b-2 (a). `rows` are the allowed PLAIN rows. On: the newest row whose twin id is in `twins`; `install` is the twin, `default` the plain id. Off: the newest row for both. No row: `Err(NoCandidate)`. Rows, and none has a twin: `Err(NoTwin(<newest plain id>))`: exit 10 with `SafeRoc.no_twin` |
+| `SafeRoc.gate_id` | `Str -> Str` | Q277-12 (a): the id whose gates (age, switch, class) decide for `id`: the plain id of a twin, else the id |
+| `SafeRoc.age_time` | `{ id : Str, rows : List({ id : Str, published_at : U64 }) } -> Try(U64, [NoRow])` | The `published_at` that `Age.hides` reads: the row of `gate_id(id)`. A twin whose plain has no row: `Err(NoRow)` |
+| `ClosureRequest.request`, `body` | unchanged signature | `window: Held(<twin id>)` gives `compilers: Ok([twin window, plain window])` (Q667: one request, 2 windows, the twin first). A plain or release id: one window as today |
+
+Other behaviour the tests demand:
+
+| Area | Behaviour |
+| --- | --- |
+| Proxy, setting on | Ranks 3 to 7 (and the pick of R-SO14) run the twin of the selected nightly; `.last-use` of the twin is written, never of X. Ranks 1 and 2 run X. `TALON_SAFE_ROC=0` runs X. The proxy reads no file beyond today's: the calls of a mapped run equal the calls of a plain run with the twin dir (`sf11`) |
+| Download of a mapped twin | The twin is not on the first page of the direct list: ask `GET /repos/roc-lang/nightlies/releases/tags/<twin tag>`; exit 10 with `SafeRoc.no_twin` only when that answer is 404 or has no `-safe` asset for the host (Q277b-3 b) |
+| Proxy, twin missing | `Proxy.want` as for any nightly (no consent from the setting): ask in a non-interactive run and `TALON_AUTO_INSTALL=no` give exit 13 with `SafeRoc.missing`; `yes` downloads the twin only. The list has no twin row: exit 10 with `SafeRoc.no_twin` (the calls are those of a pin that the list does not have: the list is read, then the failure) |
+| Proxy, install for a run | When no default is set, `default-roc` becomes the plain id, not installed (R-SO24 case 4). The next run maps the default and needs no list |
+| `tln roc update`, setting on | Installs the twin of the newest allowed plain nightly that has a twin; the default moves to the plain id; the lines are `installed <twin>` and `the default compiler moved from <old> to <plain>`; no `-safe` text is written; no note of Q277-9 (the install is not named) |
+| Local build, `PATH` | `copy-*`, `git-*`, `link-*` run as they are (a guard, green today). The `PATH` file never runs under the setting (Q277-5 (a)) |
+
+### Tests
+
+| # | Level | Test | Rules | State |
+| --- | --- | --- | --- | --- |
+| T20 | L0 | `SafeRocTest` 1: `env_of` (8 rows) | Q277-1, R-EV4 | red (missing module) |
+| T21 | L0 | `SafeRocTest` 2: `switch` (5 rows: env over config, config, default off) | Q277-1, R-LY4 | red |
+| T22 | L0 | `SafeRocTest` 3: `ConfigToml.read` key `safe-roc` (true, false, unset, wrong type, line number, no warning) | Q277-1, R-LY3, R-LY4, R-TF4, R-TF8 | red (missing field) |
+| T23 | L0 | `SafeRocTest` 4: `map` with the setting on, 15 rows: each rank, the other tag form, `Missing`, `PATH` (twin installed or not), the pick of R-SO14, a twin already | Q277-2 (b), Q277-5 (a), Q277-9, A12, A14, A24, R-SO1 to R-SO7, R-SO12, R-DL2 | red |
+| T24 | L0 | `SafeRocTest` 5: `map` of local builds and a user-channel build (note text) | Q277-4 (b), A23, R-NS6 | red |
+| T25 | L0 | `SafeRocTest` 6: `map` of a release and a prerelease: `NoTuple`; ranks 1 and 2 never stop; the source in the text; the setting off | Q277-3 (a), R-NS2, R-NS4 | red |
+| T26 | L0 | `SafeRocTest` 7: `map` with the setting off, 5 rows (M5) | Q277-2, U6 | red |
+| T27 | L0 | `SafeRocTest` 8: `no_twin` text, source `config.toml` and `TALON_SAFE_ROC=1` | Q277-3, A16 | red |
+| T28 | L0 | `SafeRocTest` 9: `missing` text for 3 ranks | A16, R-DL2, R-NI5, R-DL10 | red |
+| T29 | L0 | `SafeRocTest` 10: `Proxy.want` with a twin id (4 rows) | A16, R-DL8, R-DL9, R-DL10 | green guard (the module is red as a whole, the rows pass with the reference code) |
+| T30 | L0 | `SafeRocTest` 11: `written` (5 rows) | Q277-6 (a), R-H6, M8 | red |
+| T31 | L0 | `SafeRocTest` 12: `default_to_set` (4 rows) | Q277-9 (a), R-SO15, R-SO24 | red |
+| T32 | L0 | `SafeRocTest` 13: `newest_installed`, `select` with only a twin installed, and a twin beside an older plain nightly | Q277-9 (a), R-SO24, U6 | green guard |
+| T33 | L0 | `SafeRocTest` 14: `update_pick` (6 rows: the newest has no twin, has one, only the oldest, off, no row) | Q277-13 (a), R-RU1, R-RU2 | red |
+| T34 | L0 | `SafeRocTest` 15: `gate_id`, and the class for the switch | Q277-12 (a), R-NS3 | red |
+| T35 | L0 | `SafeRocTest` 16: `age_time` with `Age.hides` and the 10 s gap | Q277-12 (a), R-C7 | red |
+| T36 | L0 | `SafeRocTest` 17: `ClosureRequest.request` and `body` of `Held(twin)`, a month name twin, a plain id, a release | Q663 part 5, Q667, R-AP16, R-AP83, R-IK9 | red (one window today) |
+| T37 | L2 | `proxy/sf11-setting-maps`: pin X and default X run the twin and write its `.last-use`; `roc +X`, `ROC_TOOLCHAIN=X` and `TALON_SAFE_ROC=0` run X | A12, A17, Q277-1, Q277-2, R-PX2, R-SO1 to R-SO3, R-SO6, R-LY4 | red (X runs) |
+| T38 | L2 | `proxy/sf12-no-twin` (Q277b-3 b): the first page has X and no twin: list read, then `GET releases/tags/X-safe` (404), exit 10, the text, nothing runs; `TALON_SAFE_ROC=0` runs X | A12, Q277-3, Q277-12, R-NS2 | red (X runs) |
+| T39 | L2 | `proxy/sf13-twin-download`: ask (CI) and `no` give exit 13 with the twin id; `yes` downloads the twin only | A16, R-DL2, R-DL8 to R-DL10, R-NI5 | red |
+| T40 | L2 | `proxy/sf14-twin-default`: nothing installed, no default: the twin is downloaded, `default-roc` is the plain id; the next run needs no download | Q277-9 (a), R-SO15, R-SO24 | red |
+| T41 | L2 | `proxy/sf15-local-and-path`: run 1 a copy build runs as it is (guard, green); run 2 the `PATH` roc is X, only X-safe installed: the twin runs from `toolchains/` | Q277-4 (b), Q277-5 (a), A23, A24, R-SO7, R-NS6 | run 1 green, run 2 red |
+| T42 | L2 | `roc/sf16-update-safe`: `roc update` installs the twin only and moves the default to the plain id | A13, Q277-13 (a), R-RU1, R-RU2, M8 | red |
+| T44 | L2 | `proxy/sf18-twin-by-tag` (Q277b-3 b): the twin is not on the first page; `GET releases/tags/X-safe` has it: it is downloaded (X never) and runs. Calls: list (pinned=2), tag request, pinned=1 rows, then the baked download flow (the tag lines are by hand) | A16, Q277b-3, R-DL9 | red |
+| T45 | L2 | `roc/sf19-install-latest-plain` (Q277b-1 a): setting on, `roc install @latest` installs X (the twin is the newest tag), default X | A13, Q277b-1, U6, R-SL7 | green guard (baked from today's code) |
+| T46 | L0 | `SafeRocTest` 14 (extended): `update_pick` with candidates and no twin gives `Err(NoTwin(newest plain id))` (Q277b-2 a: exit 10 with `SafeRoc.no_twin`); 3 new rows | Q277b-2, Q277-3, R-RU1 | red |
+| T43 | L3 | `compilers/sf17-safe-setting`: the real proxy, 2 fake compilers that print the same plain id for `version` and another marker; setting on, `TALON_SAFE_ROC=0`, no config, `roc +X`, `ROC_TOOLCHAIN=X`, `roc +X-safe version` | A12, F3, Q277-1, Q277-2 | red (X runs for the first run only) |
+
+How the expected files were made: `research/slice-277b/README.txt`. `sf11`, `sf13`, `sf14`, `sf16` were baked from the code of today with a plain stand-in for the twin (S, the setting key as a comment), then `fix.py` renamed S to the twin and edited the by-hand parts. `sf12` has the calls of an id that the list does not have (baked) and the exit and text by hand. `sf15` run 1 is baked, run 2 is by hand (from `proxy/px1-flow` run 8). `sf17` is by hand. All of them fail on today's code for the right reason (X runs, the setting is ignored), and were read for `/home/` and `/tmp/` paths: none (the walk-up lines of `calls.log` were removed). The mutation check of the L0 module: 8 mutants of a reference `SafeRoc` (in `.tmp/s277b`, not in the repo) were all killed: ranks 1 and 2 mapped, the plain build runs when there is no twin, the default is the twin, the age reads the twin row, the window order, the `PATH` file runs, `update` does not skip a plain with no twin, a `-safe` pin is written.
+
+### Deferred
+
+| Row | Why | Needs |
+| --- | --- | --- |
+| A5, Q277-12 class ("named or automatic" of Q647) and the `--snapshot` hide of a twin row in the REGISTRY list | The registry client does not read twin rows yet | slice 269d1, registry slice 278 |
+| Q277-6 (a), a free window of a twin ("a candidate needs a twin for the host", twin rows else plain rows in the domain) | The domain rows come from the list; twin rows in it need the list readers above | 269d1, 278 |
+| `registry/sf6-twin-rows` (section 9) | Same | 269d1, 278 |
+| Q277-6 (a) L2 case: a command (`verify`, `probe`) under the setting probes on the twin and writes the plain pin | A `verify` fixture has a `calls.log` of 400 lines. It cannot be baked without the code, and a hand written one would be a guess. L0 (`map`, `written`, the window) and L3 `sf17` pin the parts. Open: the code agent adds the L2 case at the close of the slice (TW18: a new test by the test agent) | the code |
+| Facts recorded by the twin id, evidence of a twin (A18) | Part 277c | 277c |
+| A21 output (`tln roc list`, `why`) | Part 277c | 277c |
+
+### Questions (TW17), 277b
+
+| Id | Question | Options | Recommendation | Blocks |
+| --- | --- | --- | --- | --- |
+| Q277b-1 (answered: a, T45) | `tln roc install @latest`, `@-N`, `@+N` with the setting on (the user names a selector, not an id). Q277-13 lists `update`, `upgrade roc`, `init`, `setup` and R-SO14 only | (a) The plain build, as today (a selector is a named install of a plain id, U6). (b) The twin only. (c) Both | (a): the selector picks a plain id (R-SL7: never a twin) and the setting maps runs, not installs. The user runs `tln roc update` or the first run for the twin | not tested |
+| Q277b-2 (answered: a, T46) | `tln roc update` with the setting on, candidates exist and none has a twin for the host | (a) Exit 10 with `SafeRoc.no_twin` of the newest plain. (b) Install the newest plain with a warning. (c) No change, exit 0 with a note | (a): as Q277-3, never the plain build in silence | not tested (`update_pick` has no row for it) |
+| Q277b-3 (answered: b, NOT the recommendation: ask by tag; T38, T44) | A mapped twin that the direct first-page list does not show (setting on, `direct`): does the download step ask `GET /releases/tags/<twin tag>` (the named class of Q647) or stop at the list? `sf12` expects the calls of an unlisted id today (list read, no tag request) | (a) Stop at the list: the twin takes the class of its plain (Q277-12 (a)) and a header pin of the plain id is "automatic". (b) Ask for the tag | (a) | `sf12` run 1 calls, `sf18` |
+| Q277b-4 (answered: a, no change, T40) | Does the proxy install for a run write `default-roc` (the plain id) when none is set (`sf14`)? Q277-9 (a) says "an install for a run under the setting"; `proxy/px2-install` run 1 shows that today the proxy writes the default when none is set (R-SO24) | (a) Yes, as today, with the plain id. (b) No | (a) | `sf14` |
+
+### Proposed texts (TW24), added to section 5
+
+| Case | Text |
+| --- | --- |
+| No twin, setting from `config.toml` (exit 10) | As section 5: `<plain id> has no -safe build for <host>, and safe-roc = true (config.toml). Pin a newer nightly (tln roc use <id>), or run this once with TALON_SAFE_ROC=0.` The `<id>` in `tln roc use <id>` stays as the text `<id>` (tested) |
+| No twin, setting from the environment | The part in the brackets is `(TALON_SAFE_ROC=1)` |
+| Mapped twin not installed, refused (exit 13) | `the compiler X-safe (<source>, mapped by safe-roc) is not installed. Run: tln roc install X-safe, or set TALON_AUTO_INSTALL=yes.` `<source>` is the one of `Proxy.missing` (`the roc: entry of the header`, `the global default`, `the roc on PATH`, ...) |
+| Local or user build under the setting | As section 5: `<id> has no -safe build; it runs as it is (safe-roc = true)` (for `tln` commands; the proxy prints none) |
+| `config.toml` `safe-roc` of the wrong type (exit 19) | `<path>:<line>: safe-roc: must be true or false` and the R-TF8 hint |
+| `TALON_SAFE_ROC` with another value | No value (the key of `config.toml` decides), no error, as `TALON_NIGHTLY` (R-EV4) |
+| `tln roc update`, setting on | `installed X-safe` and `the default compiler moved from <old> to X` (the plain id). The download and warning lines are those of a plain install of the twin |
+| Window list of a held twin | `compilers: [{twin}, {plain}]`, the twin first (the design does not give the order; the answer does not depend on it, R-AP83) |
+
+Proposed rule rows (the human decides the ids; no row exists for `safe-roc` today, so `scripts/rules.sh` cannot count the new tests): R-SF9 the setting and its sources, R-SF10 the mapping of the ranks, R-SF11 no twin, R-SF12 local builds and `PATH`, R-SF13 consent for a mapped twin, R-SF14 `update`, R-SF15 the gates of a twin, R-SF16 the window list.
+
+### Coverage (`MISSING=1 scripts/rules.sh R-LY R-NS R-SO R-DL R-SL R-CH R-RU R-RR R-ST R-CS R-C R-PX R-EV`)
+
+The output is the header line and `R-EV27` (DESIGN-CLI.md section 1, 0 tests: not a rule of this slice, it was missing before). Every 277b rule of section 2 (R-LY3, R-LY4, R-NS1, R-NS3, R-NS4, R-SO1 to R-SO7, R-SO9, R-SO10, R-SO12 to R-SO15, R-SO19, R-SO24, R-SL7, R-CH8, R-RU1, R-RU2, R-RR1, R-ST16, R-CS2, R-C7, R-DL2 to R-DL4, R-PX2, R-PX4) has tests.
+
 ## 10. Mutation targets (about 8, TW: tricky only)
 
 | # | Mutant | Must fail |
@@ -352,3 +458,12 @@ User, 2026-12-02 (Design Q667): no fallback to two requests and no backward comp
 | D1 | Code is right. `ChannelreleaseTest.roc:155` changes: the `-safe` tag is the twin row (with `Err(NoAsset)` for a plain-named asset); the plain id never takes it | A4: a `-safe` tag gives a twin row. The old 269a guard was "a `-safe` tag is not the plain row", not "no row" |
 | D2 | Code is right. `roc/sf4` expects `pinned=3` and the twin first-seen row | A7, R-CV6: first seen is per tag and target; sf1 and sf5 already expect 3 for the same list. sf4 still checks that no automatic choice gives a twin |
 | D3 | Code is right. `sf1` and `sf5` expect no `config.toml` lock, read or unlock for a twin install or "already installed" | Q277-9 (a): a twin install sets no default; sf3 already expects no config.toml access |
+
+### Answers 277b (the user, 2026-12-02)
+
+| Id | Answer |
+| --- | --- |
+| Q277b-1 | (a) `tln roc install @latest`, `@-N`, `@+N` with the setting on install the plain id, as today. A later run maps it |
+| Q277b-2 | (a) `tln roc update` with the setting on, candidates but none with a twin for the host: exit 10 with the no-twin text |
+| Q277b-3 | (b) NOT the recommendation: a mapped twin that is not on the first page of the direct list is asked by tag (`GET /repos/roc-lang/nightlies/releases/tags/X-safe`, as R-SO14 for a named id). Exit 10 with the no-twin text only when that tag is not there or has no `-safe` asset for the host |
+| Q277b-4 | (a) The proxy install of a mapped twin writes `default-roc = X` (the plain id) when none is set, as `proxy/px2-install` |

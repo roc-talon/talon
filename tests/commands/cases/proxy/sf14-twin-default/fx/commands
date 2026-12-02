@@ -1,0 +1,4 @@
+# A12 A16 Q277-9 (a) R-SO15 R-SO24 case 4: nothing is installed, no default-roc. p1 pins X. The twin is downloaded (TALON_AUTO_INSTALL=yes) and runs. default-roc becomes the PLAIN id X (not installed), never the twin.
+@roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes
+# R-SO6 Q277-9 (a): p2 has no pin: the default is X (not installed), the setting maps it to X-safe, which is installed: no list, no download, it runs
+@roc check p2/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes

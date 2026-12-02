@@ -1,0 +1,1 @@
+R-SO6 R-SO12 R-SO15 R-SO24 R-DL9 Q277-9 (slice 277b, A16): the install of a twin for a run sets default-roc to the PLAIN id X (R-SO24 case 4: it need not be installed) when none is set. The next run maps the default to the installed twin: no list, no download.

@@ -1,0 +1,1 @@
+R-DL2 R-DL9 R-NI5 R-CV1 R-SO14 R-SO12 Q277b-3 Q277-12 (slice 277b, A16): the setting is on, the twin is not on the first page of the list: Talon asks GET releases/tags/<twin> (as for a named id), finds the twin, downloads it (never X) and runs it. calls.log: the tag request lines are by hand (stand-in bake, then edited).

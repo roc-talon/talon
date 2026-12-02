@@ -1,0 +1,4 @@
+# Q277-4 (b) R-NS6: the setting is on and the default is a copy build: it has no twin and runs as it is. The proxy prints no note.
+@roc check p2/main.roc
+# Q277-5 (a) R-SO7: HOME is home2 (no default-roc), only X-safe is installed (a twin never counts for R-SO24), the roc on PATH is X (rank 7): the PATH file never runs, X-safe runs from toolchains/
+@roc check p2/main.roc env:HOME={w}/home2

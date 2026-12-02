@@ -1,0 +1,29 @@
+== Q277-2 (b) R-SO3: the header pin of p1 is the plain id X. The setting is on: the twin runs.
+== $WORK/launch/roc check p1/main.roc
+ran safe: check p1/main.roc
+exit 0
+== Q277-1 (a): TALON_SAFE_ROC=0 is over config.toml: the plain build runs.
+== env TALON_SAFE_ROC=0 $WORK/launch/roc check p1/main.roc
+ran plain: check p1/main.roc
+exit 0
+== Q277-1 (a): no config.toml (XDG_CONFIG_HOME is an empty dir): the setting is off, the plain build runs.
+== env XDG_CONFIG_HOME=$WORK/nocfg $WORK/launch/roc check p1/main.roc
+ran plain: check p1/main.roc
+exit 0
+== Q277-2 (b) R-SO1: roc +X names the plain build: it runs exactly X.
+== $WORK/launch/roc +nightly-2026-10-14-38a3029 check p1/main.roc
+ran plain: check p1/main.roc
+exit 0
+== Q277-2 (b) R-SO2: ROC_TOOLCHAIN=X names the plain build: it runs exactly X.
+== env ROC_TOOLCHAIN=nightly-2026-10-14-38a3029 $WORK/launch/roc check p1/main.roc
+ran plain: check p1/main.roc
+exit 0
+== F3 Q277-2 (b): roc +X-safe names the twin. Both builds print the plain id for version.
+== $WORK/launch/roc +nightly-2026-10-14-38a3029-safe version
+Roc compiler version nightly-2026-10-14-38a3029
+exit 0
+== $WORK/launch/roc +nightly-2026-10-14-38a3029 version
+Roc compiler version nightly-2026-10-14-38a3029
+exit 0
+last use of X: 2026-10-22T12:00:00Z
+last use of X-safe: 2026-10-22T12:00:00Z

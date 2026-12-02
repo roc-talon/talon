@@ -16,6 +16,7 @@ import Pin
 import Project
 import RocInstall
 import Roots
+import SafeRoc
 import Text
 import Toolchain
 import Trash
@@ -191,27 +192,28 @@ fetched! : Fx, Args, { env : List((Str, Str)), installed : List(Str), text : Str
 fetched! = |fx, args, facts| {
 	present = |id| Ok({ id, installed: Bool.False, compat: Err(Unknown), defaulted: Bool.False })
 	if facts.text.starts_with("@") {
-		download!(fx, args, facts)
+		download!(fx, args, facts, Off)
 	} else {
 		match Nightlies.pick({ text: facts.text, named: facts.installed, auto: facts.installed, base: Err(None) }) {
 			Ok(id) => present(id)
-			Err(NoMatch(_)) => download!(fx, args, facts)
+			Err(NoMatch(_)) => download!(fx, args, facts, Off)
 			Err(error) => Err(Nightlies.failure(error))
 		}
 	}
 }
 
 # Step 4: `roc install` for the text. The consent comes before the lock.
-download! : Fx, Args, { env : List((Str, Str)), text : Str, installed : List(Str) } => Try(Fetched, Fail)
-download! = |fx, args, facts| {
-	noted = RocInstall.offer_noted!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry) })?
+# Slice 277b (Q277-13 (a)): `safe` is `Update(<source>)` for `roc update` under the setting: the install is the twin, and it is an install for a run (the default is the plain id).
+download! : Fx, Args, { env : List((Str, Str)), text : Str, installed : List(Str) }, [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] => Try(Fetched, Fail)
+download! = |fx, args, facts, safe| {
+	noted = RocInstall.offer_noted!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe })?
 	match noted.offer {
 		Present(found) => Ok({ id: found.id, installed: Bool.False, compat: Err(Unknown), defaulted: Bool.False })
 		Download(offer) => {
 			# R-C16 (slice 084): the note comes before the download line. An installed compiler changes nothing: no note.
 			RocInstall.print_note!(fx, args.quiet, noted.note)
 			RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size })?
-			done = RocInstall.install_offer!(fx, offer)?
+			done = RocInstall.install_offer!(fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off } })?
 			Ok({ id: done.id, installed: done.how == Installed, compat: done.compat, defaulted: done.default == Set })
 		}
 	}
@@ -250,15 +252,21 @@ update_flow! : Fx, Args, Try(Str, [NoName]) => Try(Updated, Fail)
 update_flow! = |fx, args, name| {
 	env = fx.env_all!()
 	roots = Roots.of_run!(fx, env)?
-	before = RocInstall.read_config!(fx, roots)?.default_roc
+	config = RocInstall.read_config!(fx, roots)?
+	before = config.default_roc
+	# Slice 277b (Q277-1 (a), Q277-13 (a)): the setting `safe-roc`.
+	switch = SafeRoc.switch({ env: SafeRoc.env_of(env), config: config.safe_roc })
+	safe = if (switch.on) Update(switch.source) else Off
 	# Slice 243 (R-CH15, R-CH8): a name gives the list of that channel; no name gives the channel of a user-channel default, else the nightlies (`@latest`).
-	got = download!(fx, args, { env, text: Channel.update_ref({ name, default: before }), installed: [] })?
+	got = download!(fx, args, { env, text: Channel.update_ref({ name, default: before }), installed: [] }, safe)?
+	# Slice 277b (Q277-13 (a), M8): the default and the project hint name the plain id of a twin.
+	plain = SafeRoc.written(got.id)
 	moved = if got.defaulted {
 		{ default: Set, previous: Err(Unset), changed: Bool.True }
 	} else {
-		moved_default!(fx, roots, { id: got.id, before })?
+		moved_default!(fx, roots, { id: plain, before })?
 	}
-	project = project_of!(fx, env, { id: got.id, default: moved.default })
+	project = project_of!(fx, env, { id: plain, default: moved.default })
 	Ok({ id: got.id, item: Roots.item(roots, Toolchain(got.id)), installed: got.installed, compat: got.compat, default: moved.default, previous: moved.previous, changed: moved.changed, project })
 }
 
@@ -326,7 +334,7 @@ moved_default! = |fx, roots, facts| match facts.before {
 print_update! : Fx, Args, Updated => {}
 print_update! = |fx, args, done| {
 	shown = Common.shown_fx(fx, args)
-	lines = ManageUpdate.update_report({ id: done.id, installed: done.installed, default: done.default, compat: done.compat })
+	lines = ManageUpdate.update_report({ id: done.id, installed: done.installed, default: done.default, compat: done.compat, default_id: SafeRoc.written(done.id) })
 	for line in lines.stdout {
 		shown.out!(line)
 	}

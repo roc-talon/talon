@@ -1,0 +1,1 @@
+R-SL7 R-CS2 R-SO15 R-LY4 Q277b-1 Q277-13 U6 (slice 277b, A13): the setting is on. tln roc install @latest installs the PLAIN id (the twin is the newest tag and is never chosen) and sets default-roc to it. Baked from the code of today (the setting key is read but changes nothing here).

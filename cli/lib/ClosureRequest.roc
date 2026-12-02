@@ -36,7 +36,7 @@ ClosureRequest :: [].{
 	## | `window` | `compilers` |
 	## | --- | --- |
 	## | `None` | `Err(None)` (no member) |
-	## | `Held(id)` | `Ok([{ from: Ok(id), to: Ok(id) }])` |
+	## | `Held(id)` | `Ok([{ from: Ok(id), to: Ok(id) }])`. Slice 277b (Q667): a twin id adds the window of its plain id after it |
 	## | `Free(domain)` | `Ok([{ from: Ok(oldest), to: Ok(newest) }])` (a list of 1 window, Design Q667) of the compilers that stay (below). No compiler stays: `Err(NoCompiler)` (R-AP61: the command stops, see `no_compiler`). |
 	## | `Report(domain)` | As `Free`. No compiler stays: `Err(None)` (no member). |
 	##
@@ -45,7 +45,12 @@ ClosureRequest :: [].{
 	## (3) it is not hidden by `min_age` and `exclude` (`Age.hides`, R-C7, R-C15); (4) the `snapshot` allows it: `Time(t)`: `published_at <= t`; `Log(n)`: `log_index <= n`; `None`: always.
 	request : ClosureRequest.Facts -> Try(Wire.Request, [NoCompiler])
 	request = |facts| {
-		compilers = ClosureRequest.window_of(facts.window)?.map_ok(|window| [window])
+		# Slice 277b (Q667, Q663 part 5): a held twin sends 2 windows in one request: the twin, then its plain compiler.
+		plain = match facts.window {
+			Held(id) => Pin.plain_of(id).map_ok(|p| [{ from: Ok(p), to: Ok(p) }]) ?? []
+			_ => []
+		}
+		compilers = ClosureRequest.window_of(facts.window)?.map_ok(|window| [window].concat(plain))
 		found = facts.entries.keep_oks(|entry| Ident.of_url(entry).map_ok(|ident| ident.hash))
 		hashes = found.fold([], |acc, hash| if (acc.contains(hash)) acc else acc.append(hash))
 		Ok({ groups: facts.groups, hashes, compilers })

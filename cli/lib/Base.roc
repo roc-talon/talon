@@ -48,11 +48,25 @@ Base :: [].{
 	## What the ranks 3 to 6 read (step 6 of the table of `Proxy`). `req_text` is the text of the range, for the failure of `NoneInRange`.
 	## Slice 043 (R-PX5, R-PA6, R-PA10): `patch` has the patches of the header of the target file (`Patched.entries`: its rows and the `[patch]` table of the `talon.toml` that the step reads): `replace` are the `--replace-dep` pairs, `stale` are the entries whose `base` is not the hash of the header entry.
 	## A target with no header, no `talon.toml` or no patch has both lists empty.
-	Loaded : { pin : Try(Str, [NoPin]), req : Try(Pin.Req, [Unset]), req_text : Str, nightly : Try(Bool, [Unset]), toml_nightly : Try(Bool, [Unset]), config_nightly : Try(Bool, [Unset]), config_registry : Try({ text : Str, at : Str }, [Unset]), min_age : U64, exclude : List(Str), channels : List({ name : Str, source : Str, tag_prefix : Str }), project_channels : List({ name : Str, source : Str, tag_prefix : Str }), has_toml : Bool, version_file : Try(Str, [None]), default : Try(Str, [Unset]), hashes : List(Str), patch : { replace : List(LadderPlan.Replace), stale : List(Patched.Entry) } }
+	Loaded : { pin : Try(Str, [NoPin]), req : Try(Pin.Req, [Unset]), req_text : Str, nightly : Try(Bool, [Unset]), toml_nightly : Try(Bool, [Unset]), config_nightly : Try(Bool, [Unset]), config_safe : Try(Bool, [Unset]), config_registry : Try({ text : Str, at : Str }, [Unset]), min_age : U64, exclude : List(Str), channels : List({ name : Str, source : Str, tag_prefix : Str }), project_channels : List({ name : Str, source : Str, tag_prefix : Str }), has_toml : Bool, version_file : Try(Str, [None]), default : Try(Str, [Unset]), hashes : List(Str), patch : { replace : List(LadderPlan.Replace), stale : List(Patched.Entry) } }
 
 	## What `load!` reads when there is nothing to read (`ROC_TOOLCHAIN` or `roc +<id>` is used: no file counts).
 	no_facts : Base.Loaded
-	no_facts = { pin: Err(NoPin), req: Err(Unset), req_text: "", nightly: Err(Unset), toml_nightly: Err(Unset), config_nightly: Err(Unset), config_registry: Err(Unset), min_age: 172800, exclude: [], channels: [], project_channels: [], has_toml: Bool.False, version_file: Err(None), default: Err(Unset), hashes: [], patch: { replace: [], stale: [] } }
+	no_facts = { pin: Err(NoPin), req: Err(Unset), req_text: "", nightly: Err(Unset), toml_nightly: Err(Unset), config_nightly: Err(Unset), config_safe: Err(Unset), config_registry: Err(Unset), min_age: 172800, exclude: [], channels: [], project_channels: [], has_toml: Bool.False, version_file: Err(None), default: Err(Unset), hashes: [], patch: { replace: [], stale: [] } }
+
+	## The source of a selected compiler in a text (`Proxy.missing`, `SafeRoc.missing`): `roc +<id>` (`Argument`), `ROC_TOOLCHAIN` (`Env`), the header pin, `.roc-version`, the global default, and so on.
+	rank_text : { id : Str, rank : Base.Rank } -> Str
+	rank_text = |run| match run.rank {
+		Argument => "roc +${run.id}"
+		Env => "ROC_TOOLCHAIN"
+		Pin => "the roc: entry of the header"
+		Range => "the compiler range"
+		VersionFile => ".roc-version"
+		Default => "the global default"
+		Newest => "the newest installed compiler"
+		Path => "the roc on PATH"
+		Picked => "no compiler is selected"
+	}
 
 	## R-EV17, R-SO9: `TALON_IN_PROXY=1` is set. Any other value, and no variable, is false. A proxy that sees it does not look at `PATH` (rank 7).
 	in_proxy : List((Str, Str)) -> Bool
@@ -306,7 +320,7 @@ Base :: [].{
 			(_, Ok(flag)) => Ok(flag)
 			_ => Err(Unset)
 		}
-		Ok({ pin, channels: config.channels, project_channels: project_tables(read, tomls), req: toolchain.roc, req_text: toolchain.roc_text ?? "", nightly, toml_nightly: toolchain.nightly, config_nightly: config.nightly, config_registry: config.registry, min_age: Setting.pick({ flag: Err(Unset), env: Err(Unset), project: toml.age, user: config.min_release_age }) ?? 172800, exclude: Age.join({ project: toml.exclude, user: config.min_release_age_exclude }), has_toml, version_file, default: config.default_roc, hashes: header_hashes(locked), patch: patch_of(locked, { toolchain: toml.toolchain, patches: table.patches, path: table.path }) })
+		Ok({ pin, channels: config.channels, project_channels: project_tables(read, tomls), req: toolchain.roc, req_text: toolchain.roc_text ?? "", nightly, toml_nightly: toolchain.nightly, config_nightly: config.nightly, config_safe: config.safe_roc, config_registry: config.registry, min_age: Setting.pick({ flag: Err(Unset), env: Err(Unset), project: toml.age, user: config.min_release_age }) ?? 172800, exclude: Age.join({ project: toml.exclude, user: config.min_release_age_exclude }), has_toml, version_file, default: config.default_roc, hashes: header_hashes(locked), patch: patch_of(locked, { toolchain: toml.toolchain, patches: table.patches, path: table.path }) })
 	}
 
 	## Slice 241 (R-CH6, R-CH7, R-CH11, R-CH13, Design Q615 item 2, Design Q616 items 1, 7 and 8): the trust of a pin `=<user id>` or `>=<user id>` of `[toolchain] roc` (`Channel.pin_trust`). `Resolve` and the `roc` proxy share it.
@@ -445,7 +459,7 @@ patch_of = |locked, toml| match locked {
 }
 
 no_config : ConfigToml.Config
-no_config = { nightly: Err(Unset), min_release_age: Err(Unset), min_release_age_exclude: [], default_roc: Err(Unset), gc_age: Err(Unset), tool_binaries: Err(Unset), probe: { max: Err(Unset), timeout: Err(Unset), slots: Err(Unset), max_toolchains: Err(Unset) }, registry: Err(Unset), log_key: Err(Unset), share: Err(Unset), channels: [] }
+no_config = { nightly: Err(Unset), min_release_age: Err(Unset), min_release_age_exclude: [], default_roc: Err(Unset), gc_age: Err(Unset), tool_binaries: Err(Unset), safe_roc: Err(Unset), probe: { max: Err(Unset), timeout: Err(Unset), slots: Err(Unset), max_toolchains: Err(Unset) }, registry: Err(Unset), log_key: Err(Unset), share: Err(Unset), channels: [] }
 
 # R-SO6, R-TF4: `default-roc` and the settings of `config.toml`. A missing file gives no setting.
 read_config : Reads, Str -> Try(ConfigToml.Config, Fail)

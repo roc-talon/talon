@@ -1,0 +1,1 @@
+R-RU1 R-RU2 R-DL4 R-CS3 R-SO15 R-LY4 Q277-13 Q277-9 (slice 277b, A13, M8): the setting is on. `tln roc update` installs the twin of the newest plain nightly (never the plain build) and moves the default to the PLAIN id (never writes a -safe text). Made by research/slice-277b (stand-in bake: the twin is a plain stand-in, then renamed).

@@ -1,0 +1,1 @@
+R-DL2 R-DL8 R-DL9 R-DL10 R-NI5 R-NM6 R-SO12 Q277-1 (slice 277b, A16): a mapped twin that is not installed is a required download. The setting is no consent: ask in a non-interactive run and TALON_AUTO_INSTALL=no give exit 13 with the twin id and the words `mapped by safe-roc` (proposed text); yes downloads the twin only (X stays as it is). The default stays.

@@ -1,0 +1,2 @@
+# A13 Q277b-1 (a) U6 R-SL7: the setting is on, the list has X and its twin (the twin is the newest tag). @latest installs the plain id X, never the twin. default-roc becomes X.
+roc install @latest --yes

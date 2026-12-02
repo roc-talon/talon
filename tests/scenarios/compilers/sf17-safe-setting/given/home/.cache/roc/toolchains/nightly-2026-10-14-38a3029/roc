@@ -1,0 +1,4 @@
+#!/bin/sh
+# A fake plain compiler of the case (slice 277b). `version` prints the plain id, as the real one does.
+case "$1" in version) echo "Roc compiler version nightly-2026-10-14-38a3029"; exit 0 ;; esac
+echo "ran plain: $*"

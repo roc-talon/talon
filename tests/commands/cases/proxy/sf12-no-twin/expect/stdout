@@ -1,0 +1,4 @@
+== @roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes
+exit 10
+== @roc check p3/main.roc env:TALON_SAFE_ROC=0 env:CI=true env:TALON_AUTO_INSTALL=yes
+exit 0

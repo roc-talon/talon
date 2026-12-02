@@ -1,0 +1,2 @@
+# A13 Q277-13 (a) R-RU1 R-RU2 R-DL4: the setting is on, no person (CI). The newest plain nightly is X and the list has its twin. update installs the TWIN only (never X) and moves the default (Y) to the PLAIN id X (never the twin). Nothing writes a -safe pin.
+env:CI=true roc update

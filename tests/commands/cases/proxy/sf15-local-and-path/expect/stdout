@@ -1,0 +1,4 @@
+== @roc check p2/main.roc
+exit 0
+== @roc check p2/main.roc env:HOME={w}/home2
+exit 0

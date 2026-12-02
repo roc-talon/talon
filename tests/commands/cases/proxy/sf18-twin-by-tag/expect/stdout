@@ -1,0 +1,2 @@
+== @roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes
+exit 0

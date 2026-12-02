@@ -1,0 +1,6 @@
+# A16 R-DL8 R-DL10 R-NI5: the setting is on, p1 pins X (installed), the twin is not installed. No person (CI), TALON_AUTO_INSTALL not set (ask): exit 13, the text names the twin id, nothing is downloaded
+@roc check p1/main.roc env:CI=true
+# R-DL10: TALON_AUTO_INSTALL=no: the same refusal, no list, no prompt
+@roc check p1/main.roc env:TALON_AUTO_INSTALL=no
+# A16 R-DL9 R-NM6: TALON_AUTO_INSTALL=yes: the list is read and only the twin is downloaded (never X, which is installed too), then it runs. The default stays (config.toml has one).
+@roc check p1/main.roc env:CI=true env:TALON_AUTO_INSTALL=yes
