@@ -89,6 +89,7 @@ Script 3 builds again and does not copy the tested build of script 1. With night
 | --- | --- | --- | --- | --- |
 | 2026-11-23 | Slices 256 to 258, the log (slice 257) | `ce61c0e9-1b66-48cf-93f8-00d06ca25f72` | `3a49a792-e59c-4e14-9c6b-e3b0908cadb2` | 16 smoke checks ok. Then `wrangler triggers deploy` for the cron. |
 | 2026-11-30 | Platform 0.0.11, nightly 2026-11-27, roc-cfw 0.0.4, roc-jwt 0.0.2, roc-semver 0.2.1, roc-app-header 0.1.1 (`daed5ec0`, the 5 scripts) | `3a3480d2-87ce-4805-ad33-b207f41fab0a` | `d0f93690-b5ca-4a4b-b0f8-9437660c4191` | 20 smoke checks ok (with the 4 `/log` rows). Checkpoint signature ok at size 429; the newest `log_index` is 429, so the log is up to date (R-SG2: the tree size is `MAX(idx)`). The crons are registered. A cron write by the new version is not seen yet: with no new leaf, the checkpoint stays (last write 2026-11-30 02:51 UTC). Logs: `.tmp/deploy-0.0.11/`. |
+| 2026-12-02 | Slices 267, 272 to 274, 273b, 278, 280, 283; platform 0.0.12; roc-base58 0.2.0; roc-app-header 0.2.0; D1 migrations 0005 and 0006 (`61159286`) | `6c22b895-27fc-4bd1-bb09-eb87f1a90b0e` | `3a3480d2-87ce-4805-ad33-b207f41fab0a` (the Worker only: migrations are forward-only) | 20 smoke checks ok. Tail of 6 min: 3 cron events, all ok, one warn line `alert off` (no `ALERT_TO` yet). The first `deploy-build` stopped at exit 2 on a build warning (`warn_many` with no `!`), fixed in `61159286`. Builds took 381 s and about 7 min, under the cap. Logs: `.tmp/deploy/0012-*`. |
 
 ## First deploy with the log (slice 257, Design Q636)
 
