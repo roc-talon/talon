@@ -47,8 +47,9 @@ expect {
 		(ToolCompiler.candidates([b]), [b]),
 		(ToolCompiler.candidates(["git-mine", c, "link-dev", "copy-x", a]), [a, c]),
 		(ToolCompiler.candidates(["link-dev", "git-mine"]), []),
-		(ToolCompiler.candidates(["0.1.0", c, a]), [a, c, "0.1.0"]),
-		(ToolCompiler.candidates(["0.1.0", "0.2.0", b]), [b, "0.2.0", "0.1.0"]),
+		# Slice 269c2 (Q269c2-1 (b), RQ1 (a)): with no pin, the releases come first (by version), then the nightlies (by date). A release is no longer "older than each nightly". The rows with a pin are in `LineToolTest`.
+		(ToolCompiler.candidates(["0.1.0", c, a]), ["0.1.0", a, c]),
+		(ToolCompiler.candidates(["0.1.0", "0.2.0", b]), ["0.2.0", "0.1.0", b]),
 		(ToolCompiler.candidates(["nightly-2026-10-12-aaaaaaa", b, "nightly-2026-10-12-0000000"]), ["nightly-2026-10-12-aaaaaaa", b, "nightly-2026-10-12-0000000"]),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)

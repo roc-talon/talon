@@ -55,6 +55,20 @@ Pin :: [].{
 	line : Str -> [Nightly, Stable, User(Str), NightlySafe, StableSafe, Other]
 	line = PinOrder.line
 
+	## Slice 269c2 (Q648, B6, B7, B9): are 2 ids in one line? The nightlies (both tag forms and the `-safe` twins), the release line (releases and prereleases), or the builds of one user channel. An id of no line (`git-`, `link-`, `copy-`, any other text) is in no line, also with itself.
+	same_line : Str, Str -> Bool
+	same_line = |a, b| {
+		key = line_key(a)
+		!key.starts_with("other:") and key == line_key(b)
+	}
+
+	## Slice 269c2 (RQ7 (a), B7): do the pin texts have ids of both lines (a nightly and a release or prerelease)?
+	two_lines : List(Str) -> Bool
+	two_lines = |texts| {
+		lines = texts.map(line_key)
+		lines.contains("nightly") and lines.contains("stable")
+	}
+
 	## Slice 277a (A1, R-IK9, Q277a-1 (b)): the `-safe` twin id of a plain nightly id. Any other text: `Err(NoTwin)`.
 	twin_of : Str -> Try(Str, [NoTwin])
 	twin_of = PinOrder.twin_of
@@ -230,7 +244,10 @@ Pin :: [].{
 	decide = |facts| {
 		pins = facts.members.keep_oks(|m| m.pin.map_ok(|text| { file: m.file, text }))
 		texts = Text.sorted_unique(pins.map(|p| p.text))
-		if texts.len() >= 2 {
+		if Pin.two_lines(texts) {
+			# Slice 269c2 (RQ7 (a), B7, Q648): pins of 2 lines are a conflict that only a name settles: kind `NoTuple` (exit 10), the fix is `tln roc use <id>` only.
+			Err(Fail.new(NoTuple, "members have roc pins of 2 lines: ${Str.join_with(pins.map(|p| "${p.file} ${p.text}"), ", ")}. Run tln roc use <id>."))
+		} else if texts.len() >= 2 {
 			Err(Fail.new(Usage, "members have different roc pins: ${Str.join_with(pins.map(|p| "${p.file} ${p.text}"), ", ")}. Run tln roc use <id> or tln upgrade roc."))
 		} else {
 			pin = match texts {
@@ -252,16 +269,24 @@ Pin :: [].{
 	## text names the switch and its source (R-NS2): `the roc pin <pin> is a nightly, and nightly is false (set by <source text>). Run tln upgrade roc or tln roc use <id>.`
 	## `req_text` is the text of `[toolchain] roc` (`Err(Unset)`: none). Texts are a proposal (TW24).
 	outside_failure : { pin : Str, req_text : Try(Str, [Unset]), nightly : Bool, source : Source } -> Fail
+
+	##
+	## Slice 269c2 (Q269c2-3, Q269c2-5, the lead rulings): `tln upgrade roc` stays in the line of the pin, so it is named only where it is the fix. A pin of another line than a `>=` bound, or a nightly pin against a semver range (releases only, R-NS7):
+	## `the roc pin <pin> is in another line than [toolchain] roc (<req text>). Run tln roc use <id>.` The switch off in `config.toml` or by `TALON_NIGHTLY` (`upgrade roc` keeps the pin there): the follow is `Run tln roc use <id>.`
 	outside_failure = |facts| {
 		follow = "Run tln upgrade roc or tln roc use <id>."
 		if !facts.nightly and Pin.is_nightly(facts.pin) {
-			Fail.new(NoTuple, "the roc pin ${facts.pin} is a nightly, and nightly is false (set by ${Pin.source_text(facts.source)}). ${follow}")
-		} else {
-			range = match facts.req_text {
-				Ok(text) => " (${text})"
-				Err(Unset) => ""
+			switch_follow = match facts.source {
+				Config | Env => "Run tln roc use <id>."
+				Toml | Default => follow
 			}
-			Fail.new(NoTuple, "the roc pin ${facts.pin} is outside [toolchain] roc${range}. ${follow}")
+			Fail.new(NoTuple, "the roc pin ${facts.pin} is a nightly, and nightly is false (set by ${Pin.source_text(facts.source)}). ${switch_follow}")
+		} else {
+			match facts.req_text {
+				Ok(text) if other_line(facts.pin, text) => Fail.new(NoTuple, "the roc pin ${facts.pin} is in another line than [toolchain] roc (${text}). Run tln roc use <id>.")
+				Ok(text) => Fail.new(NoTuple, "the roc pin ${facts.pin} is outside [toolchain] roc (${text}). ${follow}")
+				Err(Unset) => Fail.new(NoTuple, "the roc pin ${facts.pin} is outside [toolchain] roc. ${follow}")
+			}
 		}
 	}
 
@@ -404,6 +429,27 @@ held_choice = |pin, facts| match (pin, facts.toolchain) {
 		}
 		{ held: facts.compiler, held_from: from, note: Err(None) }
 	}
+}
+
+# Slice 269c2 (RQ7 (a), Q648): the line of a pin text for the check of 2 lines. A twin is in the line of its plain id; a prerelease is in the release line (`Pin.line` is `Stable`).
+line_key : Str -> Str
+line_key = |text| match Pin.line(text) {
+	Nightly | NightlySafe => "nightly"
+	Stable | StableSafe => "stable"
+	User(name) => "user:${name}"
+	Other => "other:${text}"
+}
+
+# Slice 269c2 (Q269c2-5 (a), RQ2 (c), R-NS7): is the pin in the other line than the range? A `>=` bound of the other line (nightly against release), or a semver range (releases only) with a nightly pin.
+other_line : Str, Str -> Bool
+other_line = |pin, req_text| match Pin.parse_req(req_text) {
+	Ok(AtLeast(bound)) => {
+		a = line_key(pin)
+		b = line_key(bound)
+		(a == "nightly" and b == "stable") or (a == "stable" and b == "nightly")
+	}
+	Ok(Semver(_)) => line_key(pin) == "nightly"
+	_ => Bool.False
 }
 
 # A git, link or copy build: its id has one of these prefixes (`Manage.kind_of`).

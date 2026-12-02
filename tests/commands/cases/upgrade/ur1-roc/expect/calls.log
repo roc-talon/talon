@@ -770,15 +770,10 @@ spawn_all limit=1
   job - /fake/bin/roc version
 write_atomic $HOME9/.cache/roc/talon/path-roc.json
 read_files $PROJECT/p9/main.roc $PROJECT/p9/talon.toml $HOME9/.config/talon/config.toml
-platform
-list_dirs $HOME9/.cache/roc/talon/index/github/roc-lang/nightlies
-programs gh
-http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.2
-write_atomic $HOME9/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME9/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
-db_query $HOME9/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
-db_write $HOME9/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 list_dirs $HOME9/.cache/roc/toolchains
+random
+list_dirs $HOME9/.cache/roc/packages
+read_files $HOME9/.cache/roc/packages/FvurZfqoaDrU88tV2HLaPJ6LiLcGRxed3fBFg7twMRYR/main.roc $HOME9/.cache/roc/packages/ETX49rRcEPgWszPhqs7vdTKdSKuJuCJHiWWzw8BF5QMt/main.roc
 args
 env_all
 env_all

@@ -20,7 +20,8 @@ ClosureRequest :: [].{
 
 	## What decides the domain of a free compiler (R-NS3): `rows` are the compiler list (nightlies only, R-AP57 step 1). `nightly` is the switch (R-NS1, R-NS8: the result of `Pin.switch`). `req` is the text of the `[toolchain] roc` range (R-NS7, checked at load: `Pin.parse_req` reads it). `now`, `min_age` (seconds) and `exclude` (R-C15 patterns) are for `min-release-age` (R-C7).
 	## Slice 206d2 (Design Q468): `nightly_from` is the source of the switch (`Pin.switch`), for the text of `no_compiler`. Left out: `Default`.
-	Domain : { rows : List(ClosureRequest.Row), nightly : Bool, nightly_from ?: Pin.Source, req : Try(Str, [Unset]), now : U64, min_age : U64, exclude : List(Str), snapshot : ClosureRequest.Snapshot }
+	## Slice 269c2 (B10, R-AP74, Q648): `held` is H, the compiler that the command holds. With it only the rows of the line of H stay (`Pin.same_line`), so both ends of the window are of that line. Left out: as before.
+	Domain : { rows : List(ClosureRequest.Row), nightly : Bool, nightly_from ?: Pin.Source, req : Try(Str, [Unset]), now : U64, min_age : U64, exclude : List(Str), snapshot : ClosureRequest.Snapshot, held ?: Str }
 
 	## The window W (R-AP16 `compilers`). `Held(id)`: the `roc:` pin is held (Resolution 9, R-RP2): `from` = `to` = `id`, as it is in the header (a release or a nightly that the registry does not list too, R-AP60). `Free(domain)`: the oldest and the newest compiler of the domain.
 	## `None`: no window (`tln probe --range`).
@@ -60,13 +61,19 @@ ClosureRequest :: [].{
 	window_of = |window| match window {
 		None => Ok(Err(None))
 		Held(id) => Ok(Ok({ from: Ok(id), to: Ok(id) }))
-		Report(domain) => match ClosureRequest.ends(ClosureRequest.staying(domain), domain.rows) {
-			Ok(span) => Ok(Ok({ from: Ok(span.oldest), to: Ok(span.newest) }))
-			Err(NoCompiler) => Ok(Err(None))
+		Report(domain) => match open_release(domain) {
+			Ok(id) => Ok(Ok({ from: Ok(id), to: Err(None) }))
+			Err(None) => match ClosureRequest.ends(ClosureRequest.staying(domain), domain.rows) {
+				Ok(span) => Ok(Ok({ from: Ok(span.oldest), to: Ok(span.newest) }))
+				Err(NoCompiler) => Ok(Err(None))
+			}
 		}
-		Free(domain) => {
-			span = ClosureRequest.ends(ClosureRequest.staying(domain), domain.rows)?
-			Ok(Ok({ from: Ok(span.oldest), to: Ok(span.newest) }))
+		Free(domain) => match open_release(domain) {
+			Ok(id) => Ok(Ok({ from: Ok(id), to: Err(None) }))
+			Err(None) => {
+				span = ClosureRequest.ends(ClosureRequest.staying(domain), domain.rows)?
+				Ok(Ok({ from: Ok(span.oldest), to: Ok(span.newest) }))
+			}
 		}
 	}
 
@@ -81,7 +88,8 @@ ClosureRequest :: [].{
 		match req {
 			Err(BadReq) => []
 			Ok(parsed) => domain.rows.keep_if(
-				|r| (!Pin.is_nightly(r.id) or domain.nightly)
+				|r| in_held_line(domain, r.id)
+					and (!Pin.is_nightly(r.id) or domain.nightly)
 					# R-CH16: a user-channel build is local only, so it is never in a registry window.
 					and (Pin.is_nightly(r.id) or !Pin.counts_as_nightly(r.id))
 					and Pin.admits({ req: parsed, id: r.id, times })
@@ -172,4 +180,18 @@ ClosureRequest :: [].{
 	} else {
 		Ok({})
 	}
+}
+
+# Slice 269c2 (B10, Q648): with `held`, a row of the line of H only.
+in_held_line : ClosureRequest.Domain, Str -> Bool
+in_held_line = |domain, id| match domain.?held {
+	Ok(held) => Pin.same_line(held, id)
+	Err(_) => Bool.True
+}
+
+# Slice 269c2 (Q269c2-2 (a), R-AP60): H a release (or prerelease) and a list with no row of the release line (the registry before slice 269d1): the window is from H with no end. No nightly is free.
+open_release : ClosureRequest.Domain -> Try(Str, [None])
+open_release = |domain| match domain.?held {
+	Ok(held) if Pin.same_line(held, "0.0.0") and !domain.rows.any(|r| Pin.same_line(held, r.id)) => Ok(held)
+	_ => Err(None)
 }

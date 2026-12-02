@@ -55,7 +55,9 @@ $PROJECT/p8/main.roc
 resolved at 2026-10-15T12:00:00Z, 5 probes
 exit 0
 == env:CI=true env:TALON_NIGHTLY=0 env:HOME={w}/home9 upgrade roc --file p9/main.roc
-exit 10
+note: nightly is false (set by TALON_NIGHTLY), so the roc pin nightly-2026-10-09-9d9d9d9 stays. To use a release, run: tln roc use <release>
+nothing to change
+exit 0
 == env:HOME={w}/home10 upgrade roc --dry-run --json --file p10/main.roc
 {"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":5,"downloads":0,"dry_run":true,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-12-2a2a2a2","toml":[],"renamed":[],"notes":[],"written":[]},"error":null}
 exit 0

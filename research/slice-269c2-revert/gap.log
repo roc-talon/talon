@@ -1,0 +1,2 @@
+gap on unchanged copy: PASS
+gap on M1: FAIL[l0-gap](exit 1)  4 passed; 4 failed; 0 compiler errors;

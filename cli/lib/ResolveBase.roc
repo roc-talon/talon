@@ -246,6 +246,13 @@ ResolveBase :: [].{
 		},
 	}
 
+	## Slice 269c2 (B10, R-AP74, Q648): `compiler_domain` with `held`, H: the window has the ends of the line of H only (`ClosureRequest.Domain.held`).
+	held_domain : ResolveBase.Request, ResolveBase.Loaded, ResolveBase.Settings, { releases : List(Nightlies.Release), snapshot : [None, Time(U64), Log(U64)], held : Str } -> ClosureRequest.Domain
+	held_domain = |request, loaded, settings, facts| {
+		d = ResolveBase.compiler_domain(request, loaded, settings, { releases: facts.releases, snapshot: facts.snapshot })
+		{ rows: d.rows, nightly: d.nightly, nightly_from: settings.nightly_from, req: d.req, now: d.now, min_age: d.min_age, exclude: d.exclude, snapshot: d.snapshot, held: facts.held }
+	}
+
 	## Slice 206e2: the request after a read of the registry compiler list (`listed` true). Other requests stay.
 	listed : ResolveBase.Request -> ResolveBase.Request
 	listed = |request| match request.registry {

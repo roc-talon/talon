@@ -291,7 +291,8 @@ resolve! = |fx, asked, loaded, built, start| {
 			window = match decision.held {
 				Err(_) => None
 				Ok(id) => match plan.releases {
-					Ok(list) if !list.is_empty() => Free(ResolveBase.compiler_domain(request, loaded, settings, { releases: list, snapshot: query.snapshot }))
+					# Slice 269c2 (B10): the ends are in the line of the free compiler: the line of H, or of N when the plan moved to the release line (`NightlyPlan.switch_line` `Releases`).
+					Ok(list) if !list.is_empty() => Free(ResolveBase.held_domain(request, loaded, settings, { releases: list, snapshot: query.snapshot, held: window_held(id, plan.newest) }))
 					_ => Held(ResolveBase.probe_id(request, id))
 				}
 			}
@@ -312,6 +313,13 @@ resolve! = |fx, asked, loaded, built, start| {
 		ran: ended.ran,
 		fell: ResolveBase.fell_of(ready.request),
 	})
+}
+
+# Slice 269c2 (B10, Q269c2-3): the compiler whose line the `Free` window has: N when it is in another line than H (the switch is off in `talon.toml`), else H.
+window_held : Str, Try(Str, [NoneKnown]) -> Str
+window_held = |held, newest| match newest {
+	Ok(id) if !Pin.same_line(id, held) => id
+	_ => held
 }
 
 # Slice 089 (R-UP6, R-EP10, 039c D3): the first search starts with the compiler list that the plan read, so the oracle loop does not read it again.

@@ -460,6 +460,21 @@ Nightlies :: [].{
 		Ok({ releases: kept, source: found.source, changed, dropped: list.keep_if(|release| !kept.any(|k| k.id == release.id)), stable: read })
 	}
 
+	## Slice 269c2 (B9, Q648, Q650 D7): as `list!`, for the release list of `roc-lang/roc` only (its cache dir `talon/index/github/roc-lang/roc/`). A search in the release line (`probe --range` with a release pin) reads no nightly list.
+	## A bad page is a failure of kind `Network`: `page <n> of roc-lang/roc is not a release list`.
+	list_stable! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release) }, Fail)
+	list_stable! = |fx, facts| {
+		found = Github.releases!(fx, { net: facts.net, roots: facts.roots, owner: "roc-lang", repo: "roc", now: facts.now, offline: facts.offline })?
+		match Nightlies.stable_releases({ host: facts.host, pages: found.pages }) {
+			Ok(list) => {
+				changed = Facts.pin_all!(fx, { roots: facts.roots, listed: Nightlies.pins({ host: facts.host, releases: list }) })?
+				kept = Nightlies.without_changed({ releases: list, changed })
+				Ok({ releases: kept, source: found.source, changed, dropped: list.keep_if(|release| !kept.any(|k| k.id == release.id)) })
+			}
+			Err(BadPage(n)) => Err(Fail.new(Network, "page ${n.to_str()} of roc-lang/roc is not a release list"))
+		}
+	}
+
 	## Slice 240 (R-CH4, R-CH16, R-CV3, R-CV6): the list of a user channel, as `list!`. The repo is the `source` of the table (`owner/repo`, as written). The pages are cached in `talon/index/github/<owner>/<repo>/`.
 	## The rows of `compat.db` have the channel name and its `source`. The list is always `direct`: no registry is read.
 	list_channel! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host, channel : { name : Str, source : Str, tag_prefix : Str } } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), via : Nightlies.Source, rows : List(RegistryToolchains.Row), tags : List(Str), fell : Try(Fallback.Fell, [None]), yanked : List(Str) }, Fail)

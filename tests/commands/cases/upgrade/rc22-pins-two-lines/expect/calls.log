@@ -1,0 +1,73 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+clock
+cwd
+canonical $PROJECT/ws2/apps/a/main.roc
+list_dirs $PROJECT/ws2/apps/a
+list_dirs $PROJECT/ws2/apps
+list_dirs $PROJECT/ws2
+list_dirs $PROJECT
+read_files $PROJECT/ws2/talon.toml
+list_dirs $PROJECT/ws2/apps/b
+read_files $PROJECT/ws2/apps/a/main.roc
+canonical $PROJECT/ws2/apps/a/main.roc $PROJECT/ws2/apps/b/main.roc
+lock $HOME/.cache/roc/talon/projects.json nowait: held
+list_dirs $HOME/.cache/roc/talon
+read_files $HOME/.cache/roc/talon/projects.json
+write_atomic $HOME/.cache/roc/talon/projects.json
+unlock $HOME/.cache/roc/talon/projects.json
+path_roc
+read_files $HOME/.cache/roc/talon/path-roc.json
+spawn_all limit=1
+  job - /fake/bin/roc version
+write_atomic $HOME/.cache/roc/talon/path-roc.json
+read_files $PROJECT/ws2/apps/a/main.roc $PROJECT/ws2/apps/b/main.roc $PROJECT/ws2/apps/a/talon.toml $PROJECT/ws2/apps/talon.toml $PROJECT/ws2/talon.toml $PROJECT/ws2/apps/b/talon.toml $HOME/.config/talon/config.toml
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+clock
+cwd
+canonical $PROJECT/ws2/apps/a/main.roc
+list_dirs $PROJECT/ws2/apps/a
+list_dirs $PROJECT/ws2/apps
+list_dirs $PROJECT/ws2
+list_dirs $PROJECT
+read_files $PROJECT/ws2/talon.toml
+list_dirs $PROJECT/ws2/apps/b
+read_files $PROJECT/ws2/apps/a/main.roc
+canonical $PROJECT/ws2/apps/a/main.roc $PROJECT/ws2/apps/b/main.roc
+lock $HOME/.cache/roc/talon/projects.json nowait: held
+list_dirs $HOME/.cache/roc/talon
+read_files $HOME/.cache/roc/talon/projects.json
+unlock $HOME/.cache/roc/talon/projects.json
+path_roc
+read_files $HOME/.cache/roc/talon/path-roc.json
+read_files $PROJECT/ws2/apps/a/main.roc $PROJECT/ws2/apps/b/main.roc $PROJECT/ws2/apps/a/talon.toml $PROJECT/ws2/apps/talon.toml $PROJECT/ws2/talon.toml $PROJECT/ws2/apps/b/talon.toml $HOME/.config/talon/config.toml
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+clock
+cwd
+canonical $PROJECT/ws2/apps/a/main.roc
+list_dirs $PROJECT/ws2/apps/a
+list_dirs $PROJECT/ws2/apps
+list_dirs $PROJECT/ws2
+list_dirs $PROJECT
+read_files $PROJECT/ws2/talon.toml
+list_dirs $PROJECT/ws2/apps/b
+read_files $PROJECT/ws2/apps/a/main.roc
+canonical $PROJECT/ws2/apps/a/main.roc $PROJECT/ws2/apps/b/main.roc
+lock $HOME/.cache/roc/talon/projects.json nowait: held
+list_dirs $HOME/.cache/roc/talon
+read_files $HOME/.cache/roc/talon/projects.json
+unlock $HOME/.cache/roc/talon/projects.json
+path_roc
+read_files $HOME/.cache/roc/talon/path-roc.json
+read_files $PROJECT/ws2/apps/a/main.roc $PROJECT/ws2/apps/b/main.roc $PROJECT/ws2/apps/a/talon.toml $PROJECT/ws2/apps/talon.toml $PROJECT/ws2/talon.toml $PROJECT/ws2/apps/b/talon.toml $HOME/.config/talon/config.toml

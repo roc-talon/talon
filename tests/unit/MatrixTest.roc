@@ -432,3 +432,21 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# Slice 269c2 (docs/slices/269c-release-selection.md, "269c2 tests"), B11, F18. Rules: R-EF1 R-AP17 Q648. The callers `Ladder`, `EvidenceFlow`, `InstallFlow`, `PickLoop`, `ProbeRange`, `ShareHook` give a domain of `published_at: 0` (they do not know it). By 269a3 a release needs no date (its order is the version),
+# so a release row of such a domain keeps its rows: a run over releases gives a row for each release between its ends, the held release alone is a domain of one, and the nightlies of the same domain (with times) are not covered by a run of releases. Guards (green today). A nightly at 0 is the question of the 2 nightlies of one day above.
+expect {
+	zero = |id| { id, published_at: 0, asset: Err(NoAsset) }
+	releases = [zero(r010), zero(r011), zero(r012)]
+	mixed = domain.concat(releases)
+	cases = [
+		("run [0.1.0, 0.1.2], 3 releases at 0: all 3", ids_of_run(releases, r010, r012), [r010, r011, r012]),
+		("run [0.1.0, 0.1.0], the held release alone (Ladder, EvidenceFlow): its row", ids_of_run([zero(r010)], r010, r010), [r010]),
+		("run [0.1.0, 0.1.1] in a domain of 2 lines: the releases only", ids_of_run(mixed, r010, r011), [r010, r011]),
+		("run [c2, c4] in a domain of 2 lines: the nightlies only, no release at 0", ids_of_run(mixed, c2, c4), [c2, c3, c4]),
+		("run [0.1.1, 0.1.1] in a domain of 2 lines: the release", ids_of_run(mixed, r011, r011), [r011]),
+	]
+	bad = cases.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

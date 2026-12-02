@@ -1,0 +1,3 @@
+install --file ws2/apps/a/main.roc
+upgrade json --file ws2/apps/a/main.roc
+upgrade roc --file ws2/apps/a/main.roc

@@ -3,3 +3,5 @@ Run 1 (lc, verify): the header holds the pin nightly-2026-10-09-258ab27, but the
 Run 2 (pin, verify): `talon.toml` has `[toolchain] roc = "0.1.0"` and the header pins a nightly: exit 10 (`no_tuple`) after the compiler call and before the index (gap F10: `verify` calls `check_pin` as `install` does, R-RP2, R-NS5).
 Run 3 (pk, verify --json): a package file. 2 probes, no build, so the `build` field is `null` (gap F17, R-LD7: a package has no build). The `data` fields of `verify` are the ones of the install outcome (slice 009 "Output").
 Run 4 (nf, update -i): a package file with no entry, so the picker list is empty. The command prints `nothing picked`, exit 0, with one `tty` call and no question (gap W13, R-NM7, decision C4 of slice 009). The `fx/answers` file is empty: a question would end with `EndOfInput` and exit 2.
+
+Slice 269c2 (Q269c2-5, D4): a nightly pin against a semver range (releases only) is in another line. The stderr text is `the roc pin <pin> is in another line than [toolchain] roc (<range>). Run tln roc use <id>.` (before: `is outside ... Run tln upgrade roc or tln roc use <id>.`).

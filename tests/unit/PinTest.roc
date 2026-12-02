@@ -104,7 +104,7 @@ expect {
 	switch_text = failure(n1, Err(Unset), Bool.False, Config)
 	both = failure(n1, Ok("*"), Bool.False, Toml)
 	dbg [range_text.line(), switch_text.line(), both.line()]
-	texts_ok = range_text.line() == "tln: error[no_tuple]: the roc pin ${n1} is outside [toolchain] roc (>=${n2}). Run tln upgrade roc or tln roc use <id>." and switch_text.line() == "tln: error[no_tuple]: the roc pin ${n1} is a nightly, and nightly is false (set by nightly in config.toml). Run tln upgrade roc or tln roc use <id>." and both.kind.code() == 10
+	texts_ok = range_text.line() == "tln: error[no_tuple]: the roc pin ${n1} is outside [toolchain] roc (>=${n2}). Run tln upgrade roc or tln roc use <id>." and switch_text.line() == "tln: error[no_tuple]: the roc pin ${n1} is a nightly, and nightly is false (set by nightly in config.toml). Run tln roc use <id>." and both.kind.code() == 10
 	bad == [] and texts_ok
 }
 
@@ -476,4 +476,63 @@ expect {
 expect {
 	dated = [{ id: "0.1.0+x", published_at: 1_760_000_000 }, { id: n1, published_at: 1_760_000_000 }]
 	Pin.sort_order({ a: n1, b: "0.1.0+x", times: dated }) == Same and Pin.sort_order({ a: "0.1.0+x", b: n1, times: dated }) == Same
+}
+
+# Slice 269c2 (docs/slices/269c-release-selection.md, "269c2 tests"), B7, B8, RQ7 (a), RQ2 (c), Q648. Rules: R-WS4 R-RP1 R-RP2 R-NS5 R-NS7.
+# RQ7 (a): members (the workspace, or a header and `talon.toml`) with `roc:` pins of 2 lines (a release and a nightly) are a conflict: kind `NoTuple` (exit 10, as R-RP2), not `Usage`. Nothing crosses a line with no name, so the text names the members and the pins, and has ONE fix: `tln roc use <id>`
+# (`tln upgrade roc` stays in a line, so it does not settle it). The text is a proposal (TW24): `members have roc pins of 2 lines: <file> <pin>, <file> <pin>. Run tln roc use <id>.` Pins of one line that differ keep the text and the exit 2 of today (the first rows).
+# B8: a pin of the other line than a `>=` bound is outside (R-RP2: exit 10; `--frozen`: exit 14), as for a semver range. These rows are guards: `Pin.admits` has this since slice 269a2.
+expect {
+	member = |file, pin, changes| { file, pin, changes }
+	none = Err(NoPin)
+	decide = |members, compiler, req, nightly| Pin.decide({ members, compiler, compiler_from: Path, toolchain: Err(Unset), role: Lock, req, nightly, no_check: Bool.False })
+	shown = |r| match r {
+		Ok(d) => Ok((d.held, d.outside))
+		Err(fail) => Err((fail.kind.code(), fail.message))
+	}
+	a = "/w/a/main.roc"
+	b = "/w/b/main.roc"
+	c = "/w/c/main.roc"
+	rows = [
+		("2 nightlies that differ: exit 2 as before (guard)", decide([member(a, Ok(n1), Bool.True), member(b, Ok(n2), Bool.True)], Ok(n1), Err(Unset), Bool.True), Err((2, "members have different roc pins: ${a} ${n1}, ${b} ${n2}. Run tln roc use <id> or tln upgrade roc."))),
+		("2 releases that differ: exit 2 as before (guard)", decide([member(a, Ok("0.1.0"), Bool.True), member(b, Ok("0.1.1"), Bool.True)], Ok(n1), Err(Unset), Bool.True), Err((2, "members have different roc pins: ${a} 0.1.0, ${b} 0.1.1. Run tln roc use <id> or tln upgrade roc."))),
+		("RQ7 (a): a nightly and a release: exit 10, both named, `roc use` only", decide([member(a, Ok(n1), Bool.True), member(b, Ok("0.1.0"), Bool.True)], Ok(n1), Err(Unset), Bool.True), Err((10, "members have roc pins of 2 lines: ${a} ${n1}, ${b} 0.1.0. Run tln roc use <id>."))),
+		("RQ7 (a): the release first, the members in their order", decide([member(a, Ok("0.1.0"), Bool.True), member(b, Ok(n1), Bool.True)], Ok(n1), Err(Unset), Bool.True), Err((10, "members have roc pins of 2 lines: ${a} 0.1.0, ${b} ${n1}. Run tln roc use <id>."))),
+		("RQ7 (a): 2 nightlies and a release, a member with no pin: the members with a pin, in order", decide([member(a, Ok(n1), Bool.True), member(b, none, Bool.True), member(c, Ok("0.1.0"), Bool.True), member("/w/d/main.roc", Ok(n2), Bool.True)], Ok(n1), Err(Unset), Bool.True), Err((10, "members have roc pins of 2 lines: ${a} ${n1}, ${c} 0.1.0, /w/d/main.roc ${n2}. Run tln roc use <id>."))),
+		("a prerelease and a nightly: the prerelease is a stable-line id, so 2 lines", decide([member(a, Ok(n1), Bool.True), member(b, Ok("0.1.0-RC2"), Bool.True)], Ok(n1), Err(Unset), Bool.True), Err((10, "members have roc pins of 2 lines: ${a} ${n1}, ${b} 0.1.0-RC2. Run tln roc use <id>."))),
+		("B8: a nightly pin, the range `>=0.1.0`: outside (guard)", decide([member(a, Ok(n1), Bool.True)], Ok(n1), Ok(AtLeast("0.1.0")), Bool.True), Ok((Ok(n1), Ok(n1)))),
+		("B8: a release pin, the range `>=<nightly>`: outside (guard)", decide([member(a, Ok("0.1.0"), Bool.True)], Ok(n1), Ok(AtLeast(n1)), Bool.True), Ok((Ok("0.1.0"), Ok("0.1.0")))),
+		("B8: a release pin, the range `>=0.0.9`: inside (guard)", decide([member(a, Ok("0.1.0"), Bool.True)], Ok(n1), Ok(AtLeast("0.0.9")), Bool.True), Ok((Ok("0.1.0"), Err(None)))),
+		("RQ2 (a): a release pin, the range `*`: inside (guard)", decide([member(a, Ok("0.1.0"), Bool.True)], Ok(n1), Ok(Any), Bool.True), Ok((Ok("0.1.0"), Err(None)))),
+		("RQ2 (a): a nightly pin, the range `*`: inside (guard)", decide([member(a, Ok(n1), Bool.True)], Ok(n1), Ok(Any), Bool.True), Ok((Ok(n1), Err(None)))),
+	]
+	bad = rows.keep_if(|(_, got, want)| shown(got) != want).map(|(label, got, want)| (label, want, shown(got)))
+	dbg bad
+	bad == []
+}
+
+# Slice 269c2 (Q269c2-5 (a), the user), B8, RQ2 (c), R-RP2, R-NS7. A pin that is in the other line than a `>=` bound (or a semver range, which admits releases only) is not fixed by `tln upgrade roc`: it stays in the line of the pin. So the text of `Pin.outside_failure` says that the pin
+# is in another line, and names `tln roc use <id>` only (a proposal, TW24): `the roc pin <pin> is in another line than [toolchain] roc (<req text>). Run tln roc use <id>.` A pin of the same line that is outside the range keeps the text of today (guards), also with the switch off.
+# The semver range with a nightly pin is the same case (R-NS7: releases only); that row is a reading of the answer, not named by it.
+expect {
+	text = |pin, req_text, nightly, source| Pin.outside_failure({ pin, req_text, nightly, source }).line()
+	other = |pin, range| "tln: error[no_tuple]: the roc pin ${pin} is in another line than [toolchain] roc (${range}). Run tln roc use <id>."
+	off = |pin, source, follow| "tln: error[no_tuple]: the roc pin ${pin} is a nightly, and nightly is false (set by ${source}). ${follow}"
+	same = |pin, range| "tln: error[no_tuple]: the roc pin ${pin} is outside [toolchain] roc (${range}). Run tln upgrade roc or tln roc use <id>."
+	rows = [
+		("a nightly pin, the bound is a release", text(n1, Ok(">=0.1.0"), Bool.True, Default), other(n1, ">=0.1.0")),
+		("a release pin, the bound is a nightly", text("0.1.0", Ok(">=${n2}"), Bool.True, Default), other("0.1.0", ">=${n2}")),
+		("a nightly pin, a semver range (releases only)", text(n1, Ok("0.1.*"), Bool.True, Default), other(n1, "0.1.*")),
+		("guard: a nightly pin below a nightly bound: the text of today", text(n1, Ok(">=${n2}"), Bool.True, Default), same(n1, ">=${n2}")),
+		("guard: a release pin below a release bound", text("0.1.0", Ok(">=0.2.0"), Bool.True, Default), same("0.1.0", ">=0.2.0")),
+		("guard: a release pin outside a semver range", text("0.1.0", Ok("^1"), Bool.True, Default), same("0.1.0", "^1")),
+		# Lead ruling (Q269c2-3, Q269c2-5): the switch is off in the global config.toml or by TALON_NIGHTLY: `upgrade roc` keeps the pin, so the text names `tln roc use <id>` only. In talon.toml `upgrade roc` moves the pin to a release: the text is as before.
+		("the switch off in config.toml: `roc use` only", text(n1, Err(Unset), Bool.False, Config), off(n1, "nightly in config.toml", "Run tln roc use <id>.")),
+		("the switch off by TALON_NIGHTLY: `roc use` only", text(n1, Err(Unset), Bool.False, Env), off(n1, "TALON_NIGHTLY", "Run tln roc use <id>.")),
+		("the switch off in config.toml, with a range", text(n1, Ok("*"), Bool.False, Config), off(n1, "nightly in config.toml", "Run tln roc use <id>.")),
+		("guard: the switch off in talon.toml: `upgrade roc` is the fix", text(n1, Err(Unset), Bool.False, Toml), off(n1, "[toolchain] nightly in talon.toml", "Run tln upgrade roc or tln roc use <id>.")),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
 }

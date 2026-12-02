@@ -384,3 +384,19 @@ expect {
 	dbg note
 	bad == [] and note == "roc ${c5} is not used, ${c4} is chosen: lib 1.1.0 fails the unit check on ${c5}"
 }
+
+# Slice 269c2 (docs/slices/269c-release-selection.md, "269c2 tests"), B6, Q648. Rules: R-UP2 R-UP6 R-C9. `Lags.nightly` with a release H: N and the compiler of the tuple are in one line (the domain of `upgrade roc` is the line of H), and "older" is the version, never the date.
+# Guards (green today: 2 releases have the version order in `PinOrder.order_of`): a lag when the tuple got a version below N, no lag for N itself or for a version above N (H stays in the search outside the age window, R-C9); `0.1.9` is below `0.1.10`.
+expect {
+	lag = |newest, got| Lags.nightly({ newest: Ok(newest), got: Ok(got), releases: [], checks: [], inferred: [], used: [] }).is_ok()
+	rows = [
+		("got 0.1.0, N 0.1.1: a lag", lag("0.1.1", "0.1.0"), Bool.True),
+		("got N", lag("0.1.1", "0.1.1"), Bool.False),
+		("got 0.1.1 (H, above N)", lag("0.1.0", "0.1.1"), Bool.False),
+		("got 0.1.9, N 0.1.10: a version is not a text", lag("0.1.10", "0.1.9"), Bool.True),
+		("got 0.1.10, N 0.1.9", lag("0.1.9", "0.1.10"), Bool.False),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

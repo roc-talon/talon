@@ -1,0 +1,3 @@
+tln: error[no_tuple]: members have roc pins of 2 lines: $PROJECT/ws2/apps/a/main.roc nightly-2026-10-09-9d9d9d9, $PROJECT/ws2/apps/b/main.roc 0.1.0. Run tln roc use <id>.
+tln: error[no_tuple]: members have roc pins of 2 lines: $PROJECT/ws2/apps/a/main.roc nightly-2026-10-09-9d9d9d9, $PROJECT/ws2/apps/b/main.roc 0.1.0. Run tln roc use <id>.
+tln: error[no_tuple]: members have roc pins of 2 lines: $PROJECT/ws2/apps/a/main.roc nightly-2026-10-09-9d9d9d9, $PROJECT/ws2/apps/b/main.roc 0.1.0. Run tln roc use <id>.

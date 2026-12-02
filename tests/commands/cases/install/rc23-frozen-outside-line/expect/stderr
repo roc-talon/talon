@@ -1,0 +1,4 @@
+tln: error[no_tuple]: the roc pin nightly-2026-10-09-9d9d9d9 is in another line than [toolchain] roc (>=0.1.0). Run tln roc use <id>.
+tln: error[frozen]: the header does not satisfy talon.toml: the roc pin nightly-2026-10-09-9d9d9d9 is outside [toolchain] roc (>=0.1.0)
+tln: error[no_tuple]: the roc pin 0.1.0 is in another line than [toolchain] roc (>=nightly-2026-10-08-8c8c8c8). Run tln roc use <id>.
+tln: error[frozen]: the header does not satisfy talon.toml: the roc pin 0.1.0 is outside [toolchain] roc (>=nightly-2026-10-08-8c8c8c8)

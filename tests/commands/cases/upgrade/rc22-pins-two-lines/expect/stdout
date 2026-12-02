@@ -1,0 +1,6 @@
+== install --file ws2/apps/a/main.roc
+exit 10
+== upgrade json --file ws2/apps/a/main.roc
+exit 10
+== upgrade roc --file ws2/apps/a/main.roc
+exit 10

@@ -271,3 +271,140 @@ expect {
 	dbg bad_movable
 	bad == [] and bad_optional == [] and bad_movable == []
 }
+
+# Slice 269c2 (docs/slices/269c-release-selection.md, section "269c2 tests"): `upgrade` and `upgrade roc` under two lines. B6, B7, B9. Rules: R-UP1 R-SP12 R-SP9 R-UP6 R-NS3 R-NS7 R-C9 R-WS4 R-RP1 (Q648: the final rule text is not written yet. RQ2 (a) and (c), RQ7 (a)).
+# The domain of a free compiler is the line of H, the compiler that the header holds (a nightly, or a release by version). N, the askable ids, the optional downloads and the values of a held move are all in that line. The other line has no part: no compiler of it is
+# chosen, probed, or downloaded. Never below H: a release is below H by version, never by date, also when H is not in the list (`0.1.5` against a list that has `0.1.3`). A `[toolchain] roc` range admits its own line only (`>=<release>` and a semver range: releases, `>=<nightly>`: nightlies, RQ2 (c)).
+# World: the nightlies n1 to n6 of expect 1 (n6 is hidden by min-release-age) and 5 releases. 0.1.0 is old (25 days), 0.1.1 to 0.1.3 are old enough, 0.1.4 is 1 day old (hidden). The list: nightlies, then releases, each newest first. Today (before 269c2) the order across the lines is the date, so N is
+# a release when H is a nightly, and a nightly when H is a release (red on a value). The release rows come from the release list that 269b1 reads for `roc update`; 269c2 reads it for `upgrade` too.
+r010 = "0.1.0"
+
+r011 = "0.1.1"
+
+r012 = "0.1.2"
+
+r013 = "0.1.3"
+
+r014 = "0.1.4"
+
+two_lines = [rel(n6, 1), rel(n5, 2), rel(n4, 3), rel(n3, 5), rel(n2, 6), rel(n1, 7), rel(r014, 1), rel(r013, 6), rel(r012, 8), rel(r011, 10), rel(r010, 25)]
+
+view_line = |f| {
+	got = NightlyPlan.pick(f)
+	(
+		match got.newest {
+			Ok(id) => nm(id)
+			Err(NoneKnown) => "none"
+		},
+		got.askable.map(nm),
+		got.domain.map(nm),
+	)
+}
+
+line_world = { ..base, releases: two_lines }
+
+nights = ["n6", "n5", "n4", "n3", "n2", "n1"]
+
+stables = [r014, r013, r012, r011, r010]
+
+# B6, R-UP1, R-SP12, R-UP6: `upgrade roc`, the compilers of the line of H. A nightly H: the nightlies only. A release H: the releases only, by version.
+expect {
+	rows = [
+		("H a nightly: N is the newest allowed nightly, never a release", view_line(line_world), ("n5", ["n5", "n3"], nights)),
+		("H a nightly, n4 and a release installed: n4 is askable, the release is not", view_line({ ..line_world, installed: [r013, n4] }), ("n5", ["n5", "n4", "n3"], nights)),
+		("H a nightly, min-release-age 0: N is n6, not 0.1.4", view_line({ ..line_world, min_age: 0 }), ("n6", ["n6", "n3"], nights)),
+		("H a release: N is the newest allowed release, never a nightly", view_line({ ..line_world, held: r010 }), (r013, [r013, r010], stables)),
+		("H a release, a nightly and 0.1.1 installed: 0.1.1 is askable, the nightly is not", view_line({ ..line_world, held: r010, installed: [n4, r011] }), (r013, [r013, r011, r010], stables)),
+		("H a release, min-release-age 0: N is 0.1.4", view_line({ ..line_world, held: r010, min_age: 0 }), (r014, [r014, r010], stables)),
+		("H a release that is not in the list and is newer than all: never below H, H alone is askable (N is older than H, as a nightly H of expect 1)", view_line({ ..line_world, held: "0.1.5", installed: [r011] }), (r013, ["0.1.5"], stables)),
+		("H a release that is not in the list and is older than all (M3): H is the oldest, it is added last", view_line({ ..line_world, held: "0.0.9", installed: [r011] }), (r013, [r013, r011, "0.0.9"], stables)),
+		("H a nightly that is not in the list and is newer than all: H alone is askable, N is n5", view_line({ ..line_world, held: "nightly-2026-10-09-9999999" }), ("n5", ["n9"], nights)),
+		("a list with releases only, H a nightly: no N, H alone, no domain", view_line({ ..line_world, releases: [rel(r011, 10), rel(r010, 25)] }), ("none", ["n3"], [])),
+		("a list with nightlies only, H a release: no N, H alone, no domain", view_line({ ..line_world, releases: [rel(n5, 2), rel(n4, 3)], held: r010 }), ("none", [r010], [])),
+		("`nightly = false`, H a release: the releases only, as before", view_line({ ..line_world, held: r010, nightly: Bool.False }), (r013, [r013, r010], stables)),
+		("RQ2 (c): H a nightly, the range `>=0.1.0`: no nightly is admitted, so no N", view_line({ ..line_world, req: AtLeast(r010) }), ("none", ["n3"], nights)),
+		("RQ2 (c): H a release, the range `>=<nightly>`: no release is admitted, so no N", view_line({ ..line_world, held: r010, req: AtLeast(n2) }), ("none", [r010], stables)),
+		("R-NS7: H a nightly, the range `0.1.*` (releases only): no N", view_line({ ..line_world, req: Semver("0.1.*") }), ("none", ["n3"], nights)),
+		("R-NS7: H a release, the range `^0.1`: N is 0.1.3 (guard)", view_line({ ..line_world, held: r010, req: Semver("^0.1") }), (r013, [r013, r010], stables)),
+		("RQ2 (a): H a nightly, the range `*`: the nightlies (guard)", view_line({ ..line_world, req: Any }), ("n5", ["n5", "n3"], nights)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# B6, F5, Q648: a version is not a date. `0.1.5` was published after `0.2.0` (a release branch): H `0.2.0` has no move down, and H `0.1.5` moves up to `0.2.0`. N never depends on the days of the list.
+expect {
+	list = [rel(n5, 2), rel(n4, 3), rel("0.1.5", 3), rel("0.2.0", 30)]
+	rows = [
+		("H 0.2.0: N is 0.2.0, 0.1.5 is not askable also when it is installed", view_line({ ..line_world, releases: list, held: "0.2.0", installed: ["0.1.5"] }), ("0.2.0", ["0.2.0"], ["0.1.5", "0.2.0"])),
+		("H 0.1.5: N is 0.2.0", view_line({ ..line_world, releases: list, held: "0.1.5" }), ("0.2.0", ["0.1.5", "0.2.0"], ["0.1.5", "0.2.0"])),
+		("H 0.1.9, a list with 0.1.10: a version is not a text", view_line({ ..line_world, releases: [rel("0.1.10", 5), rel("0.1.9", 6)], held: "0.1.9" }), ("0.1.10", ["0.1.10", "0.1.9"], ["0.1.10", "0.1.9"])),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# B6, B9, R-UP6 R-DL2 R-DL6 R-NS3: the optional downloads of a free compiler are in the line of H. Newest first (the order of the list). A nightly is never optional for a release H, and a release never for a nightly H.
+# B6, R-RP4 R-SP23: the values of a held move are in the line of H.
+expect {
+	opt = |f| NightlyPlan.optional(f).ids.map(nm)
+	mov = |f| NightlyPlan.movable(f).map(nm)
+	rows = [
+		("optional, H 0.1.0: 0.1.2 and 0.1.1 (N is 0.1.3, H is the baseline), no nightly", opt({ ..line_world, held: r010 }), [r012, r011]),
+		("optional, H 0.1.0, 0.1.1 installed: 0.1.2", opt({ ..line_world, held: r010, installed: [r011] }), [r012]),
+		("optional, H n3: n4 (N is n5), no release", opt(line_world), ["n4"]),
+		("optional, H 0.1.5 (not in the list, above all): none", opt({ ..line_world, held: "0.1.5" }), []),
+		("movable, H 0.1.0, installed 0.1.1, n4, 0.1.3: the releases, H last", mov({ ..line_world, held: r010, installed: [r011, n4, r013] }), [r013, r011, r010]),
+		("movable, H n3, installed n4, 0.1.3, n2: n4 and H", mov({ ..line_world, installed: [n4, r013, n2] }), ["n4", "n3"]),
+		("movable, H 0.1.2, installed 0.1.1 (older), 0.1.3, 0.1.0 (older): 0.1.3 and H", mov({ ..line_world, held: r012, installed: [r011, r013, r010] }), [r013, r012]),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# B7, RQ7 (a), R-WS4 R-RP1 R-SP12 (Q648): members with `roc:` pins of one line: the newest (a release by version, with `times` empty too: 0.1.10 is newer than 0.1.9). Pins of 2 lines: no member is unified (nothing crosses a line with no name),
+# so `differ` is false and the rows stay different, and `Pin.decide` stops (the next `expect` of `PinTest`, exit 10, the text names both, `tln roc use <id>` settles it). 2 lines are 2 lines also with 3 members (2 nightlies and a release).
+expect {
+	row = |file, pin| { file, pin, changes: Bool.False }
+	shown = |f| {
+		got = NightlyPlan.unify(f)
+		(got.members.map(|m| (m.file, m.pin.map_err(|_| "none"))), got.differ)
+	}
+	a = row("/w/a/main.roc", Ok(n3))
+	b = row("/w/b/main.roc", Ok(n5))
+	c = row("/w/c/main.roc", Err(NoPin))
+	x = row("/w/x/main.roc", Ok(r010))
+	y = row("/w/y/main.roc", Ok(r011))
+	p9 = row("/w/p/main.roc", Ok("0.1.9"))
+	p10 = row("/w/q/main.roc", Ok("0.1.10"))
+	rows = [
+		("2 releases: both are the newest by version (guard)", shown({ members: [x, y], free: Bool.True }), ([("/w/x/main.roc", Ok(r011)), ("/w/y/main.roc", Ok(r011))], Bool.True)),
+		("2 releases in the other order (guard)", shown({ members: [y, x], free: Bool.True }), ([("/w/y/main.roc", Ok(r011)), ("/w/x/main.roc", Ok(r011))], Bool.True)),
+		("0.1.9 and 0.1.10: a version is not a text (guard)", shown({ members: [p9, p10], free: Bool.True }), ([("/w/p/main.roc", Ok("0.1.10")), ("/w/q/main.roc", Ok("0.1.10"))], Bool.True)),
+		("a nightly and a release: no unify", shown({ members: [a, x], free: Bool.True }), ([("/w/a/main.roc", Ok(n3)), ("/w/x/main.roc", Ok(r010))], Bool.False)),
+		("a release and a nightly, the other order: no unify", shown({ members: [x, a], free: Bool.True }), ([("/w/x/main.roc", Ok(r010)), ("/w/a/main.roc", Ok(n3))], Bool.False)),
+		("2 nightlies and a release: no unify, not even the nightlies", shown({ members: [a, b, x], free: Bool.True }), ([("/w/a/main.roc", Ok(n3)), ("/w/b/main.roc", Ok(n5)), ("/w/x/main.roc", Ok(r010))], Bool.False)),
+		("a member with no pin keeps none, the 2 lines stay", shown({ members: [a, c, x], free: Bool.True }), ([("/w/a/main.roc", Ok(n3)), ("/w/c/main.roc", Err("none")), ("/w/x/main.roc", Ok(r010))], Bool.False)),
+		("a held nightly (free false): the pins stay different, as before", shown({ members: [a, x], free: Bool.False }), ([("/w/a/main.roc", Ok(n3)), ("/w/x/main.roc", Ok(r010))], Bool.False)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# Slice 269c2 (Q269c2-4 (a), the user): H with no line (a user build `link-`, `git-`, `copy-` that a hand edit holds): no free compiler. N is none, H alone is askable and a value, no compiler is optional, and the domain is empty (no id of the list has the line of H).
+expect {
+	rows = [
+		("link- build: no N, H alone, no domain", view_line({ ..line_world, held: "link-dev" }), ("none", ["link-dev"], [])),
+		("git- build: no N, H alone", view_line({ ..line_world, held: "git-0123abcd", installed: [n4, r011] }), ("none", ["git-0123abcd"], [])),
+		("copy- build: no N, H alone", view_line({ ..line_world, held: "copy-fix-1" }), ("none", ["copy-fix-1"], [])),
+	]
+	opt = NightlyPlan.optional({ ..line_world, held: "link-dev", installed: [n4] }).ids
+	mov = NightlyPlan.movable({ ..line_world, held: "link-dev", installed: [n4, r011] })
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == [] and opt == [] and mov == ["link-dev"]
+}

@@ -1,0 +1,4 @@
+== upgrade roc --file p1/main.roc
+note: nightly is false (set by nightly in config.toml), so the roc pin nightly-2026-10-12-2a2a2a2 stays. To use a release, run: tln roc use <release>
+nothing to change
+exit 0

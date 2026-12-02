@@ -8,6 +8,7 @@ import Launch
 import Mode
 import Net
 import Nightlies
+import Pin
 import Probe
 import ProbeFetch
 import ProbeRange
@@ -61,6 +62,9 @@ ProbeSearch :: [].{
 		flag : Try(Answer, [NoFlag]),
 		yes : Bool,
 		mode : Mode,
+
+		## Slice 269c2 (B9, Q648): the `roc:` pin of the project. The search is in the line of the pin: a release pin reads the release list only, and no compiler of the other line is probed or downloaded. No pin: the nightlies, as before.
+		pin : Try(Str, [NoPin]),
 	}
 
 	## What the search found: the range, `facts` (R-PB9: only the facts that this run probed, in the probe order, not the stored rows), the number of probes that started, the failure of the budget when `probe.max` cut a round, the number of releases of D with no fact (for `ProbeCmd.stop`), and the number of compilers that the search downloaded.
@@ -69,7 +73,13 @@ ProbeSearch :: [].{
 	run! : Fx, ProbeSearch.Run => Try(ProbeSearch.Found, Fail)
 	run! = |fx, run| {
 		host = Toolchain.host(fx.platform!())?
-		listed = Nightlies.list!(fx, { net: run.net, roots: run.roots, now: run.?real ?? run.now, offline: run.offline, host })?
+		list_facts = { net: run.net, roots: run.roots, now: run.?real ?? run.now, offline: run.offline, host }
+		stable = match run.pin {
+			Ok(pin) => Pin.same_line(pin, "0.0.0")
+			Err(NoPin) => Bool.False
+		}
+		# Slice 269c2 (B9): each list has one line, so D, the askable ids and the downloads are in the line of the pin.
+		listed = if (stable) Nightlies.list_stable!(fx, list_facts)? else Nightlies.list!(fx, list_facts)?
 		domain = Nightlies.candidates(listed.releases).map(|r| r.id)
 		allowed = Toolchain.domain({ releases: listed.releases, now: run.now, min_age: run.min_age, nightly: run.nightly, exclude: run.exclude }).auto
 		askable = allowed.keep_if(|id| run.installed.contains(id))

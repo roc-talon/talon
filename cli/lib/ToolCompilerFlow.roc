@@ -40,7 +40,8 @@ ToolCompilerFlow :: [].{
 			Use(id) => return Ok(own(id))
 			Missing(id) => id
 		}
-		ids = ToolCompiler.candidates(installed)
+		# Slice 269c2 (Q269c2-1 (b), R-T17): the line of the pin first, then the other line.
+		ids = ToolCompiler.candidates_for({ installed, pin: Ok(pin) })
 		facts = Facts.load!(fx, { roots: run.roots, keys: ToolCompiler.evidence_keys({ pf: run.pf, target: run.target, ids }) })?
 		match ToolCompiler.evidence({ ids, pf: run.pf, target: run.target, digest: ToolCompiler.digest({ bundle: run.bundle, hashes: run.hashes }), facts }) {
 			Ok(id) => {

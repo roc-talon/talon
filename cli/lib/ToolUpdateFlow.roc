@@ -147,7 +147,8 @@ evidenced! = |fx, kind, base, items| {
 	for item in items {
 		$known = $known.append(
 			match item {
-				Build(job) if missing(job) => match ToolCompiler.evidence({ ids, pf: closure(job).pf, target: closure(job).target, digest: ToolCompiler.digest({ bundle: job.bundle.hash, hashes: job.bundle.hashes }), facts }) {
+				# Slice 269c2 (Q269c2-1 (b), R-T17): the line of the pin of the job first, then the other line.
+				Build(job) if missing(job) => match ToolCompiler.evidence({ ids: ToolCompiler.candidates_for({ installed, pin: Ok(job.id) }), pf: closure(job).pf, target: closure(job).target, digest: ToolCompiler.digest({ bundle: job.bundle.hash, hashes: job.bundle.hashes }), facts }) {
 					Ok(id) => {
 						fx.err!("${ToolCompiler.built_line({ id, pin: job.id })}\n")
 						Build({ ..job, id })

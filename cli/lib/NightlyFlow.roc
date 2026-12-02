@@ -68,10 +68,29 @@ NightlyFlow :: [].{
 
 	## `held` is H, the compiler of the header (`Pin.Decision.held`). `snapshot` is the time of `--snapshot` (R-C7). The steps and the prompt table are in the comment above.
 	plan! : Fx, ResolveBase.Request, ResolveBase.Loaded, ResolveBase.Settings, { held : Str, snapshot : Try(U64, [None]) } => Try(NightlyFlow.Plan, Fail)
-	plan! = |fx, request, loaded, settings, facts| match listed!(fx, request) {
-		# R-RG9: a list read that fell back makes the rest of the plan `direct` (the offers read the GitHub list), and `fell` goes to the caller.
-		Ok(read) => known!(fx, ResolveBase.routed(request, read.fell), { loaded, settings }, { held: facts.held, snapshot: facts.snapshot, releases: read.releases, fell: read.fell })
-		Err(fail) => if (request.names.contains("roc")) Err(fail) else Ok({ free: Err(Held), releases: Ok([]), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Ok("the compiler list could not be read; roc stays ${facts.held}"), fell: Err(None) })
+
+	##
+	## Slice 269c2 (B6, Q648, Q269c2-3, Q269c2-4): the free compiler stays in the line of H. `NightlyPlan.switch_line`: `Stays` (the switch is off in `config.toml` or by `TALON_NIGHTLY`, H a nightly) reads no list and gives the plan of a held compiler with the note of `NightlyPlan.switch_note`;
+	## `Releases` (the switch is off in `talon.toml`) picks in the release line. H of no line (a `git-`, `link-`, `copy-` build) reads no list: no free compiler. In `direct` mode a release H (or `Releases`) reads the release list too (`Nightlies.list_lines!`).
+	plan! = |fx, request, loaded, settings, facts| {
+		switch = { held: facts.held, nightly: settings.nightly, source: settings.nightly_from }
+		line = NightlyPlan.switch_line(switch)
+		held_plan = |note| Ok({ free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note, fell: Err(None) })
+		match line {
+			Stays => return stays!(fx, request, { held: facts.held, note: NightlyPlan.switch_note(switch).map_ok(|text| text.drop_prefix("note: ")) })
+			_ => {}
+		}
+		if (!Pin.same_line(facts.held, facts.held)) return held_plan(Err(None))
+		pick_line = match line {
+			Releases => Releases
+			_ => Own
+		}
+		stable = pick_line == Releases or Pin.same_line(facts.held, "0.0.0")
+		match listed!(fx, request, stable) {
+			# R-RG9: a list read that fell back makes the rest of the plan `direct` (the offers read the GitHub list), and `fell` goes to the caller.
+			Ok(read) => known!(fx, ResolveBase.routed(request, read.fell), { loaded, settings }, { held: facts.held, snapshot: facts.snapshot, releases: read.releases, fell: read.fell, line: pick_line })
+			Err(fail) => if (request.names.contains("roc")) Err(fail) else Ok({ free: Err(Held), releases: Ok([]), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Ok("the compiler list could not be read; roc stays ${facts.held}"), fell: Err(None) })
+		}
 	}
 }
 
@@ -81,9 +100,18 @@ is_free = |request| request.command == Upgrade and NightlyPlan.scope(request.nam
 
 # Step 1: the list of the host. `--offline` with no cached page is a failure.
 # Slice 206e2 (R-CV1, R-AP19, Design Q489): with a registry the list is the registry list (`ResolveBase.list_first`, `log:N` hides the rows above N). A list that cannot be read acts as in `direct`.
-listed! : Fx, ResolveBase.Request => Try({ releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]) }, Fail)
-listed! = |fx, request| {
+# Slice 269c2 (B6, Q650 D7): `stable` (a release H, or the release line of `Releases`) in `direct` mode reads the release list of `roc-lang/roc` after the nightlies (`Nightlies.list_lines!`).
+listed! : Fx, ResolveBase.Request, Bool => Try({ releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]) }, Fail)
+listed! = |fx, request, stable| {
 	host = Toolchain.host(fx.platform!())?
+	match ResolveBase.list_first(request) {
+		Direct if stable => {
+			both = Nightlies.list_lines!(fx, { net: request.net, roots: request.roots, now: request.?real ?? request.now, offline: request.offline, host })?
+			if (both.source == Missing) return Err(Toolchain.offline_no_list({}))
+			return Ok({ releases: both.releases, fell: Err(None) })
+		}
+		_ => {}
+	}
 	# Slice 269b (Q651 (D)): the list is for a compiler download: no fall back of R-RG9.
 	found = Nightlies.list_of!(fx, { net: request.net, roots: request.roots, now: request.?real ?? request.now, offline: request.offline, host, source: ResolveBase.list_first(request), fall: Bool.False })?
 	if (found.source == Missing) return Err(Toolchain.offline_no_list({}))
@@ -91,7 +119,7 @@ listed! = |fx, request| {
 }
 
 # Steps 2 to 4 with a list of compilers.
-known! : Fx, ResolveBase.Request, { loaded : ResolveBase.Loaded, settings : ResolveBase.Settings }, { held : Str, snapshot : Try(U64, [None]), releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]) } => Try(NightlyFlow.Plan, Fail)
+known! : Fx, ResolveBase.Request, { loaded : ResolveBase.Loaded, settings : ResolveBase.Settings }, { held : Str, snapshot : Try(U64, [None]), releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]), line : [Own, Releases] } => Try(NightlyFlow.Plan, Fail)
 known! = |fx, request, ctx, run| {
 	toolchains = Launch.toolchains!(fx, request.roots)
 	intent = ctx.loaded.intent.toolchain
@@ -99,7 +127,7 @@ known! = |fx, request, ctx, run| {
 		Ok(found) => [found.id]
 		Err(NoCompiler) => []
 	}
-	picked = NightlyPlan.pick({ releases: run.releases, req: intent.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed: toolchains.concat(on_path) })
+	picked = NightlyPlan.pick_in({ releases: run.releases, req: intent.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed: toolchains.concat(on_path) }, run.line)
 	newest = match picked.newest {
 		Ok(id) => id
 		Err(NoneKnown) => return Err(Toolchain.range_failed({ req_text: intent.roc_text ?? "*", switch: { nightly: ctx.settings.nightly, source: ctx.settings.nightly_from } }))
@@ -127,11 +155,35 @@ known! = |fx, request, ctx, run| {
 			Present(_) => {}
 		}
 	}
-	optional = NightlyPlan.optional({ releases: run.releases, req: intent.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed: toolchains.concat(on_path) })
+	optional = NightlyPlan.optional_in({ releases: run.releases, req: intent.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed: toolchains.concat(on_path) }, run.line)
 	only_held = picked.askable.all(|id| Pin.same_id(id, run.held))
 	# R-C16 (slice 084): N is a new choice when it is not H. A young N that only a pattern kept gets the note.
 	note = if (Pin.same_id(newest, run.held)) Err(None) else Toolchain.kept_note({ id: newest, releases: run.releases, now: request.now, min_age: ctx.settings.min_age, exclude: ctx.settings.exclude })
 	Ok({ releases: Ok(run.releases), free: if (only_held) Err(Held) else Ok(picked.askable), newest: picked.newest, optional: if (only_held) { ids: [], sizes: [] } else optional, downloads: $installed, note, fell: run.fell })
+}
+
+# Slice 269c2 (Q269c2-3): `Stays`, H is held with the note and no list is read. Steps 2 to 4 with no N: H is the baseline (R-BL3), a required download when it is not installed (one `Launch.toolchains!`).
+stays! : Fx, ResolveBase.Request, { held : Str, note : Try(Str, [None]) } => Try(NightlyFlow.Plan, Fail)
+stays! = |fx, request, run| {
+	toolchains = Launch.toolchains!(fx, request.roots)
+	missing = Compiler.find({ id: run.held, installed: toolchains, path: request.compiler }).is_err()
+	var $installed = 0
+	if missing and Pin.has_source(run.held) {
+		base = offers!(fx, request, [run.held])?
+		asked!(fx, request, { new: [], base, held: run.held, picked: request.selected == "" })?
+		for offer in base {
+			match offer {
+				Download(d) => {
+					done = RocInstall.install_offer!(fx, d)?
+					if done.how == Installed {
+						$installed = $installed + 1
+					}
+				}
+				Present(_) => {}
+			}
+		}
+	}
+	Ok({ free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: $installed, note: run.note, fell: Err(None) })
 }
 
 # Step 3: `RocInstall.offer!` for each id, in order. An id that is installed after all (`Present`) is no download.

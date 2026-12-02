@@ -1,0 +1,2 @@
+R-PB3 R-PB4 R-NS3 R-EP5 R-EP11 R-C7 Q648 (slice 269c2, B9, F5, F13). TALON_REGISTRY=direct. GUARD (green today): the mirror of `rc24`.
+`tln probe json --range` with the header pin n09 (a nightly). The same world as rc24: 0.1.0 and 0.1.1 are installed and listed, the unit probe of json passes everywhere. The search is over the nightlies: the range is `n09 .. n10`, both ends real, exit 0. The release list is not read (D7), no release is probed.

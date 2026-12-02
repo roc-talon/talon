@@ -277,6 +277,16 @@ rows_of = |loaded, project| {
 	(if (named.is_empty()) loaded.members else named).join_map(|m| m.locked.rows)
 }
 
+# Slice 269c2 (B9, Q648): the `roc:` pin of the members that `rows_of` reads (the named member, else all), the first one. `probe --range` searches in its line.
+range_pin : ResolveBase.Loaded, Project -> Try(Str, [NoPin])
+range_pin = |loaded, project| {
+	named = loaded.members.keep_if(|m| m.file == (project.file ?? ""))
+	match (if (named.is_empty()) loaded.members else named).keep_oks(|m| m.locked.roc).first() {
+		Ok(pin) => Ok(pin)
+		Err(_) => Err(NoPin)
+	}
+}
+
 # No `--range` (R-PB2): the compiler that `verify` selects, then one unit check or the project probes.
 single! : Fx, ResolveBase.Request, ProbeCmd.Target => Try(Finished, Fail)
 single! = |fx, request, target| {
@@ -334,6 +344,7 @@ ranged! = |fx, request, target| {
 			flag: request.downloads.probe,
 			yes: request.prompt.yes,
 			mode: request.prompt.mode,
+			pin: range_pin(loaded, request.project),
 		},
 	)?
 	Ok({

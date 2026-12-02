@@ -54,10 +54,25 @@ ToolCompiler :: [].{
 	## R-T17, R-EP4 (P1: no registry, so no release is swept and each release is an epoch of its own, so no release is "in the epoch of the pin" and the pin is not installed here): the releases that option 2 tries and that the evidence pass reads, from the
 	## installed ids of `Launch.toolchains!`. A local build (`git-<name>`, `link-<name>`, `copy-<name>`, `Compiler.kind` `Local`) is not a release and is dropped. The others are ordered newer before older (`Pin.order` with no times: the day of a nightly tag, then the tag text; a release version
 	## has no day, so it is older than each nightly, and two versions are ordered by `Semver`). The result has no repeat.
+	##
+	## Slice 269c2 (Q269c2-1 (b), RQ1 (a)): no pin, so `candidates_for` with no pin: the releases first (by version), then the other ids (by day, then tag text).
 	candidates : List(Str) -> List(Str)
-	candidates = |installed| Text.sorted_unique(installed)
-		.keep_if(|id| Compiler.kind(id) != Local)
-		.sort_with(|x, y| Pin.sort_order({ a: y, b: x, times: [] }))
+	candidates = |installed| ToolCompiler.candidates_for({ installed, pin: Err(NoPin) })
+
+	## Slice 269c2 (B9, R-T17, Q269c2-1 (b), the user): the ids that option 2 tries, for a tool with the compiler pin `pin`. The line of the pin first, then the other line (R-T17 crosses lines for tools). In a line: newer first
+	## (a release by version, a nightly by the day, then the tag text). No pin, or a pin of no line: the releases first (RQ1 (a)). A local build and a repeat are dropped.
+	candidates_for : { installed : List(Str), pin : Try(Str, [NoPin]) } -> List(Str)
+	candidates_for = |facts| {
+		ids = Text.sorted_unique(facts.installed).keep_if(|id| Compiler.kind(id) != Local)
+		newest_first = |list| list.sort_with(|x, y| Pin.sort_order({ a: y, b: x, times: [] }))
+		stable = newest_first(ids.keep_if(|id| Pin.same_line(id, "0.0.0")))
+		others = newest_first(ids.keep_if(|id| !Pin.same_line(id, "0.0.0")))
+		pin_first = match facts.pin {
+			Ok(pin) => !Pin.same_line(pin, "0.0.0") and Pin.line(pin) != Other
+			Err(NoPin) => Bool.False
+		}
+		if (pin_first) others.concat(stable) else stable.concat(others)
+	}
 
 	## R-T13, R-T21, R-BS2: the digest of the closure of a tool, for the key of a build fact (`BuildSkip.digest`). The closure is the hash of the app bundle and the `hashes` of its header (D-E1 of the slice file). The order and the repeats do not matter.
 	digest : { bundle : Str, hashes : List(Str) } -> Str

@@ -1,0 +1,7 @@
+M3: killed by L0: FAIL[l0-4](exit 1)  173 passed; 1 failed; 0 compiler errors;
+M4: killed by L0: FAIL[l0-4](exit 1)  172 passed; 2 failed; 0 compiler errors;
+M4: L3 vf1-verify: FAIL verify/vf1-verify scenarios: 0 passed, 1 failed, 0 skipped  [scenarios: 0 passed, 1 failed, 0 skipped]
+M5: killed by L0: FAIL[l0-4](exit 1)  173 passed; 1 failed; 0 compiler errors;
+M5: L3 vf1-verify: scenarios: 1 passed, 0 failed, 0 skipped  [scenarios: 1 passed, 0 failed, 0 skipped]
+M11: L0 PASS; L2 [upgrade/ probe/ tool/ install/]: install/sf34-pick-twin probe/sf33-share-twin probe/sf35-local-note commands: 158 passed, 3 failed 
+M16: killed by L0: FAIL[l0-16](exit 1)  3 passed; 1 failed; 0 compiler errors;

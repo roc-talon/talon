@@ -276,3 +276,225 @@ The case rc11 as the lead described it cannot be red: the pick is the default, w
 | D2 | `roc/rc12-update-same-day-moves`, `expect/tree.diff`, `home/.cache/roc/talon/compat.tsv` | Q648 (none for the row order) | The decision is right: stdout, stderr, exit and `calls.log` match (`aaaaaaa` is installed and the default moves). Only the order of the 2 `pinned` rows in `compat.tsv` differs. The expectation has `fffffff` first, and the run writes `aaaaaaa` first. The list fixture is the same as in `roc/rc11-update-same-day` (`aaaaaaa` 15:00 first, `fffffff` 10:00), and rc11 expects `aaaaaaa` first. The rows come from `Facts.pin_all!` in the order of the list, before the decision, and 269c1 did not change that code. Proposal: re-bake rc12 with `UPDATE=1`, and check that only these 2 lines change |
 
 D2 ruled for the code; rc12 re-baked (the 2 `pinned` rows of `compat.tsv` follow the list order, as in rc11).
+
+## 269c2 tests
+
+Status: tests, red, for review (test agent, 2026-12-02). No code was changed. Scope: B6 to B11. Rules: R-UP1, R-SP12, R-SP9, R-UP6, R-NS3, R-NS7, R-C9, R-WS4, R-RP1, R-RP2, R-LF1, R-AP16, R-AP60, R-AP74, R-EF1, R-PB3, Q648, RQ2 (a) and (c), RQ7 (a). The final rule text of Q648 is not in the design, so the tests say Q648 in a comment.
+Fixtures: `research/slice-269c2/mk-cases.sh` (the given and fx trees), `mk-expect-rc20.py` and `mk-expect-rc24.py` (the expected files of the 2 red cases that no code gives yet). The red expected files of rc22 were baked from a worktree of HEAD with a throw-away patch of `NightlyPlan.roc` and `Pin.roc` (the same patch makes all new L0 rows pass: it was removed). `TALON_REGISTRY=direct` for all L2 cases.
+
+### Scope of each row
+
+| # | Behaviour | State | Tests |
+| --- | --- | --- | --- |
+| B6 | `upgrade`, `upgrade roc`: the domain is the line of H, never below H | Tested | L0 `NightlyplanTest` (4 new expects); `UpgradeTest` (guard); L2 rc20, rc21 |
+| B7 | `unify`: one line the newer, two lines a conflict (RQ7 (a)) | Tested | L0 `NightlyplanTest` (unify), `PinTest` (`Pin.decide`); L2 rc22 |
+| B8 | A pin against a `>=` of the other line is outside (RQ2 (c)) | Guards only (the code has it since 269a2) | L0 `PinTest`; L2 rc23 |
+| B9 | Probes: only the line of H or of the pin | `upgrade` (askable, optional) and `probe --range` tested. R-T17 tool order: question Q269c2-1 | L0 `NightlyplanTest` (optional, movable); L2 rc24, rc25 |
+| B10 | `ClosureRequest` ends in the line of H | Tested with release rows. Release end with nightly rows only: question Q269c2-2 | L0 `LineWindowTest` (driver l0-16) |
+| B11 | Rank 2 facts of a held release at `published_at: 0` | Guards (269a3 did the work; the callers are listed below) | L0 `MatrixTest` |
+
+### Tests
+
+| Layer | Test | Rules | State today |
+| --- | --- | --- | --- |
+| L0 | `NightlyplanTest` expect "B6, R-UP1": `NightlyPlan.pick`, 17 rows, a world of 6 nightlies and 5 releases. H a nightly: N is the newest allowed nightly, askable and domain are nightlies. H a release: the same for releases, by version. H not in the list: above all (`0.1.5`) and below all (`0.0.9`, M3). A list with one line only. `>=` and a semver range (RQ2 (c)): no N for the other line. `*`, `nightly = false`: guards | R-UP1 R-SP12 R-UP6 R-NS3 R-NS7 R-C9 Q648 RQ2 | red (a value: N is the newest by date across the lines) |
+| L0 | same file, expect "B6, F5": a version is not a date. `0.1.5` published after `0.2.0`: H `0.2.0` has no move down, H `0.1.5` moves up. `0.1.10` after `0.1.9` | R-UP1 Q648 | red (value) |
+| L0 | same file, expect "B6, B9": `NightlyPlan.optional` (4 rows) and `movable` (3 rows) in the line of H | R-UP6 R-DL2 R-DL6 R-RP4 R-SP23 R-NS3 | red (value) |
+| L0 | same file, expect "B7": `NightlyPlan.unify`, 8 rows. 2 releases, `0.1.9` and `0.1.10`: the newer (guard). A nightly and a release, with 3 members, a member with no pin: no unify (`differ` false, rows stay) | R-WS4 R-RP1 R-SP12 Q648 RQ7 | red (value, 4 of 8 rows) |
+| L0 | `PinTest` expect "RQ7 (a)": `Pin.decide`, 11 rows. 2 lines: kind `no_tuple` (exit 10), the text names the members and the pins and `tln roc use <id>` only; a prerelease and a nightly are 2 lines. Pins of one line that differ: exit 2, the old text (guard). B8 guards: nightly pin against `>=0.1.0`, release pin against `>=<nightly>`: outside; `>=0.0.9` and `*`: inside | R-WS4 R-RP2 R-NS5 R-NS7 RQ2 RQ7 Q648 | red (4 rows: exit and text); the rest green |
+| L0 | `LineWindowTest` (`tests/unit/l0-16.roc`), 13 rows: `ClosureRequest.request` with `Free(domain)` and `Report(domain)`, rows of both lines, the new optional field `held` of `Domain`. H a nightly: the window has nightlies only. H a release: releases only (by version). H not in the list. min-release-age 0, switch off, `>=` bound, snapshot. `Held(id)` as before | R-AP16 R-AP60 R-AP74 R-NS3 Q648 | red (compile error: the field `held` is missing) |
+| L0 | `MatrixTest`, expect "B11": `Matrix.rows` with a domain of releases at `published_at: 0`, alone, and mixed with timed nightlies, 5 rows | R-EF1 R-AP17 Q648 | green (guard) |
+| L0 | `UpgradeTest`, expect "B6": `Lags.nightly` with releases (a version below N is a lag, `0.1.9` below `0.1.10`), 5 rows | R-UP2 R-UP6 R-C9 | green (guard) |
+| L2 | `upgrade/rc20-upgrade-release-stays`: pin 0.1.0 (installed), nightlies n08 to n14 in the list (newer by date), releases 0.1.0 and 0.1.1 (too young): `nothing to change`, exit 0, no download, no write | R-UP1 R-SP12 R-UP6 R-NS3 R-C7 R-C9 Q648 (F5, M2) | red: downloads n12 and moves the pin to it |
+| L2 | `upgrade/rc21-upgrade-nightly-no-release`: run 1 of `ur1-roc`, with a release list in the world (0.1.0 dated after every nightly): the pin moves to the newest allowed nightly, the release list is not requested | R-UP1 R-SP12 R-UP6 Q648 (F5, M2) | green (guard) |
+| L2 | `upgrade/rc22-pins-two-lines`: workspace, member a a nightly pin, member b `0.1.0`. 3 runs: `install`, `upgrade json`, `upgrade roc`. Each: exit 10, one error line with both pins and `tln roc use <id>`, no write, no list read. `upgrade roc` is the last run, because today it writes the pins | R-WS4 R-RP1 R-RP2 R-SP12 R-UP13 RQ7 Q648 (B7) | red: run 1 and 2 are exit 2, run 3 moves both members |
+| L2 | `install/rc23-frozen-outside-line`: p1 a nightly pin with `>=0.1.0`, p2 the release pin with `>=<nightly>`. `install` exit 10, `install --frozen` exit 14 | R-RP2 R-NS5 R-NS7 R-LF1 R-SO17 R-EC14 RQ2 Q648 (B8) | green (guard) |
+| L2 | `probe/rc24-probe-range-release`: `probe json --range`, pin 0.1.0, releases 0.1.0 and 0.1.1 and 2 nightlies installed and listed, the unit probe passes everywhere: the range is `0.1.0 .. 0.1.1`, both ends real, exit 0, only the 2 releases are probed | R-PB3 R-PB4 R-NS3 R-EP5 R-EP11 R-C7 Q648 (B9, F13, M5) | red: the search runs over the nightlies |
+| L2 | `probe/rc25-probe-range-nightly-line`: the same world with a nightly pin: `n09 .. n10`, no release probed, no request to the release list | same | green (guard) |
+
+The Fx calls of rc20, rc22 and rc24 are a proposal (TW24), as in 269c1. rc22: the same 6 calls up to the read of the members in the 3 runs, then the failure (baked). rc20: the tail of the case of a nightly H that is also N (baked), with the 5 calls of the release list read (as `roc/rc1`) added. rc24: the baked calls of rc25 with the names changed and the release list read in place of the nightly list. The proposal is that a list is read where it can be used (D7 of 269a): `upgrade roc` with a release H reads both lists (rc20: the nightly list is read today, and the release list is new), and `probe --range` with a release pin reads the release list only. If the code agent needs another order, it writes a dispute.
+
+### New signatures
+
+| Signature | Meaning |
+| --- | --- |
+| `ClosureRequest.Domain` gets `held ?: Str` | H, the held compiler. With `held`, `staying` keeps only the rows of the line of H (`Pin.line`), so the oldest and the newest ends of `Free` and `Report` are of that line (a nightly by date, a release by version). Without it: as today. The tests build the record in full, because an optional field cannot be added with `{ ..d, held: ... }` |
+| `NightlyPlan.pick`, `optional`, `movable`, `unify` (no new signature) | `pick`: N, `askable` and `domain` are the ids of `releases` in the line of `held`. N is the newest allowed of that line (by `Pin.order`), and can be older than H (as today for a nightly). `askable` has no id below H and no id of the other line. `optional` and `movable`: the same line. `unify`: pins of 2 lines are not changed and `differ` is false |
+| `Pin.decide` (no new signature) | Pins of 2 lines (`Pin.line`, a prerelease is `Stable`): `Err` of kind `NoTuple`, the text of the proposal below. Pins of one line that differ: as today |
+| Flow (no new signature) | `upgrade` reads the release list when H is a release. `probe --range` takes the line of the pin |
+
+### Output (proposed, TW24)
+
+| Case | Text |
+| --- | --- |
+| Pins of 2 lines | `tln: error[no_tuple]: members have roc pins of 2 lines: <file> <pin>, <file> <pin>. Run tln roc use <id>.` The members that have a pin, in the order of the members. Exit 10 |
+| N is H (a release) | `nothing to change` (the text of today), exit 0 |
+| Probe range, a release pin | The text of today with release ids: `acme/json 2.1.0 passes on 0.1.0 .. 0.1.1`, `  lower end: 0.1.0 (real)`, `  upper end: 0.1.1 (real)` |
+
+### Questions (stop until answered, TW17)
+
+| Id | Question | Options | Recommendation |
+| --- | --- | --- | --- |
+| Q269c2-1 | B9, R-T17: option 2 of a tool compiler tries the installed compilers, newer first (`ToolCompiler.candidates`). Does it cross the lines? The old row `ToolCompilerTest.roc:50-51` says a release is tried after every nightly by date. This is also B12 (269c3) | (a) a tool with a pin tries its line only; with no pin, the releases first, then the nightlies (RQ1). (b) both lines, releases first. (c) as today | (a). Not tested; the old row stays until it is answered |
+| Q269c2-2 | B10: the window of a free compiler when H is a release and the registry list has nightly rows only (before 269d1). A release end is a missing end (R-AP60) | (a) `{ from: Ok(H), to: Err(None) }`: never below H, the Worker places H when it lists releases. (b) no `compilers` member (the whole domain: more facts, no wrong fact). (c) both ends missing | (a). Not tested |
+| Q269c2-3 | R-NS5 says that `tln upgrade roc` moves a nightly pin to a release when `nightly = false`. Q648 says that `upgrade` never crosses a line. Which one holds for a switch that is off? The tests of this part do not assert it | (a) R-NS5: the switch is the name, the pin moves to the newest release. (b) Q648: N is none, the text names `tln roc use <release>` | (a): the pin is outside what the team allows, and `upgrade roc` is the fix of R-NS5. Not tested |
+| Q269c2-4 | H of no line (a user-channel build, `git-`, `link-`, `copy-`) held by a header: what is the domain of `upgrade roc`? A pin of such an id is not written by Talon (R-H6) but a hand edit can hold one | (a) no free compiler: N none, H alone, a note. (b) as today | (a). Not tested |
+| Q269c2-5 | The text of R-RP2 for a pin of the other line than a `>=` bound (rc23) ends with `Run tln upgrade roc or tln roc use <id>`. `upgrade roc` stays in the line of the pin, so it cannot fix this | (a) for this case only `Run tln roc use <id>, or change [toolchain] roc.` (b) leave | (a). rc23 keeps the text of today (a guard); it changes when (a) is answered |
+
+### Deferred rows
+
+| Row | Waits for |
+| --- | --- |
+| Registry-mode variants of rc20 to rc24 (a registry list with release rows, `TALON_REGISTRY` not `direct`) | 269d1 |
+| B10 exact window for a release H when the registry lists release rows: tested in `LineWindowTest` with rows that have releases; the L2 run with the log proofs | 269d1 |
+| B11 `ProbeShareFlow.roc:91` and `ShareHook`: `Compiler.kind == Nightly` drops the facts of a release, so they are not shared or published. The other callers of `published_at: 0` (`Ladder`, `EvidenceFlow`, `InstallFlow`, `PickLoop`, `ProbeRange`) are covered by the `MatrixTest` guards and the `EpochsTest` rows of 269a3 | 269d3 (RQ16 (b): facts of a release go by the tag form) |
+| `evidence` in `add/rs9-add-held-release`, `update/rs7`: neighbours of the other line do not count (F11, F12). In `direct` mode there is no neighbour fact, so an L2 case would pass today | 269d1 (rank 2 rows of releases) |
+| `outdated/rs8`, B14 | 269c3 (table of section 2) |
+| `upgrade roc` with a release H and a release list that cannot be read (as `upgrade/ur3-list` for nightlies) | The text and the exit are a decision of the code agent with the user: 269c1 rc2 gives the model (the note stays, nothing moves). Not tested |
+| L3 `compilers/rs16-update-line` | Not written (adds nothing to rc20 to rc25 except the real Fx) |
+
+### Old row -> new row
+
+| Old test | Old assertion | New row |
+| --- | --- | --- |
+| `NightlyplanTest` expect 1 (`pick`, 16 rows), expects of `optional`, `movable`, `unify` (nightlies only) | The domain is the list | STAY: the lists have one line. The rows of 2 lines are the 4 new expects at the end of the file |
+| `PinTest` row "pins that differ: exit 2" | Pins that differ are exit 2 | STAYS (2 nightlies). 2 lines are the new expect |
+| `ClosurerequestTest.roc:98-141` | The list has nightlies only | STAYS (B10 note of section 4). `LineWindowTest` has rows with both lines |
+| `UpgradeTest` `Lags.nightly` rows | Nightlies only | STAY. New guard rows for releases |
+| L2 `upgrade/ur1-roc` to `ur11`, `ur3-list` | Nightly pins | STAY (rc21 shows the nightly line with a release list) |
+| `ToolCompilerTest.roc:50-51`, `CompilerTest.roc:155-171` | See section 4 | Q269c2-1, 269c3 |
+
+No old test file was changed except the new expects added at the end of `NightlyplanTest.roc`, `PinTest.roc`, `MatrixTest.roc` and `UpgradeTest.roc` (no old line was edited).
+
+### Mutation targets (section 5)
+
+| # | Test that must fail |
+| --- | --- |
+| M2 | `NightlyplanTest` "B6, R-UP1" rows 1 to 4, rc20 |
+| M3 | `NightlyplanTest` rows "H a release that is not in the list" (above and below) |
+| M5 | rc24, `NightlyplanTest` "optional" row 3, `LineWindowTest` |
+| M7 | `MatrixTest` expect "B11" |
+
+### Verify results (test agent)
+
+| Run | Result |
+| --- | --- |
+| `roc test tests/unit/l0-3.roc` (HEAD) | 141 tests: 137 passed, 4 failed (the 4 new `NightlyplanTest` expects, by value) |
+| `roc test tests/unit/l0-4.roc` (HEAD) | 168 tests: 167 passed, 1 failed (`PinTest` "RQ7 (a)") |
+| `roc test tests/unit/l0-1.roc`, `l0-5.roc` (HEAD) | all pass (the `MatrixTest` and `UpgradeTest` guards) |
+| `roc test tests/unit/l0-16.roc` (HEAD) | 1 compile error (`held` is not a field of `Domain`), as intended |
+| With a throw-away patch (a line filter in `NightlyPlan.pick`, `optional`, `askable_of`, `unify`; a line check in `Pin.decide`; `held` in `ClosureRequest`) | l0-3 141 of 141, l0-4 168 of 168, l0-16 1 of 1: the expectations are consistent with one simple implementation |
+| `roc fmt --check` of the 6 changed or new Roc files | pass |
+| `tests/commands/run.sh upgrade/rc2 install/rc2 probe/rc2` (HEAD) | 6 cases: rc21, rc23, rc25 pass (guards). rc20, rc22, rc24 fail for the reasons in the table |
+| `MISSING=1 scripts/rules.sh R-UP R-SP R-RP R-NS R-WS R-AP R-EF R-PB R-LF R-EC` | empty |
+| Revert check (TW12) | Not run (the code agent's step) |
+
+### Answers 269c2 (the user, 2026-12-02)
+
+| Id | Answer |
+| --- | --- |
+| Q269c2-1 | (b) NOT the recommendation: a tool with a compiler pin tries its own line first, then the other line (R-T17 crosses lines for tools) |
+| Q269c2-2 | (a) A release H with a list of nightly rows only: the window is `{from: Ok(H), to: Err(None)}`; no nightly is free |
+| Q269c2-3 | Split by where the switch is set. `nightly = false` in the global `config.toml` (or the environment): a nightly pin stays, with a note that names `tln roc use <release>`. `nightly = false` in the project (`talon.toml`): `tln upgrade roc` moves the pin to the newest fitting release |
+| Q269c2-4 | (a) H with no line (user build, `git-`, `link-`, `copy-`): no free compiler |
+| Q269c2-5 | (a) A pin of the other line than a `>=` bound: the text says the pin is in the other line and names `tln roc use <id>`, not `tln upgrade roc` |
+
+### Added after the answers 269c2 (test agent, 2026-12-02)
+
+| Layer | Test | Rules | State today |
+| --- | --- | --- | --- |
+| L0 | `LineToolTest` (driver l0-16), 13 rows: new `ToolCompiler.candidates_for : { installed : List(Str), pin : Try(Str, [NoPin]) } -> List(Str)`. A pin: its line first (newest first: a release by version, a nightly by day then tag text), then the other line. No pin: the releases first, then the nightlies (RQ1 (a)). Local builds and repeats dropped | R-T17 R-NS3 R-NS6 Q648 RQ1 Q269c2-1 (b) | red (compile error: function missing) |
+| L0 | `ToolCompilerTest` rows 8 and 9 of the `candidates` expect: CHANGED (see the table below) | R-T17 Q269c2-1 (b) RQ1 | red (value) |
+| L0 | `LineSwitchTest` (driver l0-16): new `NightlyPlan.switch_line : { held, nightly, source : Pin.Source } -> [Own, Releases, Stays]` and `switch_note` (same input) `-> Try(Str, [None])`. `nightly = false` with a nightly H: source `Toml` (the project) gives `Releases` (the pin moves to the newest fitting release), source `Config` or `Env` gives `Stays` and a note. Else `Own`. 13 rows | R-NS5 R-NS2 R-NS3 R-NS8 R-UP6 Q648 Q269c2-3 | red (compile error) |
+| L0 | `LineWindowTest` expect "Q269c2-2 (a)": H a release (also not listed), the list has nightly rows only: `{ from: Ok(H), to: Err(None) }`, for `Free` and `Report`. Guard: H a nightly | R-AP16 R-AP60 Q269c2-2 | red (compile error, with the module) |
+| L0 | `NightlyplanTest` expect "Q269c2-4 (a)": H a user build (`link-`, `git-`, `copy-`): N none, H alone, `optional` empty, `movable` is H, domain empty | R-UP1 R-UP6 R-H6 Q269c2-4 | red (value) |
+| L0 | `PinTest` expect "Q269c2-5 (a)": `Pin.outside_failure`, 6 rows. A pin in another line than a `>=` bound (and a nightly pin with a semver range: a reading of the answer, R-NS7) gets the new text. Pins of the same line keep the old text (3 guards) | R-RP2 R-NS7 RQ2 Q269c2-5 | red (3 rows) |
+| L2 | `install/rc23-frozen-outside-line`: the stderr of the 2 `install` runs (exit 10) changed to the new text. The `--frozen` runs and the exits are guards | R-RP2 R-NS5 R-NS7 R-LF1 RQ2 Q269c2-5 | red (stderr text) |
+| L2 | `upgrade/rc26-upgrade-switch-config`: `nightly = false` in the global `config.toml`, a nightly pin (installed): the note, `nothing to change`, exit 0, no write, no list read | R-NS5 R-NS2 R-NS3 R-NS8 Q648 Q269c2-3 | red: exit 10 `no compiler release is in [toolchain] roc (*), and nightly is false (set by nightly in config.toml)` |
+
+Proposed texts (TW24):
+
+| Case | Text |
+| --- | --- |
+| `Stays` note (before `nothing to change`, stdout) | `note: nightly is false (set by <source text>), so the roc pin <pin> stays. To use a release, run: tln roc use <release>` (`<source text>`: `TALON_NIGHTLY` or `nightly in config.toml`) |
+| `Pin.outside_failure`, a pin in another line than the bound | `the roc pin <pin> is in another line than [toolchain] roc (<req text>). Run tln roc use <id>.` Kind `no_tuple`, exit 10 |
+
+Notes for the code agent and the lead:
+- The case with the switch in the project `talon.toml` (the pin moves to the newest fitting release) has L0 rows only (`LineSwitchTest`: `Releases`). An L2 run needs the fake download of a release and the files of its install; it is deferred to the verify step or to 269d1 (the registry fixtures have the release rows).
+- `Pin.outside_failure` with the switch off from `config.toml` or `TALON_NIGHTLY` still says `Run tln upgrade roc or tln roc use <id>`. With Q269c2-3 `upgrade roc` stays for these sources, so the text is misleading there: a follow-up question for the user (not changed here).
+- `LineWindowTest` row "H a release that is not in the list" (`0.1.5`, rows of both lines) expects the oldest staying release as `from`, as for a nightly. "Never below H" would make it `from: H`. Not asked; tell me if it should change.
+- Q269c2-1 (b) in the flow: the evidence pass (`ToolCompiler.evidence`) reads the same `ids` as before, now in the new order.
+
+Old row -> new row (after the answers):
+
+| Old test | Old assertion | New row |
+| --- | --- | --- |
+| `ToolCompilerTest` `candidates`, `["0.1.0", c, a]` is `[a, c, "0.1.0"]` | A release is older than each nightly | CHANGED to `["0.1.0", a, c]` (no pin: releases first, RQ1 (a)). With a pin: `LineToolTest` |
+| `ToolCompilerTest` `candidates`, `["0.1.0", "0.2.0", b]` is `[b, "0.2.0", "0.1.0"]` | Same | CHANGED to `["0.2.0", "0.1.0", b]` |
+| `CompilerTest` (the rows of rank 4 and `newest_installed`) | The newest of both kinds | No change needed: the rows were changed in 269a2, and the whole module passes under the new order |
+
+Verify (test agent, HEAD): `l0-5` 167 passed, 1 failed (`ToolCompilerTest`); `l0-3` 137 passed, 5 failed (the 4 of before and Q269c2-4); `l0-4` 172 passed, 2 failed (RQ7 and Q269c2-5); `l0-16` 4 compile errors (3 modules, as intended). With a throw-away patch (not kept) l0-3, l0-4, l0-5 pass in full and l0-16 passes except the `Report` row of Q269c2-2, which my quick patch did not cover. `roc fmt --check` passes. L2 `upgrade/rc2 install/rc2 probe/rc2`: rc21, rc25 pass; rc20, rc22, rc23, rc24, rc26 fail for the reasons above.
+
+### Lead rulings on the 269c2 open points (2026-12-02)
+
+| Point | Ruling |
+| --- | --- |
+| `Pin.outside_failure` with the switch off in `config.toml` or `TALON_NIGHTLY` | Text proposal (TW24, from Q269c2-3 and Q269c2-5): do not name `tln upgrade roc` there (it keeps the pin); name only `tln roc use <id>`. Test agent writes the rows |
+| `LineWindowTest` "H a release not in the list (0.1.5)" | Keep the agent's choice: `from` is the oldest staying release, as for a nightly H not in the list (same rule in both lines) |
+
+### Added after the rulings 269c2 (test agent, 2026-12-02)
+
+| Test | Change | State |
+| --- | --- | --- |
+| `PinTest` expect "Q269c2-5 (a)": 4 rows more. The switch off in `config.toml` or by `TALON_NIGHTLY` (with and without a range): `the roc pin <pin> is a nightly, and nightly is false (set by <source>). Run tln roc use <id>.` The switch off in `talon.toml`: the old text with `tln upgrade roc` (guard) | New rows | red (3 rows) |
+| `PinTest` (the old `switch_text` check of the `Pin.decide` expect, `config.toml` source) | Old row -> new row: the text ended `Run tln upgrade roc or tln roc use <id>.`, now `Run tln roc use <id>.` | red |
+| L3 `scenarios/verify/vf1-verify`, `expect/stderr` lines 14 (`TALON_NIGHTLY`) and 19 (`config.toml`) | Old row -> new row: the same text change. Line 15 (`talon.toml`) stays | red when the scenario runs (not run here) |
+
+`LineWindowTest` `0.1.5`: kept as ruled.
+
+## 269c2 code
+
+Status: code done (code agent, 2026-12-02). No test was changed.
+
+| File | Functions |
+| --- | --- |
+| `cli/lib/Pin.roc` | New `same_line`, `two_lines` (and the private `line_key`, `other_line`). `decide`: pins of 2 lines are kind `NoTuple` with the RQ7 (a) text. `outside_failure`: the "another line" text (Q269c2-5 (a)), and `Run tln roc use <id>.` for the switch off in `config.toml` or `TALON_NIGHTLY` |
+| `cli/lib/NightlyPlan.roc` | `pick` is `pick_in(f, Own)`. New `pick_in`, `optional_in` (`[Own, Releases]`), `switch_line`, `switch_note`. `optional`, `movable`, `askable_of` stay in the line of H (private `in_line`, `not_older`). `unify`: 2 lines give `differ` false |
+| `cli/lib/NightlyFlow.roc` | `plan!`: `switch_line` first. `Stays`: new `stays!` (no list read, one `Launch.toolchains!`, H is a baseline download when it is missing, the note). H of no line: no list read, no free compiler (Q269c2-4 (a)), no note. A release H or `Releases`: `listed!` reads the release list too in `direct` mode (`Nightlies.list_lines!`). `known!` takes the line |
+| `cli/lib/ClosureRequest.roc` | `Domain` gets `held ?: Str`. `staying` keeps the line of H. A release H with no release row: `{ from: Ok(H), to: Err(None) }` (Q269c2-2 (a), private `open_release`) |
+| `cli/lib/ResolveBase.roc`, `cli/lib/InstallFlow.roc` | New `ResolveBase.held_domain`. The `Free` window of `upgrade` gets `held` (N when the plan moved to the release line, else H: `window_held`) |
+| `cli/lib/Nightlies.roc` | New `list_stable!` (the release list of `roc-lang/roc` only) |
+| `cli/lib/ProbeSearch.roc`, `cli/lib/ProbeFlow.roc` | `ProbeSearch.Run` gets `pin`. A release pin reads `list_stable!` only (B9). `ProbeFlow.range_pin` |
+| `cli/lib/ToolCompiler.roc`, `ToolCompilerFlow.roc`, `ToolUpdateFlow.roc` | New `candidates_for` (Q269c2-1 (b)). `candidates` is `candidates_for` with no pin. The flows pass the pin of the tool (`tool update`: of each job, for the evidence order) |
+
+Not done in this part: `OutdatedFlow` keeps the `Report` window with no `held` (B14 is 269c3).
+
+| Run | Result |
+| --- | --- |
+| `scripts/test.sh check fmt` | pass |
+| l0 drivers | all pass (l0-3 142, l0-4 174, l0-5 169, l0-16 4). l0-15 and l0-19 fail: 277c, left out |
+| L2 `upgrade/ probe/ install/ roc/ tool/ ptool/ channels/ update/ registry/ workspace/ verify/ evidence/ outdated/` | 564 pass, 7 fail: 277c reds `evidence/sf32-why-twin`, `install/sf34-pick-twin`, `probe/sf33-share-twin`, `probe/sf35-local-note`, `roc/sf31-list-twin`, `verify/sf22-plain-facts-fallback-twin`; and `upgrade/ur1-roc` (D3) |
+| L2 the other areas | 306 pass, 4 fail: 277c reds `gc/sf30-twin-kept`, `publish/sf37-twin-facts`; `gaps/g1-slice009`, `resolve/rs-failures` (D4) |
+| L3 `verify/ compilers/` | 25 pass (with `vf1-verify`) |
+| Revert check | Not run |
+
+Disputes:
+
+| Id | Test | Rule | Why |
+| --- | --- | --- | --- |
+| D3 | `upgrade/ur1-roc` run 9 (`TALON_NIGHTLY=0 upgrade roc --file p9/main.roc`, a nightly pin) | Q269c2-3 (the user), `LineSwitchTest` row "nightly false by TALON_NIGHTLY, a nightly pin: stays" | The old run expects exit 10 (`no compiler release is in [toolchain] roc (*), and nightly is false (set by TALON_NIGHTLY)`) after a read of the list. Q269c2-3 says the switch in the environment keeps the pin with the note, as `rc26` for `config.toml`. The code gives the note, `nothing to change`, exit 0 and no list read. Proposal: re-bake run 9 (`UPDATE=1`), only the lines of run 9 change |
+| D4 | `gaps/g1-slice009`, `resolve/rs-failures` (`expect/stderr`, a nightly pin against `[toolchain] roc = "0.1.0"`) | Q269c2-5 (a), `PinTest` row "a nightly pin, a semver range (releases only)" | `0.1.0` is a semver range (releases only, R-NS7), so the pin is in another line and `tln upgrade roc` cannot fix it. The new `PinTest` row asks for `the roc pin <pin> is in another line than [toolchain] roc (0.1.0). Run tln roc use <id>.` The old cases have the old text. Proposal: re-bake these lines (1 line in g1, 2 lines in rs-failures) |
+| D5 | `upgrade/rc26-upgrade-switch-config` `expect/calls.log` (`list_dirs` of `toolchains`) | Q269c2-3, R-BL3 | Not a dispute of the result: the case is green. The read of `toolchains` has a use in the code (H is a baseline download when it is missing, `stays!`), so the call is kept. Noted for the review |
+
+### Rulings on 269c2 code (the lead, 2026-12-02)
+
+| Id | Ruling |
+| --- | --- |
+| D3 | Code is right. `upgrade/ur1-roc` run 9 (`TALON_NIGHTLY=0`, a nightly pin): the pin stays, the note, exit 0 (Q269c2-3: the environment is a global setting). Re-bake run 9 only |
+| D4 | Code is right. `gaps/g1-slice009` and `resolve/rs-failures`: the "in another line" text for a nightly pin against a semver range (Q269c2-5). Re-bake those stderr lines only |
+| D5 | Accepted (review note) |
+| No note for H with no line | Accepted: Q269c2-4 gives no note |
+
+### Mutation gap tests 269c2 (test agent, 2026-12-03)
+
+Revert check (`research/slice-269c2-revert/RESULT.md`): 19 mutants, 17 killed, gap tests for M1 and M11. M1: 8 rows of `Pin.same_line` (no-line ids are in no line, also with themselves) at the end of `LineWindowTest` (driver l0-16). M11: L2 `upgrade/rc27-user-build-no-list` (H a user build held by `ROC_TOOLCHAIN=link-mine`: `nothing to change`, exit 0, no list read). Rules: R-UP1 R-UP6 R-H6 Q648 Q269c2-4 (a). Both pass with the code.
