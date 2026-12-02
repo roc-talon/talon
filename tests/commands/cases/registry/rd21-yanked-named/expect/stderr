@@ -1,0 +1,3 @@
+warning: 0.1.1 is yanked by the registry. Talon uses it because you named it.
+downloading 0.1.1 (95.1 MB)
+warning: the compat id of 0.1.1 is not known: roc check touched no compat dir

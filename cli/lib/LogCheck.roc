@@ -7,6 +7,7 @@ import Fx
 import Help
 import LogKey
 import LogProof
+import PinOrder
 import RegistryCache
 import Locked
 import Registry
@@ -63,22 +64,30 @@ LogCheck :: [].{
 	## Slice 261d (R-LV1, R-SE11): the check of a compiler of a registry list, before the prompt and the download. `row` is the toolchain row of the pick.
 	Compiler : { roots : Roots, base : Str, offline : Bool, env : List((Str, Str)), config : Try({ text : Str, path : Str, line : U64 }, [Unset]), row : Toolchain.Row }
 
+	## Slice 269d1 (Q269d1-2 (a), IR-B4): for a release row (`X.Y.Z`), the leaf time must not be later than the row `published_at` (`LogProof.time_check`), after the proof of the leaf and before any write: else `LogProof.time_failure` (exit 16).
 	compiler! : Fx, LogCheck.Compiler => Try({}, Fail)
-	compiler! = |fx, c| LogCheck.run!(fx, { roots: c.roots, base: c.base, offline: c.offline, env: c.env, config: c.config, checks: [LogProof.compiler_check(c.row)] })
+	compiler! = |fx, c| {
+		times = if (PinOrder.is_release(c.row.tag)) [{ log_index: c.row.log_index, row_ms: c.row.published_at }] else []
+		run_timed!(fx, { roots: c.roots, base: c.base, offline: c.offline, env: c.env, config: c.config, checks: [LogProof.compiler_check(c.row)] }, times)
+	}
 
 	## No check and no key: no call (R-LV12: nothing on success).
 	run! : Fx, LogCheck.Facts => Try({}, Fail)
-	run! = |fx, facts| match facts.checks {
-		[] => Ok({})
-		[first, ..] => {
-			env = match facts.env.find_first(|(name, _)| name == "TALON_LOG_KEY") {
-				Ok((_, value)) => Ok(value)
-				Err(_) => Err(Unset)
-			}
-			match LogKey.choose({ base: facts.base, env, config: facts.config })? {
-				Err(NoKey) => Ok({})
-				Ok(chosen) => prove!(fx, facts, chosen, first)
-			}
+	run! = |fx, facts| run_timed!(fx, facts, [])
+}
+
+# `run!` with the row times of the checks that have one (slice 269d1: a release row).
+run_timed! : Fx, LogCheck.Facts, List({ log_index : U64, row_ms : U64 }) => Try({}, Fail)
+run_timed! = |fx, facts, times| match facts.checks {
+	[] => Ok({})
+	[first, ..] => {
+		env = match facts.env.find_first(|(name, _)| name == "TALON_LOG_KEY") {
+			Ok((_, value)) => Ok(value)
+			Err(_) => Err(Unset)
+		}
+		match LogKey.choose({ base: facts.base, env, config: facts.config })? {
+			Err(NoKey) => Ok({})
+			Ok(chosen) => prove!(fx, facts, chosen, first, times)
 		}
 	}
 }
@@ -86,8 +95,8 @@ LogCheck :: [].{
 # What the steps share.
 Run : { base : Str, offline : Bool, roots : Roots, key : { key : LogKey.VerifierKey, source : LogKey.Source }, checks : List(LogProof.Check), first : LogProof.Check, need : U64, dir : Str }
 
-prove! : Fx, LogCheck.Facts, { key : LogKey.VerifierKey, source : LogKey.Source }, LogProof.Check => Try({}, Fail)
-prove! = |fx, facts, key, first| {
+prove! : Fx, LogCheck.Facts, { key : LogKey.VerifierKey, source : LogKey.Source }, LogProof.Check, List({ log_index : U64, row_ms : U64 }) => Try({}, Fail)
+prove! = |fx, facts, key, first, times| {
 	name = facts.base.replace_each("://", "_").replace_each(":", "_")
 	run = {
 		base: facts.base,
@@ -165,7 +174,13 @@ prove! = |fx, facts, key, first| {
 	# R-LV2, R-LV3: for each release, in the order of `log_index`, the entry, the URL and the inclusion.
 	for c in run.checks {
 		match prove_one(current.cp, have, c) {
-			Ok({}) => {}
+			Ok(leaf) => match times.find_first(|t| t.log_index == c.log_index) {
+				Ok(t) => match LogProof.time_check({ row_ms: t.row_ms, leaf_ms: leaf.time }) {
+					Ok({}) => {}
+					Err(TimeNewer) => return Err(LogProof.time_failure({ release: c.text, base: run.base, index: c.log_index, row_ms: t.row_ms, leaf_ms: leaf.time }))
+				}
+				Err(_) => {}
+			}
 			Err(why) => return Err(stop(run, why, Ok(c), Ok(size)))
 		}
 	}
@@ -206,7 +221,7 @@ read_checkpoint! = |fx, run, n| {
 }
 
 # R-LV2, R-LV3: the entry at the log index is the row, the URL is made from it, and the tiles prove the entry in the signed tree.
-prove_one : Tlog.Checkpoint, List(Tlog.TileBytes), LogProof.Check -> Try({}, LogProof.Why)
+prove_one : Tlog.Checkpoint, List(Tlog.TileBytes), LogProof.Check -> Try(Tlog.Leaf, LogProof.Why)
 prove_one = |cp, have, c| {
 	at = if (c.log_index == 0) 0 else c.log_index - 1
 	tile = Tlog.entry_tile(at, cp.size).map_err(|_| NotIncluded)?
@@ -219,7 +234,8 @@ prove_one = |cp, have, c| {
 			UrlDiffers => UrlDiffers
 		},
 	)?
-	Tlog.check_inclusion(at, cp, entry, have).map_err(|_| NotIncluded)
+	Tlog.check_inclusion(at, cp, entry, have).map_err(|_| NotIncluded)?
+	Ok(leaf)
 }
 
 # The failure of a check (T1 to T7).

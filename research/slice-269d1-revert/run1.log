@@ -1,0 +1,16 @@
+M1: killed by L0: FAIL[l0-18](exit 1)  10 passed; 3 failed; 0 compiler errors;
+M2: killed by L0: FAIL[l0-17](exit 1)  10 passed; 1 failed; 0 compiler errors;
+M3: L0 PASS; L2 [registry/rd]: registry/rd9-leaf-time-newer commands: 14 passed, 1 failed 
+M4: killed by L0: FAIL[l0-18](exit 1)  12 passed; 1 failed; 0 compiler errors;
+M5: killed by L0: FAIL[l0-18](exit 1)  12 passed; 1 failed; 0 compiler errors;
+M6: killed by L0: FAIL[l0-17](exit 1)  10 passed; 1 failed; 0 compiler errors;
+M7: killed by L0: FAIL[l0-17](exit 1)  10 passed; 1 failed; 0 compiler errors;
+M8: killed by L0: FAIL[l0-17](exit 1)  10 passed; 1 failed; 0 compiler errors;
+M9: killed by L0: FAIL[l0-17](exit 1)  9 passed; 2 failed; 0 compiler errors;
+M10: killed by L0: FAIL[l0-17](exit 1)  10 passed; 1 failed; 0 compiler errors;
+M11: killed by L0: FAIL[l0-17](exit 1)  11 passed; 0 failed; 0 compiler errors;Compilation failed with 1 error.;
+M12: L0 PASS; L2 [registry/rd]: registry/rd22-yanked-kept-list commands: 14 passed, 1 failed 
+M13: L0 PASS; L2 [registry/rd]: registry/rd20-yanked-auto registry/rd22-yanked-kept-list registry/rd23-yanked-offline registry/rd24-all-yanked registry/rd25-yanked-member-absent commands: 10 passed, 5 failed 
+M14: L0 PASS; L2 [registry/rd]: commands: 15 passed, 0 failed 
+M15: L0 PASS; L2 [registry/rd]: registry/rd8-asset-name-differs commands: 14 passed, 1 failed 
+done

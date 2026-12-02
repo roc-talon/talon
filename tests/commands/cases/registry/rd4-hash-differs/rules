@@ -1,0 +1,2 @@
+R-LV2 R-LV11 R-SG3 R-SE11 R-CV6 Q647 (slice 269d1, B3). As rd1, but the leaf of 0.1.0 (log index 20) has the group and the version of the release and ANOTHER sha256 than the row (the row has the sha256 that GitHub has for the asset): exit 16 (T1) with the entry of the leaf in the text, before the prompt and the download. A release is not trusted by its GitHub digest when the log says another hash.
+Red today: the release row is skipped, so 0.1.0 comes from GitHub.

@@ -1,0 +1,7 @@
+== roc update stable
+installed 0.1.0
+0.1.0 is now the default compiler
+exit 0
+== roc update stable --offline
+0.1.0 is the newest
+exit 0

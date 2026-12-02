@@ -90,6 +90,49 @@ RegistryToolchains :: [].{
 		Err(BadJson(why)) => Err(Fail.new(Network, "the answer of the registry ${facts.origin} is not a toolchain list: ${why}"))
 	}
 
+	## Slice 269d1 (B11; R-AP5, R-AP51, R-AP44, Q670 Y2): as `page`, with the member `yanked` (`Wire.decode_yank_page`). A page with the member gives `yanked: Ok(<tags>)` (also `[]`); a page with no member
+	## (a Worker of before slice 268) gives `yanked: Err(Missing)`. `null`, an item that is not a text, and a body that is not a page are the failure of `page` (kind `Network`, exit 15).
+	read_page : { origin : Str, body : Str } -> Try(Wire.ReadPage, Fail)
+	read_page = |facts| match Wire.decode_yank_page(facts.body) {
+		Ok(got) => Ok(got)
+		Err(BadJson(why)) => Err(Fail.new(Network, "the answer of the registry ${facts.origin} is not a toolchain list: ${why}"))
+	}
+
+	## Slice 269d1 (B11; R-AP47, R-IX4, Q670 Y2 "the set of the last page counts"): the yank set after a read. `pages` are the sets of the pages of the read, in order. No page (offline) or a last page with no member: `kept`.
+	## A last page with a set (also `[]`) gives that set.
+	set_after : { kept : List(Str), pages : List(Try(List(Str), [Missing])) } -> List(Str)
+	set_after = |facts| match facts.pages.last() {
+		Ok(Ok(set)) => set
+		_ => facts.kept
+	}
+
+	## Slice 269d1 (B11; R-IX4, R-TF6, Q670): the kept yank set of a file text: the member `yanked`, a list of texts. No member, `null`, an item that is not a text, or a text that is not a JSON object: `Err(Missing)`
+	## (a file of tln 0.0.1 has no member: the set is unknown, not empty).
+	parse_yanked : Str -> Try(List(Str), [Missing])
+	parse_yanked = |text| match JsonDoc.parse(text) {
+		Ok(Obj(pairs)) => match member(pairs, "yanked") {
+			Ok(Arr(items)) => items.map_try(
+				|item| match item {
+					Text(t) => Ok(t)
+					_ => Err(Missing)
+				},
+			)
+			_ => Err(Missing)
+		}
+		_ => Err(Missing)
+	}
+
+	## Slice 269d1 (B11; R-IX4, R-TF1, R-TF2, Q670, Q269d1-3): the text of `file_text_keep` with the member `"yanked":[<tag>,...]` after `rows` (also `[]`). The unknown members of `extras.top` stay after it; an old member `yanked` of the kept file is replaced, not copied.
+	file_text_set : List(Row), List(Str), { top : Str, rows : List(Str) } -> Str
+	file_text_set = |rows, set, extras| {
+		top = match JsonDoc.parse("{${extras.top}}") {
+			Ok(Obj(pairs)) => pair_text(pairs.keep_if(|(key, _)| key != "yanked"))
+			_ => extras.top
+		}
+		yanked = JsonDoc.render(Arr(set.map(|t| Text(t))))
+		RegistryToolchains.file_text_keep(rows, { top: if (top.is_empty()) "\"yanked\":${yanked}" else "\"yanked\":${yanked},${top}", rows: extras.rows })
+	}
+
 	## R-AP47: what to read after a page. `after` is the `after` of the request. `more` false: `Ok(Done)`. `more` true: `Ok(More(n))` with `n` the `log_index` of the last row of the page.
 	## A page with `more` true that has no row, or whose last `log_index` is not larger than `after`, would never end: `Err` of kind `Network` (exit 15), the text `the registry <origin> gave a toolchain page that does not move on after <after>. Try again later.` (a proposal, TW24).
 	next : { origin : Str, after : U64, page : Wire.Page } -> Try([More(U64), Done], Fail)
@@ -131,22 +174,35 @@ RegistryToolchains :: [].{
 	## | 3b | An answer: 200 gives `page`. A 3xx, and a 304 (no `If-None-Match` was sent): `RegistryCache.unusable` (exit 15). Another status: `Registry.refuse` with method `Get`. No answer: `Registry.no_answer` (`no answer in 20 s` for a timeout). Any failure ends the read: no write, so the file never has a gap (R-IX4) |
 	## | 4 | New rows and no failure: one `write_atomic!` of `[{ path, content: file_text_keep(merge, extras) }]` (the unknown members of the kept file stay, R-TF2), after the last page. No new row: no write (also when the file is missing: no empty file). A failed write: kind `Environment`, `cannot write <path>` |
 	## | 5 | The result: `Live` and the merged rows |
-	list! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, source ?: Str } => Try({ rows : List(Row), source : Source }, Fail)
+	##
+	## Slice 269d1 (B11; Q670 Y2, R-AP47, R-IX4, R-IX6): `yanked` is the yank set. The pages are read with `read_page`. The set is that of the last page when it has the member (`set_after`), else the kept set of the file (`parse_yanked`; `[]` when the file has none).
+	## The file gets the member with the set (`file_text_set`) when the set is known; with no known set it is `file_text_keep` as before. Step 4 also writes when there is no new row and the known set is not the kept one (and the file has rows). `--offline`: the kept set, no write.
+	list! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, source ?: Str } => Try({ rows : List(Row), source : Source, yanked : List(Str) }, Fail)
 	list! = |fx, facts| {
 		file = RegistryToolchains.path({ roots: facts.roots, origin: facts.origin })
 		kept = kept_rows!(fx, file, facts.origin)
 		if facts.offline {
-			offline_list!(fx, facts, file, kept.rows)
+			got = offline_list!(fx, facts, file, kept.rows)?
+			Ok({ rows: got.rows, source: got.source, yanked: kept.yanked ?? [] })
 		} else {
-			fresh = fetch_pages!(fx, facts, RegistryToolchains.after_of(kept.rows))?
-			rows = RegistryToolchains.merge({ kept: kept.rows, fresh })
-			if kept.write and !fresh.is_empty() {
-				match fx.write_atomic!([{ path: file, content: RegistryToolchains.file_text_keep(rows, kept.extras) }]) {
+			read = fetch_pages!(fx, facts, RegistryToolchains.after_of(kept.rows))?
+			rows = RegistryToolchains.merge({ kept: kept.rows, fresh: read.rows })
+			set = match read.sets.last() {
+				Ok(Ok(got)) => Ok(got)
+				_ => kept.yanked
+			}
+			changed = set.is_ok() and set != kept.yanked and !rows.is_empty()
+			if kept.write and (!read.rows.is_empty() or changed) {
+				content = match set {
+					Ok(tags) => RegistryToolchains.file_text_set(rows, tags, kept.extras)
+					Err(Missing) => RegistryToolchains.file_text_keep(rows, kept.extras)
+				}
+				match fx.write_atomic!([{ path: file, content }]) {
 					Ok(_) => {}
 					Err(failed) => return Err(Fail.new(Environment, "cannot write ${failed.path}"))
 				}
 			}
-			Ok({ rows, source: Live })
+			Ok({ rows, source: Live, yanked: set ?? [] })
 		}
 	}
 }
@@ -166,18 +222,19 @@ file_rows = |pairs| match member(pairs, "rows") {
 }
 
 # Step 1 of `list!`: the kept rows. `write` is false for a file of a newer format: it is never written (R-TF3).
-kept_rows! : Fx, Str, Str => { rows : List(RegistryToolchains.Row), write : Bool, extras : { top : Str, rows : List(Str) } }
+# Slice 269d1: `yanked` is the kept yank set of the file (`Err(Missing)`: no file, or no member).
+kept_rows! : Fx, Str, Str => { rows : List(RegistryToolchains.Row), write : Bool, extras : { top : Str, rows : List(Str) }, yanked : Try(List(Str), [Missing]) }
 kept_rows! = |fx, file, origin| match fx.read_files!([file]) {
 	[Ok(text)] => match RegistryToolchains.parse_file(text) {
-		Ok(rows) => { rows, write: Bool.True, extras: RegistryToolchains.file_extras(text) }
-		Err(Newer) => { rows: [], write: Bool.False, extras: none_extras }
+		Ok(rows) => { rows, write: Bool.True, extras: RegistryToolchains.file_extras(text), yanked: RegistryToolchains.parse_yanked(text) }
+		Err(Newer) => { rows: [], write: Bool.False, extras: none_extras, yanked: Err(Missing) }
 		Err(Bad) => {
 			_removed = fx.delete!([file])
 			fx.err!("${RegistryToolchains.bad_file_warning({ path: file, origin })}\n")
-			{ rows: [], write: Bool.True, extras: none_extras }
+			{ rows: [], write: Bool.True, extras: none_extras, yanked: Err(Missing) }
 		}
 	}
-	_ => { rows: [], write: Bool.True, extras: none_extras }
+	_ => { rows: [], write: Bool.True, extras: none_extras, yanked: Err(Missing) }
 }
 
 none_extras : { top : Str, rows : List(Str) }
@@ -219,15 +276,18 @@ offline_list! = |fx, facts, file, rows| if rows.is_empty() {
 }
 
 # Step 3 of `list!`: the pages one after the other. Any failure ends the read (no write, so the file never has a gap).
-fetch_pages! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, source ?: Str }, U64 => Try(List(RegistryToolchains.Row), Fail)
+# Slice 269d1: `sets` are the yank sets of the pages, in order.
+fetch_pages! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, source ?: Str }, U64 => Try({ rows : List(RegistryToolchains.Row), sets : List(Try(List(Str), [Missing])) }, Fail)
 fetch_pages! = |fx, facts, start| {
 	var $after = start
 	var $fresh = []
+	var $sets = []
 	var $going = Bool.True
 	while $going {
 		got = fetch_page!(fx, facts, $after)?
 		$fresh = $fresh.concat(got.toolchains)
-		match RegistryToolchains.next({ origin: facts.origin, after: $after, page: got })? {
+		$sets = $sets.append(got.yanked)
+		match RegistryToolchains.next({ origin: facts.origin, after: $after, page: { toolchains: got.toolchains, more: got.more } })? {
 			More(n) => {
 				$after = n
 			}
@@ -236,11 +296,11 @@ fetch_pages! = |fx, facts, start| {
 			}
 		}
 	}
-	Ok($fresh)
+	Ok({ rows: $fresh, sets: $sets })
 }
 
 # One request of a page: 200 is a page, 3xx (and 304) is no use, any other status is a refusal.
-fetch_page! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, source ?: Str }, U64 => Try(Wire.Page, Fail)
+fetch_page! : Fx, { roots : Roots, origin : Str, version : Str, offline : Bool, source ?: Str }, U64 => Try(Wire.ReadPage, Fail)
 fetch_page! = |fx, facts, after| {
 	url = RegistryToolchains.page_url({ origin: facts.origin, after })
 	headers = RegistryCache.read_headers({ version: facts.version, etag: Err(None), newest: Bool.False, bookmark: Err(None) })
@@ -255,7 +315,7 @@ fetch_page! = |fx, facts, after| {
 		}
 	}
 	if reply.status == 200 {
-		RegistryToolchains.page({ origin: facts.origin, body: reply.body })
+		RegistryToolchains.read_page({ origin: facts.origin, body: reply.body })
 	} else if reply.status >= 300 and reply.status < 400 {
 		Err(RegistryCache.unusable({ origin: facts.origin, path: url.drop_prefix(facts.origin), status: reply.status }))
 	} else {

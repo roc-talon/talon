@@ -1,0 +1,2 @@
+tln: error[integrity]: 0.1.0 (linux_x86_64): the log of http://127.0.0.1:9 has another entry at log index 20: roc-lang/nightlies:linux_x86_64 0.1.0 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78. Talon wrote nothing.
+tln: error[integrity]: nightly-2026-10-12-2664a27 (linux_x86_64): the log of http://127.0.0.1:9 has another entry at log index 10: roc-lang/roc:linux_x86_64 nightly-2026-10-12-2664a27 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78. Talon wrote nothing.

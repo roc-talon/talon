@@ -1,0 +1,7 @@
+== roc install 0.1.0
+installed 0.1.0
+0.1.0 is now the default compiler
+exit 0
+== roc install 0.1.0
+0.1.0 is already installed
+exit 0

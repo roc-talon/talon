@@ -186,10 +186,12 @@ RocInstall :: [].{
 		}
 		if (found.source == Missing) return Err(Toolchain.offline_no_list({}))
 		times = found.releases.map(|r| { id: r.id, published_at: r.published_at })
-		lists = match user {
+		domain = match user {
 			Ok(table) => RocInstall.channel_domain({ releases: found.releases, now, min_age, nightly: switch.nightly, exclude, table })
 			Err(_) => Toolchain.domain({ releases: found.releases, now, min_age, nightly: switch.nightly, exclude })
 		}
+		# Slice 269d1 (B11, R-NS3, Q670): an automatic choice skips a yanked compiler of the registry list (`found.yanked`); a name can still take it (`named` keeps it).
+		lists = { ..domain, auto: domain.auto.keep_if(|one| !Nightlies.is_yanked(found.yanked, one)) }
 		# R-SL7, R-SO23 (slice 072e): with no compiler selected the base is a pick as an id (no download), else the base of `selected!`.
 		base = if named_step {
 			match lists.auto.last() {
@@ -244,6 +246,12 @@ RocInstall :: [].{
 				picked
 			}
 			Err(error) => {
+				# Slice 269d1 (B11, R-NS2, D-STOP condition 2): an automatic choice that finds only yanked releases stops (exit 10), and never goes to GitHub.
+				only_yanked = domain.auto.any(|one| Nightlies.is_yanked(found.yanked, one) and (!stable or PinOrder.line(one) == Stable))
+				match error {
+					Empty if only_yanked => return Err(Nightlies.all_yanked(Nightlies.target(system)))
+					_ => {}
+				}
 				match Toolchain.changed_failed({ text: run.id, changed: found.changed }) {
 					Ok(fail) => return Err(fail)
 					Err(NotNamed) => warn_changed!(fx, found.changed)
@@ -254,7 +262,7 @@ RocInstall :: [].{
 				}
 				# Slice 269b (Q647, Q651 (D), Q650 D8, B5 to B8): a named full id that the registry list does not have comes from GitHub (`Nightlies.named_source`).
 				match list {
-					Registry(r) if plain_name and Nightlies.repo_of(run.id).is_ok() => match Nightlies.named_source({ id: run.id, list: Read(found.tags), seen: Bool.False, log: r.log })? {
+					Registry(r) if plain_name and Nightlies.repo_of(run.id).is_ok() => match Nightlies.named_source({ id: run.id, list: Read(found.tags), seen: Bool.False, log: r.log, yanked: found.yanked })? {
 						Github(repo) => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo, registry: Bool.True, switch, absent }))
 						Listed => {}
 					}
@@ -264,6 +272,12 @@ RocInstall :: [].{
 			}
 		}
 		note = if (pick_text == "@latest" or Toolchain.needs_base(pick_text)) Toolchain.kept_note({ id, releases: found.releases, now, min_age, exclude }) else Err(None)
+		# Slice 269d1 (B11, Q647, Q670): a yanked compiler that the user names is used, with a warning.
+		auto_twin = match update_twin {
+			Ok(_) => Bool.True
+			Err(None) => Bool.False
+		}
+		if (!pick_text.starts_with("@") and !auto_twin and Nightlies.is_yanked(found.yanked, id)) fx.err!("${Nightlies.yanked_warning(id)}\n")
 		if (RocInstall.has_dir(entries, id)) return Ok({ offer: Present({ id: id }), note, times })
 		asset = RocInstall.asset_of(found.releases, id)?
 		sha = Toolchain.require_digest({ id, asset })?
@@ -274,7 +288,11 @@ RocInstall :: [].{
 				target = Nightlies.target(system)
 				mine = found.rows.keep_if(|row| row.tag == id and row.target == target)
 				match mine.sort_with(|a, b| if (a.log_index < b.log_index) Before else if (a.log_index > b.log_index) After else Same).first() {
-					Ok(row) => LogCheck.compiler!(fx, { roots, base: r.origin, offline: run.offline, env: run.env, config: config.log_key, row })?
+					Ok(row) => {
+						# Slice 269d1 (Q269d1-2 (a), D-ASSET): the asset name of a release row, before the log call (exit 16).
+						Nightlies.asset_check({ tag: row.tag, target, name: row.asset_name })?
+						LogCheck.compiler!(fx, { roots, base: r.origin, offline: run.offline, env: run.env, config: config.log_key, row })?
+					}
 					Err(_) => {}
 				}
 			}
@@ -336,7 +354,7 @@ RocInstall :: [].{
 				if (listed.source == Missing) return Err(Toolchain.offline_no_list({}))
 				picked = Toolchain.range_pick({ releases: listed.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude })
 				match (picked, exact) {
-					(Err(_), Ok(text)) => match Nightlies.named_source({ id: text, list: Read(listed.tags), seen: Bool.False, log: r.log })? {
+					(Err(_), Ok(text)) => match Nightlies.named_source({ id: text, list: Read(listed.tags), seen: Bool.False, log: r.log, yanked: listed.yanked })? {
 						Github(_) => return Ok({ id: text, note: Err(None) })
 						Listed => {}
 					}
@@ -348,7 +366,7 @@ RocInstall :: [].{
 			}
 			Err(None) => {
 				plain = Nightlies.list!(fx, { net: run.net, roots: run.roots, now: run.?real ?? run.now, offline: run.offline, host: system })?
-				{ releases: plain.releases, source: plain.source, changed: plain.changed, dropped: plain.dropped, rows: [], tags: [] }
+				{ releases: plain.releases, source: plain.source, changed: plain.changed, dropped: plain.dropped, rows: [], tags: [], yanked: [] }
 			}
 		}
 		if (found.source == Missing) return Err(Toolchain.offline_no_list({}))

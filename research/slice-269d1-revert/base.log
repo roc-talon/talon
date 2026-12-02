@@ -1,0 +1,3 @@
+base L0 [l0-18 l0-17]: PASS
+base L2 (registry/ roc/): roc/sf31-list-twin commands: 304 passed, 1 failed 
+done
