@@ -528,7 +528,7 @@ R-PA10: The header does not change. The `roc` proxy (CLI 6.2) adds `--replace-de
 | --- | --- | --- | --- |
 | R-PA11 | The patch: the edited copy | `.talon/patches/<alias>/` | Yes |
 | R-PA12 | The `[patch]` entry: path and base hash | `talon.toml` | Yes |
-| R-PA13 | The original package | `packages/<base>/` in the roc cache | No. Talon fetches it by hash when it needs a diff (R-PA3, R-PA5). It finds the URL in the release list of the group of the entry (the asset is `<hash>.tar.zst`, CLI R-DI4). When no release of that group has the hash, the diff is not possible: Talon stops with exit code 14 and names the `base`, the alias and the two fixes of R-PA5. With `--offline` and no cached list, it stops with exit code 15 (CLI R-DI12). |
+| R-PA13 | The original package | `packages/<base>/` in the roc cache | No. Talon fetches it by hash when it needs a diff (R-PA3, R-PA5). It finds the URL in the release list of the group of the entry (the asset is `<prefix><hash>.tar.zst`, CLI R-DI4). When no release of that group has the hash, the diff is not possible: Talon stops with exit code 14 and names the `base`, the alias and the two fixes of R-PA5. With `--offline` and no cached list, it stops with exit code 15 (CLI R-DI12). |
 
 | # | Rule |
 | --- | --- |
