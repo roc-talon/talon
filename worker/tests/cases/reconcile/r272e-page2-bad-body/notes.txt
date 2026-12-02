@@ -1,0 +1,1 @@
+272 (c) PAGING SAFETY: as r272d, but page 2 answers 200 with a body that is not a list of releases. The row fails with NO change (3.0.0 not deleted), no message, the etag stays. fail_count 1.

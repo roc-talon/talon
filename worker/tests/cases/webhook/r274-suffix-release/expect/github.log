@@ -1,0 +1,3 @@
+GET https://api.github.com/repositories/600
+GET https://api.github.com/repos/acme/two/releases/9001
+GET https://api.github.com/repos/acme/two/releases/tags/1.0.0-rc1

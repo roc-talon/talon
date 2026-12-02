@@ -1,0 +1,1 @@
+272 (b): page 1 at 100 is over 8 MiB, and page 1 at per_page=10 is over 8 MiB too: the row fails (fail_count 1, the old etag stays, backoff 5 min). NO change to any release row, no message. 3 reads only.

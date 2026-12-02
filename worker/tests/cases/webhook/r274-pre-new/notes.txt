@@ -1,0 +1,1 @@
+Design Q662: as pu13-index-new, but the tag is 1.2.3-alpha4: a pre-release tag is a candidate. The leaf has the group github.com/Acme/Lib/releases/download/{v}/ (the pre-release is not in the group), the version 1.2.3-alpha4, and the release row has the pre-release key and version_text 1.2.3-alpha4. Red today: the group is {v}-alpha4 and the version is 1.2.3.

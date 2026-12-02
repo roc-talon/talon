@@ -269,6 +269,9 @@ Webhook :: [].{
 		found = release.assets.keep_if(Ingest.is_package_asset)
 		if release.draft or release.prerelease {
 			if (["unpublished", "prereleased", "edited"].contains(input.action)) Withdraw(input.action) else Skip
+		} else if Ingest.tag_kind(input.read.tag) == Refused {
+			# Slice 274: a tag with text that is no semver pre-release is no candidate.
+			Skip
 		} else {
 			match found {
 				[] => NoAsset
@@ -318,4 +321,20 @@ Webhook :: [].{
 		Ok(ms) => Retry(ms)
 		Err(GiveUp) => Done
 	}
+
+	# ---- Slice 274 (docs/slices/272-274-index-fixes.md): an old row of a pre-release tag ----
+
+	## An indexed row of a tag, with the text of its version column (`releases.version_text`, empty for an exact key, R-IK5) and its `withdrawn` value.
+	Stale : { log_index : U64, version_text : Str, withdrawn : Try(Str, [None]) }
+
+	## R-DI5, R-PU17, Design Q662 (rewritten), slice 274: the writes for the rows of `tag` that were indexed BEFORE the rule for a pre-release. When `Ingest.tag_kind(tag)` is `PreRelease(_)`, a row whose `version_text` is empty
+	## (it was indexed as a final version `X.Y.Z` in a group that has the suffix, as leaf 170 of roc-lang/path) gets `Ok("prereleased")`. A row with a `withdrawn` value keeps it and its time (Q339). A row with a `version_text` is a
+	## pre-release row of the right group: no write. A `Refused` tag with an `X.Y.Z` run (`1.2.0+build`, `1.2.3_x`) is the same: an old row with any suffix in its group is `prereleased` (Q-274-5, Q662). A `Final` tag gives no write. The order of `rows` is kept. The reconcile and the webhook job use it for a release that is final, a candidate again as a pre-release in the right group
+	## (the same run sends or runs the new index job), for each action (also `edited`).
+	stale_changes : { tag : Str, rows : List(Webhook.Stale) } -> List(Webhook.Change)
+	stale_changes = |input|
+		match Ingest.tag_kind(input.tag) {
+			Final => []
+			_ => input.rows.keep_if(|row| row.version_text == "" and row.withdrawn == Err(None)).map(|row| { log_index: row.log_index, to: Ok("prereleased") })
+		}
 }

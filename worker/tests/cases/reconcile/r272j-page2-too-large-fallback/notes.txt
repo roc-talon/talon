@@ -1,0 +1,1 @@
+Q-272-1: page 1 at 100 is good and has a next page; page 2 at 100 is over 8 MiB: the fallback starts from page 1 at per_page=10 (as for page 1). The pages at 100 are dropped (no mix of sizes). 2 pages at 10: 3.0.0 deleted, 2 messages (9004, 9005), etag NULL. Red today: page 2 at 100 gives NoAnswer, the row fails and the log has no read at per_page=10.

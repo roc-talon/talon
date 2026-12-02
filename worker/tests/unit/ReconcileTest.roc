@@ -252,3 +252,59 @@ expect {
 		and e(Bool.True, "acme/lib", "acme/lib", Err(None)) == Err(None)
 	stored and null
 }
+
+# ---- Slice 272: the fallback read and the visible failure (docs/slices/272-274-index-fixes.md) ----
+
+# R-PU23 (slice 272, TT-272-1): the URL of a page of the fallback read: per_page=10, page 1 with no page member, page n >= 2 with &page=<n> (up to the cap of 100). The name is as GitHub gave it (no lower case).
+expect {
+	u = |n| Reconcile.fallback_page_url("Acme/Lib", n)
+	u(1) == "https://api.github.com/repos/Acme/Lib/releases?per_page=10"
+		and u(2) == "https://api.github.com/repos/Acme/Lib/releases?per_page=10&page=2"
+		and u(100) == "https://api.github.com/repos/Acme/Lib/releases?per_page=10&page=100"
+}
+
+# R-PU23 (slice 272, TT-272-2): the numbers. The text limit is over the 1 MiB of the platform (a list of 1,426,684 bytes must pass) and 8 MiB; the fallback is 10 a page with at most 100 pages, so the most releases stay 1,000 (Q372).
+expect {
+	Reconcile.list_limit > 1_426_684
+		and Reconcile.list_limit == 8_388_608
+		and Reconcile.fallback_per_page * Reconcile.fallback_max_pages == 1000
+		and Reconcile.max_pages * 100 == 1000
+}
+
+# R-PU37 row 4 (slice 272, TT-272-3, texts and the count are first guesses): every failure from the 12th (fail_count after the failure is 12 or more) logs ONE line at the level error, in place of the warn line (user answer Q-272-3). Before it: warn.
+expect {
+	counts = [1, 2, 5, 10, 11]
+	counts.all(|n| Reconcile.failure_level(n) == Warn) and [12, 13, 20, 100, 4_000_000_000].all(|n| Reconcile.failure_level(n) == Error)
+}
+# ---- Slice 274: a pre-release tag is a candidate, any other text after X.Y.Z is not (Design Q662) ----
+
+# R-DI5, R-PU6 (slice 274, TT-274-5): the new candidates (no row). A final release with one package asset is a candidate when its tag is a prefix and a version (v1.2.0, core-0.4.0, types-0.7.0, ir-1.0.0, 1.2.0)
+# or a prefix and a semver pre-release (3.0.0-rc1, v3.0.0-beta.2). Any other text after the run (1.2.0+build, 1.2.3.4, 1.2.3_x) is none. A release that GitHub marks prerelease stays skipped. The order of the list is kept.
+expect {
+	list = [
+		final(1, "3.0.0-rc1", [zst(h1)]),
+		final(2, "v1.2.0", [zst(h2)]),
+		final(3, "core-0.4.0", [zst(h3)]),
+		final(4, "types-0.7.0", [zst(h4)]),
+		final(5, "1.2.0+build", [zst(h5)]),
+		final(6, "1.2.3.4", [zst(h6)]),
+		final(7, "ir-1.0.0", [zst(h7)]),
+		final(8, "1.2.0", [zst(h8)]),
+		final(9, "v3.0.0-beta.2", [zst(h9)]),
+		final(10, "1.2.3_x", [zst(h1)]),
+		pre(11, "4.0.0", [zst(h2)]),
+		pre(12, "4.0.0-rc1", [zst(h3)]),
+	]
+	Reconcile.list_work({ full_name: "roc-lang/path", rows: [], list }) == { changes: [], candidates: [1, 2, 3, 4, 7, 8, 9] }
+}
+
+# R-DI5, R-PU17, R-PU23 (slice 274, TT-274-6): state_of. The tag does not change the state: a final item with a pre-release tag is Final and a candidate; the GitHub flag prerelease is Withdrawn("prereleased");
+# a draft is "deleted"; no item is "deleted". (The old rows of a pre-release tag are `Webhook.stale_changes`.)
+expect {
+	found = |item| Reconcile.state_of(Ok(item))
+	found(final(1, "3.0.0-rc1", [zst(h1)])) == Final({ assets: [zst(h1)], candidate: Bool.True })
+		and found(pre(1, "3.0.0-rc1", [zst(h1)])) == Withdrawn("prereleased")
+		and found(draft(1, "3.0.0-rc1", [zst(h1)])) == Withdrawn("deleted")
+		and Reconcile.state_of(Err(NotFound)) == Withdrawn("deleted")
+		and found(final(1, "v1.2.0", [])) == Final({ assets: [], candidate: Bool.False })
+}

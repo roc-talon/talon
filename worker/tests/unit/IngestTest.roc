@@ -8,7 +8,7 @@ IngestTest :: [].{}
 
 # W0 tests of worker/lib/Ingest.roc and of the ingest rows of Route.decide (slice 112, docs/slices/112-ingest.md section 4).
 # The ids (R-IK2) and the version columns (R-IK5) were computed with node (crypto SHA-256, BigInt), not with the Roc code: worker/tests/tools/mk-ingest.mjs has the same functions.
-# h1, h2, h3 are the base58 of 32 bytes of 1, 2, 3. h31 is the base58 of 31 bytes of 7.
+# h1, h2, h3 are the base58 of 32 bytes of 1, 2, 3. h31 is a text that is no hash: a number over 256 bits (slice 273a, Design Q658: no length rule, so the base58 of 31 bytes is a hash).
 
 h1 = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi"
 
@@ -16,7 +16,7 @@ h2 = "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR"
 
 h3 = "CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8"
 
-h31 = "7DUeBUtEcb7nujVZRJmeBju3X1mo6PpnWNtJ9EBhdY"
+h31 = "z${h2}"
 
 app_form = "github.com/acme/app/releases/download/{v}/"
 
@@ -204,7 +204,7 @@ expect {
 	got = [
 		Ingest.candidate(t, ghr(Bool.True, Bool.True, Err(None), [pk])),
 		Ingest.candidate(t, ghr(Bool.False, Bool.True, Ok(5000), [pk])),
-		Ingest.candidate(t, ghr(Bool.False, Bool.False, Ok(5000), ["docs.tar.gz", "${h1}.tar.zst.intoto.jsonl", "${h31}.tar.zst", "x.tar.zst"])),
+		Ingest.candidate(t, ghr(Bool.False, Bool.False, Ok(5000), ["docs.tar.gz", "${h1}.tar.zst.intoto.jsonl", "${h31}.tar.zst", "0x.tar.zst"])),
 		Ingest.candidate(t, ghr(Bool.False, Bool.False, Ok(5000), [pk, "${h2}.tar.zst"])),
 		Ingest.candidate(t, ghr(Bool.False, Bool.False, Ok(5000), [pk, pk, "${h2}.tar.zst"])),
 		Ingest.candidate(t, ghr(Bool.False, Bool.False, Ok(5000), ["${h2}.tar.zst"])),
@@ -419,7 +419,7 @@ expect {
 	itself = { id: "-3601728077696412455", kind: 1, value: List.repeat(1, 32) }
 	other_repo = { id: "8104212146272099543", kind: 3, value: "someone/else".to_utf8() }
 	cross = { id: "8403020328855985657", kind: 1, value: List.repeat(3, 32) }
-	z = "11111111111111111111111111111111"
+	z = "1"
 	got = [
 		Ingest.collision(names, [itself, other_hash]),
 		Ingest.collision(names, [other_repo]),
@@ -454,4 +454,60 @@ expect {
 	(Ingest.not_public == nac("repository not found or not public"))
 		and (Ingest.label_conflict(t, Ok(h2)) == Problem.new(LabelConflict, "the label ${app_form} 2.0.0 has the hash ${h2} in the index, not ${h1}: release a new version"))
 		and (Ingest.label_conflict(t, Err(None)) == Problem.new(LabelConflict, "the label ${app_form} 2.0.0 has another hash in the index, not ${h1}: release a new version"))
+}
+
+# ---- Slice 274: a tag with a semver pre-release is a candidate, any other text after X.Y.Z is not (docs/slices/272-274-index-fixes.md, Design Q662) ----
+
+# R-DI5, R-PU6 (slice 274, TT-274-1): tag_kind. A prefix is no suffix (Final). A semver pre-release is PreRelease(text). Any other text after the run is Refused.
+expect {
+	finals = ["1.2.0", "v1.2.0", "core-0.4.0", "types-0.7.0", "ir-1.0.0", "01.2.3", "v10.20.30"]
+	pres = [("3.0.0-rc1", "rc1"), ("v3.0.0-beta.2", "beta.2"), ("3.0.0-rc.1", "rc.1"), ("core-0.4.0-alpha4", "alpha4"), ("1.2.3-alpha4", "alpha4"), ("1.2.0-linux", "linux")]
+	refused = ["1.2.0+build", "1.2.3.4", "1.2.3_x", "v1.2.3.beta", "1.2.0-", "3.0.0-rc1+build", "3.0.0-rc_1", "latest", "nightly", "v1", "1.2"]
+	finals.all(|t| Ingest.tag_kind(t) == Final)
+		and pres.all(|(t, pre)| Ingest.tag_kind(t) == PreRelease(pre))
+		and refused.all(|t| Ingest.tag_kind(t) == Refused)
+}
+
+# R-DI5, R-PU6, R-PU34 row 4 (slice 274, TT-274-2): a URL whose tag has any other text after the run is 422 not-a-candidate. Ingest and publish both call parse_url.
+expect {
+	refused = ["1.2.0+build", "1.2.3.4", "1.2.3_x", "v1.2.3.beta", "1.2.0-", "3.0.0-rc1+build"]
+	refused.all(
+		|tag| {
+			u = "https://github.com/roc-lang/path/releases/download/${tag}/${h1}.tar.zst"
+			Ingest.parse_url(u) == Err(Ingest.not_release_url(u))
+		},
+	)
+}
+
+# R-DI5, R-PU6 (slice 274, TT-274-3): the prefixes that are live stay allowed, with the prefix in the form (the group): v{v}, core-{v}, types-{v}, ir-{v}.
+expect {
+	ok = |tag, form| {
+		u = "https://github.com/roc-lang/path/releases/download/${tag}/${h1}.tar.zst"
+		match Ingest.parse_url(u) {
+			Ok(t) => t.form == "github.com/roc-lang/path/releases/download/${form}/" and t.tag == tag
+			Err(_) => Bool.False
+		}
+	}
+	ok("v1.2.0", "v{v}") and ok("core-0.4.0", "core-{v}") and ok("types-0.7.0", "types-{v}") and ok("ir-1.0.0", "ir-{v}") and ok("1.2.0", "{v}")
+}
+
+# R-DI5, R-PU6, R-IK5 (slice 274, TT-274-8): a pre-release tag is a candidate. The group is the group of <prefix>X.Y.Z (the pre-release is NOT in the group), the version is X.Y.Z-<pre>, the tag stays as given,
+# and the column has the pre-release key and version_text (the key of 1.2.3-alpha4 is the one of VersionTest).
+expect {
+	ok = |tag, form, version| {
+		u = "https://github.com/roc-lang/path/releases/download/${tag}/${h1}.tar.zst"
+		match Ingest.parse_url(u) {
+			Ok(t) => t.form == "github.com/roc-lang/path/releases/download/${form}/" and t.tag == tag and t.version.to_str() == version and t.hash == h1
+			Err(_) => Bool.False
+		}
+	}
+	ok("3.0.0-rc1", "{v}", "3.0.0-rc1") and ok("v3.0.0-beta.2", "v{v}", "3.0.0-beta.2") and ok("3.0.0-rc.1", "{v}", "3.0.0-rc.1") and ok("core-0.4.0-alpha4", "core-{v}", "0.4.0-alpha4")
+}
+
+expect {
+	u = "https://github.com/roc-lang/path/releases/download/1.2.3-alpha4/${h1}.tar.zst"
+	match Ingest.parse_url(u) {
+		Ok(t) => t.column == { version: "-9223090553287927337", version_text: "1.2.3-alpha4" }
+		Err(_) => Bool.False
+	}
 }

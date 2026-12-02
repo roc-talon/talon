@@ -1,0 +1,6 @@
+1: tag 1.2.0+build: 422 not-a-candidate at the URL rules, before the token check (the token is junk), no D1 call, no GitHub call
+2: tag 1.2.3.4: 422 not-a-candidate at the URL rules, before the token check (the token is junk), no D1 call, no GitHub call
+3: tag 1.2.3_x: 422 not-a-candidate at the URL rules, before the token check (the token is junk), no D1 call, no GitHub call
+4: tag v1.2.3.beta: 422 not-a-candidate at the URL rules, before the token check (the token is junk), no D1 call, no GitHub call
+5: tag 1.2.0-: 422 not-a-candidate at the URL rules, before the token check (the token is junk), no D1 call, no GitHub call
+6: tag 3.0.0-rc1+build: 422 not-a-candidate at the URL rules, before the token check (the token is junk), no D1 call, no GitHub call

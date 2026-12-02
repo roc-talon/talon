@@ -1,0 +1,6 @@
+1: tag 1.2.0+build: text after X.Y.Z that is not a semver pre-release: 422 not-a-candidate at the URL rules, no D1 call, no GitHub call
+2: tag 1.2.3.4: text after X.Y.Z that is not a semver pre-release: 422 not-a-candidate at the URL rules, no D1 call, no GitHub call
+3: tag 1.2.3_x: text after X.Y.Z that is not a semver pre-release: 422 not-a-candidate at the URL rules, no D1 call, no GitHub call
+4: tag v1.2.3.beta: text after X.Y.Z that is not a semver pre-release: 422 not-a-candidate at the URL rules, no D1 call, no GitHub call
+5: tag 1.2.0-: text after X.Y.Z that is not a semver pre-release: 422 not-a-candidate at the URL rules, no D1 call, no GitHub call
+6: tag 3.0.0-rc1+build: text after X.Y.Z that is not a semver pre-release: 422 not-a-candidate at the URL rules, no D1 call, no GitHub call

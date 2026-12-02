@@ -261,6 +261,7 @@ IngestRoutes :: [].{
 		res = match GithubRead.send!(Request.get(url)) {
 			Ok(found) => found
 			Err(NoAnswer) => return Err(Refuse(Ingest.github_no_answer(what)))
+			Err(TooLarge) => return Err(Refuse(Ingest.github_no_answer(what)))
 			Err(Token(failure)) => return Err(token_error(failure))
 		}
 		status = res.status()
@@ -269,7 +270,7 @@ IngestRoutes :: [].{
 		} else if status != 200 {
 			Err(Refuse(Ingest.github_status(what, status)))
 		} else {
-			res.text!().map_ok(|text| Found(text)).map_err(|_| Refuse(Ingest.github_bad(what)))
+			GithubRead.text!(res).map_ok(|text| Found(text)).map_err(|_| Refuse(Ingest.github_bad(what)))
 		}
 	}
 

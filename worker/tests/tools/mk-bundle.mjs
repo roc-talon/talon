@@ -122,6 +122,17 @@ export function generate(spec) {
       c.enqueue(blk);
     } }), headers: spec.content_length ? { 'content-length': String(spec.content_length) } : {} };
   }
+  if (spec.kind === 'text-pad') { // slice 272: {"kind":"text-pad","prefix":"..","fill":"a","suffix":"..","bytes":N}: exactly N bytes (ASCII), the prefix, the fill, the suffix. A JSON list that is too large to track.
+    const head = Buffer.from(spec.prefix), tail = Buffer.from(spec.suffix);
+    let left = spec.bytes - head.length - tail.length;
+    let step = 0;
+    return { body: new ReadableStream({ pull(c) {
+      if (step === 0) { c.enqueue(new Uint8Array(head)); step = 1; return; }
+      if (step === 1 && left > 0) { const n = Math.min(1 << 20, left); left -= n; c.enqueue(new Uint8Array(Buffer.alloc(n, spec.fill))); return; }
+      if (step === 1) { c.enqueue(new Uint8Array(tail)); step = 2; return; }
+      c.close();
+    } }), headers: {} };
+  }
   if (spec.kind === 'raw-pkg') return { body: rawPkgStream(spec.content), headers: {} };
   if (spec.kind === 'zeros') {
     return { body: new ReadableStream({ pull(c) {

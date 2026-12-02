@@ -14,13 +14,30 @@ GithubRead :: [].{
 	## Add the headers of `GithubApp.read_headers` to the request (the token only when `GithubApp.uses_token`), send it, and give the response. The status of the response is not
 	## checked here: the caller checks it as it does today. `NoAnswer` is a fault of the read itself (the same as the `Http.send!` error that the callers map today).
 	## `Token(failure)` is why the Worker has no token (`GithubApp.Failure`); no read was sent.
-	send! : Request => Try(Response, [NoAnswer, Token(GithubApp.Failure)])
+	send! : Request => Try(Response, [NoAnswer, TooLarge, Token(GithubApp.Failure)])
 	send! = |request| {
 		url = request.url()
 		token = if (GithubApp.uses_token(url)) current_token!().map_err(|f| Token(f))? else ""
 		headers = GithubApp.read_headers({ url, token })
-		Http.send!(headers.fold(request, |r, (name, value)| r.with_header(name, value))).map_err(|_| NoAnswer)
+		sent = headers.fold(request, |r, (name, value)| r.with_header(name, value))
+		Http.send_with!(sent, { max_bytes: body_limit }).map_err(
+			|e| match e {
+				Infra(TooLarge) => TooLarge
+				_ => NoAnswer
+			},
+		)
 	}
+
+	## The body of a GitHub answer as text, to `body_limit` (the limit of `Response.text!` is 1 MiB). Any fault (too large, not UTF-8, a read fault) is `NoText`.
+	text! : Response => Try(Str, [NoText])
+	text! = |res| match res.bytes_with!({ max_bytes: body_limit }) {
+		Ok(bytes) => Str.from_utf8(bytes).map_err(|_| NoText)
+		Err(_) => Err(NoText)
+	}
+
+	## Slice 272, Q-272-4: the one body limit of each GitHub read, 8 MiB. A body over it is `TooLarge`, apart from `NoAnswer`.
+	body_limit : U64
+	body_limit = 8_388_608
 
 	## The installation token, kept across requests in the isolate. The 5 min rule of R-PU25 is checked here on the clock of `Time.now_ms!`: the age rule of the `Memo` is on the
 	## shim clock, so `max_age_ms` is only the life of a token.

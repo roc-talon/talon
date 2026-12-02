@@ -15,7 +15,7 @@ h1 : List(U8)
 h1 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
 
 b1 : Str
-b1 = "1thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
+b1 = "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
 
 id1 : Str
 id1 = "5265119941757224538"
@@ -226,7 +226,7 @@ expect {
 		{ group: g4, series: Ok("65535"), range: Err(None) },
 	]
 	q = { groups_json: "", hashes_json: "", from: Err(None), to: Err(None), hash_texts: ["not a hash"], filters }
-	held = { ..q, hash_texts: ["x", b2] }
+	held = { ..q, hash_texts: ["0x", b2] }
 	keep = [
 		release(g1, "1", "1.0.0"),
 		release(g2, "1", "1.3.0"),
@@ -253,10 +253,10 @@ expect {
 
 # R-AP17 `unknown`, R-AP28, R-AP59: the texts that are no hash and the hashes that the batch does not index, in request order, each once.
 expect {
-	q = { groups_json: "[]", hashes_json: "[${id1},${id2},${id1}]", from: Err(None), to: Err(None), hash_texts: [b1, "not a hash", b2, b1, "not a hash", "x"], filters: [] }
-	ClosureQuery.unknown_of(q, []) == ["not a hash", "x"]
-		and ClosureQuery.unknown_of(q, [1]) == ["not a hash", b2, "x"]
-		and ClosureQuery.unknown_of(q, [0, 1]) == [b1, "not a hash", b2, "x"]
+	q = { groups_json: "[]", hashes_json: "[${id1},${id2},${id1}]", from: Err(None), to: Err(None), hash_texts: [b1, "not a hash", b2, b1, "not a hash", "0x"], filters: [] }
+	ClosureQuery.unknown_of(q, []) == ["not a hash", "0x"]
+		and ClosureQuery.unknown_of(q, [1]) == ["not a hash", b2, "0x"]
+		and ClosureQuery.unknown_of(q, [0, 1]) == [b1, "not a hash", b2, "0x"]
 		and ClosureQuery.unknown_of({ ..q, hash_texts: [b1, b2, b1], hashes_json: "[${id1},${id2},${id1}]" }, [0]) == [b1]
 }
 
@@ -289,7 +289,7 @@ rows = {
 }
 
 query : ClosureQuery.Query
-query = { groups_json: "", hashes_json: "[${id1},${id2}]", from: Err(None), to: Err(None), hash_texts: ["bad", b1, b2], filters: [{ group: g1, series: Ok("1"), range: Err(None) }] }
+query = { groups_json: "", hashes_json: "[${id1},${id2}]", from: Err(None), to: Err(None), hash_texts: ["b0d", b1, b2], filters: [{ group: g1, series: Ok("1"), range: Err(None) }] }
 
 # Slice 122, R-AP49 `provenance`, R-AP17: the release of the answer has the list of its `vias` column, strongest first (release 1: the codes 3 and 1 give `webhook`, `ingest`).
 # R-AP81: the dep `pf` of the package has the platform mark (`is_platform` of the row, kept in the answer).
@@ -312,7 +312,7 @@ expect {
 		nearest: [],
 		hints: [{ hash: b2, nightly: t2, target: "x64musl", pass_count: 3, fail_count: 1, crash_count: 0 }],
 		log_size: 9,
-		unknown: ["bad", b2],
+		unknown: ["b0d", b2],
 		checked: [{ name: "o/a", checked_at: Ok(1000), stale: Bool.True }],
 		repos: [{ name: "o/a", state: Moved, successor: Ok("o/b"), state_at: 5, owner_changed: Ok({ action: Recreate, at: 1700 }) }],
 	}

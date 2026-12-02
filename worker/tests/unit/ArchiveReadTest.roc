@@ -224,7 +224,7 @@ expect
 		== Ok({ kind: App, exposed: [], platform_hash: Err(None), roc_pin: Err(None), deps: [json_dep] })
 
 # R-PU38 row 14, R-RE19: each `deps` entry is an `https://` package URL whose hash is base58 of 32 bytes. A path, `http://`, no hash, 2 versions, `0.0.0`,
-# a bad base58 character, 31 and 33 bytes are refused. A URL with no version passes (the app row above).
+# a bad base58 character, a number over 256 bits (44 `z`) and a text of 45 characters are refused (slice 273a, Design Q658: no length rule, so a short text of 31 bytes is a hash). A URL with no version passes (the app row above).
 bad_deps = [
 	"../util/main.roc",
 	"http://github.com/t/u/releases/download/1.0.0/${json_hash}.tar.zst",
@@ -232,7 +232,7 @@ bad_deps = [
 	"https://github.com/t/u/releases/download/1.0.0/2.0.0/${json_hash}.tar.zst",
 	"https://github.com/t/u/releases/download/0.0.0/${json_hash}.tar.zst",
 	"https://github.com/t/u/releases/download/1.0.0/0Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst",
-	"https://github.com/t/u/releases/download/1.0.0/G6ShajrrdiRnD4mW22j8T5kXyKSvwXaC64S9VGSzFA.tar.zst",
+	"https://github.com/t/u/releases/download/1.0.0/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.tar.zst",
 	"https://github.com/t/u/releases/download/1.0.0/6541KsXhNYsav4wZjH4ZfEdkqQ6Wv7csYioYgd82EUrfi.tar.zst",
 ]
 
@@ -240,12 +240,12 @@ expect
 	bad_deps.map(|u| ArchiveRead.header_fields("package [A] { util: \"${u}\" }\n".to_utf8()))
 		== bad_deps.map(|u| Err(BadDep({ alias: "util", url: u })))
 
-# R-PU38 row 18 (Design Q136): the platform URL of an app gets the checks of row 14: a path, a URL with no `<hash>.tar.zst`, `http://`, a hash of 31 bytes
+# R-PU38 row 18 (Design Q136): the platform URL of an app gets the checks of row 14: a path, a URL with no `<hash>.tar.zst`, `http://`, a number over 256 bits
 bad_platforms = [
 	"../pf/main.roc",
 	"https://github.com/t/plat/releases/download/1.2.3/main.roc",
 	"http://github.com/t/plat/releases/download/1.2.3/3wQ1i3oJpeXzvm6Sdb7KsQRrxmGiz2Rn4WpTnZcbXtfe.tar.zst",
-	"https://github.com/t/plat/releases/download/1.2.3/G6ShajrrdiRnD4mW22j8T5kXyKSvwXaC64S9VGSzFA.tar.zst",
+	"https://github.com/t/plat/releases/download/1.2.3/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.tar.zst",
 ]
 
 expect
@@ -627,3 +627,31 @@ expect
 			Problem.new(Upstream, "the asset read failed: no answer"),
 			Problem.new(Upstream, "the asset read failed: the body stopped"),
 		]
+
+# ---- slice 273a: the text of a hash with zero bytes (Design Q658 part 1, R-PK3) ----
+# The vectors are made by research/slice-273a/gen_vectors.py with python (the same as ZeroHashTest.roc): the 32 bytes, the text of roc (the base58 of the NUMBER, no leading `1`),
+# and the padded text of `Base58.encode`.
+
+zb1 : List(U8)
+zb1 = [0, 26, 117, 109, 85, 192, 208, 12, 50, 71, 142, 93, 166, 216, 88, 171, 60, 230, 176, 212, 136, 26, 46, 247, 223, 215, 49, 26, 97, 192, 188, 227]
+
+zb2 : List(U8)
+zb2 = [0, 0, 13, 36, 153, 120, 235, 203, 133, 137, 14, 179, 19, 200, 121, 135, 85, 116, 192, 179, 247, 221, 187, 20, 115, 229, 46, 127, 43, 110, 166, 45]
+
+zt1 = "QQDJPYyP6nNocYksRfv9W3qnQM8faJL8XgM6uJX178"
+
+zt2 = "3dk5fugzo5aQRvV6sDeU3p6TGz5pLpyRUNN1BEo2L"
+
+# R-PU38 row 1 (HashMismatch), R-AP49, R-PK3, Design Q658: `finish` compares the digest with the hash text of the URL as the text of roc. A digest with a zero byte and the text of roc is `Ok` and
+# the row keeps that text. Red now: `Base58.encode` writes the padded text, so the text of roc is `HashMismatch`.
+expect {
+	finish_with = |digest, hash| (ArchiveRead.empty().count(1234) ?? crash "count").push(pkg_tar).finish(digest, hash).map_ok(|row| row.hash)
+	(finish_with(zb1, zt1) == Ok(zt1)) and (finish_with(zb2, zt2) == Ok(zt2))
+}
+
+# R-PU38 row 1, R-PK3, Design Q658: the padded text of the same digests is `HashMismatch` (expected: the text of the URL, actual: the text of roc): one text for a hash. Red now: it is `Ok`.
+expect {
+	finish_with = |digest, hash| (ArchiveRead.empty().count(1234) ?? crash "count").push(pkg_tar).finish(digest, hash).map_ok(|row| row.hash)
+	(finish_with(zb1, "1${zt1}") == Err(HashMismatch({ expected: "1${zt1}", actual: zt1 })))
+		and (finish_with(zb2, "11${zt2}") == Err(HashMismatch({ expected: "11${zt2}", actual: zt2 })))
+}

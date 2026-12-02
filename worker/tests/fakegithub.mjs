@@ -59,7 +59,7 @@ export function fakeGithub(dir, log, errs, dbRef, app) { // `app` is the state o
     const type = /\.(zst|tar)$/.test(file) ? 'application/octet-stream' : 'application/json';
     if (existsSync(`${file}.gen.json`)) {
       const g = generate(JSON.parse(read(`${file}.gen.json`)));
-      return new Response(g.body, { status: meta.status ?? 200, headers: { 'content-type': type, ...g.headers } });
+      return new Response(g.body, { status: meta.status ?? 200, headers: { 'content-type': type, ...(meta.headers ?? {}), ...g.headers } }); // slice 272: the meta headers (etag, link) also for a made body
     }
     if ([204, 304].includes(meta.status)) return new Response(null, { status: meta.status, headers: { ...(meta.headers ?? {}) } }); // slice 119b: a null-body status
     const body = type === 'application/json' ? await fillKeys(readFileSync(file, 'utf8')) : readFileSync(file);

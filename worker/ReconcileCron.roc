@@ -137,7 +137,11 @@ ReconcileCron :: [].{
 				n = if (c.fail_count == U32.highest) c.fail_count else c.fail_count + 1
 				stmt = Sql.stmt("UPDATE repo_checks SET fail_count = ?2, next_check_at = ?3 WHERE repo = CAST(?1 AS INTEGER)", (c.repo, n, Reconcile.next_check(now, interval, n)))
 				_ = db.batch!([stmt])
-				Log.warn!("reconcile row failed", { job: "reconcile", repository_id, fail_count: n, error })
+				fields = { job: "reconcile", repository_id, fail_count: n, error }
+				match Reconcile.failure_level(n) {
+					Warn => Log.warn!("reconcile row failed", fields)
+					Error => Log.error!("reconcile row failed", fields)
+				}
 				reserve
 			}
 		}
@@ -212,7 +216,7 @@ ReconcileCron :: [].{
 		if status == 304 {
 			return list!(now, interval, repository_id, c, c.name, first, { stmts: [], repo_etag: Keep })
 		}
-		body = if (status == 200) res.text!().map_err(|_| at_first("the repository answer has no text"))? else ""
+		body = if (status == 200) GithubRead.text!(res).map_err(|_| at_first("the repository answer has no text"))? else ""
 		outcome = Webhook.repository_outcome({ status, body }).map_err(|Upstream(text)| at_first(text))?
 		match outcome {
 			Withdraw => {
@@ -307,56 +311,91 @@ ReconcileCron :: [].{
 	list! = |now, interval, repository_id, c, full_name, first, ident| {
 		ask = Request.get(Reconcile.page_url(full_name, 1))
 		request = if (c.etag.is_empty()) ask else ask.with_header("if-none-match", c.etag)
-		page1 = page!(request, first)?
+		got = match pages!(|n| Reconcile.page_url(full_name, n), request, first, Reconcile.max_pages) {
+			Ok(done) => done
+			Err(Fail(failure)) => return Err(failure)
+			Err(Big(before)) => {
+				# Slice 272: a page over the limit starts the fallback from page 1 at per_page=10, with no if-none-match.
+				fallback = pages!(|n| Reconcile.fallback_page_url(full_name, n), Request.get(Reconcile.fallback_page_url(full_name, 1)), before, Reconcile.fallback_max_pages)
+				match fallback {
+					Ok(NotModified(m)) => NotModified(m)
+					Ok(Pages(p)) => Pages({ ..p, etag: Err(None) })
+					Err(Fail(failure)) => return Err(failure)
+					Err(Big(at)) => return Err({ error: "the release list page is over ${Reconcile.list_limit.to_str()} bytes in the fallback read", reserve: at })
+				}
+			}
+		}
+		stmts = match got {
+			NotModified({ reserve: _ }) => ident.stmts.append(pass(now, interval, c, { etag: Keep, repo_etag: ident.repo_etag }))
+			Pages({ pages, etag, reserve }) => {
+				rows = Reconcile.indexed_of(c.releases).map_err(|_| { error: "the indexed releases of the claim are not valid", reserve })?
+				old = Reconcile.old_of(c.releases).map_err(|_| { error: "the indexed releases of the claim are not valid", reserve })?
+				work = Reconcile.list_work_with({ full_name, rows, old, list: Reconcile.merge_pages(pages) })
+				if !work.candidates.is_empty() {
+					sent = IndexQueue.index.send_batch!(work.candidates.map(|id| Reconcile.message_of(repository_id, id)))
+					match sent {
+						Ok(_) => {}
+						Err(e) => return Err({ error: "the send of the candidates failed: ${Str.inspect(e)}", reserve })
+					}
+				}
+				ident.stmts.concat(work.changes.map(|change| change_stmt(now, rows, change))).append(pass(now, interval, c, { etag: Set(etag), repo_etag: ident.repo_etag }))
+			}
+		}
+		end_reserve = match got {
+			NotModified(m) => m.reserve
+			Pages(p) => p.reserve
+		}
+		match db.batch!(stmts) {
+			Ok(_) => Ok(end_reserve)
+			Err(e) => Err({ error: Str.inspect(e), reserve: end_reserve })
+		}
+	}
+
+	## Slice 272: all pages from `first_request` (page 1) with the URL of page n. `Big(reserve)`: a page is over the limit. `etag` is page 1 etag when it is the only page, else NULL (R-PU23).
+	## A fallback read always stores `etag` NULL: the caller sends no if-none-match and sets `etag` to NULL (Q-272-2).
+	pages! : (U64 -> Str), Request, Try(U64, [Go]), U64 => Try([NotModified({ reserve : Try(U64, [Go]) }), Pages({ pages : List(List(Reconcile.ListItem)), etag : Try(Str, [None]), reserve : Try(U64, [Go]) })], [Big(Try(U64, [Go])), Fail(ReconcileCron.Failure)])
+	pages! = |url_of, first_request, before, cap| {
+		page1 = page!(first_request, before)?
 		var $reserve = page1.reserve
-		stmts = match page1.outcome {
-			NotModified => ident.stmts.append(pass(now, interval, c, { etag: Keep, repo_etag: ident.repo_etag }))
+		match page1.outcome {
+			NotModified => Ok(NotModified({ reserve: $reserve }))
 			Changed({ etag, list }) => {
 				var $pages = [list]
 				var $link = page1.link
 				var $n = 1
 				while Reconcile.has_next($link) {
-					if $n >= Reconcile.max_pages {
-						return Err({ error: "the release list has more than ${Reconcile.max_pages.to_str()} pages", reserve: $reserve })
+					if $n >= cap {
+						return Err(Fail({ error: "the release list has more than ${cap.to_str()} pages", reserve: $reserve }))
 					}
 					$n = $n + 1
-					next = page!(Request.get(Reconcile.page_url(full_name, $n)), $reserve)?
+					next = page!(Request.get(url_of($n)), $reserve)?
 					$reserve = next.reserve
 					match next.outcome {
-						NotModified => return Err({ error: "the release list page ${$n.to_str()} answered status 304", reserve: $reserve })
+						NotModified => return Err(Fail({ error: "the release list page ${$n.to_str()} answered status 304", reserve: $reserve }))
 						Changed(more) => {
 							$pages = $pages.append(more.list)
 							$link = next.link
 						}
 					}
 				}
-				stored = if ($n > 1) Err(None) else etag
-				rows = Reconcile.indexed_of(c.releases).map_err(|_| { error: "the indexed releases of the claim are not valid", reserve: $reserve })?
-				work = Reconcile.list_work({ full_name, rows, list: Reconcile.merge_pages($pages) })
-				if !work.candidates.is_empty() {
-					sent = IndexQueue.index.send_batch!(work.candidates.map(|id| Reconcile.message_of(repository_id, id)))
-					match sent {
-						Ok(_) => {}
-						Err(e) => return Err({ error: "the send of the candidates failed: ${Str.inspect(e)}", reserve: $reserve })
-					}
-				}
-				ident.stmts.concat(work.changes.map(|change| change_stmt(now, rows, change))).append(pass(now, interval, c, { etag: Set(stored), repo_etag: ident.repo_etag }))
+				Ok(Pages({ pages: $pages, etag: if ($n > 1) Err(None) else etag, reserve: $reserve }))
 			}
-		}
-		match db.batch!(stmts) {
-			Ok(_) => Ok($reserve)
-			Err(e) => Err({ error: Str.inspect(e), reserve: $reserve })
 		}
 	}
 
 	## One page of the list: the read, its reserve (with the reserve before it), its outcome and its `Link` header.
-	page! : Request, Try(U64, [Go]) => Try({ outcome : Reconcile.ListOutcome, link : Try(Str, [None]), reserve : Try(U64, [Go]) }, ReconcileCron.Failure)
+	page! : Request, Try(U64, [Go]) => Try({ outcome : Reconcile.ListOutcome, link : Try(Str, [None]), reserve : Try(U64, [Go]) }, [Big(Try(U64, [Go])), Fail(ReconcileCron.Failure)])
 	page! = |request, before| {
-		res = GithubRead.send!(request).map_err(|e| { error: "the release list read failed: ${Str.inspect(e)}", reserve: before })?
+		res = GithubRead.send!(request).map_err(
+			|e| match e {
+				TooLarge => Big(before)
+				_ => Fail({ error: "the release list read failed: ${Str.inspect(e)}", reserve: before })
+			},
+		)?
 		reserve = either(before, reserve_of(res))
-		fail = |error| { error, reserve }
+		fail = |error| Fail({ error, reserve })
 		status = res.status()
-		body = if (status == 200) res.text!().map_err(|_| fail("the release list answer has no text"))? else ""
+		body = if (status == 200) GithubRead.text!(res).map_err(|_| fail("the release list answer has no text"))? else ""
 		link = header(res, "link")
 		outcome = Reconcile.list_outcome({ status, etag: header(res, "etag"), link, body }).map_err(|Failed(text)| fail(text))?
 		Ok({ outcome, link, reserve })

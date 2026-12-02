@@ -6,6 +6,7 @@ import base58.Base58
 import records.Artifact
 import records.Code
 import Problem
+import Reads
 
 ## The archive read of a package asset (Registry R-PU38, Design 2, R-GA2, R-PK5, R-PK8; slice 111). Pure: the steps of one read and their checks.
 ## `worker/Archive.roc` (`Archive.read!`) orders the effects: the HTTP read, `Native.Blake3` and `Native.ZstdStream`. The tests are W0 (`worker/tests/unit/ArchiveReadTest.roc`)
@@ -229,7 +230,7 @@ ArchiveRead :: {
 	## `Ok` gives the artifact record: `hash` (the hash of the URL), `size` (the packed byte count), the `Fields`, and `target_names`.
 	finish : ArchiveRead, List(U8), Str -> Try(Artifact.Row, ArchiveRead.Refusal)
 	finish = |state, digest, hash| {
-		actual = Base58.encode(digest)
+		actual = Base58.encode_hash(digest) ?? ""
 		if actual != hash {
 			return Err(HashMismatch({ expected: hash, actual }))
 		}
@@ -255,7 +256,7 @@ ArchiveRead :: {
 	## Row 7, R-PK5, R-RE1, R-RE19, R-AP49: the fields of the bytes of `main.roc`, with `Header.parse` of roc-app-header and `PackageUrl.parse` for each dep.
 	## A dep URL that `PackageUrl.parse` reads gives the group `url_form`, the series and the version `X.Y.Z`. A URL with no version (`NoVersion`) gives the group of
 	## R-AP49 (the URL with no scheme and no last segment), and no series and no version. Row 14: a dep that does not start with `https://`, each other error of
-	## `PackageUrl.parse`, and a hash that `Base58.decode` does not give as 32 bytes are `BadDep`.
+	## `PackageUrl.parse`, and a hash text that `Reads.hash_of_text` refuses (short, bad, or padded) are `BadDep`.
 	header_fields : List(U8) -> Try(ArchiveRead.Fields, ArchiveRead.Refusal)
 	header_fields = |bytes| {
 		text = Str.from_utf8(bytes) ? |_| BadHeader(NotUtf8)
@@ -414,9 +415,9 @@ dep_of = |alias, url, is_platform| {
 
 		Err(_) => return Err(bad)
 	}
-	match Base58.decode(dep.hash) {
-		Ok(raw) if raw.len() == 32 => Ok(dep)
-		_ => Err(bad)
+	match Reads.hash_of_text(dep.hash) {
+		Ok(_) => Ok(dep)
+		Err(_) => Err(bad)
 	}
 }
 
@@ -459,9 +460,19 @@ detail = |refusal| match refusal {
 		"main.roc has no valid header: ${why}"
 	}
 
-	BadDep({ alias, url }) => "main.roc has a header entry ${alias} that is not a package URL with a hash: ${url}"
+	BadDep({ alias, url }) => bad_dep_text(alias, url)
 	MultiplePlatforms(aliases) => "main.roc has more than one platform entry (roc refuses it: multiple_platforms): ${Str.join_with(aliases, ", ")}"
 	HashMismatch({ expected, actual }) => "the BLAKE3 hash of the asset is ${actual}, not the hash ${expected} of the URL"
+}
+
+# P3 (TW24): a padded hash in a dep names the text of roc. Any other bad dep has the old text.
+bad_dep_text : Str, Str -> Str
+bad_dep_text = |alias, url| {
+	hash = ArchiveRead.url_hash(url) ?? ""
+	match Reads.hash_of_text(hash) {
+		Err(Padded(roc_text)) => "main.roc has a header entry ${alias} whose hash has leading 1 characters that roc does not write; the text of this hash is ${roc_text}: ${url}"
+		_ => "main.roc has a header entry ${alias} that is not a package URL with a hash: ${url}"
+	}
 }
 
 path_why : [EmptyPath, TooLong, Absolute, DriveLetter, ParentDir, DotPart, ReservedName, EndsWithSpace, EndsWithPeriod, ReservedChar(U8), Backslash] -> Str

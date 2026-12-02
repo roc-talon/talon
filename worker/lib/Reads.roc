@@ -28,11 +28,43 @@ Reads :: [].{
 
 	# ---- the ids of the request (R-IK2): bound as text by the platform (R-IK2 "Write"), so the type is I64 ----
 
-	## The id of an artifact from its base58 hash: `Base58.decode`, exactly 32 bytes, then `Id.name_id(1, bytes)`. Anything else is `Err(BadHash)`.
+	## Q658 part 3, R-DI4: a hash text has at least this many characters (roc unbundle refuses a shorter file name).
+	hash_floor : U64
+	hash_floor = 32
+
+	## Q658, R-PK3: the 32 bytes of a hash text. The text is the base58 of the number, as roc writes it. A shorter text than `hash_floor` or any other fault is `BadHash`.
+	## A text with leading `1` characters that roc does not write (a padded text) is `Padded(roc_text)`.
+	hash_of_text : Str -> Try(List(U8), [BadHash, Padded(Str)])
+	hash_of_text = |text| {
+		if text.count_utf8_bytes() < hash_floor {
+			return Err(BadHash)
+		}
+		match Base58.decode_hash(text) {
+			Ok(bytes) => Ok(bytes)
+			Err(NotCanonical) => Err(Padded(strip_ones(text)))
+			Err(_) => Err(BadHash)
+		}
+	}
+
+	## The text without its leading `1` characters (the text of roc). The number 0 is `1`.
+	strip_ones : Str -> Str
+	strip_ones = |text| {
+		rest = if (text.starts_with("1")) strip_ones(text.drop_prefix("1")) else text
+		if (rest == "") "1" else rest
+	}
+
+	## P2 (TW24): the `detail` of a bot row or a hint row with a bad hash text.
+	hash_fault : Str -> Str
+	hash_fault = |hash| match hash_of_text(hash) {
+		Err(Padded(roc_text)) => "the hash ${hash} of a row has leading 1 characters that roc does not write; the text of this hash is ${roc_text}"
+		_ => "the hash ${hash} of a row is not a base58 hash of 32 bytes"
+	}
+
+	## The id of an artifact from its hash text: `hash_of_text`, then `Id.name_id(1, bytes)`. Anything else is `Err(BadHash)`.
 	## R-AP56: a text that is no hash is 404 `not-found` with the `detail` of an unknown hash (`no_artifact`) and no D1 call. This function only tells that the text is no hash.
 	artifact_id : Str -> Try(I64, [BadHash])
-	artifact_id = |hash| match Base58.decode(hash) {
-		Ok(bytes) => if (bytes.len() == 32) Ok(Id.name_id(1, bytes)) else Err(BadHash)
+	artifact_id = |hash| match hash_of_text(hash) {
+		Ok(bytes) => Ok(Id.name_id(1, bytes))
 		Err(_) => Err(BadHash)
 	}
 
@@ -217,7 +249,7 @@ Reads :: [].{
 		Code.via_name(code).map_err(|_| BadRow("provenance: the via code ${item} is not known"))
 	}
 
-	## The wire record of R-AP49. `provenance`: `provenance_of(row.vias)` (slice 122; a stub gives `[]` until the code agent writes it). `hash`: `Base58.encode` of the 32 bytes; another length is `BadRow`. `group`: `form`. `version` and `series`: `Version.read`, then
+	## The wire record of R-AP49. `provenance`: `provenance_of(row.vias)` (slice 122; a stub gives `[]` until the code agent writes it). `hash`: `Base58.encode_hash` of the 32 bytes; another length is `BadRow`. `group`: `form`. `version` and `series`: `Version.read`, then
 	## `Semver.to_str` and `Version.series_of`. `yank_reason`: always `Err(None)` here (slice 246: the reason is not a column of the row, `with_reasons` sets it). The nullable columns are `Err(None)` when missing.
 	## A hash with other than 32 bytes, or a version column that `Version.read` refuses, is `Err(BadRow)` with a text (the handler gives 500 `internal`, R-AP48).
 	release_of_row : Reads.ReleaseRow -> Try(Release.Row, [BadRow(Str)])
@@ -373,7 +405,7 @@ Reads :: [].{
 
 	## The 32 bytes of a hash become its base58 text (R-IK1). Another length is `BadRow`.
 	base58_of_bytes : List(U8) -> Try(Str, [BadRow(Str)])
-	base58_of_bytes = |bytes| if (bytes.len() == 32) Ok(Base58.encode(bytes)) else Err(BadRow("a hash has ${U64.to_str(bytes.len())} bytes, not 32"))
+	base58_of_bytes = |bytes| if (bytes.len() == 32) Ok(Base58.encode_hash(bytes) ?? "") else Err(BadRow("a hash has ${U64.to_str(bytes.len())} bytes, not 32"))
 
 	## R-AP49: one dep. With a `form`, its group is `form`. Without one, the group is made from `url`.
 	dep_of_row : Reads.DepRow -> Try(Artifact.Dep, [BadRow(Str)])

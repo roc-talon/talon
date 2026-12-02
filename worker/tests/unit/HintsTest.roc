@@ -9,7 +9,7 @@ HintsTest :: [].{}
 # The design answers are Design Q170 to Q181 and R-AP70 (the order of the checks of the hint path: the tests of `parse`, `machine_id` and `check` follow its rows 5 to 8 and 11) (docs/slices/116a-user-hints.md section 12).
 
 h1 : Str
-h1 = "1thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
+h1 = "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
 
 id1 : I64
 id1 = 5265119941757224538
@@ -210,18 +210,18 @@ expect {
 # R-CT2, R-AP66 check 6 (as the bot path), R-IK4, R-IK7: the values. A `hash` that is not base58 of 32 bytes, a `nightly` with no nightly id, a `result` that is not `pass`, `fail` or `crash`
 # (a `hang` is not a hint, "Pass" is not `pass`) are 400. In a row the order of the faults is `hash`, `nightly`, `result`, and the first bad row of the body wins.
 expect {
-	bad_hash = [row("abc", t1, "any", "pass"), row("", t1, "any", "pass"), row("0OIl", t1, "any", "pass"), row("${h4}${h4}", t1, "any", "pass")]
+	bad_hash = [row("ab0c", t1, "any", "pass"), row("", t1, "any", "pass"), row("0OIl", t1, "any", "pass"), row("${h4}${h4}", t1, "any", "pass")]
 	bad_nightly = [row(h1, "nightly-2026-10-21", "any", "pass"), row(h1, "", "any", "pass"), row(h1, "nightly-2026-13-40-5349569", "any", "pass"), row(h1, "2026-10-21-5349569", "any", "pass")]
 	bad_result = [row(h1, t1, "any", "hang"), row(h1, t1, "any", "maybe"), row(h1, t1, "any", "Pass"), row(h1, t1, "any", "")]
 	d = |rows| detail_of(body_of("0.4.1", rows))
 	bad_hash.all(|r| is_400(body_of("0.4.1", [r])))
 		and bad_nightly.all(|r| is_400(body_of("0.4.1", [r])))
 		and bad_result.all(|r| is_400(body_of("0.4.1", [r])))
-		and d([row("abc", "nope", "any", "hang")]).contains("hash")
+		and d([row("ab0c", "nope", "any", "hang")]).contains("hash")
 		and d([row(h1, "nope", "any", "hang")]).contains("nightly")
 		and d([row(h1, t1, "any", "hang")]).contains("result")
-		and d([good_row, row("abc", t1, "any", "pass"), row(h1, "nope", "any", "pass")]).contains("abc")
-		and d([good_row, row(h1, "nope", "any", "pass"), row("abc", t1, "any", "pass")]).contains("nope")
+		and d([good_row, row("ab0c", t1, "any", "pass"), row(h1, "nope", "any", "pass")]).contains("ab0c")
+		and d([good_row, row(h1, "nope", "any", "pass"), row("ab0c", t1, "any", "pass")]).contains("nope")
 }
 
 # R-CT2, R-AP46, R-AP48 row 4: 500 rows are good and 501 are 413 with `field` `rows` and `limit` 500. A body of 262,144 bytes is good, one of 262,145 bytes is 413 `body`, also when it is not JSON.
@@ -233,7 +233,7 @@ expect {
 	over = pad(Compat.body_limit - base + 1)
 	r500 = body_of("0.4.1", List.repeat(good_row, 500))
 	r501 = body_of("0.4.1", List.repeat(good_row, 501))
-	bad501 = body_of("0.4.1", List.repeat(row("abc", t1, "any", "pass"), 501))
+	bad501 = body_of("0.4.1", List.repeat(row("ab0c", t1, "any", "pass"), 501))
 	garbage = "x".repeat(Compat.body_limit + 1)
 	Compat.body_limit == 262_144
 		and at_limit.count_utf8_bytes() == 262_144

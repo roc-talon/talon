@@ -1,0 +1,1 @@
+Q-272-2: page 1 at 100 is over 8 MiB; the fallback has ONE page (no Link header) that answers with an etag W/"s1". A fallback read of any page count stores etag NULL (the etag is of another URL). Page 1 at 10 sends NO if-none-match (the case requires it). 3.0.0 deleted, 1 message (9004). Red today: the row fails at page 1 at 100 (NoAnswer).

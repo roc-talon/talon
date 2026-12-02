@@ -324,7 +324,7 @@ expect {
 		and step("published", "acme/lib", read("v2.0.0", Bool.False, Bool.False, ["${h2}.tar.zst"])) == Index(url("acme/lib", "v2.0.0", h2))
 		and step("published", "acme/lib", final(["docs.tar.gz", "${h3}.tar.zst", "${h3}.tar.zst.intoto.jsonl", "notes.txt"])) == Index(url("acme/lib", "1.2.0", h3))
 		and step("published", "acme/lib", final([])) == NoAsset
-		and step("published", "acme/lib", final(["docs.tar.gz", "${h1}.tar.zst.intoto.jsonl", "x.tar.zst"])) == NoAsset
+		and step("published", "acme/lib", final(["docs.tar.gz", "${h1}.tar.zst.intoto.jsonl", "0x.tar.zst"])) == NoAsset
 		and step("released", "acme/lib", final(["${h1}.tar.zst", "${h2}.tar.zst"])) == TooMany
 		and step("edited", "acme/lib", final(["${h1}.tar.zst", "${h2}.tar.zst", "${h3}.tar.zst"])) == TooMany
 		and step("unpublished", "acme/lib", read("1.2.0", Bool.True, Bool.False, ["${h1}.tar.zst"])) == Withdraw("unpublished")
@@ -374,4 +374,37 @@ expect {
 		and Webhook.after_no_asset(4) == Retry(3_600_000)
 		and Webhook.after_no_asset(5) == Done
 		and Webhook.after_no_asset(6) == Done
+}
+
+# R-DI5, R-PU6, R-PU12, R-PU13, R-PU17 (slice 274, TT-274-7, Design Q662): `release_step` by the kind of the tag. A final release with a pre-release tag (3.0.0-rc1, v3.0.0-beta.2) is `Index(url)` for each action,
+# as a prefix tag. A final release whose tag has any other text after the run (1.2.0+build, 1.2.3.4, 1.2.3_x) is `Skip` for each action: the job writes and logs nothing. Not final: as before.
+expect {
+	read = |tag, draft, prerelease, assets| { tag, release: { draft, prerelease, published_at: Ok(1792497600000), assets } }
+	step = |action, r| Webhook.release_step({ action, full_name: "roc-lang/path", read: r })
+	url = |tag, hash| "https://github.com/roc-lang/path/releases/download/${tag}/${hash}.tar.zst"
+	actions = ["published", "released", "edited", "prereleased", "unpublished"]
+	pre_ok = ["3.0.0-rc1", "v3.0.0-beta.2", "core-0.4.0-alpha4"].all(|tag| actions.all(|a| step(a, read(tag, Bool.False, Bool.False, ["${h1}.tar.zst"])) == Index(url(tag, h1))))
+	refused = ["1.2.0+build", "1.2.3.4", "1.2.3_x"].all(|tag| actions.all(|a| step(a, read(tag, Bool.False, Bool.False, ["${h1}.tar.zst"])) == Skip))
+	refused_none = step("released", read("1.2.3.4", Bool.False, Bool.False, [])) == Skip and step("published", read("1.2.3_x", Bool.False, Bool.False, ["${h1}.tar.zst", "${h2}.tar.zst"])) == Skip
+	kept = step("published", read("v1.2.0", Bool.False, Bool.False, ["${h1}.tar.zst"])) == Index(url("v1.2.0", h1))
+		and step("published", read("core-0.4.0", Bool.False, Bool.False, ["${h2}.tar.zst"])) == Index(url("core-0.4.0", h2))
+		and step("published", read("3.0.0-rc1", Bool.False, Bool.True, ["${h1}.tar.zst"])) == Skip
+		and step("edited", read("3.0.0-rc1", Bool.False, Bool.True, ["${h1}.tar.zst"])) == Withdraw("edited")
+	pre_ok and refused and refused_none and kept
+}
+
+# R-DI5, R-PU17, Q339, Design Q662 (slice 274, TT-274-9): `stale_changes`. For a pre-release tag, a row with an empty version_text (indexed as a final version in a suffix group, as leaf 170) gets prereleased.
+# A row with a value keeps it (first value and time). A row with a version_text (the right group) and a row of another kind of tag get no write. The order of rows is kept.
+expect {
+	st = |log_index, version_text, withdrawn| { log_index, version_text, withdrawn }
+	none = Err(None)
+	rows = [st(170, "", none), st(171, "3.0.0-rc1", none), st(172, "", Ok("prereleased")), st(173, "", Ok("asset-replaced")), st(174, "", none)]
+	got = Webhook.stale_changes({ tag: "3.0.0-rc1", rows })
+	got == [{ log_index: 170, to: Ok("prereleased") }, { log_index: 174, to: Ok("prereleased") }]
+		and Webhook.stale_changes({ tag: "v3.0.0-beta.2", rows: [st(1, "", none)] }) == [{ log_index: 1, to: Ok("prereleased") }]
+		and Webhook.stale_changes({ tag: "1.2.0+build", rows: [st(1, "", none), st(2, "1.2.0+build", none), st(3, "", Ok("deleted"))] }) == [{ log_index: 1, to: Ok("prereleased") }]
+		and Webhook.stale_changes({ tag: "1.2.3_x", rows: [st(1, "", none)] }) == [{ log_index: 1, to: Ok("prereleased") }]
+		and Webhook.stale_changes({ tag: "v1.2.0", rows: [st(1, "", none)] }) == []
+		and Webhook.stale_changes({ tag: "core-0.4.0", rows: [st(1, "", none)] }) == []
+		and Webhook.stale_changes({ tag: "3.0.0-rc1", rows: [] }) == []
 }

@@ -37,8 +37,8 @@ Reconcile :: [].{
 	claim_sql = || {
 		due = "SELECT repo FROM repo_checks WHERE next_check_at <= ?1 ORDER BY next_check_at, repo LIMIT ?2"
 		same_id = "SELECT repository_id FROM repos WHERE repos.repo = repo_checks.repo"
-		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, l.hash AS hash, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
-		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'hash', x.hash, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
+		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
+		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
 		"UPDATE repo_checks SET next_check_at = ?1 + 900000 WHERE repo IN (${due}) RETURNING CAST(repo AS TEXT) AS repo, (SELECT CAST(repository_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_id, COALESCE(etag, '') AS etag, fail_count, app_installed, ${releases}, COALESCE(repo_etag, '') AS repo_etag, COALESCE((SELECT value FROM names WHERE names.id = repo_checks.repo AND names.kind = 3), '') AS name, (SELECT CAST(repository_owner_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_owner_id, COALESCE((SELECT state FROM repos WHERE repos.repo = repo_checks.repo), 0) AS state"
 	}
 
@@ -48,11 +48,22 @@ Reconcile :: [].{
 	## The column `releases` of the claim: a JSON array of `{ log_index, tag, hash, withdrawn }`, with an empty `withdrawn` for NULL. Any other text is `Err(BadRows)`.
 	indexed_of : Str -> Try(List(Reconcile.Indexed), [BadRows])
 	indexed_of = |text| {
-		parsed : Try(List({ log_index : U64, tag : Str, hash : Str, withdrawn : Str }), _)
-		parsed = Json.parse(text)
-		items = parsed.map_err(|_| BadRows)?
+		items = claim_rows(text)?
 		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
 	}
+
+	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, withdrawn : Str }
+
+	claim_rows : Str -> Try(List(Reconcile.ClaimRow), [BadRows])
+	claim_rows = |text| {
+		parsed : Try(List(Reconcile.ClaimRow), _)
+		parsed = Json.parse(text)
+		parsed.map_err(|_| BadRows)
+	}
+
+	## Slice 274: the `log_index` of each old row of the claim (see `is_old_row`). `list_work_with` needs them, the type `Indexed` has no `version_text`.
+	old_of : Str -> Try(List(U64), [BadRows])
+	old_of = |text| Ok(claim_rows(text)?.keep_if(|r| is_old_row(r.version_text, r.tag)).map(|r| r.log_index))
 
 	## R-PU37 row 3, R-PU22: the next `next_check_at` of a row. `fail_count` is the count AFTER this run: 0 for a row that passed, the old count + 1 for a row that failed.
 	## 0: `now + interval`. n >= 1: `now + min(interval, 300000 * 2^(n - 1))` (5 min, 10 min, 20 min, ...; capped at the interval). A large n never overflows: the result is `now + interval`.
@@ -135,9 +146,16 @@ Reconcile :: [].{
 	## `https://github.com/<full_name>/releases/download/<tag>/<asset>` is accepted by `Ingest.parse_url` (the tag is a version, R-DI5), and whose tag is the tag of NO row. A tag that is indexed
 	## (with the same or another hash) gives no candidate (R-PU14, R-PU19: the registry indexes nothing new for that label).
 	list_work : { full_name : Str, rows : List(Reconcile.Indexed), list : List(Reconcile.ListItem) } -> Reconcile.Work
-	list_work = |input| {
+	list_work = |input| list_work_with({ full_name: input.full_name, rows: input.rows, old: [], list: input.list })
+
+	## Slice 274 (Design Q662): `list_work` with the `log_index` of the old rows (`old_of`). The change of an old row is `Webhook.stale_changes` only, and an old row is not the row of its tag.
+	list_work_with : { full_name : Str, rows : List(Reconcile.Indexed), old : List(U64), list : List(Reconcile.ListItem) } -> Reconcile.Work
+	list_work_with = |input| {
 		changes = input.rows.join_map(
 			|r| {
+				if input.old.contains(r.log_index) {
+					return Webhook.stale_changes({ tag: r.tag, rows: [{ log_index: r.log_index, version_text: "", withdrawn: r.withdrawn }] })
+				}
 				state = state_of(input.list.find_first(|item| item.tag == r.tag))
 				match (state, r.withdrawn) {
 					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains("${r.hash}.tar.zst")) [{ log_index: r.log_index, to: Err(Clear) }] else []
@@ -147,7 +165,7 @@ Reconcile :: [].{
 		)
 		candidates = input.list.keep_oks(
 			|item| {
-				if input.rows.any(|r| r.tag == item.tag) or item.release.draft or item.release.prerelease {
+				if input.rows.any(|r| r.tag == item.tag and !input.old.contains(r.log_index)) or item.release.draft or item.release.prerelease {
 					return Err(No)
 				}
 				match item.release.assets.keep_if(Ingest.is_package_asset) {
@@ -161,6 +179,10 @@ Reconcile :: [].{
 		)
 		{ changes, candidates }
 	}
+
+	## Slice 274: a row of an earlier run with a tag that is not final and no `version_text` (indexed as a final version in a group with the suffix). It is not the row of its tag.
+	is_old_row : Str, Str -> Bool
+	is_old_row = |version_text, tag| version_text == "" and tag != "" and Ingest.tag_kind(tag) != Final
 
 	## The state of an indexed release from its list item (rules 1 to 3 of `list_work`).
 	state_of : Try(Reconcile.ListItem, [NotFound]) -> Webhook.State
@@ -225,4 +247,29 @@ Reconcile :: [].{
 	## has another name now), or an answer with no `ETag`. A 304 keeps the stored value (the run does not call this for a 304).
 	repo_etag_of : { public : Bool, row_name : Str, full_name : Str, etag : Try(Str, [None]) } -> Try(Str, [None])
 	repo_etag_of = |input| if (input.public and input.full_name.with_ascii_lowercased() == input.row_name) input.etag else Err(None)
+
+	# ---- Slice 272 (docs/slices/272-274-index-fixes.md): a release list over 1 MiB, and the visible failure ----
+
+	## R-PU23, slice 272: the text limit of one page of the list, 8 MiB (a page of 100 releases of roc-blueprint is 1,426,684 bytes, and `Body.default_max` is 1 MiB). A page over it is `TooLarge`.
+	list_limit : U64
+	list_limit = 8_388_608
+
+	## R-PU23, slice 272: the fallback read. Only when a page of the list at 100 is over `list_limit`, the row is read again from page 1 at `fallback_per_page` a page, with at most `fallback_max_pages` pages
+	## (still 1,000 releases). A page over the limit in the fallback fails the row. The fallback never uses a page of the first read.
+	fallback_per_page : U64
+	fallback_per_page = 10
+
+	fallback_max_pages : U64
+	fallback_max_pages = 100
+
+	## R-PU23, slice 272: the URL of page `n` of the fallback read: `list_url` with `per_page=10` for page 1 (`https://api.github.com/repos/<full_name>/releases?per_page=10`), and `&page=<n>` added for n >= 2.
+	fallback_page_url : Str, U64 -> Str
+	fallback_page_url = |full_name, n| {
+		base = "https://api.github.com/repos/${full_name}/releases?per_page=${fallback_per_page.to_str()}"
+		if (n <= 1) base else "${base}&page=${n.to_str()}"
+	}
+
+	## R-PU37 row 4, slice 272 (first guess): the log level of a failed row. `fail_count` is the count AFTER this failure. 1 to 11: `Warn`. 12 or more: `Error` (`Log.error!`, so an operator can filter it).
+	failure_level : U32 -> [Warn, Error]
+	failure_level = |fail_count| if (fail_count >= 12) Error else Warn
 }

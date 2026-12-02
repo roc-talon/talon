@@ -1,0 +1,147 @@
+diff -ru worker/lib/ArchiveRead.roc .tmp/mut273/worker/lib/ArchiveRead.roc
+--- worker/lib/ArchiveRead.roc	2026-11-07 16:19:30.236398154 +0200
++++ .tmp/mut273/worker/lib/ArchiveRead.roc	2026-12-02 03:31:28.839135321 +0200
+@@ -229,7 +229,7 @@
+ 	## `Ok` gives the artifact record: `hash` (the hash of the URL), `size` (the packed byte count), the `Fields`, and `target_names`.
+ 	finish : ArchiveRead, List(U8), Str -> Try(Artifact.Row, ArchiveRead.Refusal)
+ 	finish = |state, digest, hash| {
+-		actual = Base58.encode(digest)
++		actual = Base58.encode_hash(digest) ?? ""
+ 		if actual != hash {
+ 			return Err(HashMismatch({ expected: hash, actual }))
+ 		}
+@@ -414,9 +414,9 @@
+ 
+ 		Err(_) => return Err(bad)
+ 	}
+-	match Base58.decode(dep.hash) {
+-		Ok(raw) if raw.len() == 32 => Ok(dep)
+-		_ => Err(bad)
++	match Base58.decode_hash(dep.hash) {
++		Ok(_) => Ok(dep)
++		Err(_) => Err(bad)
+ 	}
+ }
+ 
+diff -ru worker/lib/Compat.roc .tmp/mut273/worker/lib/Compat.roc
+--- worker/lib/Compat.roc	2026-11-02 01:36:21.772504938 +0200
++++ .tmp/mut273/worker/lib/Compat.roc	2026-12-02 03:31:28.839177420 +0200
+@@ -85,7 +85,7 @@
+ 	## The values of one row (R-AP66 check 6): `hash`, then `nightly`, then `result`.
+ 	row_of : Wire.Row -> Try(Compat.Row, Compat.Reject)
+ 	row_of = |r| {
+-		artifact = Reads.artifact_id(r.hash).map_err(|_| bad("the hash ${r.hash} of a row is not a base58 hash of 32 bytes"))?
++		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
+ 		nightly = Id.nightly_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
+ 		result = Code.result_from_str(r.result).map_err(|_| bad("the result ${r.result} of a row is not pass, fail, hang or crash"))?
+ 		Ok({ hash: r.hash, artifact, nightly, target: r.target, result, error_digest: r.error_digest })
+diff -ru worker/lib/Hints.roc .tmp/mut273/worker/lib/Hints.roc
+--- worker/lib/Hints.roc	2026-11-02 05:47:15.805790556 +0200
++++ .tmp/mut273/worker/lib/Hints.roc	2026-12-02 03:31:28.839219388 +0200
+@@ -78,7 +78,7 @@
+ 	## The values of one row: `hash`, then `nightly`, then `result`.
+ 	row_of : Wire.HintRow -> Try(Hints.Row, Compat.Reject)
+ 	row_of = |r| {
+-		artifact = Reads.artifact_id(r.hash).map_err(|_| bad("the hash ${r.hash} of a row is not a base58 hash of 32 bytes"))?
++		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
+ 		nightly = Id.nightly_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
+ 		result = match Code.result_from_str(r.result) {
+ 			Ok(Hang) => return Err(bad("the result hang of a row is not a hint"))
+diff -ru worker/lib/Ingest.roc .tmp/mut273/worker/lib/Ingest.roc
+--- worker/lib/Ingest.roc	2026-12-02 03:29:35.410182597 +0200
++++ .tmp/mut273/worker/lib/Ingest.roc	2026-12-02 03:31:34.244702523 +0200
+@@ -116,6 +116,9 @@
+ 		match url.split_on("/") {
+ 			["https:", "", "github.com", owner, repo, "releases", "download", tag, file] if owner != "" and repo != "" and tag != "" and file.ends_with(".tar.zst") => {
+ 				hash = file.drop_suffix(".tar.zst")
++				if Base58.decode_hash(hash) == Err(NotCanonical) {
++					return Err(Problem.new(NotACandidate, "the hash ${hash} in the url has leading 1 characters that roc does not write; the text of this hash is ${canon(hash)}: ${url}"))
++				}
+ 				match (hash_bytes(hash), PackageUrl.parse(url)) {
+ 					(Ok(_), Ok(p)) => {
+ 						v = p.version()
+@@ -135,11 +138,20 @@
+ 	tag_suffixed : Str -> Bool
+ 	tag_suffixed = |_tag| crash "todo"
+ 
++	canon : Str -> Str
++	canon = |hash| {
++		var $t = hash
++		while $t.starts_with("1") {
++			$t = $t.drop_prefix("1")
++		}
++		$t
++	}
++
+ 	## The 32 bytes of a base58 hash. Another text is `Err(BadHash)`.
+ 	hash_bytes : Str -> Try(List(U8), [BadHash])
+-	hash_bytes = |hash| match Base58.decode(hash) {
+-		Ok(bytes) if bytes.len() == 32 => Ok(bytes)
+-		_ => Err(BadHash)
++	hash_bytes = |hash| match Base58.decode_hash(hash) {
++		Ok(bytes) => Ok(bytes)
++		Err(_) => Err(BadHash)
+ 	}
+ 
+ 	## The GitHub reads, in this order (R-AP68 rows 6, 8, 10; Design Q156). The parts are put in the URL as they are in the request URL.
+@@ -379,7 +391,7 @@
+ 
+ 	## A name as text (R-IK3): kind 1 as base58, kinds 2 and 3 as UTF-8.
+ 	name_text : U8, List(U8) -> Str
+-	name_text = |kind, value| if (kind == 1) Base58.encode(value) else Str.from_utf8_lossy(value)
++	name_text = |kind, value| if (kind == 1) (Base58.encode_hash(value) ?? "") else Str.from_utf8_lossy(value)
+ 
+ 	## R-AP8: 201 when the `releases` statement of the batch has `changes` above 0, else 200 (another request wrote the label between the 2 calls, as Q109-6).
+ 	status_of : U64 -> U16
+diff -ru worker/lib/Reads.roc .tmp/mut273/worker/lib/Reads.roc
+--- worker/lib/Reads.roc	2026-11-14 21:17:47.541757234 +0200
++++ .tmp/mut273/worker/lib/Reads.roc	2026-12-02 03:31:38.330773836 +0200
+@@ -31,8 +31,8 @@
+ 	## The id of an artifact from its base58 hash: `Base58.decode`, exactly 32 bytes, then `Id.name_id(1, bytes)`. Anything else is `Err(BadHash)`.
+ 	## R-AP56: a text that is no hash is 404 `not-found` with the `detail` of an unknown hash (`no_artifact`) and no D1 call. This function only tells that the text is no hash.
+ 	artifact_id : Str -> Try(I64, [BadHash])
+-	artifact_id = |hash| match Base58.decode(hash) {
+-		Ok(bytes) => if (bytes.len() == 32) Ok(Id.name_id(1, bytes)) else Err(BadHash)
++	artifact_id = |hash| match Base58.decode_hash(hash) {
++		Ok(bytes) => Ok(Id.name_id(1, bytes))
+ 		Err(_) => Err(BadHash)
+ 	}
+ 
+@@ -371,9 +371,18 @@
+ 		Err(NotFound) => Bool.False
+ 	}
+ 
++	strip_ones : Str -> Str
++	strip_ones = |t| if t.starts_with("1") strip_ones(t.drop_prefix("1")) else t
++
++	hash_fault : Str -> Str
++	hash_fault = |hash| match Base58.decode_hash(hash) {
++		Err(NotCanonical) => "the hash ${hash} of a row has leading 1 characters that roc does not write; the text of this hash is ${strip_ones(hash)}"
++		_ => "the hash ${hash} of a row is not a base58 hash of 32 bytes"
++	}
++
+ 	## The 32 bytes of a hash become its base58 text (R-IK1). Another length is `BadRow`.
+ 	base58_of_bytes : List(U8) -> Try(Str, [BadRow(Str)])
+-	base58_of_bytes = |bytes| if (bytes.len() == 32) Ok(Base58.encode(bytes)) else Err(BadRow("a hash has ${U64.to_str(bytes.len())} bytes, not 32"))
++	base58_of_bytes = |bytes| Base58.encode_hash(bytes).map_err(|_| BadRow("a hash has ${U64.to_str(bytes.len())} bytes, not 32"))
+ 
+ 	## R-AP49: one dep. With a `form`, its group is `form`. Without one, the group is made from `url`.
+ 	dep_of_row : Reads.DepRow -> Try(Artifact.Dep, [BadRow(Str)])
+diff -ru worker/lib/Reconcile.roc .tmp/mut273/worker/lib/Reconcile.roc
+--- worker/lib/Reconcile.roc	2026-12-02 03:38:35.610881255 +0200
++++ .tmp/mut273/worker/lib/Reconcile.roc	2026-12-02 03:31:28.820301940 +0200
+@@ -242,12 +242,9 @@
+ 
+ 	## R-PU23, slice 272: the URL of page `n` of the fallback read: `list_url` with `per_page=10` for page 1 (`https://api.github.com/repos/<full_name>/releases?per_page=10`), and `&page=<n>` added for n >= 2.
+ 	fallback_page_url : Str, U64 -> Str
+-	fallback_page_url = |full_name, n| {
+-		base = "https://api.github.com/repos/${full_name}/releases?per_page=${fallback_per_page.to_str()}"
+-		if (n <= 1) base else "${base}&page=${n.to_str()}"
+-	}
++	fallback_page_url = |_full_name, _n| crash "todo"
+ 
+ 	## R-PU37 row 4, slice 272 (first guess): the log level of a failed row. `fail_count` is the count AFTER this failure. 1 to 11: `Warn`. 12 or more: `Error` (`Log.error!`, so an operator can filter it).
+ 	failure_level : U32 -> [Warn, Error]
+-	failure_level = |fail_count| if (fail_count >= 12) Error else Warn
++	failure_level = |_fail_count| crash "todo"
+ }

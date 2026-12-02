@@ -85,7 +85,7 @@ Compat :: [].{
 	## The values of one row (R-AP66 check 6): `hash`, then `nightly`, then `result`.
 	row_of : Wire.Row -> Try(Compat.Row, Compat.Reject)
 	row_of = |r| {
-		artifact = Reads.artifact_id(r.hash).map_err(|_| bad("the hash ${r.hash} of a row is not a base58 hash of 32 bytes"))?
+		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
 		nightly = Id.nightly_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
 		result = Code.result_from_str(r.result).map_err(|_| bad("the result ${r.result} of a row is not pass, fail, hang or crash"))?
 		Ok({ hash: r.hash, artifact, nightly, target: r.target, result, error_digest: r.error_digest })

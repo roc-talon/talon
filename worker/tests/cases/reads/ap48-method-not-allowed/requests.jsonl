@@ -1,5 +1,5 @@
 {"method": "POST", "path": "/v1/releases", "json": {}}
-{"method": "PUT", "path": "/v1/artifacts/1thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"}
+{"method": "PUT", "path": "/v1/artifacts/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"}
 {"method": "DELETE", "path": "/v1/packages/roc-lang/unicode/releases"}
 {"method": "PATCH", "path": "/v1/releases"}
 {"method": "GET", "path": "/v1/packages/roc-lang/unicode"}

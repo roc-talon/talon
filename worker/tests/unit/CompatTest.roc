@@ -10,7 +10,7 @@ CompatTest :: [].{}
 # The questions Q115-1 to Q115-8 are settled (Design Q139 to Q146, Registry R-AP66). The order of the checks of the bot path is the table of R-AP66.
 
 h1 : Str
-h1 = "1thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
+h1 = "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
 
 id1 : I64
 id1 = 5265119941757224538
@@ -221,21 +221,21 @@ expect {
 }
 
 # R-AP66 check 4 and 6, R-MX5, R-AP58 (Design Q139, Q140, Q141): a `source` in a row is 400 (like the body); a row without `error_digest` is 400 and with `null` is good (R-AP51: the reader needs `null` for a
-# member that the rule lets be none; the member is required, R-AP10 lists it); a `hash` that is not base58 of 32 bytes (a short text, a 31-byte hash, a text with `0`, an empty text) is 400.
+# member that the rule lets be none; the member is required, R-AP10 lists it); a `hash` that is not base58 of 32 bytes (slice 273a, Design Q658: no length rule, so a short text and a 31-byte hash are hashes; here a number over 256 bits, a text with `0`, an empty text) is 400.
 expect {
-	short = "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE"
+	over = "z${h2}"
 	bad = [
 		"{\"rows\":[{\"hash\":\"${h1}\",\"nightly\":\"${t1}\",\"target\":\"any\",\"result\":\"pass\",\"error_digest\":null,\"source\":\"bot\"}]}",
 		"{\"rows\":[{\"hash\":\"${h1}\",\"nightly\":\"${t1}\",\"target\":\"any\",\"result\":\"pass\",\"error_digest\":null,\"source\":null}]}",
 		"{\"rows\":[{\"hash\":\"${h1}\",\"nightly\":\"${t1}\",\"target\":\"any\",\"result\":\"pass\"}]}",
-		body_rows([row("abc", t1, "any", "pass", "null")]),
-		body_rows([row(short, t1, "any", "pass", "null")]),
+		body_rows([row("ab0c", t1, "any", "pass", "null")]),
+		body_rows([row(over, t1, "any", "pass", "null")]),
 		body_rows([row("0OIl", t1, "any", "pass", "null")]),
 		body_rows([row("", t1, "any", "pass", "null")]),
 		body_rows([good_row, row("${h1}${h1}", t1, "any", "pass", "null")]),
 	]
 	bad.all(is_400)
-		and detail_of(body_rows([row("abc", t1, "any", "pass", "null")])).contains("hash")
+		and detail_of(body_rows([row("ab0c", t1, "any", "pass", "null")])).contains("hash")
 		and status_of(body_rows([row(h1, t1, "any", "pass", "null")])) == 200
 }
 
@@ -243,14 +243,14 @@ expect {
 # a fault of row 2, and a fault of a later row is a 400 also when the rows before it are good.
 expect {
 	r = |hash, nightly, result| row(hash, nightly, "any", result, "null")
-	detail_of(body_rows([r("abc", "latest", "maybe")])).contains("hash")
-		and !detail_of(body_rows([r("abc", "latest", "maybe")])).contains("nightly")
+	detail_of(body_rows([r("ab0c", "latest", "maybe")])).contains("hash")
+		and !detail_of(body_rows([r("ab0c", "latest", "maybe")])).contains("nightly")
 		and detail_of(body_rows([r(h1, "latest", "maybe")])).contains("nightly")
 		and !detail_of(body_rows([r(h1, "latest", "maybe")])).contains("result")
 		and detail_of(body_rows([r(h1, t1, "maybe")])).contains("result")
-		and detail_of(body_rows([r(h1, "latest", "pass"), r("abc", t1, "pass")])).contains("nightly")
-		and detail_of(body_rows([r(h1, t1, "pass"), r(h2, t1, "pass"), r("abc", t1, "pass")])).contains("hash")
-		and detail_of(body_rows([r(h1, t1, "maybe"), r("abc", t1, "pass")])).contains("result")
+		and detail_of(body_rows([r(h1, "latest", "pass"), r("ab0c", t1, "pass")])).contains("nightly")
+		and detail_of(body_rows([r(h1, t1, "pass"), r(h2, t1, "pass"), r("ab0c", t1, "pass")])).contains("hash")
+		and detail_of(body_rows([r(h1, t1, "maybe"), r("ab0c", t1, "pass")])).contains("result")
 }
 
 # R-AP46, R-AP66 checks 2 and 5, R-AP48 rows 4 and 6: the body limit is 256 KB (262,144 bytes), `rows` 500. One more is 413 with `field` and `limit`. The limits come before the checks of the values
@@ -263,7 +263,7 @@ expect {
 	over = pad(Compat.body_limit - base + 1)
 	r500 = body_rows(List.repeat(good_row, 500))
 	r501 = body_rows(List.repeat(good_row, 501))
-	bad501 = body_rows(List.append(List.repeat(row("abc", t1, "any", "pass", "null"), 501), good_row))
+	bad501 = body_rows(List.append(List.repeat(row("ab0c", t1, "any", "pass", "null"), 501), good_row))
 	bad501b = body_rows(List.repeat(row(h1, t1, "any", "maybe", "null"), 501))
 	broken501 = "{\"rows\":[${Str.join_with(List.repeat("1", 501), ",")}]}"
 	Compat.body_limit == 262_144

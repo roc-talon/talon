@@ -78,7 +78,7 @@ Hints :: [].{
 	## The values of one row: `hash`, then `nightly`, then `result`.
 	row_of : Wire.HintRow -> Try(Hints.Row, Compat.Reject)
 	row_of = |r| {
-		artifact = Reads.artifact_id(r.hash).map_err(|_| bad("the hash ${r.hash} of a row is not a base58 hash of 32 bytes"))?
+		artifact = Reads.artifact_id(r.hash).map_err(|_| bad(Reads.hash_fault(r.hash)))?
 		nightly = Id.nightly_id(r.nightly).map_err(|_| bad("the nightly ${r.nightly} of a row is not a nightly tag"))?
 		result = match Code.result_from_str(r.result) {
 			Ok(Hang) => return Err(bad("the result hang of a row is not a hint"))

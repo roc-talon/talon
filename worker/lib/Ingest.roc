@@ -116,12 +116,26 @@ Ingest :: [].{
 		match url.split_on("/") {
 			["https:", "", "github.com", owner, repo, "releases", "download", tag, file] if owner != "" and repo != "" and tag != "" and file.ends_with(".tar.zst") => {
 				hash = file.drop_suffix(".tar.zst")
+				# P1 (TW24): a padded text is refused with the text of roc.
+				match Reads.hash_of_text(hash) {
+					Err(Padded(roc_text)) => return Err(Problem.new(NotACandidate, "the hash ${hash} in the url has leading 1 characters that roc does not write; the text of this hash is ${roc_text}: ${url}"))
+					_ => {}
+				}
 				match (hash_bytes(hash), PackageUrl.parse(url)) {
 					(Ok(_), Ok(p)) => {
 						v = p.version()
-						version = Semver.new(v.major, v.minor, v.patch)
 						name = "${owner}/${repo}".with_ascii_lowercased()
-						Ok({ url, owner, repo, name, tag, hash, form: p.url_form(), version, column: Version.column(version) })
+						final = Semver.new(v.major, v.minor, v.patch)
+						# Slice 274: a pre-release is in the version, not in the group.
+						match tag_kind(tag) {
+							Refused => refuse
+							Final => Ok({ url, owner, repo, name, tag, hash, form: p.url_form(), version: final, column: Version.column(final) })
+							PreRelease(pre) =>
+								match (Semver.parse("${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}-${pre}"), p.url_form().split_on("{v}")) {
+									(Ok(version), [before, _]) => Ok({ url, owner, repo, name, tag, hash, form: "${before}{v}/", version, column: Version.column(version) })
+									_ => refuse
+								}
+						}
 					}
 					_ => refuse
 				}
@@ -130,12 +144,42 @@ Ingest :: [].{
 		}
 	}
 
-	## The 32 bytes of a base58 hash. Another text is `Err(BadHash)`.
+	## R-DI5, R-PU6, slice 274 (Design Q662, rewritten): the kind of a release tag, a proposal. `<prefix>X.Y.Z` with nothing after the run is `Final` (the prefix is `v`, `core-`, `types-`, `ir-`, ...).
+	## `<prefix>X.Y.Z-<pre>` with a semver pre-release `<pre>` (dot separated identifiers of `0-9A-Za-z-`, none empty, a number with no leading zero) is `PreRelease(pre)` (`3.0.0-rc1` gives `PreRelease("rc1")`,
+	## `v3.0.0-beta.2` gives `PreRelease("beta.2")`). Any other text after the run (`+meta`, `.4`, `_x`, `1.2.3.4`, `-` alone, `-rc1+build`) is `Refused`. A tag with no `X.Y.Z` run is not pinned (`parse_url` refuses it).
+	## `parse_url`: `Refused` is 422 `not_release_url`. `PreRelease` is a candidate: the group is the group of `<prefix>X.Y.Z` (the pre-release is not in the group), the version is `X.Y.Z-<pre>`, and `column` has the pre-release key and `version_text`.
+	tag_kind : Str -> [Final, PreRelease(Str), Refused]
+	tag_kind = |tag|
+		# The URL form of the tag is `h/<prefix>{v}<suffix>/`: the text after `{v}` is the suffix.
+		match PackageUrl.parse("https://h/${tag}/a.tar.zst") {
+			Err(_) => Refused
+			Ok(p) =>
+				match p.url_form().split_on("{v}") {
+					[_, after] => {
+						suffix = after.drop_suffix("/")
+						if suffix == "" {
+							Final
+						} else if suffix.starts_with("-") {
+							pre = suffix.drop_prefix("-")
+							if pre.contains("+") {
+								Refused
+							} else {
+								match Semver.parse("0.0.0-${pre}") {
+									Ok(_) => PreRelease(pre)
+									Err(_) => Refused
+								}
+							}
+						} else {
+							Refused
+						}
+					}
+					_ => Refused
+				}
+		}
+
+	## The 32 bytes of a hash text (`Reads.hash_of_text`). Another text, also a padded one, is `Err(BadHash)`.
 	hash_bytes : Str -> Try(List(U8), [BadHash])
-	hash_bytes = |hash| match Base58.decode(hash) {
-		Ok(bytes) if bytes.len() == 32 => Ok(bytes)
-		_ => Err(BadHash)
-	}
+	hash_bytes = |hash| Reads.hash_of_text(hash).map_err(|_| BadHash)
 
 	## The GitHub reads, in this order (R-AP68 rows 6, 8, 10; Design Q156). The parts are put in the URL as they are in the request URL.
 	repo_url : Ingest.Target -> Str
@@ -374,7 +418,7 @@ Ingest :: [].{
 
 	## A name as text (R-IK3): kind 1 as base58, kinds 2 and 3 as UTF-8.
 	name_text : U8, List(U8) -> Str
-	name_text = |kind, value| if (kind == 1) Base58.encode(value) else Str.from_utf8_lossy(value)
+	name_text = |kind, value| if (kind == 1) (Base58.encode_hash(value) ?? "") else Str.from_utf8_lossy(value)
 
 	## R-AP8: 201 when the `releases` statement of the batch has `changes` above 0, else 200 (another request wrote the label between the 2 calls, as Q109-6).
 	status_of : U64 -> U16

@@ -142,7 +142,7 @@ IndexQueue :: [].{
 	read_repository! = |id| {
 		res = GithubRead.send!(Request.get("https://api.github.com/repositories/${id.to_str()}")).map_err(|e| "the repository read failed: ${Str.inspect(e)}")?
 		status = res.status()
-		body = if (status == 200) res.text!().map_err(|_| "the repository answer has no text")? else ""
+		body = if (status == 200) GithubRead.text!(res).map_err(|_| "the repository answer has no text")? else ""
 		match Webhook.repository_outcome({ status, body }) {
 			Ok(outcome) => Ok({ outcome, body })
 			Err(Upstream(text)) => Err(text)
@@ -170,7 +170,7 @@ IndexQueue :: [].{
 		if res.status() != 200 {
 			return Err("GitHub answered the release read with status ${res.status().to_str()}")
 		}
-		text = res.text!().map_err(|_| "the release answer has no text")?
+		text = GithubRead.text!(res).map_err(|_| "the release answer has no text")?
 		read = Webhook.parse_release(text).map_err(|_| "the release answer is not a release")?
 		step = Webhook.release_step({ action: job.action, full_name: found.full_name, read })
 		session = db.with_session!(Primary).map_err(fault)?
@@ -191,15 +191,21 @@ IndexQueue :: [].{
 	## Step 3: R-PU17 and R-PU20 on the rows of the release. The writes are one batch, before the rest of the job (Q363).
 	write_changes! : D1.Session, U64, Webhook.ReleaseRead, Webhook.Step => Try({}, Str)
 	write_changes! = |session, repository_id, read, step| {
+		# Slice 274: a final release whose tag is no candidate is `Skip`, but its old rows are still withdrawn (`Webhook.stale_changes`).
+		final = !read.release.draft and !read.release.prerelease
 		state = match step {
-			Withdraw(value) => Withdrawn(value)
-			Index(_) => Final({ assets: read.release.assets, candidate: Bool.True })
-			NoAsset | TooMany => Final({ assets: read.release.assets, candidate: Bool.False })
-			Skip => return Ok({})
+			Withdraw(value) => Ok(Withdrawn(value))
+			Index(_) => Ok(Final({ assets: read.release.assets, candidate: Bool.True }))
+			NoAsset | TooMany => Ok(Final({ assets: read.release.assets, candidate: Bool.False }))
+			Skip => Err(None)
 		}
-		found : Try(List({ log_index : U64, hash : Str, withdrawn : Try(Str, [Missing]) }), _)
+		match state {
+			Err(None) => if (!final) return Ok({})
+			Ok(_) => {}
+		}
+		found : Try(List({ log_index : U64, hash : Str, version_text : Str, withdrawn : Try(Str, [Missing]) }), _)
 		found = session.all!(
-			"SELECT r.log_index AS log_index, l.hash AS hash, r.withdrawn AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.tag = ?2 AND r.repo IN (SELECT repo FROM repos WHERE repository_id = ?1) ORDER BY r.log_index",
+			"SELECT r.log_index AS log_index, l.hash AS hash, COALESCE(r.version_text, '') AS version_text, r.withdrawn AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.tag = ?2 AND r.repo IN (SELECT repo FROM repos WHERE repository_id = ?1) ORDER BY r.log_index",
 			(repository_id, read.tag),
 		)
 		rows = found.map_err(fault)?.map(
@@ -208,10 +214,17 @@ IndexQueue :: [].{
 					Ok(value) => Ok(value)
 					Err(Missing) => Err(None)
 				}
-				{ log_index: r.log_index, hash: r.hash, withdrawn }
+				{ log_index: r.log_index, hash: r.hash, version_text: r.version_text, withdrawn }
 			},
 		)
-		changes = Webhook.row_changes({ state, rows })
+		# An old row (no `version_text`, tag that is not final) is for `stale_changes` only, when the release is final.
+		old = |r| final and r.version_text == "" and Ingest.tag_kind(read.tag) != Final
+		by_state = match state {
+			Ok(s) => Webhook.row_changes({ state: s, rows: rows.keep_if(|r| !old(r)).map(|r| { log_index: r.log_index, hash: r.hash, withdrawn: r.withdrawn }) })
+			Err(None) => []
+		}
+		stale = if (final) Webhook.stale_changes({ tag: read.tag, rows: rows.map(|r| { log_index: r.log_index, version_text: r.version_text, withdrawn: r.withdrawn }) }) else []
+		changes = by_state.concat(stale)
 		if changes.is_empty() {
 			return Ok({})
 		}
@@ -313,7 +326,7 @@ IndexQueue :: [].{
 	privatized! = |id| {
 		res = GithubRead.send!(Request.get("https://api.github.com/repositories/${id.to_str()}")).map_err(|e| "the repository read failed: ${Str.inspect(e)}")?
 		status = res.status()
-		body = if (status == 200) res.text!().map_err(|_| "the repository answer has no text")? else ""
+		body = if (status == 200) GithubRead.text!(res).map_err(|_| "the repository answer has no text")? else ""
 		outcome = match Webhook.repository_outcome({ status, body }) {
 			Ok(o) => o
 			Err(Upstream(text)) => return Err(text)

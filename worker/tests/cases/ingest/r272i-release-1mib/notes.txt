@@ -1,0 +1,1 @@
+1: 272 (e): the ingest of pu4-index-kinds request 1, but the release by tag is 1,300,000 bytes (over 1 MiB, under 8 MiB). 201 as there. Red today: the release read gives NoAnswer, 502 upstream, and the log stops after the tag read.

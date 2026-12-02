@@ -1,0 +1,1 @@
+Q-272-3: every failure from the 12th logs one error line in place of the warn line. The row has fail_count 12 and fails again (status 502): the 13th failure logs error with fail_count 13, and no warn line. Next check: now + the interval. Red today: only a warn line.

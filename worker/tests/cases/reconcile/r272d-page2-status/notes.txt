@@ -1,0 +1,1 @@
+272 (c) PAGING SAFETY: page 1 (per_page=100, 2 pages) has a new candidate (4.0.0) and has no 3.0.0; page 2 answers status 502. The row fails with NO change: 3.0.0 must not become deleted (a tag that is on page 2 would look deleted), no message, the etag W/"old" stays. fail_count 1.

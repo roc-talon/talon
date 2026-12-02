@@ -1,0 +1,1 @@
+1: Design Q662: request 1 of pu4-index-kinds with the tag 1.2.3-alpha4: 201 (a pre-release tag is a candidate), the group is {v} (the pre-release is not in the group), the version is 1.2.3-alpha4. Red today: the group is {v}-alpha4 and the version is 1.2.3.

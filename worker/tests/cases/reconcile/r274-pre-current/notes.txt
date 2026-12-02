@@ -1,0 +1,1 @@
+Design Q662. Row 1 is a pre-release row of the right group: tag 1.2.3-alpha4, version key of 1.2.3-alpha4, version_text 1.2.3-alpha4. The list has it final with the recorded asset. No change to row 1 and no message for it (its tag is the tag of a current row). GREEN today (a guard): the new rule must not withdraw or index it again.

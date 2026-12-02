@@ -89,6 +89,7 @@ ToolchainRoutes :: [].{
 		res = match GithubRead.send!(Request.get(Toolchains.release_url(tag))) {
 			Ok(found) => found
 			Err(NoAnswer) => return Err(Refuse(Toolchains.github_no_answer))
+			Err(TooLarge) => return Err(Refuse(Toolchains.github_no_answer))
 			Err(Token(failure)) => return Err(token_error(failure))
 		}
 		status = res.status()
@@ -97,7 +98,7 @@ ToolchainRoutes :: [].{
 		} else if status != 200 {
 			Err(Refuse(Toolchains.github_status(status)))
 		} else {
-			text = res.text!().map_err(|_| Refuse(Toolchains.github_bad))?
+			text = GithubRead.text!(res).map_err(|_| Refuse(Toolchains.github_bad))?
 			Toolchains.parse_release(text).map_err(|_| Refuse(Toolchains.github_bad))
 		}
 	}

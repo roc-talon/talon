@@ -117,7 +117,7 @@ HintRoutes :: [].{
 		if res.status() != 200 {
 			return Err(NoTags)
 		}
-		text = res.text!() ? |_| NoTags
+		text = GithubRead.text!(res) ? |_| NoTags
 		Hints.tag_names(text).map_err(|_| NoTags)
 	}
 
