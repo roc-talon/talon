@@ -620,16 +620,16 @@ Project tools (CLI 6.4) are not variables of these tables. A tool has its own cl
 
 | # | Command | Domain of a free package | `talon.toml` | Nightly |
 | --- | --- | --- | --- | --- |
-| R-UP10 | `tln update [X...]` | Its range | Not changed | Held (R-RP1) |
-| R-UP11 | `tln update X@sel` | The releases that match `sel`, in any series | As `tln add X@sel` (CLI 2). `@latest` follows R-UP5. | Held (R-RP1) |
-| R-UP12 | `tln upgrade` | All releases, in any series | R-UP5 | Free |
-| R-UP13 | `tln upgrade X [Y...]` | All releases, in any series | R-UP5 | Free only when `roc` is one of the names |
+| R-UP10 | `tln update [X...]` | Its range (no package pre-release unless the range names one, Design Q665) | Not changed | Held (R-RP1) |
+| R-UP11 | `tln update X@sel` | The releases that match `sel`, in any series, with no package pre-release unless `sel` names it exactly (Design Q665, Q281-9) | As `tln add X@sel` (CLI 2). `@latest` follows R-UP5. | Held (R-RP1) |
+| R-UP12 | `tln upgrade` | All releases, in any series, with no package pre-release (Design Q665) | R-UP5 | Free |
+| R-UP13 | `tln upgrade X [Y...]` | All releases, in any series, with no package pre-release (Design Q665) | R-UP5 | Free only when `roc` is one of the names |
 
 A project tool (CLI 6.4, R-PT5) follows the same domains: `update` inside its `ref` range, `upgrade` in all releases of its app, and R-UP5 changes the `ref` range to match. Its selection is CLI R-PT4, not this search.
 
 | # | Rule |
 | --- | --- |
-| R-UP1 | The domain is every release that R-C6 and R-C7 allow (not yanked, older than `min-release-age` or kept by `min-release-age-exclude` (R-C15), inside the snapshot), and the header value (R-C9). A package range in `talon.toml` and the implied range (Design 4.3) do not apply. An anchor (`=`) holds its variable unless the user names it. `update` and `upgrade` print one held line for each anchor that the run holds (Design Q642). A fixed anchor (R-DI11, section 1) stays held also when the user names it. A `[toolchain] roc` range and the `nightly` switch (R-NS3) still apply: they state which compilers the team can use. |
+| R-UP1 | The domain is every release that R-C6 and R-C7 allow (not yanked, older than `min-release-age` or kept by `min-release-age-exclude` (R-C15), inside the snapshot), and the header value (R-C9). The domain has no package pre-release, as `*` has none (Design Q665, Q281-5); a pre-release header value stays by R-C9. A package range in `talon.toml` and the implied range (Design 4.3) do not apply. An anchor (`=`) holds its variable unless the user names it. `update` and `upgrade` print one held line for each anchor that the run holds (Design Q642). A fixed anchor (R-DI11, section 1) stays held also when the user names it. A `[toolchain] roc` range and the `nightly` switch (R-NS3) still apply: they state which compilers the team can use. |
 | R-UP2 | The goal is the same as for `update`: the newest version of each free variable, in `priority` order (section 1). So a new series of the first variable wins over newer versions of the later ones. Talon prints each variable that did not get its newest release, and why, for example `json 3.0.0 needs pf >= 0.27.0, which checks on no nightly that roc-parser 2.0.0 checks on`. |
 | R-UP3 | A new series is a new group (Design 2, 4.1). Talon replaces the header entry under the same alias. It never adds a second entry. If a package in the closure still needs the old series, both series stay in the closure, and Talon prints warning R-C8. A move to a successor repository (Registry 7.3, R-PU28) uses the same replace. The candidates of the successor are chosen by Registry R-PU28 (Design Q632). |
 | R-UP4 | Moves of held variables follow section 9 (prompt R-NI3). |
