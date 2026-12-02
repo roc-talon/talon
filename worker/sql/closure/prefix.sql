@@ -1,7 +1,8 @@
 -- The closure query (Registry R-AP16 to R-AP18, slice 110): the CTEs of the 12 statements. Each statement is this text, a newline, and its file.
 -- ?1 the groups [{form, lo, hi}], ?2 the artifact ids, ?3 and ?4 the nightly ids of the window ends or NULL (docs/slices/110-closure.md section 4).
 -- grp: the groups. hx: the ids of ?2 with their 0-based index. cl: the closure (R-RE19), UNION so that a cycle ends. art: the ids of cl with an artifacts row.
--- d: the compilers in the order of R-MX16 (the date, then t, then the id). ep: the epoch number of each compiler on each target (R-MX12).
+-- d1: the line and the key of each compiler (R-IK9). d: the compilers in the order of R-MX16 (the line, the key, t, the id): ord is global with a gap
+-- between lines, prev is in the line (R-IK9, R-AP83). ep: the epoch number of each compiler on each target (R-MX12).
 -- w: the places of the window ends (R-AP60, R-AP61). e: the window made larger to the ends of each epoch that it touches. r: the compat rows in e.
 WITH RECURSIVE
 grp AS (SELECT CAST(json_extract(g.value, '$.form') AS INTEGER) AS form, CAST(json_extract(g.value, '$.lo') AS INTEGER) AS lo,
@@ -12,8 +13,9 @@ cl(id) AS (SELECT r.artifact FROM releases r JOIN grp g ON r.form = g.form AND r
     UNION SELECT dp.dep FROM deps dp JOIN cl ON dp.artifact = cl.id),
 art AS (SELECT a.* FROM artifacts a WHERE a.artifact IN (SELECT id FROM cl)),
 d0 AS (SELECT nightly, MIN(tag) AS tag, MIN(published_at) AS t FROM toolchains GROUP BY nightly),
-d AS MATERIALIZED (SELECT nightly, tag, ROW_NUMBER() OVER (ORDER BY nightly >> 28, t, nightly) AS ord,
-    LAG(nightly) OVER (ORDER BY nightly >> 28, t, nightly) AS prev FROM d0),
+d1 AS (SELECT nightly, tag, t, CASE WHEN nightly >> 59 = 14 THEN nightly >> 47 ELSE nightly >> 59 END AS line, CASE WHEN (nightly >> 59) & 1 THEN nightly ELSE nightly >> 28 END AS k FROM d0),
+d AS MATERIALIZED (SELECT nightly, tag, line, ROW_NUMBER() OVER (ORDER BY line, k, t, nightly) + DENSE_RANK() OVER (ORDER BY line) AS ord,
+    LAG(nightly) OVER (PARTITION BY line ORDER BY k, t, nightly) AS prev FROM d1),
 tg AS (SELECT DISTINCT target FROM compat WHERE artifact IN (SELECT artifact FROM art)),
 ep AS MATERIALIZED (SELECT t.target, d.nightly, d.ord, SUM(CASE WHEN EXISTS (SELECT 1 FROM transitions x
     WHERE x.nightly = d.nightly AND x.target = t.target AND x.previous = d.prev AND x.changed = 0) THEN 0 ELSE 1 END)

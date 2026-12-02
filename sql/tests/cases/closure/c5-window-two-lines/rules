@@ -1,0 +1,5 @@
+Slice 267, case c5-window-two-lines (Design Q660, Q267-T1, Registry R-AP83): a window with ends in 2 lines.
+  R-AP83: the line of `from` answers from `from` to its end, the line of `to` from its start to `to`, each line between them in full, in global ord order.
+  R-AP83, R-IK9: a run never mixes 2 lines. The nearest facts: `before` only in the line of `from`, `after` only in the line of `to`.
+  R-AP60: a missing `to` is the end of the domain, so each line after the line of `from` answers in full.
+  R-AP17: the hints of the window are in the global ord order.

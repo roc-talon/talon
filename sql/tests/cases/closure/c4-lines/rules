@@ -1,0 +1,7 @@
+Slice 267, case c4-lines (the closure statements on 3 lines: nightly, stable, nightly -safe twin).
+  R-IK9: the line of an id is its code; the order is the line, then (odd code) the id or (even code) id >> 28, then t, then the id. ord is global and unique; prev is per line.
+  R-IK9, Q648, Q651 D-LINE: runs, epochs and the nearest facts never cross a line. A transitions row that names a compiler of another line does not join 2 epochs.
+  R-IK9, Q651 D-ORDER: a prerelease published after its final sorts before it (P 257 < 511). A patch published after a newer patch sorts by version.
+  R-IK9, Q657: a -safe twin is its own line: a fact of the twin is never in a run of the plain compiler.
+  R-MX16: the nightlies keep their order (date, t, id).
+  R-AP83 (Design Q660, Q267-T2): a window with both ends in one line gives the facts of that line only (requests 2 and 3: nearest is []).

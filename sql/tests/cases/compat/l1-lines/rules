@@ -1,0 +1,3 @@
+Slice 267, case l1-lines (the statements artifact_runs and artifact_hints of GET /v1/compat?artifact=, R-AP4, on 3 lines: nightly, stable, nightly -safe twin).
+  R-IK9, Q648, Q651 D-LINE: the runs of one artifact never cross a line. A twin is its own line (Q657).
+  R-IK9, Q651 D-ORDER, R-MX16: the hints are in the R-IK9 order: the line, then the version (a prerelease before its final, a patch by version), the nightlies by date, t, id.

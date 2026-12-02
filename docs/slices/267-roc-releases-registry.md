@@ -119,3 +119,71 @@ The numbers are the same for D-ID and D-ID-b.
 | Listing | The cron lists each final `-safe` release of the repo as its own tag, with D-DONE (120 min, rows added for 7 days). A twin with no plain compiler, or a plain one with no twin, is listed as it is. | The twin comes 8 s later and is its own GitHub release |
 | Bot | No runs on twins in 0.0.2. The client probes a twin itself. | Doubles the bot cost. Facts of a twin must stay its own (R-IK9 lines), so a plain fact never counts for a twin, and the other way |
 | Automatic choices | Never a twin, except the machine setting of slice 277 (the twin of the selected compiler) | A twin is chosen only by the user |
+
+## 10. Tests (red)
+
+Test agent, 2026-12-02. Tests and stubs only, no product code (TW18). Scope: records `Id` and the SQL order of R-IK9. The Worker routes are a later slice.
+
+### 10.1 Stubs and names
+
+| File | What | Note |
+| --- | --- | --- |
+| `packages/records/Id.roc` | `compiler_id : Str -> Try(I64, [NotACompiler])`, `line : I64 -> I64`, both `crash "todo"` | New names. `nightly_id` keeps its name, type and callers (`worker/lib/Compat.roc`, `Publish.roc`, `Hints.roc`, `ClosureQuery.roc`, `Toolchains.roc`, `worker/*Routes.roc`). It gets only the B5 date bound. The callers move to `compiler_id` in the route slice. |
+| `sql/0005_compiler_lines.sql` (for the code agent; the user, 2026-12-02: slice 268 moves to 0006) | The new migration: `DROP TRIGGER` and `CREATE TRIGGER` of `sweeps_transitions_insert` and `sweeps_transitions_update` with the R-IK9 order, and of `toolchains_leaf_check` with the group of R-SG3 (Q267-T3) | `sql/0002_triggers.sql` stays as it is (applied in D1). |
+| `worker/sql/closure/prefix.sql`, `nearest.sql`, `worker/sql/compat/artifact_runs.sql`, `artifact_hints.sql` (for the code agent) | `d`: the R-IK9 order, a global unique `ord` with a gap between lines, `prev` per line. `nearest.sql`: a `before` fact only in the line of the first place of E, an `after` fact only in the line of the last place of E (R-AP83) | `nearest.sql` was not in the list of section 4: c4 and c5 need it. The compat statements have no window, so R-AP83 does not apply to them. |
+
+### 10.2 Tests
+
+Runs: `scripts/test.sh` step_records (both pins), and `node sql/tests/run.mjs c4-lines c5-window l1-lines t7-lines t8-leaf` (W1).
+
+| Test | File | Rules | State | Why it fails now |
+| --- | --- | --- | --- | --- |
+| Nightly ids unchanged (live `nightly-2026-11-27-f79ae91` = 5579422150289, `nightly-2026-11-13-03dce41`, the R-IK4 example 5566048545575, month name form) | `packages/records/tests/CompilerIdTest.roc:9` | R-IK9 code 0, R-IK4 | RED | `compiler_id` is `crash "todo"` |
+| `compiler_id` = `nightly_id` on nightly tags | `CompilerIdTest.roc:12` | R-IK9, R-IK4 | RED | crash |
+| 0.1.0, 0.1.1, 0.0.0, 26.1.0 | `CompilerIdTest.roc:15` | R-IK9 code 1 | RED | crash |
+| Final 0.1.0 (P 511) above the largest later rc (P 383), below 0.1.1 | `CompilerIdTest.roc:18` | R-IK9 P, Q650 D3 | RED | crash |
+| Carries: 0.1.33554431 < 0.2.0, 0.8191.33554431 < 1.0.0 (exact values) | `CompilerIdTest.roc:24` | R-IK9 | RED | crash |
+| Top 4095.8191.33554431 = 2^60 - 1 | `CompilerIdTest.roc:27` | R-IK9 | RED | crash |
+| Twins: nightly, month form, 0.1.0, top (2^61 - 1) | `CompilerIdTest.roc:30` | R-IK9 codes 2, 3, Q657 | RED | crash |
+| twin = plain + (2 << 59) for 7 plain tags (with both date bounds) | `CompilerIdTest.roc:36` | R-IK9, Q657 | RED | crash |
+| Date range ends: 1970-01-01 sha 0 is id 0, 3405-06-14 fffffff is 2^47 - 1 | `CompilerIdTest.roc:39` | R-IK9 B5, R-IK4 | RED | crash |
+| `nightly_id` refuses 1969-12-31, 0000-01-01, 3405-06-15, 9999-12-31 | `CompilerIdTest.roc:45` | R-IK9 B5 (Q651 A) | RED | `nightly_id` has no date bound today: it gives a negative id before 1970 and an id of 2^47 or more from 3405-06-15 |
+| `compiler_id` refuses the same dates and their twins | `CompilerIdTest.roc:47` | R-IK9 B5 | RED | crash |
+| 33 texts with no id: `v0.1.0`, `01.1.0`, `0.01.0`, `0.1.00`, `4096.0.0`, `0.8192.0`, `0.0.33554432`, a U64 overflow, `0.1`, `0.1.0.0`, `0.1.0-rc1`, `0.1.0-rc.1`, `0.1.0_RC1`, `0.1.0+build`, `0.1.0-rc1-safe`, `-safe-safe`, `-SAFE`, `nightly-...-safe-x`, `nightly-...safe`, a twin of a bad date, ... | `CompilerIdTest.roc:88` | R-IK9, Q650 D3, Q657 | RED | crash |
+| `line`: codes 0, 1, 2, 3 | `CompilerIdTest.roc:91, 93, 95` | R-IK9 | RED | `line` is `crash "todo"` |
+| `line`: code 14 is 14 << 12 + sub (57351, the last code-14 id 61439), code 15 is 15 | `CompilerIdTest.roc:98` | R-IK9 code 14 bound | RED | crash |
+| `line` of a negative id (codes 16 to 31): -1 and -16, an arithmetic shift as in SQLite | `CompilerIdTest.roc:101` | R-IK9 | RED | crash |
+| c4-lines request 1 (no window end): epochs N1 to N2 and rc to 0.2.0; runs split at each line; twin facts their own run; hints in the R-IK9 order | `sql/tests/cases/closure/c4-lines/` | R-IK9, Q648, Q651 D-LINE, D-ORDER, Q657, R-MX16 | RED | One run `N1 .. 0.2.0` across the line; epoch `0.2.0 .. N2s` across the line; hints `0.1.0, 0.1.5, 0.1.0-rc1, 0.1.1` (t order) |
+| c4-lines request 2 (window held N2) | same | R-IK9, D-LINE | RED | `nearest` gives `0.1.0` (stable line) as `after` |
+| c4-lines request 3 (window held 0.1.1, id bound as text) | same | R-IK9, D-ORDER | RED | `0.1.1` is its own epoch (rc after 0.1.5 in t order), so no epoch and one run `0.1.1 .. 0.1.1`; `nearest` reaches the twin line |
+| l1-lines: `artifact_runs` of A is 3 runs (one for each line), of B 3 runs; `artifact_hints` in the R-IK9 order | `sql/tests/cases/compat/l1-lines/` | R-IK9, R-AP4, D-LINE, D-ORDER | RED | One run `N1 .. 0.2.0`; hints in t order |
+| t7-lines: sweeps of 7 compilers write 5 transitions rows, each in one line, in version order. The release rows have leaves in `roc-lang/roc:<target>` (R-SG3) | `sql/tests/cases/triggers/t7-lines/` | R-IK9, R-MX12, R-MX16, R-SG3, D-LINE, D-ORDER | RED | Setup fails now: `leaf-missing` for the first release row (the old leaf check). With only the leaf check fixed, the rows are `0.1.0 <- N2` (across the line), `0.1.5 <- 0.1.0`, `rc <- 0.1.5`, `0.1.1 <- rc`, `0.2.0 <- 0.1.1` |
+| c5-window-two-lines request 1 (from N2 in line 0, to 0.1.1 in line 1) | `sql/tests/cases/closure/c5-window-two-lines/` | R-AP83, R-IK9 | RED | Run of A `N2 .. 0.1.1` across the line (with 0.1.5 in it); `nearest` `after` of A is 0.2.0, not 0.1.5; hints in t order |
+| c5 request 2 (from N2 in line 0, to N2s in line 2: line 1 in full) | same | R-AP83 | RED | One run of A `N2 .. 0.2.0` across the line; hints in t order |
+| c5 request 3 (from 0.1.0, no `to`: the rest of line 1, line 2 in full) | same | R-AP83, R-AP60 | RED | `nearest` `before` gives N2 and N1 (line 0) and not 0.1.0-rc1; hints in t order |
+| t8-leaf-lines: a release leaf in `roc-lang/roc:<target>` is accepted, in `roc-lang/nightlies:<target>` refused; a nightly and each twin (codes 2 and 3) need `roc-lang/nightlies:<target>` | `sql/tests/cases/triggers/t8-leaf-lines/` | R-SG3, R-IK9, Q657 | RED (2 steps), GUARD (6 steps) | The old check refuses `0.1.0` in `roc-lang/roc` and accepts `0.1.1` in `roc-lang/nightlies`. The nightly and twin steps (codes 0, 2, 3) pass now and must still pass |
+| Nightlies unchanged | `closure/c1-random-reference`, `c3-order-window`, `triggers/t3-transitions` (not changed) | R-MX16 | GUARD (pass) | Nightly only. They must stay green with the new SQL. c1 stays a nightly-only reference: the client inference of section 4 has no lines. |
+
+Check of the expected rows: `research/slice-267-ref/` is a private reference of the R-IK9 text (not the product): with `CLOSURE_SQL_DIR` and `COMPAT_SQL_DIR` on it, c1 to c4, a1 and l1 pass on sqlite and D1; `node research/slice-267-ref/check-triggers.mjs` passes t3 and t7 with its `0005_lines.sql`.
+
+The reference also has the R-SG3 leaf check (`0005_lines.sql`): with it, `check-triggers.mjs` passes t3, t7 and t8. c1 to c5, a1, l1, m1 and m2 pass on the reference SQL (sqlite and D1).
+
+### 10.3 Questions (TW17) and the answers of the user, 2026-12-02 (relayed by the coordinator)
+
+| Id | Question | Answer | Tests |
+| --- | --- | --- | --- |
+| Q267-T1 | A window with ends in 2 lines: which part of each line? | Each end line answers for the part of the window in that line; each line between them answers in full, in the global `ord` order (Registry R-AP83, Design Q660) | c5-window-two-lines (closure). Not in compat: `artifact_runs` and `artifact_hints` have no window. |
+| Q267-T2 | A window with both ends in one line: no facts of the other lines? | Yes, as tested (R-AP83) | c4 requests 2 and 3 |
+| Q267-T3 | The group of a release leaf, and which slice changes `toolchains_leaf_check` | Slice 267, in `sql/0005_compiler_lines.sql`: `roc-lang/roc:<target>` for a release id (odd code), `roc-lang/nightlies:<target>` for a nightly id and a twin id (R-SG3) | t8-leaf-lines; t7 has the leaves and no DROP |
+| Q267-T4 | `line` of an id under 0 | Keep the 2 Roc tests. Only SQL needs negative ids | `CompilerIdTest.roc:101` |
+| Q267-T5 | R-SG3 gives `roc-lang/roc` to an odd code and `roc-lang/nightlies` to a twin. Code 3 (a release twin) is both. Which group? | Answered by the design text: R-SG3 gives every twin id (codes 2 and 3) the group `roc-lang/nightlies:<target>`, as Design Q657 does | t8-leaf-lines: `0.1.0-safe` in `roc-lang/nightlies` is accepted, `0.1.1-safe` in `roc-lang/roc` is refused |
+
+### 10.4 Design text that disagreed with R-IK9 (fixed by the lead, 2026-12-02)
+
+| Place | Text | Conflict |
+| --- | --- | --- |
+| R-IK9, last paragraph | "A tag that is not a nightly tag has no id: when roc publishes its first release that is not a nightly (R-CV1), a design change gives its id." | The table of R-IK9 gives code 1 to stable releases. |
+| R-IK2, table row "Nightly" | `nightly`, "under 47 bits" | A stable id is 2^59 or more, a twin 2^60 or more. |
+| R-IK2, after the rules table | "The other integers (nightly, ...) are below 2^53, and they need no cast" | A stable or twin id needs text binding and `CAST(... AS TEXT)` (R-IK9 says so). |
+| R-MX16, row "The order of nightlies" | `nightly >> 28`, then t, then the id | R-IK9 gives the line first and the id in an odd line. |
+| R-SG3 | group `roc-lang/nightlies:<target>` only | D-LEAF (Q651 A). Fixed: R-SG3 now gives the group by the code of the id; each twin is in `roc-lang/nightlies` (Q267-T5). |

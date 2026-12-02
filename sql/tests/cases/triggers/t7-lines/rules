@@ -1,0 +1,5 @@
+Slice 267, case t7-lines (the transition triggers of sweeps on 2 lines: nightly and stable).
+  R-IK9, R-MX12, R-MX16, Q648, Q651 D-LINE: a transitions row joins 2 adjacent compilers of one line only. The first compiler of a line has no previous, so it gets no row.
+  R-IK9, Q651 D-ORDER: in the stable line the order is the id (the version): 0.1.0-rc1 (published after its final) before 0.1.0, 0.1.1 (published after 0.1.5) before 0.1.5.
+  R-MX16: the nightlies keep their order (t3-transitions has the cases of one date).
+  R-SG3: the release rows have leaves in `roc-lang/roc:<target>`, so the setup also needs the new leaf check (t8-leaf-lines has its own cases).

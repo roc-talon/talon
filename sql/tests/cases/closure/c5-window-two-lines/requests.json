@@ -1,0 +1,373 @@
+[
+ {
+  "note": "R-AP83 from N2 (line 0) to 0.1.1 (line 1): line 0 from N2 to its end, line 1 from its start to 0.1.1; before in line 0, after in line 1",
+  "params": [
+   "[]",
+   "[10,11]",
+   5579162517506,
+   "576460769483293695"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-27-0000002",
+     "to": "nightly-2026-11-27-0000002"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0-rc1",
+     "to": "0.1.1"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "nightly-2026-11-26-0000001",
+     "side": "before"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.5",
+     "side": "after"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "nightly-2026-11-26-0000001",
+     "side": "before"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.2.0",
+     "side": "after"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0-rc1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83 from N2 (line 0) to N2s (line 2): line 1 between them answers in full; no after fact (N2s is the end of line 2)",
+  "params": [
+   "[]",
+   "[10,11]",
+   5579162517506,
+   "1152927083769364482"
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-27-0000002",
+     "to": "nightly-2026-11-27-0000002"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0-rc1",
+     "to": "0.2.0"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 1,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-27-0000002-safe",
+     "to": "nightly-2026-11-27-0000002-safe"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.2.0",
+     "to": "0.2.0"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 1,
+     "result": 1,
+     "error_digest": "ds",
+     "from": "nightly-2026-11-27-0000002-safe",
+     "to": "nightly-2026-11-27-0000002-safe"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "nightly-2026-11-26-0000001",
+     "side": "before"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "nightly-2026-11-26-0000001",
+     "side": "before"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0-rc1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.5",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.2.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002-safe",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-AP83, R-AP60 from 0.1.0 (line 1), no to: line 1 from 0.1.0 to its end, line 2 in full; before only in line 1 (rc), never line 0",
+  "params": [
+   "[]",
+   "[10,11]",
+   "576460769483293183",
+   null
+  ],
+  "expect": {
+   "epochs": [],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0",
+     "to": "0.2.0"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 1,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-27-0000002-safe",
+     "to": "nightly-2026-11-27-0000002-safe"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.2.0",
+     "to": "0.2.0"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 1,
+     "result": 1,
+     "error_digest": "ds",
+     "from": "nightly-2026-11-27-0000002-safe",
+     "to": "nightly-2026-11-27-0000002-safe"
+    }
+   ],
+   "nearest": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "nightly": "0.1.0-rc1",
+     "side": "before"
+    }
+   ],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.5",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.2.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002-safe",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ }
+]

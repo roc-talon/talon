@@ -1,0 +1,5 @@
+Slice 267, case t8-leaf-lines (Design Q267-T3, Registry R-SG3, R-IK9): the group of a compiler leaf follows the code of the id.
+  R-SG3, R-IK9: a release id (odd code) needs a leaf in `roc-lang/roc:<target>`; a leaf in `roc-lang/nightlies:<target>` is `leaf-missing`.
+  R-SG3, R-IK4: a nightly id (code 0) needs `roc-lang/nightlies:<target>`; `roc-lang/roc:<target>` is `leaf-missing`.
+  R-SG3, Q657: a nightly twin id (code 2) needs `roc-lang/nightlies:<target>`; `roc-lang/roc:<target>` is `leaf-missing`.
+  R-SG3, Q657, Q267-T5: a release twin id (code 3) also needs `roc-lang/nightlies:<target>`; `roc-lang/roc:<target>` is `leaf-missing`.

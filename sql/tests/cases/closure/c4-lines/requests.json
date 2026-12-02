@@ -1,0 +1,246 @@
+[
+ {
+  "note": "R-IK9 no window end: each line is its own part; runs and epochs stop at each line; hints in the R-IK9 order",
+  "params": [
+   "[]",
+   "[10,11]",
+   null,
+   null
+  ],
+  "expect": {
+   "epochs": [
+    {
+     "target": "any",
+     "from": "nightly-2026-11-26-0000001",
+     "to": "nightly-2026-11-27-0000002"
+    },
+    {
+     "target": "any",
+     "from": "0.1.0-rc1",
+     "to": "0.2.0"
+    }
+   ],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-26-0000001",
+     "to": "nightly-2026-11-27-0000002"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0-rc1",
+     "to": "0.2.0"
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 1,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-27-0000002-safe",
+     "to": "nightly-2026-11-27-0000002-safe"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-26-0000001",
+     "to": "nightly-2026-11-26-0000001"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 1,
+     "result": 1,
+     "error_digest": "ds",
+     "from": "nightly-2026-11-27-0000002-safe",
+     "to": "nightly-2026-11-27-0000002-safe"
+    }
+   ],
+   "nearest": [],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-26-0000001",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0-rc1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.5",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.2.0",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    },
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002-safe",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-IK9 window held N2 (nightly line): the epoch is N1 to N2; no nearest fact from the stable or twin line",
+  "params": [
+   "[]",
+   "[10,11]",
+   5579162517506,
+   5579162517506
+  ],
+  "expect": {
+   "epochs": [
+    {
+     "target": "any",
+     "from": "nightly-2026-11-26-0000001",
+     "to": "nightly-2026-11-27-0000002"
+    }
+   ],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-26-0000001",
+     "to": "nightly-2026-11-27-0000002"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "nightly-2026-11-26-0000001",
+     "to": "nightly-2026-11-26-0000001"
+    }
+   ],
+   "nearest": [],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "nightly-2026-11-27-0000002",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ },
+ {
+  "note": "R-IK9 window held 0.1.1 (stable line, id as text): the epoch is 0.1.0-rc1 to 0.2.0 in version order",
+  "params": [
+   "[]",
+   "[10,11]",
+   "576460769483293695",
+   "576460769483293695"
+  ],
+  "expect": {
+   "epochs": [
+    {
+     "target": "any",
+     "from": "0.1.0-rc1",
+     "to": "0.2.0"
+    }
+   ],
+   "runs": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "target": "any",
+     "source": 0,
+     "result": 0,
+     "error_digest": null,
+     "from": "0.1.0-rc1",
+     "to": "0.2.0"
+    },
+    {
+     "hash": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B",
+     "target": "any",
+     "source": 0,
+     "result": 1,
+     "error_digest": "dr",
+     "from": "0.1.0",
+     "to": "0.1.0"
+    }
+   ],
+   "nearest": [],
+   "hints": [
+    {
+     "hash": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A",
+     "nightly": "0.1.1",
+     "target": "any",
+     "pass_count": 1,
+     "fail_count": 0,
+     "crash_count": 0
+    }
+   ]
+  }
+ }
+]

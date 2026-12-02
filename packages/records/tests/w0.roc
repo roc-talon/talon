@@ -3,6 +3,7 @@ app [main!] { records: "../main.roc" }
 # W0 driver: `roc test` runs the `expect`s of the unit modules that it imports. Each unit module of this dir is imported by exactly one driver.
 
 import IdTest
+import CompilerIdTest
 import CodeTest
 import CompatTest
 import CompatHintTest

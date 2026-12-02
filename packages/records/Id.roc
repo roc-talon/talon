@@ -19,10 +19,67 @@ Id :: [].{
 			if m < 1 or m > 12 or d < 1 or d > days_in_month(y, m) {
 				Err(NotANightly)
 			} else {
-				Ok(days_from_civil(y.to_i64_wrap(), m.to_i64_wrap(), d.to_i64_wrap()) * 268435456 + hex7(sha)?)
+				days = days_from_civil(y.to_i64_wrap(), m.to_i64_wrap(), d.to_i64_wrap())
+				# R-IK9 B5: 1970-01-01 to 3405-06-14, so that the id is under 2^47.
+				if days < 0 or days >= 524288 {
+					Err(NotANightly)
+				} else {
+					Ok(days * 268435456 + hex7(sha)?)
+				}
 			}
 		}
 		_ => Err(NotANightly)
+	}
+
+	## R-IK9 (Design Q651, Q657, slice 267): the id of a compiler tag. A 5-bit code (bits 59 to 63), then a 59-bit payload.
+	## Code 0: a nightly tag, the id of `nightly_id` (R-IK4). Code 1: a final stable release `X.Y.Z` (no `v`, no leading zero, X <= 4095, Y <= 8191, Z <= 2^25 - 1):
+	## `1 << 59 + X << 47 + Y << 34 + Z << 9 + 511`. Codes 2 and 3: the `-safe` twin `<tag>-safe` of a code 0 or code 1 tag: the plain id + (2 << 59).
+	## Every other text is `Err(NotACompiler)`: a prerelease (Q650 D3, not in slice 267), a hosted or local line (codes 4 to 31).
+	compiler_id : Str -> Try(I64, [NotACompiler])
+	compiler_id = |tag| {
+		if tag.ends_with("-safe") {
+			plain_id(tag.drop_suffix("-safe")).map_ok(|id| id + 1152921504606846976)
+		} else {
+			plain_id(tag)
+		}
+	}
+
+	# R-IK9 codes 0 and 1: a nightly tag or a final release `X.Y.Z`.
+	plain_id : Str -> Try(I64, [NotACompiler])
+	plain_id = |tag| {
+		if tag.starts_with("nightly-") {
+			nightly_id(tag).map_err(|_| NotACompiler)
+		} else {
+			match tag.split_on(".") {
+				[x, y, z] => {
+					xn = release_part(x, 4095)?
+					yn = release_part(y, 8191)?
+					zn = release_part(z, 33554431)?
+					Ok(576460752303423488 + xn * 140737488355328 + yn * 17179869184 + zn * 512 + 511)
+				}
+				_ => Err(NotACompiler)
+			}
+		}
+	}
+
+	# One part of `X.Y.Z`: ASCII digits, no leading zero, at most `max`.
+	release_part : Str, I64 -> Try(I64, [NotACompiler])
+	release_part = |text, max| {
+		bytes = text.to_utf8()
+		ok_form = bytes.len() >= 1 and bytes.len() <= 8 and bytes.all(|b| b >= 48 and b <= 57) and (bytes.len() == 1 or bytes.first() != Ok(48))
+		if ok_form {
+			n = I64.from_str(text).map_err(|_| NotACompiler)?
+			if (n <= max) Ok(n) else Err(NotACompiler)
+		} else {
+			Err(NotACompiler)
+		}
+	}
+
+	## R-IK9: the line of a compiler id, as the SQL text `CASE WHEN id >> 59 = 14 THEN id >> 47 ELSE id >> 59 END` (an arithmetic shift).
+	line : I64 -> I64
+	line = |id| {
+		code = I64.div_floor_by(id, 576460752303423488)
+		if (code == 14) I64.div_floor_by(id, 140737488355328) else code
 	}
 
 	# Exactly `len` ASCII digits.
