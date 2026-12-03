@@ -1,0 +1,13 @@
+{
+  "files.watcherExclude": {
+    "**/.zig-cache/**": true,
+    "**/zig-out/**": true,
+    "**/.tmp/**": true,
+    "**/.cache/**": true,
+    "**/.work/**": true,
+    "**/.wrangler/**": true,
+    "**/.claude/worktrees/**": true,
+    "**/node_modules/**": true,
+    "**/dist/**": true
+  }
+}
