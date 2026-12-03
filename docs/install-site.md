@@ -1,5 +1,7 @@
 # Install site: `curl -fsSL https://roc-talon.org/install.sh | sh`
 
+Change 2026-12-03 (Q674): the Worker answers 301 (not 308) for http, because Windows PowerShell 5.1 does not follow 308. The Worker serves the whole host with the routes `roc-talon.org/*` and `www.roc-talon.org/*`: see R-IS9 and 1.3. The text below that says 308, or says that the routes are the two exact paths, is the state of 2026-12-02. The code copy of `worker.js` and the `wrangler.toml` copy in this file are updated by the code agent.
+
 Status (2026-12-02): the Worker and the 2 routes are deployed, approved by the user. G1 to G3 are done in `install/install.sh`. The temporary Worker `talon-install-tmp` is deleted. G4 is open and wider than macOS: in stock Ubuntu `bash -lc` and in Alpine `sh -lc` also do not see `tln` (non-interactive login shells, observed in containers). Ids: Q646, G-C276, slice 266. Rules: R-IS9 to R-IS13.
 
 Goal: one short line in the README that installs `tln` on Linux and macOS, with no duplicates. Source of facts: `install/install.sh`, `cli/lib/SetupFlow.roc`, `cli/lib/Setup.roc`, `cli/lib/Roots.roc`, DESIGN-CLI.md 6.5 and 6.7, the Cloudflare route docs (read 2026-12-01).
@@ -25,22 +27,24 @@ Goal: one short line in the README that installs `tln` on Linux and macOS, with 
 | Pages or Worker? | A Worker (JS, about 20 lines, no build, no Roc). Name `talon-install`, directory `install-site/`. | There is nothing to host: no file, no HTML. Pages would need a project and a deploy of files for a redirect. A Worker route needs no DNS edit (the token cannot read DNS) and no custom domain, so the parked page stays. |
 | Redirect, proxy or copy? | Redirect: 302 to `https://github.com/roc-talon/talon/releases/latest/download/<file>`. | The script is always the script of the newest release (R-IS1). R-S1, R-IS3 and R-SE13 stay as they are. R-IN6 stays: CI uses `<releases>/download/v<version>/install.sh`. A proxy needs the body to pass the Worker (size, errors, one more place that can change the bytes). A copy is a second release process and can be out of step. |
 | Which files? | `/install.sh` and `/install.ps1`. | `install.ps1` costs one table entry and the README has both rows. |
-| Other paths (`/`, `/foo`) | The Worker answers 404 only for the two route patterns (see 1.3). `/` is not routed: the parked page stays until the owner builds the website. | The Worker must not take the website. |
-| Methods | `GET` and `HEAD` the same. Others: 405 with `Allow: GET, HEAD`. | |
-| `www` | Not routed. The README never names `www`. | One host is enough. |
+| Other paths (`/`, `/foo`) | Changed by Q674 (2026-12-03): the Worker serves the whole host (see 1.3). `/` gives 302 to `https://github.com/roc-talon/talon`. Any other path gives 404. | The parked origin has no TLS: every https path other than the two scripts gave 525. |
+| Methods | `GET` and `HEAD` the same. Others: 405 with `Allow: GET, HEAD`, for every host and path (Q674). | |
+| `www` | Changed by Q674: routed. `www.roc-talon.org` (http or https, any path) gives 301 to `https://roc-talon.org<path>`, the query dropped. | The same 525 problem on `www`. |
 | Cache | `Cache-Control: no-store` on 302 and errors. | A new release must show at once. The Worker costs nothing at this rate. GitHub sends `no-cache` too. |
 | Query string | Dropped: the redirect target has none. | |
 
-### 1.3 Route: exact paths or `roc-talon.org/*`
+### 1.3 Route: exact paths or `roc-talon.org/*` (changed by Q674, see the end of this section)
 
 | | `roc-talon.org/install.sh*` and `roc-talon.org/install.ps1*` (recommended) | `roc-talon.org/*` | `roc-talon.org/install.sh` (no `*`) |
 | --- | --- | --- | --- |
 | The parked page and the future website | Not touched | The Worker takes all of it | Not touched |
 | `install.sh?x=1` | Worker (404 for a path other than the 2 names, 302 for the right one) | Worker | No match: goes to the origin, 307 to `/`, parked HTML with status 200 |
 | `install.shx` | Worker answers 404 | Worker | Origin |
-| http | Matches (no scheme in the pattern). The Worker answers 308 to https. | Same | Same |
+| http | Matches (no scheme in the pattern). The Worker answers 301 to https (Q674; it was 308). | Same | Same |
 | Rollback | Delete 2 routes | Delete 1 route, site is back | Delete 1 route |
-| Verdict | **Use** | No: it blocks the future website | No: a query string reaches the parked page, which is not a script and has status 200 |
+| Verdict | Used 2026-12-02, replaced by Q674 | **Use since Q674**, with `www.roc-talon.org/*` | No: a query string reaches the parked page, which is not a script and has status 200 |
+
+Change 2026-12-03 (Q674): the user chose the column `roc-talon.org/*`, with a second route `www.roc-talon.org/*`. Reason: the parked origin has no TLS, so every https path other than the two scripts gave 525. The future website is not blocked in a way that matters: there is none, and the Worker can serve it later. The pattern `*.roc-talon.org/*` is never used: `registry.roc-talon.org` is a custom domain of `talon-registry`. The rows above about the exact paths are the state before Q674.
 
 No `*.roc-talon.org` pattern, no custom domain (`registry.roc-talon.org` stays a custom domain of `talon-registry`).
 
@@ -55,7 +59,7 @@ Cases that do not match any pattern (`/`, `/install`, `/Install.sh` because path
 | Route missing (rollback) | Parked page with status 200 for http, 525 for https. The https case is safe. For http, `sh` gets HTML and stops at a syntax error. | Yes, as today, but a scheme-less `curl` can hit it: README names `https://` |
 | Truncated download (cut by the network) | `curl` ends with exit 18, but the exit code of `curl \| sh` is the one of `sh`. `sh` runs each complete command that it has read. A cut after a complete line runs the lines before it. Example: a cut after line 158 (`mv`) installs `tln` and skips `tln setup`, exit 0. Read, not run. | **Gap G1** (see 2) |
 | Redirect to a bad host | `fetch` in `install.sh` uses `--proto '=https,file'` for its own downloads. The first `curl` of the README line is not under that flag. | Use `curl --proto '=https' --tlsv1.2` only in the hard line (README snippet) |
-| Plain http first hop | The user can type `curl roc-talon.org/install.sh`: curl starts with http. The Worker answers 308 to https. A network attacker can change that first answer. This is true for every installer that starts with http (rustup, bun). | README line has `https://`. A scheme-less line is not advertised. HSTS on the zone is a zone setting: Q646 item 5 |
+| Plain http first hop | The user can type `curl roc-talon.org/install.sh`: curl starts with http. The Worker answers 301 to https (Q674). A network attacker can change that first answer. This is true for every installer that starts with http (rustup, bun). | README line has `https://`. A scheme-less line is not advertised. HSTS on the zone is a zone setting: Q646 item 5 |
 
 ### 1.5 Trust (text for Q646 next to R-SE13)
 
@@ -89,7 +93,7 @@ Not gaps: R-IS1, R-IS5, R-S3 (a binary that does not start never replaces a work
 | Add for G1 | Cut `install.sh` at each line end; run each part with `sh`. After each: no file in the bin dir except the old `tln`, and either the full install or no `tln` change. With the `main` wrapper, a cut part does nothing (a syntax error or no call). | `install/test.sh` |
 | Add for G2 | Run twice with the fake curl: the second run has no `tln-x64musl` line in the log, and still runs `tln setup`. Same sha256 with a broken file on disk (a different hash): downloads. | `install/test.sh` |
 | Add for G3 | A fake `tln` earlier on `PATH`: the note is printed. | `install/test.sh` |
-| Worker | `install-site/test.mjs` (node, no network, no deploy): import the default export, call `fetch` with `Request`. Cases: both files give 302 with the exact `location`; `?x=1` is ignored; `HEAD` the same; `POST` 405 with `Allow`; `/install.sh/` and `/install.shx` and `/Install.sh` 404; `http://` 308 to `https://` with the same path; no `set-cookie`; `cache-control: no-store`. | `install-site/` |
+| Worker | `install-site/test.mjs` (node, no network, no deploy): import the default export, call `fetch` with `Request`. Cases: both files give 302 with the exact `location`; `?x=1` is ignored; `HEAD` the same; `POST` 405 with `Allow`; `/install.sh/` and `/install.shx` and `/Install.sh` 404; `http://` 301 to `https://` with the same path (query dropped); `www` 301 to the apex with the same path; `/` 302 to the repository; `/foo` 404; POST, PUT and DELETE 405 on every path and on `www`; no `set-cookie`; `cache-control: no-store`; `wrangler.toml` has exactly the two routes `roc-talon.org/*` and `www.roc-talon.org/*` and `workers_dev = false`. A Windows CI step runs `irm roc-talon.org/install.ps1` (no scheme) under Windows PowerShell 5.1 (Q674). | `install-site/` |
 | Before the route | Deploy with `workers_dev = true` and no route (the temporary deploy used the name `talon-install-tmp`). Then: `curl -sI https://talon-install.<subdomain>.workers.dev/install.sh` (302, location), `curl -fsSL <that URL> \| sh` in an empty `HOME` (as in section 2: `.tmp/inst/home`, `env -i`, capped), and the 404, 405 and `http://` cases. The `Host` is not the zone, so no route is needed. | manual |
 | After the route | The same checks with `https://roc-talon.org/...`, plus `http://roc-talon.org/install.sh` with `-L` (must end at the GitHub script, not at the parked page), plus `https://roc-talon.org/` (must be unchanged: 525) and `https://registry.roc-talon.org/` (unchanged). | manual |
 | Glibc and musl | `install.sh` installs a static musl binary on both, so test the script in `ubuntu:24.04` and `alpine:3` (busybox `sh`, `wget` or `curl` installed by the image step). Docker is on this machine; running it needs a capped scope and a decision of the lead. | CI job `install-linux` |
@@ -106,53 +110,52 @@ main = "worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = false
 routes = [
-  { pattern = "roc-talon.org/install.sh*", zone_name = "roc-talon.org" },
-  { pattern = "roc-talon.org/install.ps1*", zone_name = "roc-talon.org" },
+  { pattern = "roc-talon.org/*", zone_name = "roc-talon.org" },
+  { pattern = "www.roc-talon.org/*", zone_name = "roc-talon.org" },
 ]
 ```
 
 ```js
 // install-site/worker.js
-const GH = "https://github.com/roc-talon/talon/releases/latest/download/";
+// Redirect Worker for roc-talon.org. It serves no file: every answer is a redirect, a 404 or a 405 (R-IS9, Q674).
+// The location never depends on the request headers or query (R-IS10).
+const GH = "https://github.com/roc-talon/talon";
 const FILES = new Set(["/install.sh", "/install.ps1"]);
 const h = (extra) => ({ "cache-control": "no-store", ...extra });
+const go = (status, location) => new Response(null, { status, headers: h({ location }) });
 export default {
   fetch(req) {
     const u = new URL(req.url);
-    if (!FILES.has(u.pathname)) return new Response("not found\n", { status: 404, headers: h({}) });
     if (req.method !== "GET" && req.method !== "HEAD")
       return new Response("method not allowed\n", { status: 405, headers: h({ allow: "GET, HEAD" }) });
-    if (u.protocol === "http:") { u.protocol = "https:"; u.search = ""; return new Response(null, { status: 308, headers: h({ location: u.toString() }) }); }
-    return new Response(null, { status: 302, headers: h({ location: GH + u.pathname.slice(1) }) });
+    // 301, not 308: Windows PowerShell 5.1 does not follow 308.
+    if (u.hostname === "www.roc-talon.org") return go(301, "https://roc-talon.org" + u.pathname);
+    if (u.protocol === "http:") return go(301, "https://" + u.host + u.pathname);
+    if (FILES.has(u.pathname)) return go(302, GH + "/releases/latest/download" + u.pathname);
+    if (u.pathname === "/") return go(302, GH);
+    return new Response("not found\n", { status: 404, headers: h({}) });
   },
 };
 ```
 
-Routes for step 4 (no `custom_domain`, so no DNS edit):
-
-```toml
-routes = [
-  { pattern = "roc-talon.org/install.sh*",  zone_name = "roc-talon.org" },
-  { pattern = "roc-talon.org/install.ps1*", zone_name = "roc-talon.org" },
-]
-```
+Routes for step 4 (no `custom_domain`, so no DNS edit). They are the `routes` of the file above (Q674); `*.roc-talon.org/*` is never used.
 
 | # | Step | Check |
 | --- | --- | --- |
 | 1 | `node install-site/test.mjs` | all cases pass |
 | 2 | `wrangler deploy --config install-site/wrangler.toml` (with `routes = []`) | `wrangler deployments list --config ...` shows 1 version |
 | 3 | The "before the route" checks of 3 on the `workers.dev` URL | 302, empty-`HOME` install works |
-| 4 | Set `routes`, `wrangler deploy --config install-site/wrangler.toml`. Wrangler creates the routes on deploy. | `wrangler deploy` output lists both patterns |
+| 4 | Set `routes`, `wrangler deploy --config install-site/wrangler.toml`. Wrangler creates the routes on deploy. After the deploy, delete the old routes `roc-talon.org/install.sh*` and `roc-talon.org/install.ps1*` if they remain (wrangler may leave them). | `wrangler deploy` output lists both patterns `roc-talon.org/*` and `www.roc-talon.org/*`; `GET .../workers/routes` lists no old route |
 | 5 | The "after the route" checks of 3. Set `workers_dev = false`, deploy again. | The `workers.dev` URL gives 404 |
 | 6 | README and design edits, a release | below |
 
 Observed after the deploy: for a short time part of the requests gave Cloudflare 1042 or 404 (a new `workers.dev` host, about 2 minutes) or 525 (new routes). Wait and retry.
 
-Rollback: (a) delete the 2 routes: dashboard, zone `roc-talon.org`, Workers Routes; or the API call `DELETE /zones/<zone id>/workers/routes/<route id>` (the ids come from `GET .../workers/routes`). The apex then answers as in 1.1. (b) `wrangler delete --name talon-install --config install-site/wrangler.toml`. Do (a) first: a route with no script is a route to a missing Worker. Not run: nothing is deployed.
+Rollback: (a) delete the 2 routes (`roc-talon.org/*`, `www.roc-talon.org/*`): dashboard, zone `roc-talon.org`, Workers Routes; or the API call `DELETE /zones/<zone id>/workers/routes/<route id>` (the ids come from `GET .../workers/routes`). The apex then answers as in 1.1. (b) `wrangler delete --name talon-install --config install-site/wrangler.toml`. Do (a) first: a route with no script is a route to a missing Worker. Not run: nothing is deployed.
 
 Token: the lead says it has zone `worker:edit`. A new Worker also needs the account scope Workers Scripts Edit, and `workers_dev = true` needs the account `workers.dev` subdomain. `talon-registry` deploys with a token of the same kind, so the scopes are probably there. I did not read `.env` and did not test: step 2 shows it. If step 4 fails with an authentication error, the missing scope is Zone, Workers Routes, Edit. The token needs no DNS right and no zone-settings right for this design.
 
-Size: the whole job is 3 files and 2 routes. The user can stop after step 3 and use the `workers.dev` URL, with no change to the zone.
+Size: the whole job is 3 files and 2 routes (`roc-talon.org/*`, `www.roc-talon.org/*`). The user can stop after step 3 and use the `workers.dev` URL, with no change to the zone.
 
 ## 5. Text proposals
 
@@ -177,7 +180,7 @@ The `sh -s -- --version 0.0.2` example changes to the short URL. The line "Open 
 
 | Id | Rule |
 | --- | --- |
-| R-IS9 | The host `roc-talon.org` has two Worker routes: `roc-talon.org/install.sh*` and `roc-talon.org/install.ps1*`. The Worker `talon-install` answers 302 to `https://github.com/roc-talon/talon/releases/latest/download/<file>` for `GET` and `HEAD` of exactly those two paths, 308 to `https://` for http, 405 for other methods and 404 for other paths. It has no body and no cache (`Cache-Control: no-store`). It never serves a script. R-IS1, R-S1 and R-IS3 stay. |
+| R-IS9 | The Worker `talon-install` (`install-site/`) has exactly two routes on the zone `roc-talon.org`: `roc-talon.org/*` and `www.roc-talon.org/*`. It never has `*.roc-talon.org/*`: `registry.roc-talon.org` is a custom domain of `talon-registry` and stays out. The Worker answers in this order: (1) a method that is not `GET` and not `HEAD`: 405 with `Allow: GET, HEAD`, for every host and path. (2) Host `www.roc-talon.org` (http or https, any path): 301 to `https://roc-talon.org<path>`, the query dropped. (3) http on another host: 301 to `https://<same host><path>`, the query dropped. (4) Path exactly `/install.sh` or `/install.ps1`: 302 to `https://github.com/roc-talon/talon/releases/latest/download/<file>`, the query ignored. (5) Path exactly `/`: 302 to `https://github.com/roc-talon/talon`. (6) Any other path: 404. Every answer has `Cache-Control: no-store` and no `Set-Cookie`. A redirect has an empty body. A 404 or 405 has a short text body. The status for http is 301, not 308, because Windows PowerShell 5.1 (.NET Framework `HttpWebRequest`) does not follow 308, and `irm roc-talon.org/install.ps1` with no scheme starts with http. The method change of 301 does not matter, because only `GET` and `HEAD` get a redirect. The Worker never serves a script or a copy of one, so R-IS1, R-S1 and R-IS3 stay. The DNS records do not change. (Design Q674) |
 | R-IS10 | R-IN6 stays: a CI file uses the `download/v<version>` URL of GitHub, not the short URL. |
 | R-IS11 | `install.sh` runs no command before its last line has been read (all code is in `main`, called on the last line). |
 | R-IS12 | `install.sh` gets `sha256sums.txt` before the binary. When the sha256 of the installed `tln` in the data bin dir equals the line for the asset, it does not download the binary, and it runs `tln setup`. |
@@ -203,7 +206,7 @@ The `sh -s -- --version 0.0.2` example changes to the short URL. The line "Open 
 | Q | Question | Recommendation | Blocks? |
 | --- | --- | --- | --- |
 | 1 | Is the short URL a redirect, as here? | Yes, redirect, with the trust text of 1.5 | **Yes** (design choice). **Answered by the user 2026-12-02: yes.** |
-| 2 | Does the owner accept 2 routes in front of the parked origin (`roc-talon.org/install.sh*`, `roc-talon.org/install.ps1*`)? Who owns the parked origin and the future website? | Yes. The Worker never touches `/`. | **Yes** (the zone is shared). **Answered by the user 2026-12-02: yes.** |
+| 2 | Does the owner accept 2 routes in front of the parked origin (`roc-talon.org/*`, `www.roc-talon.org/*` since Q674; first `roc-talon.org/install.sh*`, `roc-talon.org/install.ps1*`)? Who owns the parked origin and the future website? | Yes. (Before Q674 the Worker never touched `/`; now `/` gives 302 to the repository.) | **Yes** (the zone is shared). **Answered by the user 2026-12-02: yes.** |
 | 3 | G4 (wider than macOS: Ubuntu `bash -lc` and Alpine `sh -lc` also miss `tln`): on macOS, does `tln setup` write `.bash_profile` for bash (R-ST4)? | Yes, on macOS only. Small slice of its own. | No (zsh is the macOS default) |
 | 4 | G3: does `tln setup` warn about a foreign `tln` earlier on `PATH` as it does for `roc` (R-ST3)? | Not now. The `install.sh` note is enough. | No |
 | 5 | Turn on HSTS and "Always Use HTTPS" on the zone? | No: a zone setting that also changes the future website and the registry host. Ask the owner later. | No |

@@ -182,3 +182,18 @@ jobs:
         timeout-minutes: 10
         shell: powershell
         run: ./install/test.ps1
+
+      # R-IS9, Q674: `irm roc-talon.org/install.ps1` with no scheme starts with http. Windows PowerShell 5.1 must follow the 301 and the 302s.
+      # The step only compares the two texts. It never runs the script and never pipes it to iex.
+      - name: roc-talon.org/install.ps1 with no scheme (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          function ToText($x) { if ($x -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($x) } else { [string]$x } }
+          $short = ToText (irm roc-talon.org/install.ps1)
+          $long = ToText (irm https://github.com/roc-talon/talon/releases/latest/download/install.ps1)
+          if ([string]::IsNullOrEmpty($short) -or [string]::IsNullOrEmpty($long)) { Write-Host "R-IS9: install.ps1 text is empty (short $($short.Length), long $($long.Length))"; exit 1 }
+          if ($short -ne $long) { Write-Host "R-IS9: roc-talon.org/install.ps1 differs from the GitHub latest download"; exit 1 }
+          Write-Host "R-IS9: the two texts are equal ($($short.Length) characters)"
