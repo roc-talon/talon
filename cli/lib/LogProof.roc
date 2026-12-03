@@ -1,7 +1,6 @@
 import records.Tlog
 import records.Release
 import records.Toolchain
-import Clock
 import Fail
 import JsonDoc
 import LogKey
@@ -60,19 +59,6 @@ LogProof :: [].{
 	## Slice 269d1 (B3, R-LV2, Registry R-SG3, D-LEAF): the log group of a compiler tag. A release `X.Y.Z` (`PinOrder.is_release`) is in `roc-lang/roc:<target>`. A nightly in each tag form and a twin (`-safe`, Q267-T5) are in `roc-lang/nightlies:<target>`.
 	compiler_group : { tag : Str, target : Str } -> Str
 	compiler_group = |x| if (PinOrder.is_release(x.tag)) "roc-lang/roc:${x.target}" else "roc-lang/nightlies:${x.target}"
-
-	## Slice 269d1 (Q269d1-2 (a), IR-B4): the leaf time (milliseconds) against the `published_at` of the row (milliseconds). A leaf time later than the row time is `Err(TimeNewer)`: the row would make the release look older (min-release-age). Equal or earlier is good.
-	time_check : { row_ms : U64, leaf_ms : I64 } -> Try({}, [TimeNewer])
-	time_check = |x| if (x.leaf_ms > x.row_ms.to_i64_wrap()) Err(TimeNewer) else Ok({})
-
-	## Slice 269d1 (Q269d1-2 (a), R-LV11; TW24 text): the failure of a leaf time. Kind `Integrity` (exit 16), as a hash mismatch. The times are UTC text (RFC 3339, seconds).
-	## `<release>: the log of <base> has the time <leaf UTC> at log index <n>, later than the row time <row UTC>. Talon wrote nothing.`
-	time_failure : { release : Str, base : Str, index : U64, row_ms : U64, leaf_ms : I64 } -> Fail
-	time_failure = |x| {
-		leaf_utc = Clock.format_utc((if (x.leaf_ms < 0) 0 else x.leaf_ms // 1000).to_u64_wrap())
-		row_utc = Clock.format_utc(x.row_ms // 1000)
-		Fail.new(Integrity, "${x.release}: the log of ${x.base} has the time ${leaf_utc} at log index ${x.index.to_str()}, later than the row time ${row_utc}. Talon wrote nothing.")
-	}
 
 	## Slice 261c (R-LV1, R-LV2, R-LV11): one release that the command checks. `text` is `<release>` of the texts (`<alias>: <name> <version>`, CLI 3).
 	Check : { text : Str, log_index : U64, group : Str, version : Str, hash : Str, url : Str }

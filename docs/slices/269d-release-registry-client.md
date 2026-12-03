@@ -599,3 +599,34 @@ The cases `gap-n3-update-two-yes` and `gap-n4-update-two-ask` of `research/slice
 | L2 `tool/rd45-update-two-ask` | The same with no `--yes` and the answer `y`: `asked!` offers both ids with one GET, one question for 2 compilers (`Download 2 compilers, 147.3 MB`), then both downloads | same | B6 | green |
 
 The expected files were made by the mutation check on the code of 269d2b. I ran them on the code of the tree (copy `.tmp/wt-t2b`, no prototype): both pass. I read them: exit 0, the lines of both tools, one request to the registry list in each, the checkpoint read once and the tiles once, the kept `toolchains.json` read for the second id, no GitHub list of `roc-lang/nightlies`, no machine path. Mutant N3 or N5 (a second `First`) gives a second `GET`; N4 in `asked!` the same.
+
+## 11. Leaf time fix (found by the nightly smoke test, 2026-12-03)
+
+The nightly run of 6e5f33a2 ran L3 `init/rr18-real-init` with the real 0.1.0 and the live registry: exit 16, `0.1.0 (linux_x86_64): the log of https://registry.roc-talon.org has the time 2026-12-02T18:51:11Z at log index 569, later than the row time 2026-11-30T02:25:48Z`. The registry logs a release after GitHub publishes it, so the leaf time is always later than `published_at`, and the Q269d1-2 (a) time check refuses each real release.
+
+| Id | Question | Answer (the user, 2026-12-03) |
+| --- | --- | --- |
+| Q269d1-6 (Design Q673) | What does tln do with the leaf time of a release? (a) the age counts from the later of the row time and the leaf time, no stop; (b) the age counts from the leaf time only; (c) drop the time check (RQ24 (a) for the time: only `asset_name` is checked) | (c). This changes the time half of Q269d1-2 (a) and RQ24 (b). The `asset_name` check (exit 16) stays. The age of a release comes from the row `published_at`, as for a nightly. |
+
+Work: tests (rd9-leaf-time-newer and the time rows of ReleasecheckTest change: a later leaf time is good), then code (LogProof.time_check, time_failure and the call in LogCheck go).
+
+### 11.1 Tests (test agent, 2026-12-03)
+
+| Layer | Test | Rules | State today |
+|---|---|---|---|
+| L2 `registry/rd9-leaf-time-later-ok` (renamed from `rd9-leaf-time-newer`; rules rewritten) | As rd1, but the leaf time (2026-12-05) is later than the row `published_at` (2026-11-30): the install goes on (prompt, download from roc-lang/roc, copies of the log, default), exit 0 | R-LV2, R-LV11, R-SG3, R-AP80, Q647, Q269d1-6 (c) | red: exit 16 `... later than the row time ...` |
+| L0 `ReleasecheckTest` (`l0-17`) | The 2 expects of `LogProof.time_check` and `LogProof.time_failure` are removed (the functions go); the header says so. `release_asset` and `asset_check` rows stay | Q269d1-6 (c) | green (9 of 9; the rows are gone, so no test needs the functions) |
+| L3 `init/rr18-real-init`, `compilers/rr19-real-0.1.0-pin` | No change of the expected files: they already expect a normal install (the real leaf, index 569, time 2026-12-02T18:51:11Z, is later than the row; TALON_NOW 2026-12-05). A comment in each `cmd` says why this is good. Still `blocked` until the deploy is checked by the lead | R-LV2, R-SG3, Q269d1-6 (c) | not run |
+| `rd8-asset-name-differs` | stays (the `asset_name` check, exit 16) | RQ24 (b) name | unchanged |
+
+No other test names the text `later than the row time`. How rd9 was made: baked with `UPDATE=1` on a COPY of the tree outside the repo (`.tmp/proto-269d3`, removed) where the `TimeNewer` branch in `LogCheck.roc` did nothing; the files are those of rd1 run 1 with the later leaf time (read: no machine path, no failure, exit 0). `cli/` was not touched. The code change: remove `LogProof.time_check`, `LogProof.time_failure` and their call in `LogCheck` (with the `times` list that only fed them).
+
+### 11.2 Code (code agent, 2026-12-03)
+
+| Part | Change |
+| --- | --- |
+| `LogProof.time_check`, `LogProof.time_failure` | Removed (Q269d1-6 (c), Design Q673). `import Clock` of `LogProof` removed (no other use) |
+| `LogCheck.compiler!` | Calls `LogCheck.run!` with the check of the row. The list `times` and `run_timed!` are removed (only the time check used them); `prove!` has no `times` parameter. `import PinOrder` of `LogCheck` removed (no other use) |
+| Asset name check | Not changed (`Nightlies.asset_check` in `RocInstall.log_check!`, exit 16) |
+
+Status: `check`, `fmt`, `l0` pass. L2 `registry/`, `logproof/`, `norank/`, `setup/`: 307 passed, 0 failed (rd9, rd8, rd1 too). Disputes: none.
