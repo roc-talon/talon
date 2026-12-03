@@ -332,17 +332,18 @@ echo own
 done
 
 if [ -n "${PWSH:-}" ]; then
-    # On Linux, files that pwsh downloads are not executable. Make each fake tln.exe executable as it appears.
+    # On Linux and macOS, files that pwsh downloads are not executable (mode 0644), so the fake tln.exe (a shell script) cannot start.
+    # A background loop that runs chmod would be a race: install.ps1 downloads, hashes and starts the file within a few ms.
+    # So pwsh runs a -Command string. It defines a global function Invoke-WebRequest, which wins over the cmdlet.
+    # The function calls the real cmdlet and then makes the -OutFile file executable, before install.ps1 can use it.
+    # The test arguments are plain words (no spaces, no quotes), so they go into the string as they are.
+    # `exit N` of install.ps1 sets $LASTEXITCODE, and the last statement makes it the exit code of pwsh.
     prun() { # prun <home> [args...]
         local home=$1; shift
         mkdir -p "$home/local"
-        ( for _ in $(seq 1 1500); do chmod +x "$home"/local/talon/bin/.tln.*.exe 2>/dev/null; sleep 0.01; done ) &
-        local poll=$!
+        local cmd='function global:Invoke-WebRequest { Microsoft.PowerShell.Utility\Invoke-WebRequest @args; $o = $null; for ($i = 0; $i -lt $args.Count - 1; $i++) { if ($args[$i] -eq "-OutFile") { $o = $args[$i + 1] } }; if ($o -and -not $IsWindows) { chmod +x $o } }; & "'"$HERE"'/install.ps1" '"$*"'; exit $LASTEXITCODE'
         env -i PATH="${XPATH:+$XPATH:}/usr/bin:/bin" HOME="$home" CI=true LOCALAPPDATA="$home/local" PROCESSOR_ARCHITECTURE="${PROC_ARCH:-AMD64}" \
-            TALON_DOWNLOAD_BASE="$PBASE" "$PWSH" -NoProfile -File "$HERE/install.ps1" "$@" > "$home/out" 2>&1
-        local rc=$?
-        kill $poll 2>/dev/null; wait $poll 2>/dev/null
-        return $rc
+            TALON_DOWNLOAD_BASE="$PBASE" "$PWSH" -NoProfile -Command "$cmd" > "$home/out" 2>&1
     }
     # pwsh 7 does not read file:// URLs, so serve the fake releases over http on localhost
     port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
