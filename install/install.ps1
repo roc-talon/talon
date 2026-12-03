@@ -36,6 +36,15 @@ function Install-Talon {
         throw "install.ps1: error: $Message"
     }
 
+    # Runs a native command. Windows PowerShell 5.1 throws NativeCommandError when a native command
+    # writes to stderr under ErrorActionPreference Stop, so the preference is Continue in this scope.
+    # It returns stdout. The caller reads $LASTEXITCODE. -DiscardErrors drops stderr.
+    function Invoke-Native([string] $Path, [string[]] $ArgList = @(), [switch] $DiscardErrors) {
+        $ErrorActionPreference = 'Continue'
+        if ($DiscardErrors) { & $Path @ArgList 2>$null }
+        else { & $Path @ArgList }
+    }
+
     # Roc target name of this machine (R-IS2)
     function Get-Target {
         $arch = $env:PROCESSOR_ARCHITEW6432 # set when a 32-bit shell runs on a 64-bit system
@@ -115,7 +124,7 @@ function Install-Talon {
         # The installed tln.exe is the release and it works: no download, no check, no rename (R-IS12)
         $ver = $null
         if ((Test-Path -LiteralPath $Exe) -and (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash.ToLowerInvariant() -eq $want) {
-            try { $ver = & $Exe --version 2>$null; if ($LASTEXITCODE -ne 0) { $ver = $null } }
+            try { $ver = Invoke-Native $Exe @('--version') -DiscardErrors; if ($LASTEXITCODE -ne 0) { $ver = $null } }
             catch { $ver = $null }
         }
         if ($ver) {
@@ -133,16 +142,16 @@ function Install-Talon {
             # Attestation (R-S1): only when gh is installed and logged in
             $gh = Get-Command gh -ErrorAction SilentlyContinue
             $ghOk = $false
-            if ($gh) { & gh auth status *> $null; $ghOk = ($LASTEXITCODE -eq 0) }
+            if ($gh) { Invoke-Native gh @('auth', 'status') -DiscardErrors | Out-Null; $ghOk = ($LASTEXITCODE -eq 0) }
             if ($ghOk) {
-                & gh attestation verify $Tmp --repo $Repo *> $null
+                Invoke-Native gh @('attestation', 'verify', $Tmp, '--repo', $Repo) -DiscardErrors | Out-Null
                 if ($LASTEXITCODE -ne 0) { Fail "attestation check failed for $Asset" 16 }
                 Write-Host 'attestation ok'
             }
             else { Write-Host 'note: attestation not checked (needs gh, logged in)' }
 
             # A binary that does not start never replaces a working one (R-S3)
-            try { $ver = & $Tmp --version 2>$null; $started = ($LASTEXITCODE -eq 0) }
+            try { $ver = Invoke-Native $Tmp @('--version') -DiscardErrors; $started = ($LASTEXITCODE -eq 0) }
             catch { $started = $false }
             if (-not $started) { Fail 'the downloaded tln does not start on this machine' }
             if (Test-Path -LiteralPath $Exe) {
@@ -165,7 +174,11 @@ function Install-Talon {
     $SetupArgs = @('setup')
     if ($Yes) { $SetupArgs += '--yes' }
     if ($NoModifyPath) { $SetupArgs += '--no-modify-path' }
+    # Direct call, no capture and no pipe: setup may prompt on the terminal
+    $ErrorActionPreference = 'Continue'
     & $Exe @SetupArgs
-    if ($PSCommandPath) { exit $LASTEXITCODE }
+    $setupExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($PSCommandPath) { exit $setupExit }
 }
 Install-Talon

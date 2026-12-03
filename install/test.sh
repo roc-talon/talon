@@ -64,7 +64,7 @@ extras() { ls -A "$1/$BINSUB" | grep -v -e '^tln$' -e '[.]log$' | tr '\n' ' '; }
 
 if [ $# -gt 0 ]; then SHELLS=("$@"); else SHELLS=(dash bash "busybox sh"); fi
 for sh in "${SHELLS[@]}"; do
-    n=$(echo "$sh" | tr ' ' _)
+    n=$(printf %s "$sh" | tr -c "A-Za-z0-9" _)   # the name in file names: "/bin/sh" and "busybox sh" must not make paths
     # R-IS1 R-IS2 R-IS6 R-IS4 R-NI15: the newest release (latest/download), setup gets the flags. No terminal: the script says that it asks nothing and goes on (the command names the install).
     h="$W/h-$n-latest"
     if run "$sh" "$h" --no-modify-path && [ -x "$h/.local/share/talon/bin/tln" ] &&

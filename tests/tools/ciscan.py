@@ -443,6 +443,9 @@ def check_pin(root, fails):
         run_idx = {}
         for jn, job in jobs(doc).items():
             ss = steps(job)
+            # Exception (slice 276): the job `install` of ci.yml tests install.sh and install.ps1 only. It needs no Roc compiler, so it has no get-roc step. Every other job is checked.
+            if name == "ci.yml" and jn == "install":
+                continue
             get = [n for n, s in enumerate(ss) if re.search(r"scripts/get-roc\.sh", str(s.get("run", "")))]
             if not get:
                 fails.append("%s: job %s has no step that runs scripts/get-roc.sh" % (name, jn))
