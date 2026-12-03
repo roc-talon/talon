@@ -12,16 +12,19 @@ Talon has a prebuilt binary for each target. The Linux binaries are static, so t
 
 | System | Command |
 | --- | --- |
-| Linux, macOS | `curl -fsSL https://github.com/roc-talon/talon/releases/latest/download/install.sh \| sh` |
-| Windows (PowerShell 5.1 or later) | `irm https://github.com/roc-talon/talon/releases/latest/download/install.ps1 \| iex` |
+| Linux, macOS | `curl -fsSL https://roc-talon.org/install.sh \| sh` |
+| Windows (PowerShell 5.1 or later) | `irm https://roc-talon.org/install.ps1 \| iex` |
+
+`roc-talon.org` redirects to the script of the newest GitHub release. The URL `https://github.com/roc-talon/talon/releases/latest/download/install.sh` gives the same script with no redirect service in between.
 
 The script does these steps:
 
-1. It downloads the binary for your machine and `sha256sums.txt`.
-2. It checks the sha256 of the binary. If `gh` is installed and logged in, it also checks the attestation.
-3. It starts the new binary with `--version`. A binary that does not start does not replace a working one.
-4. It puts `tln` in the data directory (`~/.local/share/talon/bin` on Linux and macOS, `%LOCALAPPDATA%\talon\bin` on Windows).
-5. It runs `tln setup`. That command links `tln` and the `roc` launcher into `~/.local/bin`, and adds this directory to `PATH`.
+1. It downloads `sha256sums.txt`. If another `tln` is on `PATH`, `install.sh` prints a note, because that `tln` can run before the new one.
+2. If the same release is already installed and `tln --version` works, it downloads nothing and goes to step 6. Only `install.sh` does this: `install.ps1` downloads the binary each time.
+3. It downloads the binary for your machine and checks its sha256. If `gh` is installed and logged in, it also checks the attestation.
+4. It starts the new binary with `--version`. A binary that does not start does not replace a working one.
+5. It puts `tln` in the data directory (`~/.local/share/talon/bin` on Linux and macOS, `%LOCALAPPDATA%\talon\bin` on Windows).
+6. It runs `tln setup`. That command links `tln` and the `roc` launcher into `~/.local/bin`, and adds this directory to `PATH`: with a line in `.bashrc`, `.zshrc` or the fish `conf.d` file, for new interactive shells, or in your user `PATH` on Windows. A second run adds no second `PATH` line.
 
 In an interactive shell, the script asks `Proceed? [Y/n]` first. Open a new shell after the install, so that the `PATH` change takes effect.
 
@@ -36,7 +39,7 @@ In an interactive shell, the script asks `Proceed? [Y/n]` first. Open a new shel
 To pass an option when you pipe the script, use `sh -s --`:
 
 ```sh
-curl -fsSL https://github.com/roc-talon/talon/releases/latest/download/install.sh | sh -s -- --version 0.0.2
+curl -fsSL https://roc-talon.org/install.sh | sh -s -- --version 0.0.2
 ```
 
 With `irm | iex` there are no arguments. Use the environment variables instead:
@@ -254,7 +257,7 @@ The registry gives Talon the release lists, the compatibility facts, the yank da
 
 `direct` means: no registry. Talon reads the GitHub Releases of each package through the GitHub API. In `direct` mode there are no yank data, no shared compatibility facts and no log check. Without a token, GitHub allows 60 requests an hour for one IP address, so set `GITHUB_TOKEN` or `GH_TOKEN`, or log in with `gh`. Talon sends the token only to `api.github.com`.
 
-If you set a registry and it does not answer, the command stops with exit code 15. If you set none, and the built-in default gives no answer (or a 5xx answer) to the first registry request of a command, the command goes on in `direct` mode and prints a warning. If the default fails at a later request of the same command, or the log of the default does not answer, the command stops with exit code 15. `publish`, `yank`, `move` and `share login` need a registry.
+If you set a registry and it does not answer, the command stops with exit code 15. If you set none, and the built-in default gives no answer (or a 5xx answer) to the first registry request of a command, the command goes on in `direct` mode and prints a warning. This fall back is not for a compiler download: a command that must download a compiler stops with exit code 15, and its message names `TALON_REGISTRY=direct`. If the default fails at a later request of the same command, or the log of the default does not answer, the command stops with exit code 15. `publish`, `yank`, `move` and `share login` need a registry.
 
 ### config.toml
 
@@ -262,7 +265,7 @@ The file is `~/.config/talon/config.toml` on Linux and macOS (`$XDG_CONFIG_HOME/
 
 ```toml
 registry = "direct"            # or a URL
-nightly = true                 # leave it true: false allows compiler releases only, and Roc has none yet
+nightly = true                 # false allows compiler releases only (Roc has a release: 0.1.0)
 min-release-age = "2d"         # Talon does not select a release that is younger than this
 min-release-age-exclude = []   # owner/repo or owner/* patterns that skip the age
 gc-age = "30d"                 # the age of `tln cache gc`: it removes what no project used in this time
