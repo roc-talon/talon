@@ -1,3 +1,2 @@
 downloading nightly-2026-10-14-38a3029-safe (73.1 MB)
-warning: the compat id of nightly-2026-10-14-38a3029-safe is not known: roc check touched no compat dir
 note: nightly-2026-10-14-38a3029-safe is installed and is not the default. To run -safe builds, set safe-roc = true in config.toml.

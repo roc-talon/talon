@@ -427,8 +427,8 @@ expect {
 		and moved == { stdout: ["installed ${id}\n", "the default compiler moved from ${old} to ${id}\n"], stderr: [] }
 		and stays == { stdout: ["installed ${id}\n", "note: the default compiler link-dev is a git, link or copy build, so it stays. To change it, run: tln roc default ${id}\n"], stderr: [] }
 		and same == { stdout: ["installed ${id}\n"], stderr: [] }
-		and warned == { stdout: ["installed ${id}\n", "the default compiler moved from ${old} to ${id}\n"], stderr: ["warning: the compat id of ${id} is not known: roc check touched no compat dir\n"] }
-		and several.stderr == ["warning: the compat id of ${id} is not known: roc check touched 2 compat dirs (compat-a, compat-b)\n"]
+		and warned == { stdout: ["installed ${id}\n", "the default compiler moved from ${old} to ${id}\n"], stderr: [] } # R-GC10, Q675: no warning for Unknown
+		and several.stderr == [] # R-GC10, Q675 (widened): no warning for Several
 		and data == "{\"id\":\"${id}\",\"path\":\"/c/roc/toolchains/${id}\",\"installed\":true,\"previous\":\"${old}\",\"changed\":true}"
 		and data_first == "{\"id\":\"${id}\",\"path\":\"/c/roc/toolchains/${id}\",\"installed\":true,\"previous\":null,\"changed\":true}"
 		and data_stay == "{\"id\":\"${id}\",\"path\":\"/c/roc/toolchains/${id}\",\"installed\":true,\"previous\":\"link-dev\",\"changed\":false}"

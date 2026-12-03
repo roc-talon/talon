@@ -18,17 +18,15 @@ ToolchainReport :: [].{
 	}
 
 	## The text of a finished run (R-OUT2, a proposal). `how` is `Installed` (this run put the compiler there) or `Present` (it was there, step 1 or step 4 of R-CC4). `default` is `Set` when this run
-	## wrote `default-roc` (R-SO15), else `Kept`. `compat` is the answer of `learn_compat` for an install, and `Err(Unknown)` for `Present`, which has no warning.
+	## wrote `default-roc` (R-SO15), else `Kept`. `compat` is the answer of `learn_compat` for an install, and `Err(Unknown)` for `Present`. An unknown or ambiguous compat id (`Unknown`, `Several`) is recorded as `compat: null` in `.talon.json`, with no warning (R-GC10, Q675).
 	##
 	## | Line | Stream | When |
 	## | --- | --- | --- |
 	## | `installed <id>` | stdout | `Installed` |
 	## | `<id> is already installed` | stdout | `Present` |
 	## | `<id> is now the default compiler` | stdout | `Set` |
-	## | `warning: the compat id of <id> is not known: roc check touched no compat dir` | stderr | `Installed` and `Unknown` |
-	## | `warning: the compat id of <id> is not known: roc check touched <n> compat dirs (<a>, <b>)` | stderr | `Installed` and `Several` |
 	##
-	## Each line ends with `\n`. The stdout lines are `Info` for `--quiet` (R-FL4), the warning is not.
+	## `stderr` is always empty. Each line ends with `\n`. The stdout lines are `Info` for `--quiet` (R-FL4).
 	report : { id : Str, how : [Installed, Present], default : [Set, Kept], compat : Try(Str, [Unknown, Several(List(Str))]) } -> { stdout : List(Str), stderr : List(Str) }
 	report = |facts| {
 		first = match facts.how {
@@ -39,13 +37,7 @@ ToolchainReport :: [].{
 			Set => ["${facts.id} is now the default compiler\n"]
 			Kept => []
 		}
-		warning = |why| "warning: the compat id of ${facts.id} is not known: ${why}\n"
-		warnings = match (facts.how, facts.compat) {
-			(Installed, Err(Unknown)) => [warning("roc check touched no compat dir")]
-			(Installed, Err(Several(names))) => [warning("roc check touched ${names.len().to_str()} compat dirs (${Str.join_with(names, ", ")})")]
-			_ => []
-		}
-		{ stdout: [first].concat(now_default), stderr: warnings }
+		{ stdout: [first].concat(now_default), stderr: [] }
 	}
 
 	## R-J3, R-J4, R-OUT4: the `data` of `--json`, the keys in this order: `id` (text), `path` (the install dir `item`), `installed` (true when this run installed it), `default` (true when this run set the default).

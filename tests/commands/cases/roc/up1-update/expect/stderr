@@ -4,7 +4,6 @@ installed nightly-2026-10-18-5349569
 nightly-2026-10-18-5349569 is now the default compiler
 note: the project $PROJECT/main.roc pins nightly-2026-10-09-258ab27, so it stays on that compiler. To move it with a check, run: tln upgrade roc
 downloading nightly-2026-10-16-1df370f (73.2 MB)
-warning: the compat id of nightly-2026-10-16-1df370f is not known: roc check touched no compat dir
 tln: error[no_tuple]: no compiler release is known, and nightly is false (set by TALON_NIGHTLY)
 tln: error[network]: no cached list of compilers and --offline is set
 tln: error[usage]: nightly-2026-10-18-5349569 is not a channel name. A name is a-z, 0-9 and -, starts with a letter, has 2 to 24 characters and does not end with -.

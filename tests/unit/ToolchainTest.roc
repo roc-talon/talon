@@ -407,7 +407,7 @@ expect {
 		and declined.kind.code() == 13
 }
 
-# R-OUT2, R-J3, R-J4, R-FL4, R-SO15, R-GC10: the text and the `data` of a finished run. The compat warning is only for a new install.
+# R-OUT2, R-J3, R-J4, R-FL4, R-SO15, R-GC10, Q675: the text and the `data` of a finished run. The compat warning is only for a new install, and never for an unknown id (Q675: `Unknown` and `Several` give none).
 expect {
 	id = "nightly-2026-10-09-258ab27"
 	rep = |how, default, compat| Toolchain.report({ id, how, default, compat })
@@ -422,11 +422,22 @@ expect {
 	installed_set == { stdout: ["installed ${id}\n", "${id} is now the default compiler\n"], stderr: [] }
 		and installed_kept == { stdout: ["installed ${id}\n"], stderr: [] }
 		and present == { stdout: ["${id} is already installed\n"], stderr: [] }
-		and none == { stdout: ["installed ${id}\n"], stderr: ["warning: the compat id of ${id} is not known: roc check touched no compat dir\n"] }
-		and many == { stdout: ["installed ${id}\n", "${id} is now the default compiler\n"], stderr: ["warning: the compat id of ${id} is not known: roc check touched 2 compat dirs (a, b)\n"] }
+		and none == { stdout: ["installed ${id}\n"], stderr: [] } # R-GC10, Q675: no warning for Unknown
+		and many == { stdout: ["installed ${id}\n", "${id} is now the default compiler\n"], stderr: [] }
 		and data(Installed, Set) == "{\"id\":\"${id}\",\"path\":\"${item}\",\"installed\":true,\"default\":true}"
 		and data(Installed, Kept) == "{\"id\":\"${id}\",\"path\":\"${item}\",\"installed\":true,\"default\":false}"
 		and data(Present, Kept) == "{\"id\":\"${id}\",\"path\":\"${item}\",\"installed\":false,\"default\":false}"
+}
+
+# R-GC10, Q675 (slice 284): `report` with an unknown compat id (`Unknown`, no `compat-<id>/` dir touched) prints no warning, for every `how`, `default` and a known id. `Several` gives none too (Q675, widened). A known id has none.
+expect {
+	id = "0.1.0"
+	rep = |how, default, compat| Toolchain.report({ id, how, default, compat })
+	unknown = [rep(Installed, Kept, Err(Unknown)), rep(Installed, Set, Err(Unknown)), rep(Present, Kept, Err(Unknown)), rep(Present, Set, Err(Unknown))]
+	unknown.map(|r| r.stderr) == [[], [], [], []]
+		and rep(Installed, Set, Err(Unknown)).stdout == ["installed ${id}\n", "${id} is now the default compiler\n"]
+		and rep(Installed, Kept, Ok("c0ffee")).stderr == []
+		and rep(Installed, Kept, Err(Several(["a", "b"]))).stderr == []
 }
 
 # R-SO13, R-NS1, R-NS2, R-NS3, R-NS7, R-C7 (slice 025b): the compiler that rank 4 downloads when no installed compiler is in the range. It is the newest release of the list that the range, the `nightly` switch,

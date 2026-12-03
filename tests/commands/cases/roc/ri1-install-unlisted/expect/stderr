@@ -1,6 +1,4 @@
 note: 0.1.0 is not in the registry log: it comes from https://github.com/roc-lang/roc/releases/tag/0.1.0 and only its GitHub digest is checked.
-warning: the compat id of 0.1.0 is not known: roc check touched no compat dir
 note: 0.1.0 is not in the registry log: it comes from https://github.com/roc-lang/roc/releases/tag/0.1.0 and only its GitHub digest is checked.
 downloading 0.1.0 (95.0 MB)
-warning: the compat id of 0.1.0 is not known: roc check touched no compat dir
 installed 0.1.0

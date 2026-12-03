@@ -1,6 +1,4 @@
 note: the release list of roc-lang/roc cannot be read (GitHub answered 500 for https://api.github.com/repos/roc-lang/roc/releases?per_page=100): this run chooses from the nightlies only.
 downloading nightly-2026-10-18-5349569 (73.0 MB)
-warning: the compat id of nightly-2026-10-18-5349569 is not known: roc check touched no compat dir
 note: the release list of roc-lang/roc cannot be read (page 1 of roc-lang/roc is not a release list): this run chooses from the nightlies only.
 downloading nightly-2026-10-18-5349569 (73.0 MB)
-warning: the compat id of nightly-2026-10-18-5349569 is not known: roc check touched no compat dir
