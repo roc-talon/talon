@@ -43,7 +43,9 @@ PID2=$!
 wait $PID1 && echo "foo: exit 0" || echo "foo: exit $?"
 wait $PID2 && echo "bar: exit 0" || echo "bar: exit $?"
 rm $D/barrier
-cat $D/out-foo.txt $D/out-bar.txt
+# The last step of each install takes the lock of tools.json (R-CC5, R-CC6). The line `waiting for another tln: tools.json` is printed only when the other install holds the lock, and that depends on timing. So the test removes only this line.
+grep -vx 'waiting for another tln: tools.json' $D/out-foo.txt || true
+grep -vx 'waiting for another tln: tools.json' $D/out-bar.txt || true
 cat $J
 ls -A $B $DB
 $B/foo

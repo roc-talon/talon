@@ -19,12 +19,12 @@ Talon has a prebuilt binary for each target. The Linux binaries are static, so t
 
 The script does these steps:
 
-1. It downloads `sha256sums.txt`. If another `tln` is on `PATH`, `install.sh` prints a note, because that `tln` can run before the new one.
-2. If the same release is already installed and `tln --version` works, it downloads nothing and goes to step 6. Only `install.sh` does this: `install.ps1` downloads the binary each time.
+1. It downloads `sha256sums.txt`. If another `tln` is on `PATH`, it prints a note, because that `tln` can run before the new one.
+2. If the installed binary has the same sha256 and `tln --version` works, it downloads nothing and goes to step 6.
 3. It downloads the binary for your machine and checks its sha256. If `gh` is installed and logged in, it also checks the attestation.
 4. It starts the new binary with `--version`. A binary that does not start does not replace a working one.
 5. It puts `tln` in the data directory (`~/.local/share/talon/bin` on Linux and macOS, `%LOCALAPPDATA%\talon\bin` on Windows).
-6. It runs `tln setup`. That command links `tln` and the `roc` launcher into `~/.local/bin`, and adds this directory to `PATH`: with a line in `.bashrc`, `.zshrc` or the fish `conf.d` file, for new interactive shells, or in your user `PATH` on Windows. A second run adds no second `PATH` line.
+6. It runs `tln setup`. That command links `tln` and the `roc` launcher into `~/.local/bin`, and adds this directory to `PATH` for new interactive and login shells. It adds one line to `.profile` and to the files of your shell (`SHELL`): bash `.bashrc`, and `.bash_profile` or `.bash_login` if one exists; zsh `.zprofile` and `.zshrc`; fish `conf.d/talon.fish`. On Windows, it adds the directory to your user `PATH`. A second run adds no second `PATH` line.
 
 In an interactive shell, the script asks `Proceed? [Y/n]` first. Open a new shell after the install, so that the `PATH` change takes effect.
 
