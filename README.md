@@ -95,16 +95,16 @@ tln 0.0.2
 
 ### 2. Make a new app
 
-`tln init` writes `main.roc` and `.github/workflows/ci.yml`. The app uses the newest `roc-lang/basic-cli`. The `roc:` entry of the header is the newest compiler that works with it. `tln init` downloads that compiler if it is missing. In an interactive shell it asks first. With `--yes`, or in non-interactive mode, it does not ask.
+`tln init` writes `main.roc` and `.github/workflows/ci.yml`. The app uses the newest `roc-lang/basic-cli`. The `roc:` entry of the header is the newest compiler that works with it: a compiler release (such as `0.1.0`) when one works, else a nightly. `tln init` downloads that compiler if it is missing. In an interactive shell it asks first. With `--yes`, or in non-interactive mode, it does not ask.
 
 ```console
 $ mkdir hello && cd hello
 $ tln init
-downloading nightly-2026-11-27-f79ae91 (92.4 MB)
+downloading 0.1.0 (95.0 MB)
 check: passed
 build: passed
 ~/hello/main.roc
-  + roc: nightly-2026-11-27-f79ae91
+  + roc: 0.1.0
 resolved at log:429, 3 probes
 created main.roc
 created .github/workflows/ci.yml
@@ -115,7 +115,7 @@ The header of `main.roc` now has one URL for the platform and the compiler pin. 
 ```roc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	roc: "nightly-2026-11-27-f79ae91",
+	roc: "0.1.0",
 }
 ```
 
@@ -154,6 +154,8 @@ roc main.roc          # run the app
 roc build main.roc    # build the binary
 roc version           # in this folder: the pinned compiler
 ```
+
+Roc has two lines of compilers: releases (`0.1.0`) and nightlies (`nightly-<date>-<commit>`). To use the newest nightly in this app, run `tln roc use nightly`. To make it your default compiler where no app pins one, run `tln roc default nightly`. `tln roc list` shows the compilers of both lines.
 
 ### 5. Update
 
