@@ -1,0 +1,3 @@
+R-ST16 R-CV1 R-RG9 R-OUT4 Q647 Q651 (D) RQ26 Q672 (slice 269d2, B6, B9). `config.toml` sets the registry http://127.0.0.1:9 (a registry that a person set: R-RG9 (1) gives no fall back to GitHub). The list answers 500. A GitHub list has releases and a nightly, but `setup` never reads it: no request to api.github.com (a choice of Talon never comes from GitHub when the registry is set, Q647).
+`tln setup` does not fail (R-ST16, st8 run 2: an unreadable list is a note): exit 0, the note `no default compiler was set, because the list of compilers cannot be read (<the text of the failure of the registry, exit 15>)`, no `default-roc`.
+Red today: setup ignores the registry and reads api.github.com.

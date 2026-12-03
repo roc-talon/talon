@@ -1,0 +1,7 @@
+base L0 [l0-5 l0-8 l0-21]: PASS
+    l0-8: [dbg] (Ok([("json", "0.26.0", Move("0.26.0-rc1"), Err(None))]), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies >=0.26.0-rc1, <0.27.0 (1 releases, 1 outside the 
+base L2 (registry/rd3 norank/ setup/ init/it4 proxy/ fetch/): commands: 55 passed, 0 failed
+gap M1 on unchanged copy: PASS
+gap M1 on mutant: FAIL: l0-gap(exit 1): 2 failure lines
+gap M7 on unchanged copy: commands: 1 passed, 0 failed 
+gap M7 on mutant: FAIL registry/gap-m7-setup-yanked commands: 0 passed, 1 failed 

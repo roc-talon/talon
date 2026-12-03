@@ -437,6 +437,11 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 platform
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 args
 env_all
@@ -575,6 +580,8 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 platform
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 args
 env_all
@@ -598,6 +605,8 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 platform
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 args
 env_all

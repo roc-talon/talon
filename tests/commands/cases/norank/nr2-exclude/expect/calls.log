@@ -8,6 +8,11 @@ programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
   User-Agent: tln/0.0.2
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-19-0badf00 nowait: held
@@ -46,6 +51,11 @@ programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
   User-Agent: tln/0.0.2
 write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 lock $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
@@ -81,6 +91,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-19-0badf00 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
@@ -115,6 +127,8 @@ read_files $HOME2/.config/talon/config.toml
 list_dirs $HOME2/.cache/roc/toolchains
 list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 lock $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
@@ -150,6 +164,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=8
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-16-1df370f nowait: held
@@ -185,6 +201,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-19-0badf00 nowait: held
@@ -220,6 +238,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-19-0badf00 nowait: held
@@ -255,6 +275,8 @@ read_files $HOME2/.config/talon/config.toml
 list_dirs $HOME2/.cache/roc/toolchains
 list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 lock $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held

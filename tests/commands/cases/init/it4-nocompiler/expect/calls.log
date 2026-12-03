@@ -23,6 +23,11 @@ read_files $HOME9/.config/talon/config.toml
 list_dirs $HOME9/.cache/roc/toolchains
 list_dirs $HOME9/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME9/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME9/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME9/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME9/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME9/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME9/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME9/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 lock $HOME9/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2 nowait: held

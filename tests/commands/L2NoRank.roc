@@ -1,7 +1,9 @@
 import pf.Path
 import lib.Consent
 import lib.Fx
+import lib.IndexQuery
 import lib.Mode
+import lib.Net
 import lib.NoRank
 import lib.Roots
 import L2Util
@@ -9,7 +11,7 @@ import L2Util
 ## The entry `norank` of the L2 test app (slice 072c, changed by slice 080): `NoRank.ensure!` called directly. R-SO24 says that no compiler is selected only when nothing is installed, so each run starts with no toolchain and no `config.toml` in its home
 ## (the entry deletes `<cache>/toolchains` and `config.toml` first). The steps (a) and (b) of the old R-SO14 (installed compilers, a probe of them) are gone.
 ##
-## Each line of `fx/runs` is `<words>`: `none:project:<hash>,<hash>` or `none:outside` (default `outside`), `home:<dir>` (the home of this run, a dir of the case dir, default `home`: the roots and the variable HOME), `config:<file>` (slice 084: the `config.toml` of the run, a file of the case dir), `exclude:<pattern>,<pattern>` (slice 084, Q-C1: the list `min-release-age-exclude` of `[resolution]` of the project, the field `exclude` of `NoRank.Run`), `yes`, `allow-downloads`, `offline`, `env:<NAME>=<value>`.
+## Each line of `fx/runs` is `<words>`: `none:project:<hash>,<hash>` or `none:outside` (default `outside`), `home:<dir>` (the home of this run, a dir of the case dir, default `home`: the roots and the variable HOME), `config:<file>` (slice 084: the `config.toml` of the run, a file of the case dir), `exclude:<pattern>,<pattern>` (slice 084, Q-C1: the list `min-release-age-exclude` of `[resolution]` of the project, the field `exclude` of `NoRank.Run`), `yes`, `allow-downloads`, `offline`, `list:env` (slice 269d2: the list of the run is the registry of `TALON_REGISTRY`, else `Direct`), `env:<NAME>=<value>`.
 ## After the run the entry prints `ok <id> installed=<ids>` or `exit <code>` (and the failure line on stderr), then `default-roc: <line>` (the line of `config.toml`, or `none`).
 L2NoRank :: [].{
 
@@ -55,6 +57,8 @@ L2NoRank :: [].{
 				quiet: Bool.False,
 				offline: given.contains("offline"),
 				env,
+				# Slice 269d2 (B6, B7): the word `list:env` is the source of the list of the run, from `TALON_REGISTRY` (`IndexQuery.list_source`, as a command). No word: `Direct`, the lists of GitHub.
+				list: if (given.contains("list:env")) IndexQuery.list_source({ flag: Err(Unset), env: Net.from_env(env).registry, config: Err(Unset), offline: given.contains("offline"), kept: Bool.False }) ?? Direct else Direct,
 			}
 			# Slice 084 (Q-C1, R-C14): `exclude:<pattern>,...` is the list of `[resolution]` of the project. `NoRank.offer!` joins it with the list of `config.toml` (`Age.join`, project first).
 			project_exclude = match given.find_first(|word| word.starts_with("exclude:")) {

@@ -1,0 +1,4 @@
+R-ST16 R-DI2 R-SO15 R-NS3 RQ1 RQ6 RQ14 Q649 Q650 D7 Q672 (slice 269d2, B7; the D4 ruling of 269b: with no default and no compiler the line is the release line, so the list of roc-lang/roc is read too). TALON_REGISTRY=direct. No registry, so no log check (R-LV1 is for a registry run).
+Run 1: both GitHub lists are read (nightlies first, then roc-lang/roc). `tln setup`: the first default is the newest allowed release, 0.1.1 (the nightly of 2026-12-06 is newer by date). `default compiler: 0.1.1`.
+Run 2 (home2): the list of roc-lang/roc answers 500 (the second answer of the route). D7 (a): the note of `Nightlies.releases_note`, the run goes on with the nightlies: the default is the newest allowed nightly, and there is NO `no compiler release is old enough` note (no release was listed).
+Red today: setup reads only the nightlies list, so run 1 sets the nightly.

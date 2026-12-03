@@ -57,7 +57,7 @@ Fetch :: [].{
 	Unbundler : [Program(Str), Choose({ selected : Str, none : NoRank.Fallback })]
 
 	## R-FE4, R-NS6 (slice 060, moved from `ProbeCmd.unbundler`, slice 037): the compiler that runs `roc unbundle`, as an id. The format of an archive does not depend on the nightly, so the rows, first match wins.
-	## Only a nightly or a release counts as installed for row 2 (R-NS6: `git-`, `link-` and `copy-` builds are selected only by name). The newest is by `Pin.order` with no times: the day of the tag, then the tag text.
+	## Only a nightly or a release counts as installed for row 2 (R-NS6: `git-`, `link-` and `copy-` builds are selected only by name).
 	##
 	## | # | Case | Id |
 	## | --- | --- | --- |
@@ -67,9 +67,13 @@ Fetch :: [].{
 	## | 4 | none | `Err(NoCompiler)`: `program_of!` applies `none` of `Choose` (R-SO14, slice 072b: R-DL2, a required download) |
 	##
 	## `selected` is `""` when the run selects no compiler. The program of the id is `Launch.program!` (a `link-` build reads its `.talon.json`, R-LK4).
-	unbundler : { selected : Str, installed : List(Str), path : Try({ id : Str, path : Str }, [NoCompiler]) } -> Try(Str, [NoCompiler])
+	##
+	## Slice 269c3 (B12, R-SO24, RQ1 (a), Q269c3-2 (a)): row 2 is the one choice of `Compiler.newest_installed` (releases first by version, a nightly only when no release is installed, never a prerelease, a version over the limits or a build),
+	## with the line of `selected` first (`Pin.newest` with `held`). `times` are the `published_at` of the installed compilers (the order of 2 nightlies of one day, R-NS1); absent: `[]`.
+	unbundler : { selected : Str, installed : List(Str), path : Try({ id : Str, path : Str }, [NoCompiler]), times ?: List({ id : Str, published_at : U64 }) } -> Try(Str, [NoCompiler])
 	unbundler = |x| {
-		newest = x.installed.keep_if(Pin.is_id).sort_with(|a, b| Pin.sort_order({ a, b, times: [] })).last()
+		held = if (x.selected.is_empty()) Err(None) else Ok(x.selected)
+		newest = Pin.newest({ ids: x.installed.keep_if(Pin.selectable), held, times: x.?times ?? [] })
 		if x.installed.contains(x.selected) {
 			Ok(x.selected)
 		} else {
@@ -313,8 +317,10 @@ program_of! = |fx, facts| match facts.unbundler {
 	Program(roc) => Ok(roc)
 	Choose({ selected, none }) => {
 		installed = Launch.toolchains!(fx, facts.roots)
-		path = if (installed.any(Pin.is_id)) Err(NoCompiler) else OnPath.file!(fx, facts.roots)
-		match Fetch.unbundler({ selected, installed, path }) {
+		path = if (installed.any(Pin.selectable)) Err(NoCompiler) else OnPath.file!(fx, facts.roots)
+		# Slice 269c3 (B12, Q269c3-3 (a)): the times only for 2 installed nightlies of one day, and only when the selected compiler is not installed (row 1 needs no order).
+		times = if (installed.contains(selected)) [] else Launch.newest_times!(fx, facts.roots, installed)
+		match Fetch.unbundler({ selected, installed, path, times }) {
 			Ok(id) => Launch.program!(fx, { roots: facts.roots, id, installed, path })
 			Err(NoCompiler) => match none {
 				Stop => Err(Compiler.failure(NoCompiler))

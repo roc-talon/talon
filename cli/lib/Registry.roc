@@ -264,6 +264,10 @@ Registry :: [].{
 		"the registry ${facts.origin} (${facts.source}) ${facts.what}. Use --registry direct, or registry = \"direct\" in config.toml, to read GitHub in place of it."
 	}
 
+	## Slice 269d2 (Q269d2-3 (a), RQ21, Q651 (D); TW24 proposal of `registry/rd36`): `stop_text` for a command that has no `--registry` flag (`tln setup`): the hint names `TALON_REGISTRY=direct` in place of `--registry direct`.
+	no_flag_text : Str -> Str
+	no_flag_text = |text| text.replace_each("Use --registry direct, or", "Set TALON_REGISTRY=direct, or")
+
 	## R-AP51, R-E6 (a 2xx answer that does not decode): the closure answer of R-AP17 (`records.Closure.decode_answer`). A required member that is missing, `null`, or of a wrong type: `Err` with kind `Network` (15) and a message that names the registry `origin`. An unknown member is ignored (R-AP44).
 	closure_answer : { origin : Str, body : Str } -> Try(Wire.Answer, Fail)
 	closure_answer = |facts| match Wire.decode_answer(facts.body) {

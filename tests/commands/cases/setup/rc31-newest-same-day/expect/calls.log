@@ -1,0 +1,63 @@
+args
+env_all
+platform
+read_files $HOME/.local/share/talon/tools.json
+list_dirs $HOME/.local/share/talon/bin $HOME/.local/bin
+sha256_file $HOME/.local/share/talon/bin/tln
+path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
+clock
+lock $HOME/.local/share/talon/tools.json nowait: held
+read_files $HOME/.local/share/talon/tools.json
+write_atomic $HOME/.local/share/talon/tools.json
+unlock $HOME/.local/share/talon/tools.json
+make_dirs $HOME/.local/bin
+random
+hard_link $HOME/.local/share/talon/bin/tln $HOME/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME/.local/bin/tln.0123456789abcdef.tmp $HOME/.local/bin/tln
+random
+hard_link $HOME/.local/share/talon/bin/tln $HOME/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME/.local/bin/roc.0123456789abcdef.tmp $HOME/.local/bin/roc
+lock $HOME/.local/share/talon/tools.json nowait: held
+read_files $HOME/.local/share/talon/tools.json
+write_atomic $HOME/.local/share/talon/tools.json
+unlock $HOME/.local/share/talon/tools.json
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/nightly-2026-10-18-aaaaaaa/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-18-fffffff/.talon.json
+lock $HOME/.config/talon/config.toml nowait: held
+read_files $HOME/.config/talon/config.toml
+read_files $HOME/.config/talon/config.toml
+write_atomic $HOME/.config/talon/config.toml
+unlock $HOME/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME2/.local/share/talon/tools.json
+list_dirs $HOME2/.local/share/talon/bin $HOME2/.local/bin
+sha256_file $HOME2/.local/share/talon/bin/tln
+path_roc
+read_files $HOME2/.profile $HOME2/.bash_profile $HOME2/.bash_login $HOME2/.bashrc $HOME2/.zprofile $HOME2/.zshrc $HOME2/.config/fish/conf.d/talon.fish
+clock
+lock $HOME2/.local/share/talon/tools.json nowait: held
+read_files $HOME2/.local/share/talon/tools.json
+write_atomic $HOME2/.local/share/talon/tools.json
+unlock $HOME2/.local/share/talon/tools.json
+make_dirs $HOME2/.local/bin
+random
+hard_link $HOME2/.local/share/talon/bin/tln $HOME2/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME2/.local/bin/tln.0123456789abcdef.tmp $HOME2/.local/bin/tln
+random
+hard_link $HOME2/.local/share/talon/bin/tln $HOME2/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME2/.local/bin/roc.0123456789abcdef.tmp $HOME2/.local/bin/roc
+lock $HOME2/.local/share/talon/tools.json nowait: held
+read_files $HOME2/.local/share/talon/tools.json
+write_atomic $HOME2/.local/share/talon/tools.json
+unlock $HOME2/.local/share/talon/tools.json
+read_files $HOME2/.config/talon/config.toml
+list_dirs $HOME2/.cache/roc/toolchains
+lock $HOME2/.config/talon/config.toml nowait: held
+read_files $HOME2/.config/talon/config.toml
+read_files $HOME2/.config/talon/config.toml
+write_atomic $HOME2/.config/talon/config.toml
+unlock $HOME2/.config/talon/config.toml

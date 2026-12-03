@@ -1,0 +1,31 @@
+--- home/.cache/roc/talon/compat.tsv
++++ home/.cache/roc/talon/compat.tsv
+@@ -0,0 +1,6 @@
++format	1
++pinned	0.1.0	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	0.1.1	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	0.1.2	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-10-12-2664a27	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-12-06-bbbbbbb	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+@@ -0,0 +1 @@
++{"format":1,"rows":[{"tag":"nightly-2026-10-12-2664a27","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73600000,"published_at":1791817200000,"log_index":10},{"tag":"0.1.0","target":"linux_x86_64","asset_name":"roc-linux_x86_64-0.1.0.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":95016159,"published_at":1796005548000,"log_index":20},{"tag":"0.1.1","target":"linux_x86_64","asset_name":"roc-linux_x86_64-0.1.1.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":95100000,"published_at":1796457600000,"log_index":30},{"tag":"0.1.2","target":"linux_x86_64","asset_name":"roc-linux_x86_64-0.1.2.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":95200000,"published_at":1796817600000,"log_index":40},{"tag":"nightly-2026-12-06-bbbbbbb","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73600000,"published_at":1796544000000,"log_index":50}],"yanked":[]}
+--- home/.config/talon/config.toml
++++ home/.config/talon/config.toml
+@@ -1,2 +1,3 @@
+ registry = "http://127.0.0.1:9"
+ share = true
++default-roc = "0.1.1"
+--- home/.local/bin/roc
++++ home/.local/bin/roc
+@@ -0,0 +1 @@
++tln binary v1
+--- home/.local/bin/tln
++++ home/.local/bin/tln
+@@ -0,0 +1 @@
++tln binary v1
+--- home/.local/share/talon/tools.json
++++ home/.local/share/talon/tools.json
+@@ -0,0 +1 @@
++{"format":1,"tools":{"talon":{"name":"roc-talon/talon","source":{"kind":"prebuilt","version":"0.0.2","url":"https://github.com/roc-talon/talon/releases/download/v0.0.2/tln-x64musl"},"build":{"hashes":[],"nightly":"","target":"x64musl"},"sha256":"cfee709bc714554e995bd38abebf44f0900bad3d710a6f7d29038d81f9b4b9af","libs":[],"installed_at":"2026-12-10T12:00:00Z","bin":{"tln":"cfee709bc714554e995bd38abebf44f0900bad3d710a6f7d29038d81f9b4b9af","roc":"cfee709bc714554e995bd38abebf44f0900bad3d710a6f7d29038d81f9b4b9af"}}}}

@@ -60,6 +60,10 @@
 +{"tag_name":"nightly-2026-10-10-abcdef0","draft":false,"prerelease":false,"published_at":"2026-10-10T15:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-10-10-abcdef0.tar.gz","size":73800000,"digest":"sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","browser_download_url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-10-abcdef0/roc_nightly-linux_x86_64-2026-10-10-abcdef0.tar.gz"},{"name":"roc_nightly-windows_x86_64-2026-10-10-abcdef0.zip","size":60800000,"digest":"sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","browser_download_url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-10-abcdef0/roc_nightly-windows_x86_64-2026-10-10-abcdef0.zip"}]},
 +{"tag_name":"nightly-2026-10-09-258ab27","draft":false,"prerelease":false,"published_at":"2026-10-09T15:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-10-09-258ab27.tar.gz","size":73861067,"digest":"sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","browser_download_url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-09-258ab27/roc_nightly-linux_x86_64-2026-10-09-258ab27.tar.gz"},{"name":"roc_nightly-windows_x86_64-2026-10-09-258ab27.zip","size":60900000,"digest":"sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","browser_download_url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-09-258ab27/roc_nightly-windows_x86_64-2026-10-09-258ab27.zip"}]}
 +]
+--- home/.cache/roc/talon/index/github/roc-lang/roc/1.json
++++ home/.cache/roc/talon/index/github/roc-lang/roc/1.json
+@@ -0,0 +1 @@
++[]
 --- home/.cache/roc/toolchains/nightly-2026-10-11-1a2b3c4/.last-use
 +++ home/.cache/roc/toolchains/nightly-2026-10-11-1a2b3c4/.last-use
 @@ -0,0 +1 @@

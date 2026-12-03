@@ -121,7 +121,14 @@ NoRank :: [].{
 		entries = RocInstall.toolchain_entries!(fx, Text.join(roots.cache, "toolchains"))
 		list = run.?list ?? Direct
 		# Slice 269b (Q651 (D)): the list is for a compiler download: no fall back of R-RG9.
-		found = Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list, fall: Bool.False })?
+		# Slice 269d2 (B6, B7, RQ14 (a), Q269d2-5 (a)): `direct` reads both GitHub lists (the nightlies, then the releases of roc-lang/roc), so a release can be the pick.
+		found = match list {
+			Direct => {
+				both = Nightlies.list_lines!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system })?
+				Nightlies.via({ releases: both.releases, source: both.source, changed: both.changed, dropped: both.dropped }, Direct, Err(None))
+			}
+			Registry(_) => Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list, fall: Bool.False })?
+		}
 		for change in found.changed {
 			fx.err!("warning: ${Toolchain.changed_warning(change)}\n")
 		}
@@ -129,7 +136,8 @@ NoRank :: [].{
 		min_age = Setting.pick({ flag: Err(Unset), env: Err(Unset), project: run.toml.min_age, user: config.min_release_age }) ?? 172800
 		# R-C14: the list of the project (`[]` outside a project) and the list of `config.toml`.
 		exclude = Age.join({ project: run.exclude, user: config.min_release_age_exclude })
-		auto = Toolchain.domain({ releases: found.releases, now, min_age, nightly: switch.nightly, exclude }).auto
+		# Slice 269d2 (B7, R-NS3, Q269d2-4 (a)): an automatic choice skips a yanked compiler of the registry list.
+		auto = Toolchain.domain({ releases: found.releases, now, min_age, nightly: switch.nightly, exclude }).auto.keep_if(|one| !Nightlies.is_yanked(found.yanked, one))
 		facts = match run.scope {
 			Outside => []
 			Project(hashes) => Facts.load!(fx, { roots, keys: NoRank.keys({ hashes, auto }) })?
@@ -144,6 +152,10 @@ NoRank :: [].{
 		if (run.offline) return Err(Toolchain.offline_missing(id))
 		# R-C16 (slice 084): the pick of a young compiler that only a pattern kept gets the note, before the download line.
 		RocInstall.print_note!(fx, Bool.False, Toolchain.kept_note({ id, releases: found.releases, now, min_age, exclude }))
+		# Slice 269d2 (RQ6 (c), Q651 (F)): a nightly pick while the list has a release.
+		RocInstall.print_note!(fx, Bool.False, Toolchain.start_note({ id, releases: found.releases }))
+		# Slice 269d2 (B6, F-D2-1, R-LV1, Q647): the pick of a registry list is checked against the log before the prompt and the download.
+		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
 		item = Roots.item(roots, Item.Toolchain(id))
 		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: id, id, item, asset, sha, system, source: Nightlies.digest_source(found.via), first_seen: Err(None), github: Bool.False, for_run: Bool.False }
 		Ok(Download({ id, size: asset.size, ctx }))
@@ -171,7 +183,8 @@ NoRank :: [].{
 			Stop(fail) => return Err(fail)
 			Go => {}
 		}
-		offer = NoRank.offer!(fx, { env: consent.env, offline: consent.offline, scope: facts.run.scope, exclude: facts.run.exclude, toml: facts.run.?toml ?? NoRank.no_toml })?
+		# Slice 269d2 (B6, F-D2-1): the list of the run.
+		offer = NoRank.offer!(fx, { env: consent.env, offline: consent.offline, scope: facts.run.scope, exclude: facts.run.exclude, toml: facts.run.?toml ?? NoRank.no_toml, list: consent.?list ?? Direct })?
 		match offer {
 			Present(found) => Ok({ id: found.id, installed: facts.listed.append(found.id) })
 			Download(download) => {

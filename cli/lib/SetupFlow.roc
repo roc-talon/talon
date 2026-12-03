@@ -124,7 +124,7 @@ flow! = |fx, args, plan| {
 # | # | Does | Rule |
 # | --- | --- | --- |
 # | 13a | `RocInstall.read_config!`: one `read_files!` of `config.toml` (a missing file is the empty text). `default-roc` is set: `Kept(id)`, no more call, no line. | R-ST16 |
-# | 13a2 | Not set (slice 080, R-ST16, R-SO24): `Launch.toolchains!` (one `list_dirs!`) and `Compiler.newest_installed`. `Ok(id)`: `RocInstall.first_default!`, the result is `Repaired(id)`. No download. `Err(None)`: step 13b. | R-ST16 |
+# | 13a2 | Not set (slice 080, R-ST16, R-SO24): `Launch.toolchains!` (one `list_dirs!`), `Launch.newest_times!` (slice 269c3: one `read_files!` only for 2 nightlies of one day) and `Compiler.newest_installed`. `Ok(id)`: `RocInstall.first_default!`, the result is `Repaired(id)`. No download. `Err(None)`: step 13b. | R-ST16 |
 # | 13b | Not set and nothing installed: `RocInstall.latest!` with `args.offline` (the calls of its doc). `Unread(why)`: one line on stderr, `SetupText.unread_note(why)` (no `--quiet` hides it), the result is `Unread(why)`, setup does not fail. | R-ST16, R-CV1 |
 # | 13c | `Ok(id)`: `RocInstall.first_default!` (the lock of `config.toml`, two reads, `write_atomic!`, unlock: as `tln roc install`). The result is `Set(id)`. No download, no `spawn_all!`, no toolchains dir. | R-ST16, R-SO15 |
 default_step! : Fx, Args, Facts => Try(SetupText.Default, Fail)
@@ -132,12 +132,16 @@ default_step! = |fx, args, facts| {
 	config = RocInstall.read_config!(fx, facts.roots)?
 	match config.default_roc {
 		Ok(id) => Ok(Kept(id))
-		Err(Unset) => match Compiler.newest_installed({ installed: Launch.toolchains!(fx, facts.roots), times: [] }) {
-			Ok(id) => {
-				_ = RocInstall.first_default!(fx, facts.roots, id)?
-				Ok(Repaired(id))
+		Err(Unset) => {
+			installed = Launch.toolchains!(fx, facts.roots)
+			# Slice 269c3 (B12, R-ST16, Q269c3-3 (a)): the times only for 2 installed nightlies of one day.
+			match Compiler.newest_installed({ installed, times: Launch.newest_times!(fx, facts.roots, installed) }) {
+				Ok(id) => {
+					_ = RocInstall.first_default!(fx, facts.roots, id)?
+					Ok(Repaired(id))
+				}
+				Err(None) => latest_default!(fx, args, facts, config)
 			}
-			Err(None) => latest_default!(fx, args, facts, config)
 		}
 	}
 }
@@ -152,6 +156,8 @@ latest_default! = |fx, args, facts, config| match RocInstall.latest!(fx, { env: 
 	Ok(latest) => {
 		# R-C16 (slice 084): the note of a young compiler that only a pattern kept, before the default is written.
 		RocInstall.print_note!(fx, args.quiet, latest.note)
+		# Slice 269d2 (RQ6 (c), Q651 (F)): a nightly while the list has a release.
+		RocInstall.print_note!(fx, args.quiet, latest.start)
 		match RocInstall.first_default!(fx, facts.roots, latest.id)? {
 			Set => Ok(Set(latest.id))
 			Kept => Ok(Kept(latest.id))

@@ -1,0 +1,6 @@
+== roc install @latest
+installed 0.1.1
+exit 0
+== roc install @latest env:HOME={w}/home2
+installed nightly-2026-12-06-bbbbbbb
+exit 0

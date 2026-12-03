@@ -95,6 +95,9 @@ ResolveBase :: [].{
 
 		## Slice 277b2 (Q277-6 (a)): `Mapped` when the setting `safe-roc` mapped the held compiler of the command to its twin (`safe_held!`). It goes to the consent facts of the probes (`ladder_downloads`). Not set: `Off`.
 		safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })],
+
+		## Slice 269c3 (B13, RQ14 (a)): true when the rank 4 pick of a `*` range read both lists in `direct` mode (`ResolveBase.with_lines`). The offer of the held compiler then reads both lists too (`RocInstall.offer!` `lines`). Not set: false.
+		lines ?: Bool,
 	}
 
 	## Slice 031 (R-P5, R-LY4, R-FL11): the probe settings of the run. `Probe.settings` with the flag `--slots` (`request.probe.slots`), the `[resolution] probe` keys of the `talon.toml` of the run
@@ -123,6 +126,21 @@ ResolveBase :: [].{
 		list: ResolveBase.list_later(request),
 		downloader: request.net.downloader,
 		safe: request.?safe ?? Off,
+		lines: request.?lines ?? Bool.False,
+	}
+
+	## Slice 269c3 (B13, RQ14 (a)): the request after the rank 4 pick of a `*` range (`loaded.selected.from` is `Range`, `[toolchain] roc` is `*`) in `direct` mode: `lines` is true. Other requests stay.
+	with_lines : ResolveBase.Request, ResolveBase.Loaded -> ResolveBase.Request
+	with_lines = |request, loaded| {
+		direct = match ResolveBase.list_first(request) {
+			Direct => Bool.True
+			_ => Bool.False
+		}
+		star = match loaded.intent.toolchain.roc {
+			Ok(Any) => Bool.True
+			_ => Bool.False
+		}
+		if (direct and star and loaded.selected.from == Range) { ..request, lines: Bool.True } else request
 	}
 
 	## Slice 277b2 (Q277-6 (a), Q277-2 (b), Q277-3 (a), R-SO19): the setting `safe-roc` (`TALON_SAFE_ROC` over `config.toml`) and the held compiler of a command that probes. The caller runs it after `check_pin`: the gates of a twin are the gates of its plain id (Q277-12 (a)).

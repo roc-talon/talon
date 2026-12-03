@@ -1,0 +1,3 @@
+@roc version
+@roc version env:HOME={w}/home2
+@roc version env:HOME={w}/home3

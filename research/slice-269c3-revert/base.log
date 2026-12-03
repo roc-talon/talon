@@ -1,0 +1,10 @@
+base L0 [l0-20 l0-6 l0-8]: FAIL: l0-8(exit 1)
+    l0-8:     0 compiler errors
+    l0-8:     1 failed
+    l0-8: [dbg] (Ok([("json", "0.26.0", Move("0.26.0-rc1"), Err(None))]), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies >=0.26.0-rc1, <0.27.0 (1 releases, 1 outside the 
+base L2 (proxy/ setup/ consent/ outdated/): commands: 43 passed, 4 failed
+    proxy/px1-flow
+    proxy/px5-no-rank
+    setup/st11-exclude
+    setup/st8-first-default
+done

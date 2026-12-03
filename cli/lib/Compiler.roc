@@ -3,6 +3,7 @@ import Clock
 import Fail
 import TalonFile
 import Pin
+import PinOrder
 import Text
 import semver.Semver
 
@@ -123,6 +124,22 @@ Compiler :: [].{
 
 	## Slice 269a2 (RQ1, RQ22): the newest release by version first, a nightly only when no release is installed. A prerelease and a version over the limits are never chosen (`Pin.selectable`).
 	newest_installed = |facts| Pin.newest({ ids: facts.installed.keep_if(Pin.selectable), held: Err(None), times: facts.times })
+
+	## Slice 269c3 (B12, R-SO24, Q269c3-3 (a)): must the caller of `select` read the times of the installed compilers? True when `facts` has no times, rank 6 takes the newest installed (`Newest`), and `needs_times` holds.
+	## The caller then reads them (one `read_files!`) and calls `select` again with them.
+	newest_needs_times : Compiler.Facts -> Bool
+	newest_needs_times = |facts| facts.times.is_empty() and Compiler.needs_times(facts.installed) and match Compiler.select(facts) {
+		Ok({ rank: Newest, .. }) => Bool.True
+		_ => Bool.False
+	}
+
+	## Slice 269c3 (B12, R-NS1, R-SO24, Q269c3-3 (a)): do the times of the installed compilers change the newest? True only when 2 nightlies of `installed` have the same day in their tags (the 2 tag forms of one nightly are one compiler).
+	## A release is ordered by its version and a nightly of another day by its day, so they need no time. The 6 callers of `newest_installed` read the `.talon.json` times (`Launch.newest_times!`) only when this holds.
+	needs_times : List(Str) -> Bool
+	needs_times = |ids| {
+		days = ids.keep_if(Pin.is_nightly).keep_oks(|id| PinOrder.day_of(id, []).map_ok(|day| { id, day }))
+		days.any(|a| days.any(|b| a.day == b.day and !Pin.same_id(a.id, b.id)))
+	}
 
 	## R-SO24 case 3 (slice 080, a proposal, TW24): the note of a run that used rank 6 with no `default-roc`. No `note: ` and no line end (the command adds them). The text is `default-roc is not set, so <id>, the newest installed compiler, is used. Run: tln setup, or tln roc default <id>`.
 	newest_note : Str -> Str

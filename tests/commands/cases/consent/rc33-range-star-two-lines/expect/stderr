@@ -1,0 +1,3 @@
+tln: error[consent]: 1 compiler download (95.0 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
+tln: error[consent]: 1 compiler download (73.0 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
+tln: error[consent]: 1 compiler download (95.0 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.

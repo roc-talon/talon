@@ -386,3 +386,13 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# R-R2 R-R3 Q269d2-6 (a) (the user, 2026-12-03; slice 269d2, B6): the list of the note is the run's list with both lines (the registry list in a registry run). A release id is never "the commit of a nightly": it is not named in the note, and a nightly of the list still is. The L2 part (which list `GitInstall.note!` reads) is deferred.
+expect {
+	sha = "abcdef0123456789abcdef0123456789abcdef01"
+	asset = |id| Ok({ name: "x-${id}.tar.gz", url: "http://127.0.0.1:1/dl/${id}", size: 454, sha256: Ok("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef") })
+	rel = |id| { id, published_at: 1_000_000, asset: asset(id) }
+	both = [rel("0.1.0"), rel("0.1.1"), rel("nightly-2026-12-06-abcdef0")]
+	GitRef.nightly_note({ sha, releases: both }) == Ok("abcdef01 is nightly-2026-12-06-abcdef0. tln roc install nightly-2026-12-06-abcdef0 downloads it.")
+		and GitRef.nightly_note({ sha, releases: [rel("0.1.0"), rel("0.1.1")] }) == Err(None)
+}

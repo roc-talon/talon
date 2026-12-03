@@ -142,7 +142,8 @@ compilers_only = |request, fresh, has_platform| if (!fresh) request else match (
 run! : Fx, Request, Try(Args, [None]), Bool => Try(InstallFlow.Done, Fail)
 run! = |fx, asked, tools, fresh| {
 	first = ResolveLoad.prepared!(fx, asked, Lock)?
-	set = { ..compilers_only(with_setting(asked, first.loaded)?, fresh, first.loaded.members.any(|m| m.locked.kind == App)), selected: Fetch.selected({ held: first.decision.held ?? "", default: first.loaded.config.default_roc ?? "" }), none: ResolveBase.no_rank(asked, first.loaded) }
+	# Slice 269c3 (B13): a `*` range pick that read both lists (`ResolveBase.with_lines`).
+	set = { ..ResolveBase.with_lines(compilers_only(with_setting(asked, first.loaded)?, fresh, first.loaded.members.any(|m| m.locked.kind == App)), first.loaded), selected: Fetch.selected({ held: first.decision.held ?? "", default: first.loaded.config.default_roc ?? "" }), none: ResolveBase.no_rank(asked, first.loaded) }
 	# Slice 206e2 (R-IX4): a range pick of `prepared!` that read the registry list.
 	pick = picked!(fx, if (first.listed) ResolveBase.listed(set) else set, first)?
 	request = pick.request

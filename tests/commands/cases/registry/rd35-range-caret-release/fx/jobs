@@ -1,0 +1,7 @@
+# R-DA3 the download, R-HF5 the extract, R-HF2 the chmod. No compat rule: the compat dir of a release is RQ25 (open), so roc check touches no compat dir.
+curl --fail	0	-	-	file:{out}
+.zip -C	0	-	-	file:{dir}/roc.exe;file:{dir}/LICENSE;file:{dir}/legal_details
+tar -xf	0	-	-	file:{dir}/roc;file:{dir}/LICENSE;file:{dir}/legal_details
+chmod 0755	0	-	-	-
+nightly-2026-10-12-2664a27.0123456789abcdef.tmp/roc check	1	-	1 error and 0 warnings	dir:{w}/home/.cache/roc/compat-2664a27
+nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc check	1	-	1 error and 0 warnings	dir:{w}/home2/.cache/roc/compat-bbbbbbb

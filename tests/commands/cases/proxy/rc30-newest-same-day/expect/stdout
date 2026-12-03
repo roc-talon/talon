@@ -1,0 +1,6 @@
+== @roc version
+exit 0
+== @roc version env:HOME={w}/home2
+exit 0
+== @roc version env:HOME={w}/home3
+exit 0

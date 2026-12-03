@@ -1,0 +1,22 @@
+base L0 [l0-5 l0-8 l0-21]: PASS
+    l0-8: [dbg] (Ok([("json", "0.26.0", Move("0.26.0-rc1"), Err(None))]), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies >=0.26.0-rc1, <0.27.0 (1 releases, 1 outside the 
+base L2 (registry/rd3 norank/ setup/ init/it4 proxy/ fetch/): commands: 55 passed, 0 failed
+M1: SURVIVED (L0 PASS same as base; L2 commands: 30 passed, 0 failed same as base)
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+M2: killed by L0 (FAIL: l0-21(exit 1)): l0-21:     0 compiler errors;l0-21:     1 failed;
+M3: killed by L0 (FAIL: l0-5(exit 1)): l0-5:     0 compiler errors;l0-5:     2 failed;
+M4: L0 no new fail; killed by L2: registry/rd36-setup-default-down 
+M5: L0 no new fail; killed by L2: registry/rd36-setup-default-down 
+M6: L0 no new fail; killed by L2: registry/rd33-setup-registry-down setup/st7-talon-bad setup/st8-first-default 
+M7: SURVIVED (L0 PASS same as base; L2 commands: 55 passed, 0 failed same as base)
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+M8: L0 no new fail; killed by L2: norank/nr3-release-first registry/rd30-latest-line-registry registry/rd35-range-caret-release registry/rd3-leaf-other-group 
+M9: L0 no new fail; killed by L2: registry/rd30-latest-line-registry 
+M10: L0 no new fail; killed by L2: registry/rd36-setup-default-down 
+M11: L0 no new fail; killed by L2: norank/nr3-release-first 
+M12: L0 no new fail; killed by L2: fetch/fe-flow fetch/fe-flows fetch/fe-none init/it4-nocompiler norank/nr1-order norank/nr2-exclude norank/nr3-release-first proxy/px1-flow proxy/px5-no-rank 
+M13: L0 no new fail; killed by L2: norank/nr3-release-first 
+M14: L0 no new fail; killed by L2: norank/nr3-release-first 
+M15: L0 no new fail; killed by L2: registry/rd34-setup-direct-release setup/st11-exclude setup/st8-first-default 

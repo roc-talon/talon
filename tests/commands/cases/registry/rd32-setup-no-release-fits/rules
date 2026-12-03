@@ -1,0 +1,3 @@
+R-ST16 R-C7 R-NS3 RQ6 Q649 Q651 (F) Q672 (slice 269d2, B7; TW24: the note text is a proposal). The registry lists N1 (10), the nightly nightly-2026-12-06-bbbbbbb (20) and the release 0.1.0 (30), published 24 hours before TALON_NOW: younger than min-release-age (2 days). No release is allowed.
+`tln setup`: RQ6 (c): the first default is the newest allowed nightly, with a note on stderr (`note: no compiler release is old enough or allowed. Talon takes the newest allowed nightly: <id>.`). Exit 0, `default-roc` is written.
+Red today: setup reads the GitHub list, not the registry.

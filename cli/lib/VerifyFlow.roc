@@ -35,7 +35,8 @@ VerifyFlow :: [].{
 	verify! = |fx, asked| {
 		start = ResolveLoad.prepared!(fx, asked, Verify)?
 		# Slice 206e (R-AL2, R-RG1): the registry setting after the load, as `install`.
-		set = { ..InstallFlow.setting_of(asked, start.loaded)?, selected: Fetch.selected({ held: start.decision.held ?? "", default: start.loaded.config.default_roc ?? "" }), none: ResolveBase.no_rank(asked, start.loaded) }
+		# Slice 269c3 (B13): a `*` range pick that read both lists (`ResolveBase.with_lines`).
+		set = { ..ResolveBase.with_lines(InstallFlow.setting_of(asked, start.loaded)?, start.loaded), selected: Fetch.selected({ held: start.decision.held ?? "", default: start.loaded.config.default_roc ?? "" }), none: ResolveBase.no_rank(asked, start.loaded) }
 		settings = ResolveBase.settings_of(set, start.loaded)
 		ResolveBase.check_pin(start.loaded, settings, start.decision, Verify)?
 		# Slice 277b2 (Q277-6 (a)): with the setting `safe-roc` the command holds the twin of the held compiler (after the gate of the plain id, Q277-12 (a)).

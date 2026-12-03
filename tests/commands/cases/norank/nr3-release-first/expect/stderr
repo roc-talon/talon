@@ -1,0 +1,12 @@
+downloading 0.1.1 (95.1 MB), the default compiler
+downloading 0.1.0 (95.0 MB), the default compiler
+note: no compiler release is old enough or allowed. Talon takes the newest allowed nightly: nightly-2026-12-06-bbbbbbb.
+downloading nightly-2026-12-06-bbbbbbb (73.6 MB), the default compiler
+note: no compiler release is old enough or allowed. Talon takes the newest allowed nightly: nightly-2026-12-06-bbbbbbb.
+downloading nightly-2026-12-06-bbbbbbb (73.6 MB), the default compiler
+downloading 0.1.1 (95.1 MB), the default compiler
+tln: error[no_tuple]: no compiler release is known, and nightly is false (set by TALON_NIGHTLY)
+tln: error[network]: the registry http://127.0.0.1:9 (TALON_REGISTRY) answered 500: internal error. Use --registry direct, or registry = "direct" in config.toml, to read GitHub in place of it.
+downloading 0.1.1 (95.1 MB), the default compiler
+downloading 0.1.1 (95.1 MB), the default compiler
+tln: error[network]: the registry https://registry.roc-talon.org (the built-in default) gave no answer: could not resolve host: registry.roc-talon.org. Use --registry direct, or registry = "direct" in config.toml, to read GitHub in place of it.

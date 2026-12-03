@@ -1,0 +1,4 @@
+[
+{"tag_name":"nightly-2026-12-06-bbbbbbb","draft":false,"prerelease":false,"published_at":"2026-12-06T08:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz","size":73000001,"digest":"sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","browser_download_url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-12-06-bbbbbbb/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz"}]},
+{"tag_name":"nightly-2026-11-20-aaaaaaa","draft":false,"prerelease":false,"published_at":"2026-11-20T08:00:00Z","assets":[{"name":"roc_nightly-linux_x86_64-2026-11-20-aaaaaaa.tar.gz","size":73000002,"digest":"sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","browser_download_url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-11-20-aaaaaaa/roc_nightly-linux_x86_64-2026-11-20-aaaaaaa.tar.gz"}]}
+]

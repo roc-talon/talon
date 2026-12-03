@@ -1,0 +1,3 @@
+env:CI=true verify --file p3/main.roc
+env:CI=true verify --file p3/main.roc env:HOME={w}/home2
+env:CI=true verify --file p3/main.roc env:HOME={w}/home3

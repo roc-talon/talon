@@ -1,0 +1,30 @@
+== norank home:h1 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+ok 0.1.1 installed=0.1.1
+default-roc: default-roc = "0.1.1"
+== norank home:h2 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+ok 0.1.0 installed=0.1.0
+default-roc: default-roc = "0.1.0"
+== norank home:h3 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+ok nightly-2026-12-06-bbbbbbb installed=nightly-2026-12-06-bbbbbbb
+default-roc: default-roc = "nightly-2026-12-06-bbbbbbb"
+== norank home:h4 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+ok nightly-2026-12-06-bbbbbbb installed=nightly-2026-12-06-bbbbbbb
+default-roc: default-roc = "nightly-2026-12-06-bbbbbbb"
+== norank home:h5 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env env:TALON_NIGHTLY=false
+ok 0.1.1 installed=0.1.1
+default-roc: default-roc = "0.1.1"
+== norank home:h6 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env env:TALON_NIGHTLY=false
+exit 10
+default-roc: none
+== norank home:h7 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+exit 15
+default-roc: none
+== norank home:h8 none:project:CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+ok 0.1.1 installed=0.1.1
+default-roc: default-roc = "0.1.1"
+== norank home:h9 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=direct list:env
+ok 0.1.1 installed=0.1.1
+default-roc: default-roc = "0.1.1"
+== norank home:h10 none:outside env:TALON_AUTO_INSTALL=yes list:env
+exit 15
+default-roc: none

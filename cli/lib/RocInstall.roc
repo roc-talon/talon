@@ -25,6 +25,8 @@ import Pin
 import PinOrder
 import Project
 import Prompt
+import Registry
+import RegistryToolchains
 import Roots
 import SafeRoc
 import Temp
@@ -71,19 +73,19 @@ RocInstall :: [].{
 	## Steps 2 to 6 of the table. `id` is the text of the compiler (as `Toolchain.read` gives it for `roc install`: a full id, a prefix, `@latest`). `env` is the environment (`Fx.env_all!` of the caller). A failure is the failure of the step
 	## (as `run!` prints it): the usage, network, integrity, environment and consent failures of slices 020 and 021.
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list (`Nightlies.list_of!`). Left out: `Direct`. A compiler of a registry list gets `sha256_source` `registry` in `.talon.json`.
-	offer! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] } => Try(RocInstall.Offer, Fail)
+	offer! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool } => Try(RocInstall.Offer, Fail)
 	offer! = |fx, run| Ok(RocInstall.offer_noted!(fx, run)?.offer)
 
 	## R-C16 (slice 084): `offer!` with the note of a compiler that Talon selects by itself (`@latest`, `@+N`, `@-N`) when it is young and only a pattern of `min-release-age-exclude` keeps it visible. A text that names the compiler gets no note (R-NS4).
 	## The caller prints the note (`print_note!`) only when the selection changes something.
-	offer_noted! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
+	offer_noted! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
 	offer_noted! = |fx, run| {
 		got = RocInstall.offer_line!(fx, run, Any)?
 		Ok({ offer: got.offer, note: got.note })
 	}
 
 	## Slice 269c1 (RQ4 (a), Q648): `offer_noted!` with a line. `Stable` (`tln roc update stable`, with the text `@latest`): the release list is read whatever the default is, and only the release line is picked. `Any`: as `offer_noted!`. `times` (slice 269c1, Q648) are the `published_at` of the rows of the list (empty when no list was read), for the order of 2 nightlies of one day.
-	offer_line! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] }, [Any, Stable] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
+	offer_line! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool }, [Any, Stable] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
 	offer_line! = |fx, run, line| {
 		roots = Roots.of_run!(fx, run.env)?
 		real = fx.clock!()
@@ -161,8 +163,10 @@ RocInstall :: [].{
 			(Err(_), NotNamed) => Bool.True
 			_ => Bool.False
 		}
+		# Slice 269c3 (B13, RQ14 (a)): `lines` (the compiler of a `*` range that read both lists) reads both lists again, so a release of the pick needs no request by its tag.
+		lines_read = run.?lines ?? Bool.False
 		match list {
-			Direct if plain_name and PinOrder.is_stable(run.id) => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/roc", registry: Bool.False, switch, absent: Err(None) }))
+			Direct if plain_name and PinOrder.is_stable(run.id) and !lines_read => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/roc", registry: Bool.False, switch, absent: Err(None) }))
 			_ => {}
 		}
 		# Slice 269b1 (B4; Q651 (E), Q650 D7): `@latest` in `direct` mode on the release line (`Nightlies.reads_releases`) reads the release list of `roc-lang/roc` too.
@@ -173,7 +177,7 @@ RocInstall :: [].{
 			Ok(base_id) => PinOrder.is_stable(base_id)
 			Err(_) => Bool.False
 		}
-		reads = (run.id == "@latest" and (stable or release_line)) or (Toolchain.needs_base(run.id) and step_line)
+		reads = (run.id == "@latest" and (stable or release_line)) or (Toolchain.needs_base(run.id) and step_line) or lines_read
 		lines = match list {
 			Direct if plain_name and reads => Ok(Nightlies.list_lines!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system })?)
 			_ => Err(None)
@@ -205,12 +209,18 @@ RocInstall :: [].{
 		}
 		listed_auto = Nightlies.auto_with_base({ releases: found.releases, dropped: found.dropped, auto: lists.auto, base })
 		# Slice 269b1 (B4; RQ1 (a), RQ3 (a)): with the release list read, `@latest` is the newest of the release line, else of the nightlies (`Pin.newest`, the line of the default first).
+		# Slice 269d2 (Q269d1-4 (a), RQ3 (a)): the same for `@latest` with a registry list (it has both lines): only for the text `@latest`, a step is not changed.
+		registry_latest = match (list, user) {
+			(Registry(_), Err(_)) => run.id == "@latest"
+			_ => Bool.False
+		}
+		by_newest = || match Pin.newest({ ids: listed_auto, held: config.default_roc.map_err(|_| None), times: found.releases.map(|r| { id: r.id, published_at: r.published_at }) }) {
+			Ok(newest) => listed_auto.keep_if(|one| one != newest).append(newest)
+			Err(None) => listed_auto
+		}
 		arranged = match lines {
-			Ok(both) if both.stable => match Pin.newest({ ids: listed_auto, held: config.default_roc.map_err(|_| None), times: found.releases.map(|r| { id: r.id, published_at: r.published_at }) }) {
-				Ok(newest) => listed_auto.keep_if(|one| one != newest).append(newest)
-				Err(None) => listed_auto
-			}
-			_ => listed_auto
+			Ok(both) if both.stable => by_newest()
+			_ => if (registry_latest) by_newest() else listed_auto
 		}
 		# Slice 269c1 (RQ4 (a)): `stable` picks in the release line only.
 		auto = if (stable) arranged.keep_if(|one| PinOrder.line(one) == Stable) else arranged
@@ -283,21 +293,7 @@ RocInstall :: [].{
 		sha = Toolchain.require_digest({ id, asset })?
 		if (run.offline) return Err(Toolchain.offline_missing(id))
 		# Slice 261d (R-LV1, R-LV8, Q261d): a compiler of a registry list is checked against the log before the prompt, the lock and the download.
-		match found.via {
-			Registry(r) => {
-				target = Nightlies.target(system)
-				mine = found.rows.keep_if(|row| row.tag == id and row.target == target)
-				match mine.sort_with(|a, b| if (a.log_index < b.log_index) Before else if (a.log_index > b.log_index) After else Same).first() {
-					Ok(row) => {
-						# Slice 269d1 (Q269d1-2 (a), D-ASSET): the asset name of a release row, before the log call (exit 16).
-						Nightlies.asset_check({ tag: row.tag, target, name: row.asset_name })?
-						LogCheck.compiler!(fx, { roots, base: r.origin, offline: run.offline, env: run.env, config: config.log_key, row })?
-					}
-					Err(_) => {}
-				}
-			}
-			Direct => {}
-		}
+		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
 		item = Roots.item(roots, Item.Toolchain(id))
 		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user), first_seen: Err(None), github: Bool.False, for_run: Bool.False }
 		Ok({ offer: Download({ id, size: asset.size, ctx }), note, times })
@@ -316,8 +312,10 @@ RocInstall :: [].{
 	## | `range_pick` gives `Err(NoneKnown)` | `Toolchain.range_failed` (kind `NoTuple`, exit 10) |
 	## R-C16 (slice 084): `note` is the note of `Toolchain.kept_note` for the pick (rank 4 selects by itself).
 	## Slice 206d2 (R-CV1, R-AP19, R-DT3): `registry` `Ok({ origin, version, log })` (a run with a registry): the list is `Nightlies.list_registry!` (the registry list, the rows above `log:N` hidden) in place of `Nightlies.list!`. `Err(None)`: as before.
-	range_id! : Fx, { roots : Roots, net : Net.Settings, now : U64, real ?: U64, offline : Bool, req : Pin.Req, req_text : Str, min_age : U64, exclude : List(Str), snapshot : Try(U64, [None]), switch : { nightly : Bool, source : Pin.Source }, registry : Try({ origin : Str, version : Str, log : Try(U64, [None]), source : Str }, [None]), config ?: Try({ text : Str, at : Str }, [Unset]), channels ?: List({ name : Str, source : Str, tag_prefix : Str }) } => Try({ id : Str, note : Try(Str, [None]) }, Fail)
+	## Slice 269c3 (B13, RQ1 (a), RQ2 (a)): `held` is the held compiler (`default-roc`, absent or `""`: none), for `Toolchain.range_pick`: the line of H first, else releases first. A `*` range in `direct` mode reads both lists (`Nightlies.list_lines!`).
+	range_id! : Fx, { roots : Roots, net : Net.Settings, now : U64, real ?: U64, offline : Bool, req : Pin.Req, req_text : Str, min_age : U64, exclude : List(Str), snapshot : Try(U64, [None]), switch : { nightly : Bool, source : Pin.Source }, registry : Try({ origin : Str, version : Str, log : Try(U64, [None]), source : Str }, [None]), config ?: Try({ text : Str, at : Str }, [Unset]), channels ?: List({ name : Str, source : Str, tag_prefix : Str }), held ?: Str } => Try({ id : Str, note : Try(Str, [None]) }, Fail)
 	range_id! = |fx, run| {
+		held = run.?held ?? ""
 		system = Toolchain.host(fx.platform!())?
 		# Slice 241 (R-CH7, R-CH16, Design Q615 item 3): a pin `=<user id>` or `>=<user id>` lists its own channel (direct, the `source` of the table). It never reads `roc-lang/nightlies` or a registry.
 		user_table = match Channel.user_range(run.req_text) {
@@ -352,7 +350,7 @@ RocInstall :: [].{
 				listed = Nightlies.list_registry!(fx, { roots: run.roots, origin: r.origin, version: r.version, offline: run.offline, host: system, log: r.log, source: r.source })?
 				# Design Q489 (changes Q467): offline with no kept rows (`Missing`) the list cannot be read: the failure of `direct` (`Toolchain.offline_no_list`, exit 15).
 				if (listed.source == Missing) return Err(Toolchain.offline_no_list({}))
-				picked = Toolchain.range_pick({ releases: listed.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude })
+				picked = Toolchain.range_pick({ releases: listed.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude, held })
 				match (picked, exact) {
 					(Err(_), Ok(text)) => match Nightlies.named_source({ id: text, list: Read(listed.tags), seen: Bool.False, log: r.log, yanked: listed.yanked })? {
 						Github(_) => return Ok({ id: text, note: Err(None) })
@@ -365,12 +363,20 @@ RocInstall :: [].{
 				listed
 			}
 			Err(None) => {
-				plain = Nightlies.list!(fx, { net: run.net, roots: run.roots, now: run.?real ?? run.now, offline: run.offline, host: system })?
+				list_facts = { net: run.net, roots: run.roots, now: run.?real ?? run.now, offline: run.offline, host: system }
+				# Slice 269c3 (B13, RQ14 (a), D7): a `*` range can use both lines, so in `direct` mode it reads the release list of `roc-lang/roc` after the nightlies (`Nightlies.list_lines!`).
+				plain = match run.req {
+					Any => {
+						both = Nightlies.list_lines!(fx, list_facts)?
+						{ releases: both.releases, source: both.source, changed: both.changed, dropped: both.dropped }
+					}
+					_ => Nightlies.list!(fx, list_facts)?
+				}
 				{ releases: plain.releases, source: plain.source, changed: plain.changed, dropped: plain.dropped, rows: [], tags: [], yanked: [] }
 			}
 		}
 		if (found.source == Missing) return Err(Toolchain.offline_no_list({}))
-		match Toolchain.range_pick({ releases: found.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude }) {
+		match Toolchain.range_pick({ releases: found.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude, held }) {
 			Ok(id) => Ok({ id, note: Toolchain.kept_note({ id, releases: found.releases, now: run.now, min_age: run.min_age, exclude: run.exclude }) })
 			Err(_) => Err(Toolchain.range_failed({ req_text: run.req_text, switch: run.switch }))
 		}
@@ -383,7 +389,10 @@ RocInstall :: [].{
 	## the text is its message, `no compiler asset exists for <os> <arch>`; manager answer Q2 of slice 072a: setup does not fail for the first default, and `Nightlies.list!` is not called). The outer failure is a bad `TALON_NOW` (kind
 	## `Usage`) and a missing home dir (`Roots.from_env`).
 	## R-C16 (slice 084): `note` is the note of `Toolchain.kept_note` for the latest compiler.
-	latest! : Fx, { env : List((Str, Str)), offline : Bool, config : ConfigToml.Config } => Try(Try({ id : Str, note : Try(Str, [None]) }, [Unread(Str)]), Fail)
+	## Slice 269d2 (B6, B7, B9, R-ST16, RQ6 (c), RQ14 (a), Q651 (D), Q269d2-1, Q269d2-3, Q269d2-5): the list is the list of the run (`IndexQuery.list_source` of `TALON_REGISTRY` and `config.toml`, no flag). A registry list: `Nightlies.list_of!` with no fall back
+	## of R-RG9; a failure of the built-in default is the failure of the command (exit 15, `Registry.no_flag_text`), a failure of a set registry is `Unread`. `direct`: both GitHub lists (`Nightlies.list_lines!`). A yanked compiler is not chosen.
+	## `start` is the note of `Toolchain.start_note` (a nightly while the list has a release).
+	latest! : Fx, { env : List((Str, Str)), offline : Bool, config : ConfigToml.Config } => Try(Try({ id : Str, note : Try(Str, [None]), start : Try(Str, [None]) }, [Unread(Str)]), Fail)
 	latest! = |fx, run| {
 		roots = Roots.of_run!(fx, run.env)?
 		real = fx.clock!()
@@ -391,23 +400,50 @@ RocInstall :: [].{
 			Ok(t) => t
 			Err(BadTime(text)) => return Err(Fail.new(Usage, "TALON_NOW is not a UTC time: ${text}"))
 		}
-		match Toolchain.host(fx.platform!()) {
-			Err(fail) => Ok(Err(Unread(fail.message)))
-			Ok(system) => match Nightlies.list!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system }) {
-				Err(fail) => Ok(Err(Unread(fail.message)))
-				Ok(found) => if found.source == Missing {
-					Ok(Err(Unread(Toolchain.offline_no_list({}).message)))
-				} else {
-					switch = Pin.switch({ env: Common.nightly_of(run.env), toml: Err(Unset), config: run.config.nightly })
-					min_age = run.config.min_release_age ?? 172800
-					exclude = run.config.min_release_age_exclude
-					match Toolchain.latest({ releases: found.releases, now, min_age, nightly: switch.nightly, exclude }) {
-						Ok(id) => Ok(Ok({ id, note: Toolchain.kept_note({ id, releases: found.releases, now, min_age, exclude }) }))
-						Err(Empty) => Ok(Err(Unread("no compiler release is allowed by the nightly switch and min-release-age")))
-					}
-				}
+		system = match Toolchain.host(fx.platform!()) {
+			Ok(host) => host
+			Err(fail) => return Ok(Err(Unread(fail.message)))
+		}
+		net = Net.from_env(run.env)
+		source = IndexQuery.list_source({ flag: Err(Unset), env: net.registry, config: run.config.registry, offline: run.offline, kept: Bool.False })?
+		read = match source {
+			Direct => Nightlies.list_lines!(fx, { net, roots, now: real, offline: run.offline, host: system }).map_ok(|both| { releases: both.releases, source: both.source, yanked: [] })
+			Registry(_) => Nightlies.list_of!(fx, { net, roots, now: real, offline: run.offline, host: system, source, fall: Bool.False }).map_ok(|got| { releases: got.releases, source: got.source, yanked: got.yanked })
+		}
+		found = match read {
+			Ok(got) => got
+			Err(fail) => return match fail.fallback {
+				Ok(_) => Err({ ..fail, message: Registry.no_flag_text(fail.message) })
+				Err(None) => Ok(Err(Unread(fail.message)))
 			}
 		}
+		if (found.source == Missing) return Ok(Err(Unread(Toolchain.offline_no_list({}).message)))
+		switch = Pin.switch({ env: Common.nightly_of(run.env), toml: Err(Unset), config: run.config.nightly })
+		min_age = run.config.min_release_age ?? 172800
+		exclude = run.config.min_release_age_exclude
+		allowed = Nightlies.not_yanked({ releases: found.releases, yanked: found.yanked })
+		match Toolchain.latest({ releases: allowed, now, min_age, nightly: switch.nightly, exclude }) {
+			Ok(id) => Ok(Ok({ id, note: Toolchain.kept_note({ id, releases: found.releases, now, min_age, exclude }), start: Toolchain.start_note({ id, releases: found.releases }) }))
+			Err(Empty) => Ok(Err(Unread("no compiler release is allowed by the nightly switch and min-release-age")))
+		}
+	}
+
+	## Slice 261d (R-LV1, R-LV8, Q261d): a compiler `id` of a registry list (`via`) is checked against the log before the prompt, the lock and the download: the row of the host with the lowest `log_index`. A `Direct` list, or no row: nothing.
+	## Slice 269d1 (Q269d1-2 (a), D-ASSET): the asset name of a release row is checked before the log call (exit 16). Slice 269d2 (B6, F-D2-1): `NoRank.offer!` uses it too.
+	log_check! : Fx, { via : Nightlies.Source, rows : List(RegistryToolchains.Row), id : Str, system : Nightlies.Host, roots : Roots, offline : Bool, env : List((Str, Str)), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]) } => Try({}, Fail)
+	log_check! = |fx, facts| match facts.via {
+		Registry(r) => {
+			target = Nightlies.target(facts.system)
+			mine = facts.rows.keep_if(|row| row.tag == facts.id and row.target == target)
+			match mine.sort_with(|a, b| if (a.log_index < b.log_index) Before else if (a.log_index > b.log_index) After else Same).first() {
+				Ok(row) => {
+					Nightlies.asset_check({ tag: row.tag, target, name: row.asset_name })?
+					LogCheck.compiler!(fx, { roots: facts.roots, base: r.origin, offline: facts.offline, env: facts.env, config: facts.log_key, row })
+				}
+				Err(_) => Ok({})
+			}
+		}
+		Direct => Ok({})
 	}
 
 	## R-C16 (slice 084): one line `note: <text>` on stderr for a compiler that only a pattern kept. `--quiet` hides it (R-FL4).
@@ -434,7 +470,7 @@ RocInstall :: [].{
 	## Slice 037c and 039b (R-NI4, R-DL5, R-DL6): the fetch of one optional compiler of a probe search. `offer!`, then the answer line `Consent.optional_line` on stderr, then `install_offer!`.
 	## `Present`: another process installed the compiler, so no download was made.
 	## Slice 206e2: `list` as in `offer!`.
-	fetch_optional! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] } => Try([Present, Installed], Fail)
+	fetch_optional! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool } => Try([Present, Installed], Fail)
 	fetch_optional! = |fx, run| match RocInstall.offer!(fx, run)? {
 		Present(_) => Ok(Present)
 		Download(offer) => {

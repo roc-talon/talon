@@ -1,0 +1,20 @@
+# Run 1 (h1): R-SO14 (2), no project, the registry lists 0.1.0, 0.1.1, 0.1.2 (too young) and 2 nightlies (the newest by date is N2): the newest allowed RELEASE, 0.1.1. Log checked (leaf 30), downloaded from roc-lang/roc.
+norank home:h1 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+# Run 2 (h2): 0.1.1 is yanked: an automatic choice skips it, so the pick is the release 0.1.0 (leaf 20), not a nightly.
+norank home:h2 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+# Run 3 (h3): both allowed releases are yanked and 0.1.2 is too young: no release fits. RQ6 (c): the newest allowed nightly (N2), with the note.
+norank home:h3 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+# Run 4 (h4): the only release (0.1.2) is too young: the same, the nightly N2 with the note.
+norank home:h4 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+# Run 5 (h5): the nightly switch is off (R-NS2): a release is still allowed: 0.1.1.
+norank home:h5 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env env:TALON_NIGHTLY=false
+# Run 6 (h6): the switch is off and the list has no release: exit 10 (R-NS2), no download, no note of a fall back to a nightly.
+norank home:h6 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env env:TALON_NIGHTLY=false
+# Run 7 (h7): the registry answers 500. Q651 (D), RQ21 (a): exit 15 with the text of the registry, and no request to GitHub (a choice of Talon never goes to GitHub, Q647). No fall back of R-RG9 (a compiler download).
+norank home:h7 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+# Run 8 (h8): a project whose hash has no fact: every compiler suits (R-SO14 (1) (a)), so the pick is the same as the pick of run 1: 0.1.1.
+norank home:h8 none:project:CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=http://127.0.0.1:9 list:env
+# Run 9 (h9): TALON_REGISTRY=direct. RQ14 (a): both GitHub lists are read (nightlies, then roc-lang/roc); the newest allowed release is 0.1.1, taken with the GitHub digest and no log check.
+norank home:h9 none:outside env:TALON_AUTO_INSTALL=yes env:TALON_REGISTRY=direct list:env
+# Run 10 (h10): no TALON_REGISTRY and no config: the built-in default registry gives no answer (no DNS). Q651 (D), Q669, R-RG9 for a compiler download: exit 15 with the text of the built-in default, NO fall back to GitHub (the fall back would choose an unlogged release by itself, Q647). The fall back stays for a command that downloads no compiler (outdated).
+norank home:h10 none:outside env:TALON_AUTO_INSTALL=yes list:env

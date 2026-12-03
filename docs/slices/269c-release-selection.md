@@ -498,3 +498,171 @@ Disputes:
 ### Mutation gap tests 269c2 (test agent, 2026-12-03)
 
 Revert check (`research/slice-269c2-revert/RESULT.md`): 19 mutants, 17 killed, gap tests for M1 and M11. M1: 8 rows of `Pin.same_line` (no-line ids are in no line, also with themselves) at the end of `LineWindowTest` (driver l0-16). M11: L2 `upgrade/rc27-user-build-no-list` (H a user build held by `ROC_TOOLCHAIN=link-mine`: `nothing to change`, exit 0, no list read). Rules: R-UP1 R-UP6 R-H6 Q648 Q269c2-4 (a). Both pass with the code.
+
+## 269c3 tests
+
+Status: tests, red, for review (test agent, 2026-12-03). No code was changed. Scope: B12, B13, B14. Rules: R-SO24, R-SO6, R-SO4, R-SO13, R-ST16, R-FE4, R-NS1, R-NS3, R-NS7, R-PB3, R-PB4, R-EP11, R-C7, R-CM6, Q648, Q671, RQ1 (a), RQ2 (a) and (c). The final rule text of Q648 is not in the design, so the tests say Q648 in a comment.
+Fixtures: `research/slice-269c3/mk-cases.sh` (the given and fx trees of rc30, rc31, rc33, rc34; the commands, rules and expect files are baked and then edited by hand). `TALON_REGISTRY=direct` for all L2 cases. Driver of the new L0 module: `tests/unit/l0-20.roc`.
+
+### Scope of each row
+
+| # | Behaviour | State | Tests |
+| --- | --- | --- | --- |
+| B12 | Newest installed: one pure function for the 6 callers, with `times` | Tested for the pure part, the proxy and `setup`. The proxy, `setup`, `tool install` and `probe` already call `Compiler.newest_installed` (it is RQ1 (a), done in 269a2). What is new: the callers give it no times (`times: []`), and the unpack and fetch compiler (`Fetch.unbundler`) has its own date order | L0 `NewestLineTest` (3 expects); `FetchTest` (1 row changed); L2 rc30 (proxy), rc31 (setup) |
+| B13 | `[toolchain] roc = "*"`, `>=`, no range at rank 4 | `Compiler.in_range` is done (269a2, `held` is the default). Not done: the download pick `Toolchain.range_pick` (rank 4, no compiler in range) takes the newest by date across the lines and has no `held` | L0 `NewestLineTest` (16 rows); L2 rc33 |
+| B14 | `outdated`: the column counts the line of H only | Tested. `why`: no code path (below) | L0 `NewestLineTest` (8 rows); L2 rc34 |
+
+### Tests
+
+| Layer | Test | Rules | State today |
+| --- | --- | --- | --- |
+| L0 | `tests/unit/NewestLineTest.roc` (driver `tests/unit/l0-20.roc`), expect 1: `Fetch.unbundler` with the new optional field `times`, 12 rows: a release before 2 later nightlies (RQ1 (a)); 0.1.10 after 0.1.9; a version, not a date; 2 nightlies of one day by `times`, in both list orders; with no times the tag text (as before); a prerelease, a version over the limits and a build are never the newest | R-FE4 R-SO6 R-SO24 R-NS1 R-NS6 Q648 RQ1 B12 | red (compile error: the field `times` is missing) |
+| L0 | same file, expect 2: `Fetch.unbundler` gives what `Compiler.newest_installed` gives, for 8 lists of installed ids (the one function for all callers) | R-FE4 R-SO24 R-ST16 B12 | red (same) |
+| L0 | same file, expect 3: `Toolchain.range_pick` with the new optional field `held`, 16 rows: `*` with none held gives the newest release (RQ1 (a)); a nightly held gives the newest nightly, a release held the newest release (RQ2 (a)); a held id that is not in the list; a line with no id allowed; `>=<release>` with a nightly held gives a release, `>=<nightly>` with a release held a nightly (RQ2 (c)); a semver range; the switch off beats `held`; a young release is hidden (R-C7); every release young gives the nightly; 0.1.5 after 0.2.0 gives 0.2.0; 2 nightlies of one day by time | R-SO13 R-SO4 R-NS1 R-NS3 R-NS7 R-C7 Q648 RQ1 RQ2 B13 | red (compile error: the field `held` is missing) |
+| L0 | same file, expect 4: `Outdated.range_of` with the new optional field `held`, 8 rows: the list D has 3 nightlies and 2 releases. H a nightly or a release (also not in D): D is the line of H, so an end is real when it is the end of that line; facts of the other line are no part of the range; no `held`: D as it is | R-PB3 R-PB4 R-EP11 Q648 B14 (F25, M6) | red (compile error: the field `held` is missing) |
+| L0 | same file, expect 5: `Compiler.needs_times : List(Str) -> Bool`, 10 rows: true only when 2 selectable nightlies of the list have the same day (the 2 tag forms of one nightly are one compiler; releases, other days, builds: false) | R-NS1 R-SO24 Q648 Q671 B12 | red (compile error: the function is missing) |
+| L0 | `FetchTest` (driver `l0-6`), the unbundler expect: the row "a release with no time is older than a nightly" is CHANGED to "a release is before a nightly" (`0.2.0`) | R-FE4 R-NS6 RQ1 B12 | red (value) |
+| L2 | `proxy/rc30-newest-same-day`: no default, no pin, `roc version`, 3 homes. Run 1: 2 nightlies of one day, the tag text says `fffffff`, the time says `aaaaaaa`: `aaaaaaa` runs, and the `.talon.json` of both are read. Run 2: a release and a later nightly: the release, no read. Run 3: the pair and a release: the release, the 3 `.talon.json` are read | R-SO24 R-SO6 R-SO4 R-NS1 Q648 Q671 RQ1 B12 | red: run 1 runs `fffffff` and reads nothing (stderr, tree.diff, calls.log). Runs 2 and 3 choose the release, as the code does (run 3: the read is red) |
+| L2 | `setup/rc31-newest-same-day`: `setup --json`, 2 homes with no default. Run 1: the pair: the default is `aaaaaaa`, the `.talon.json` of both are read. Run 2: a release and a later nightly: the default is `0.1.0`, no read | R-ST16 R-SO24 R-SO6 R-NS1 Q648 Q671 RQ1 B12 | red: run 1 writes `fffffff`, no read (stdout, stderr, tree.diff, calls.log). Run 2 green |
+| L2 | `consent/rc33-range-star-two-lines`: `[toolchain] roc = "*"`, no installed compiler, `verify` with `CI=true`: exit 13, and the size in the text is the size of the pick. The nightly (newest) is 73.0 MB, the release 0.1.0 (older by date than each nightly) is 95.0 MB. Run 1 no default: 95.0 MB. Run 2 default a nightly (not installed): 73.0 MB. Run 3 default `0.1.0`: 95.0 MB. All 3 runs read the release list after the nightly list | R-SO13 R-SO4 R-NS1 R-NS3 R-NS7 R-DL1 R-DL2 R-DL4 R-C7 Q648 RQ1 RQ2 B13 | red: runs 1 and 3 say 73.0 MB; no run reads the release list (`pinned=13`, the cache read) |
+| L2 | `outdated/rc34-outdated-release-line`: the header pin `0.1.0` (a release), json 2.1.0, facts on both releases, one fail and 2 passes on nightlies: the column is `0.1.0 .. 0.1.1` (both ends real). Only the release list is read, `pinned=2`, `facts=2` | R-CM6 R-PB3 R-PB4 R-EP11 R-DI1 R-C7 Q648 B14 (F25, M6) | red: the column is `nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-10-0e0e0e0?`, and the nightly list is read |
+
+The Fx calls of rc30, rc31, rc33 and rc34 are a proposal (TW24), as in 269c1 and 269c2:
+
+| Case | Proposal |
+| --- | --- |
+| rc30, rc31 | One `read_files` of the `.talon.json` of each installed id (sorted: `Base.times!`), after `list_dirs` of `toolchains`, and only when `Compiler.needs_times(installed)` holds. A run with no pair of one day makes the calls of today, so no old case changes (about 20 L2 cases and 8 L3 scenarios have the note `default-roc is not set, so ...`) |
+| rc33 | A `*` range can use both lists, so the run reads both, the release list after the nightly list (live: `list_dirs`, `programs gh`, `http_get`, `write_atomic`, then `db_query` and `db_write` with `pinned=13`; cached: `list_dirs` and `read_files` of `1.meta` and `1.json`, then `db_query` with `pinned=13`). This is RQ14 (a) and D7: a list is read where it can be used. Which list is read first and the cache read are a decision of the code agent (a dispute) |
+| rc34 | H a release: only the release list is read (the nightly list cannot be used for the column). `pinned=2`, then one `db_query` with `facts=2` (1 hash on the 2 releases of D) |
+
+### New signatures
+
+| Signature | Meaning |
+| --- | --- |
+| `Fetch.unbundler` gets `times ?: List({ id : Str, published_at : U64 })` | The choice of row 2 is `Compiler.newest_installed({ installed, times })`: releases first, in a line the newest by `Pin.order`, never a prerelease, a version over the limits or a build. `times` absent: `[]` |
+| `Toolchain.range_pick` gets `held ?: Str` | H, the default of rank 6. The pick is `Pin.newest` over the allowed releases (`range_allowed`: the range, the switch, `min-release-age` and the snapshot first), with `held`. The bound `>=` still admits its own line only |
+| `Outdated.range_of` gets `held ?: Str` | D is the ids of `domain` in the line of H (`Pin.line`). Absent: as today |
+| `Compiler.needs_times : List(Str) -> Bool` | True when 2 selectable nightlies of the list have the same day. The callers read the times only then |
+
+### Questions (stop until answered, TW17)
+
+| Id | Question | Options | Recommendation |
+| --- | --- | --- | --- |
+| Q269c3-1 | B14: which compiler is H for `outdated`? Today `outdated` has no held compiler: `Fetch.selected({ held: "", default })` is the default | (a) the `roc:` pin of the current (or first shown) member, else `default-roc`, else none (no filter: both lines in D, releases first for the ends). (b) always `default-roc`. (c) the compiler that Resolution 13 selects for the file (`Compiler.select`) | (a): the column answers "on which compilers does the package that I have pass", and the project pin is what the project runs. rc34 has the pin and no default, so it does not decide between (a) and (c) |
+| Q269c3-2 | B12: `Fetch.unbundler` with `selected` set but not installed, and 2 lines installed. Row 2 of its table takes the newest installed | (a) the line of `selected` first (RQ2 (a): `selected` is the held compiler), then releases first. (b) releases first (RQ1 (a)). The format of an archive does not depend on the compiler | (a). Not tested: the `FetchTest` row "the selected compiler is not installed" has nightlies only |
+| Q269c3-3 | B12, R-SO24: the proxy reads the times only for a pair of one day (`needs_times`). Is this the rule, or should a run with no default always read the times (about 28 old cases would change)? | (a) only for a pair (the proposal). (b) always | (a): the order of a release against a nightly and of 2 days needs no time |
+
+### Deferred rows
+
+| Row | Waits for |
+| --- | --- |
+| L2 `tool install` (`ToolFlow.newest_of!`), B12 | The world of `tool/tc3-newest` has 4 compilers, the unbundle compiler (`Fetch.unbundler`), the order of the try and the evidence. Where the flow reads the times once for all of them is not fixed by the design, so the Fx calls cannot be written now. The pure choice is in `NewestLineTest` expect 1 and 2, and the same-day pair in rc30 and rc31. The tool order of R-T17 (`rs14`) was done in 269c2 (`LineToolTest`) |
+| L2 `probe` (`ProbeFlow.bare!`, `times: []`), B12 | `bare!` runs only for a bundle operand with no project or `--smoke URL`; the compiler is not in any output line. Same pure rows |
+| L2 the fetch and unpack compiler | `tests/commands/main.roc` runs `fetch` from a fixed script (entry `fetch`), and I do not change the harness. Same pure rows (`Fetch.unbundler`) |
+| `why`, B14 | `EvidenceFlow` asks `Matrix.rows` for one id (the compiler of the run), so there is no column of both lines. No code path |
+| `outdated` with a registry (`Report` window with `held`, `ClosureRequest` ends) | 269d1. The `Report` window of `ClosureRequest.Domain` already has `held` (269c2, `LineWindowTest`); the flow does not pass it. In `direct` the window is not used, so the L2 case rc34 does not show it. `PickFlow.report_query!` gets `held` with Q269c3-1 |
+| `setup/rs13-first-default-both`, `init`, R-SO14 | 269d2 (RQ6 (c), `Toolchain.latest`) |
+| Registry-mode variants of rc30 to rc34 (the registry list with release rows) | 269d1 and 269d3 |
+
+### Old row -> new row
+
+| Old test | Old assertion | New row |
+| --- | --- | --- |
+| `FetchTest` unbundler expect, "a release with no time is older than a nightly (it has no day)" | `Fetch.unbundler` takes the newest by date across the lines: a nightly wins over a release | CHANGED to "a release is before a nightly" (`0.2.0`). Red by value |
+| `ToolchainTest` rows of `range_pick` with `mixed`, `early`, `late` | Changed in 269b2 (the label says "releases first") | STAY. They pass with the new rule too (each has the release as the newest by version and by day) |
+| `ToolchainTest`, `ChannelswitchTest:21-25` | `range_pick`, `range_allowed` of a list with one line | STAY |
+| `CompilerTest` (rank 4 and `newest_installed`), `ToolCompilerTest` | Changed in 269a2 and 269c2 | STAY |
+| `OutdatedTest` (`range_of` rows) | D of one line | STAY (no `held`). `NewestLineTest` expect 4 has the 2 lines |
+| L2 cases with the note `default-roc is not set, so ...` (about 20) and L3 scenarios `tools/ti1-tool-install` and the like | The calls of rank 6 | STAY: none of them has 2 nightlies of one day, so `needs_times` is false and the calls do not change (Q269c3-3) |
+
+### Mutation targets (section 5)
+
+| # | Test that must fail |
+| --- | --- |
+| M6 | `NewestLineTest` expect 4, rc34 |
+| M-B12a | `Fetch.unbundler` keeps the date order: `NewestLineTest` expects 1 and 2, `FetchTest` unbundler row |
+| M-B12b | the callers give `times: []` (the flows of the proxy and `setup` do not read): rc30, rc31 |
+| M-B12c | `needs_times` is always false: rc30 run 1, rc31 run 1, `NewestLineTest` expect 5 |
+| M-B13a | `range_pick` ignores `held`: `NewestLineTest` expect 3 (rows 2, 4, 10), rc33 run 2 (calls) and run 3 |
+| M-B13b | `range_pick` stays in the date order: expect 3 (row 1, `young`), rc33 run 1 |
+| M-B13c | `held` crosses a `>=` bound: expect 3 rows 11 and 12 |
+
+### Verify results (test agent)
+
+| Run | Result |
+| --- | --- |
+| `roc test tests/unit/l0-20.roc` (HEAD) | 4 compile errors (the 3 optional fields and the function), as intended; no other message |
+| `roc test tests/unit/l0-6.roc` (HEAD) | 185 tests: 184 passed, 1 failed (the changed `FetchTest` row, by value) |
+| With a throw-away patch in a worktree of HEAD (`Fetch.unbundler`, `Toolchain.range_pick`, `Outdated.range_of`, `Compiler.needs_times`; removed) | `l0-20` 5 of 5, `l0-6` 185 of 185, `l0-3`, `l0-4`, `l0-5`, `l0-9` all pass: the expectations are consistent with one simple implementation |
+| `tests/commands/run.sh proxy/rc30 setup/rc31 consent/rc33 outdated/rc34` (HEAD) | 4 cases, 4 fail, for the reasons in the table. The calls before the decision match |
+| `MISSING=1 scripts/rules.sh` | see the report |
+| Revert check (TW12) | Not run (the code agent's step) |
+
+### Answers 269c3 (the user, 2026-12-03)
+
+| Id | Answer |
+| --- | --- |
+| Q269c3-1 | (a) H for `outdated` is the current member's `roc:` pin, else `default-roc` |
+| Q269c3-2 | (a) The unbundle compiler: the newest installed in the line of the selected compiler first, else releases first (RQ1) |
+| Q269c3-3 | (a) The times in `.talon.json` are read only when two installed nightlies share a day (`Compiler.needs_times`) |
+
+## 269c3 code
+
+Status: code done (code agent, 2026-12-03). No test was changed.
+
+| File | Functions |
+| --- | --- |
+| `cli/lib/Compiler.roc` | New `needs_times` (2 nightlies of one day, the 2 tag forms are one compiler), `newest_needs_times` (rank 6 `Newest`, no times yet, and `needs_times`) |
+| `cli/lib/Launch.roc` | New `newest_times!`: one `read_files!` of the `.talon.json` of the installed ids, only when `Compiler.needs_times` holds |
+| `cli/lib/Fetch.roc` | `unbundler` gets `times ?:`. Row 2 is `Pin.newest` with `held` = `selected` (Q269c3-2 (a)) over `Pin.selectable` ids. `program_of!`: `Launch.newest_times!` when `selected` is not installed; `OnPath.file!` when no selectable id is installed |
+| `cli/lib/Toolchain.roc` | `range_pick` gets `held ?: Str`: `Pin.newest` over `range_allowed` (the line of H, else releases first). Ids that `Pin.newest` does not take (a prerelease, a twin): the old date order |
+| `cli/lib/Outdated.roc` | `range_of` gets `held ?: Str`. New `held_domain` (D is the line of H) |
+| `cli/lib/OutdatedFlow.roc` | H = the `roc:` pin of the shown member, else `default-roc` (Q269c3-1 (a)). A release H in `direct` mode reads `Nightlies.list_stable!` only (new `stable_releases!`, `is_direct`). D of the facts and of the column is `held_domain` |
+| `cli/lib/Proxy.roc`, `cli/lib/Base.roc` (`selected!`), `cli/lib/ProbeFlow.roc` (`bare!`) | Rank 6 reads the times when `Compiler.newest_needs_times` (Q269c3-3 (a)). The proxy: the same place as the range read. `Proxy.ranged!` gives `held` (`default-roc`) to `range_id!` |
+| `cli/lib/SetupFlow.roc` (`default_step!`), `cli/lib/ToolFlow.roc` (`newest_of!`) | `Compiler.newest_installed` with `Launch.newest_times!` |
+| `cli/lib/RocInstall.roc` | `range_id!` gets `held ?: Str` (to `range_pick`). `req` `Any` in `direct` mode reads `Nightlies.list_lines!`. `offer!`, `offer_noted!`, `offer_line!`, `fetch_optional!` get `lines ?: Bool`: a release id is not asked by its tag, both lists are read (rc33, the second read) |
+| `cli/lib/ResolveSelect.roc` | `ranged!` gives `held` (`default-roc`) |
+| `cli/lib/ResolveBase.roc`, `cli/lib/Start.roc` | `Request.lines ?: Bool`, `Start.Downloads.lines ?: Bool`, `ladder_downloads` passes it. New `ResolveBase.with_lines` (a `*` range pick, `direct`) |
+| `cli/lib/VerifyFlow.roc`, `cli/lib/InstallFlow.roc`, `cli/lib/ProbeFlow.roc` (`started!`) | `ResolveBase.with_lines` after `prepared!` |
+
+| Run | Result |
+| --- | --- |
+| `scripts/test.sh check fmt` | pass |
+| l0 | l0-20 5 of 5, l0-6 185 of 185, the other drivers pass, except: l0-21, l0-5 (`NoRankTest` 128 and 149) and l0-8 (`ToolchainTest` 665): 269d2 reds. l0-8 also has the compile error of D6 |
+| L2 full | 983 cases: 952 pass, 31 fail. 29 are 269d2 reds (the 22 old cases differ only in the `roc-lang/roc` list read; `registry/rd30` to `rd34`, `rd36`, `norank/nr3`). 2 are D7. rc30, rc31, rc33, rc34 pass |
+| L3 `compilers/ verify/` | 24 pass, 1 fail: `compilers/px1-proxy` (269d2 red, the `roc-lang/roc` list read only) |
+| Revert check | Not run |
+
+Disputes:
+
+| Id | Test | Rule | Why |
+| --- | --- | --- | --- |
+| D6 | `tests/unit/ToolchainTest.roc:592` (l0-8): `Toolchain.range_pick(ask(...))` | `NewestLineTest` expect 3 (the signature `range_pick` gets `held ?: Str`) | Roc fills an optional field only in a record literal at the call. `ask(...)` gives a record value with no `held`, so the call is a type mismatch (checked with the pinned compiler on a small file: a let-bound record with no optional field is refused too). No signature can take both calls. Proposal: write the record literal in line 592: `Toolchain.range_pick({ releases, req, now: today, min_age: 2 * day, snapshot, nightly, exclude })`. With this one line in a copy, l0-8 is green except the 269d2 row (665) |
+| D7 | `consent/dl3-rank4`, `proxy/px2-install`: the runs with `[toolchain] roc = "*"` and `nightly` false | B13, RQ14 (a), D7, the rc33 proposal ("a `*` range can use both lists, so the run reads both") | A `*` range now reads the release list after the nightlies in `direct` mode, as rc33 asks. These fixtures have no `roc-lang/roc` page, so the run makes the 4 calls of that read and prints `releases_note` (404); the result and the exit stay the same. With `nightly` false only a release can be picked, so the read is needed most there. Proposal: re-bake these lines (`UPDATE=1`), or give the fixtures an empty `roc-lang/roc` page |
+
+Not tested (deferred rows of 269c3 tests): `tool install`, `probe` `bare!`, the fetch compiler and `Base.selected!` read the times by the same rule. The proxy rank 4 offer (`Proxy.offer_and_install!`) does not get `lines`: a release pick of a `*` range is asked by its tag there.
+
+### Rulings on 269c3 code (the lead, 2026-12-03)
+
+| Id | Ruling |
+| --- | --- |
+| D6 | Code is right. `ToolchainTest.roc:592` calls `range_pick` with a record literal (an optional field is filled only in a literal) |
+| D7 | Code is right. `consent/dl3-rank4` and `proxy/px2-install`: add an empty `roc-lang/roc` release page to the fixtures (no 404 note), then re-bake only the list-read lines |
+| Proxy rank-4 offer without `lines` | Accepted for 0.0.2: the proxy asks a release that a `*` range picks by its tag (RQ9 (a)), one request more. Note for later |
+
+### Mutation gap tests 269c3 (test agent)
+
+Revert check (`research/slice-269c3-revert/RESULT.md`): 12 mutants, 10 killed, 2 gap tests. M5: `NewestLineTest` expect 6 (the 6 rows of `Fetch.unbundler` with `selected` not installed, Q269c3-2 (a), RQ1). M8: L2 `outdated/rc35-outdated-member-pin` (`outdated --file apps/a/main.roc`: H is the pin of the current member a, Q269c3-1 (a); only the release list is read). Both pass with the code.
+
+### Answer Q269c3-4 (the user, 2026-12-03)
+
+`tln outdated` in a workspace with no current member: each member's row uses its own `roc:` pin as H (else `default-roc`); members of two lines show two windows. The lead's note: `rc35` with `--file apps/a/main.roc` no longer kills M8 (one shown member); a new case with no current member and members of two lines covers M8 and this answer.
+
+### 269c3 code, Q269c3-4 (code agent, 2026-12-03)
+
+| File | Change |
+| --- | --- |
+| `cli/lib/OutdatedFlow.roc` | `report!` gets `helds` (file, H) in place of one `held`: H of each shown member is its own `roc:` pin, else `default-roc`. `direct`: only release H read the release list only; release H and other H read both (new `both_releases!`); else as before. The keys of the facts are the ids of the D of any member; each row's `range_of` gets the H of its member |
+| `cli/lib/Nightlies.roc` | New `list_lines_stable_first!`: the release list first, then the nightlies, one `Facts.pin_all!` (the order of the rc36 proposal) |
+
+Results: check, fmt pass. l0: l0-20 6 of 6; only the 269d2 reds fail (l0-21, l0-5 `NoRankTest` 128 and 149, l0-8 `ToolchainTest` 665). L2 `outdated/ proxy/ setup/ consent/`: 47 pass, 4 fail (269d2 reds `proxy/px1`, `px5`, `setup/st8`, `st11`); rc34, rc35, rc36 pass. L3 `compilers/`: 23 pass, 1 fail (`px1-proxy`, 269d2). No dispute: the rc36 calls order is the one of the code.

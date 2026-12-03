@@ -96,12 +96,32 @@ Toolchain :: [].{
 		{ named: found.map(|r| r.id), auto: shown.map(|r| r.id).keep_if(chosen) }
 	}
 
-	## R-ST16, R-RU1, R-SO14 (slice 072a): the latest compiler in the channel: the newest release that the `nightly` switch and `min-release-age` allow. It is the last id of `auto` of `domain`.
+	## R-ST16, R-RU1, R-SO14 (slice 072a): the latest compiler in the channel: the newest release that the `nightly` switch and `min-release-age` allow, from `auto` of `domain`.
 	## `Err(Empty)` when `auto` is empty (no release, all too new, or the switch is off and the list has no release `X.Y.Z`). `tln setup` (R-ST16) and R-SO14 outside a project (slice 072b) use it.
+	## Slice 269d2 (B7, RQ1 (a), RQ6 (c), Q649, Q651 (F)): `Toolchain.newest_auto` of `auto`: the newest allowed release by version, else the newest allowed nightly. The order of the list does not matter.
 	latest : { releases : List(Nightlies.Release), now : U64, min_age : U64, nightly : Bool, exclude : List(Str) } -> Try(Str, [Empty])
-	latest = |facts| match Toolchain.domain(facts).auto.last() {
+	latest = |facts| Toolchain.newest_auto({ ids: Toolchain.domain(facts).auto, times: facts.releases.map(|r| { id: r.id, published_at: r.published_at }) })
+
+	## Slice 269d2 (B7, RQ1 (a)): the newest of `ids` with no held compiler (`Pin.newest`: the releases by version first, then the nightlies). Ids of no line only (a twin, a prerelease): the last id. Of 2 ids that `Pin.newest` finds equal the later one in `ids` wins (the old rule: the last id of `auto`).
+	newest_auto : { ids : List(Str), times : List({ id : Str, published_at : U64 }) } -> Try(Str, [Empty])
+	newest_auto = |facts| match Pin.newest({ ids: facts.ids.rev(), held: Err(None), times: facts.times }) {
 		Ok(id) => Ok(id)
-		Err(_) => Err(Empty)
+		Err(None) => match facts.ids.last() {
+			Ok(id) => Ok(id)
+			Err(_) => Err(Empty)
+		}
+	}
+
+	## Slice 269d2 (B7, RQ6 (c), Q651 (F), R-OUT2; the text is a proposal, TW24): the note of the start default (`setup`, `init`, R-SO14) when the pick `id` is not a release and `releases` (the list of the host) has a release `X.Y.Z` that Talon can select
+	## (no prerelease, no version over the limits). The caller prints `note: <text>` (`RocInstall.print_note!`). Else `Err(None)`.
+	start_note : { id : Str, releases : List(Nightlies.Release) } -> Try(Str, [None])
+	start_note = |facts| {
+		candidate = |id| PinOrder.is_release(id) and !PinOrder.over_limit(id)
+		if !PinOrder.is_release(facts.id) and facts.releases.any(|r| candidate(r.id)) {
+			Ok("no compiler release is old enough or allowed. Talon takes the newest allowed nightly: ${facts.id}.")
+		} else {
+			Err(None)
+		}
 	}
 
 	## Slice 277a (Q277-9 (a), Q277a-3 (a), TW24 proposal): the note after a twin download. No `note: `-less form and no line end. A plain id: `Err(None)`.
@@ -128,13 +148,25 @@ Toolchain :: [].{
 	##
 	## An installed compiler is not looked at: the caller found that none is in the range (`Compiler.select`). A compiler that the user names is not limited by the switch or `min-release-age` (R-NS4), and this function is
 	## never called for it.
-	range_pick : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str) } -> Try(Str, [NoneKnown])
+	##
+	## Slice 269c3 (B13, RQ1 (a), RQ2 (a), Q648): step 4 is `Pin.newest` over the allowed ids with `held` (the held compiler H, the `default-roc` of rank 6; absent or `""`: none): the line of H first, else the releases first, a nightly only
+	## when no release is allowed. In a line the newest by `Pin.order` (a release by version, 2 nightlies of one day by `published_at`). A `>=` bound admits its own line only (step 3), so `held` never crosses it.
+	## Ids of no line that `Pin.newest` does not take (a prerelease, a twin): the old date order (`Pin.sort_order`) over the allowed ids.
+	range_pick : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str), held ?: Str } -> Try(Str, [NoneKnown])
 	range_pick = |facts| {
 		times = facts.releases.map(|r| { id: r.id, published_at: r.published_at })
-		newest = |best, id| if (Pin.sort_order({ a: id, b: best, times }) == After) id else best
-		match Toolchain.range_allowed(facts).map(|r| r.id) {
-			[first, .. as rest] => Ok(rest.fold(first, newest))
-			[] => Err(NoneKnown)
+		allowed = Toolchain.range_allowed({ releases: facts.releases, req: facts.req, now: facts.now, min_age: facts.min_age, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude }).map(|r| r.id)
+		held = match facts.?held {
+			Ok(id) if !id.is_empty() => Ok(id)
+			_ => Err(None)
+		}
+		by_date = |best, id| if (Pin.sort_order({ a: id, b: best, times }) == After) id else best
+		match Pin.newest({ ids: allowed, held, times }) {
+			Ok(id) => Ok(id)
+			Err(None) => match allowed {
+				[first, .. as rest] => Ok(rest.fold(first, by_date))
+				[] => Err(NoneKnown)
+			}
 		}
 	}
 

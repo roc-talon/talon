@@ -1,0 +1,345 @@
+env_all
+clock
+platform
+read_files $WORK/h1/.config/talon/config.toml
+list_dirs $WORK/h1/.cache/roc/toolchains
+read_files $WORK/h1/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h1/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h1/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+db_write $WORK/h1/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+read_files $WORK/h1/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/0.0.2
+read_files $WORK/h1/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h1/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
+  User-Agent: tln/0.0.2
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h1/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h1/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $WORK/h1/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+lock $WORK/h1/.cache/roc/toolchains/0.1.1 nowait: held
+list_dirs $WORK/h1/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.1/roc-linux_x86_64-0.1.1.tar.gz
+sha256_file $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz -C $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc
+list_dirs $WORK/h1/.cache/roc
+write_atomic $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc check $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h1/.cache/roc
+delete $WORK/h1/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/.talon.json
+lock $WORK/h1/.config/talon/config.toml nowait: held
+read_files $WORK/h1/.config/talon/config.toml
+read_files $WORK/h1/.config/talon/config.toml
+write_atomic $WORK/h1/.config/talon/config.toml
+unlock $WORK/h1/.config/talon/config.toml
+rename $WORK/h1/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp $WORK/h1/.cache/roc/toolchains/0.1.1
+unlock $WORK/h1/.cache/roc/toolchains/0.1.1
+clock
+platform
+read_files $WORK/h2/.config/talon/config.toml
+list_dirs $WORK/h2/.cache/roc/toolchains
+read_files $WORK/h2/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h2/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+db_write $WORK/h2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+read_files $WORK/h2/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/0.0.2
+read_files $WORK/h2/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h2/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
+  User-Agent: tln/0.0.2
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h2/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h2/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $WORK/h2/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+lock $WORK/h2/.cache/roc/toolchains/0.1.0 nowait: held
+list_dirs $WORK/h2/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.0/roc-linux_x86_64-0.1.0.tar.gz
+sha256_file $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz -C $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc
+list_dirs $WORK/h2/.cache/roc
+write_atomic $WORK/h2/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h2/.cache/roc/talon/tmp/0123456789abcdef $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc check $WORK/h2/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h2/.cache/roc
+delete $WORK/h2/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/.talon.json
+lock $WORK/h2/.config/talon/config.toml nowait: held
+read_files $WORK/h2/.config/talon/config.toml
+read_files $WORK/h2/.config/talon/config.toml
+write_atomic $WORK/h2/.config/talon/config.toml
+unlock $WORK/h2/.config/talon/config.toml
+rename $WORK/h2/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp $WORK/h2/.cache/roc/toolchains/0.1.0
+unlock $WORK/h2/.cache/roc/toolchains/0.1.0
+clock
+platform
+read_files $WORK/h3/.config/talon/config.toml
+list_dirs $WORK/h3/.cache/roc/toolchains
+read_files $WORK/h3/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h3/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+db_write $WORK/h3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+read_files $WORK/h3/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/0.0.2
+read_files $WORK/h3/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h3/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
+  User-Agent: tln/0.0.2
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h3/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h3/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $WORK/h3/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+lock $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb nowait: held
+list_dirs $WORK/h3/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-12-06-bbbbbbb/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz
+sha256_file $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz -C $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc
+list_dirs $WORK/h3/.cache/roc
+write_atomic $WORK/h3/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h3/.cache/roc/talon/tmp/0123456789abcdef $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc check $WORK/h3/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h3/.cache/roc
+delete $WORK/h3/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/.talon.json
+lock $WORK/h3/.config/talon/config.toml nowait: held
+read_files $WORK/h3/.config/talon/config.toml
+read_files $WORK/h3/.config/talon/config.toml
+write_atomic $WORK/h3/.config/talon/config.toml
+unlock $WORK/h3/.config/talon/config.toml
+rename $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb
+unlock $WORK/h3/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb
+clock
+platform
+read_files $WORK/h4/.config/talon/config.toml
+list_dirs $WORK/h4/.cache/roc/toolchains
+read_files $WORK/h4/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h4/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h4/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+db_write $WORK/h4/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+read_files $WORK/h4/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/0.0.2
+read_files $WORK/h4/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h4/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
+  User-Agent: tln/0.0.2
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h4/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h4/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $WORK/h4/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+lock $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb nowait: held
+list_dirs $WORK/h4/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-12-06-bbbbbbb/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz
+sha256_file $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz -C $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-12-06-bbbbbbb.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc
+list_dirs $WORK/h4/.cache/roc
+write_atomic $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/roc check $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h4/.cache/roc
+delete $WORK/h4/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp/.talon.json
+lock $WORK/h4/.config/talon/config.toml nowait: held
+read_files $WORK/h4/.config/talon/config.toml
+read_files $WORK/h4/.config/talon/config.toml
+write_atomic $WORK/h4/.config/talon/config.toml
+unlock $WORK/h4/.config/talon/config.toml
+rename $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb.0123456789abcdef.tmp $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb
+unlock $WORK/h4/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb
+clock
+platform
+read_files $WORK/h5/.config/talon/config.toml
+list_dirs $WORK/h5/.cache/roc/toolchains
+read_files $WORK/h5/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h5/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+db_write $WORK/h5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+read_files $WORK/h5/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/0.0.2
+read_files $WORK/h5/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h5/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
+  User-Agent: tln/0.0.2
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h5/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h5/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $WORK/h5/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+lock $WORK/h5/.cache/roc/toolchains/0.1.1 nowait: held
+list_dirs $WORK/h5/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.1/roc-linux_x86_64-0.1.1.tar.gz
+sha256_file $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz -C $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc
+list_dirs $WORK/h5/.cache/roc
+write_atomic $WORK/h5/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h5/.cache/roc/talon/tmp/0123456789abcdef $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc check $WORK/h5/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h5/.cache/roc
+delete $WORK/h5/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/.talon.json
+lock $WORK/h5/.config/talon/config.toml nowait: held
+read_files $WORK/h5/.config/talon/config.toml
+read_files $WORK/h5/.config/talon/config.toml
+write_atomic $WORK/h5/.config/talon/config.toml
+unlock $WORK/h5/.config/talon/config.toml
+rename $WORK/h5/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp $WORK/h5/.cache/roc/toolchains/0.1.1
+unlock $WORK/h5/.cache/roc/toolchains/0.1.1
+clock
+platform
+read_files $WORK/h6/.config/talon/config.toml
+list_dirs $WORK/h6/.cache/roc/toolchains
+read_files $WORK/h6/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h6/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h6/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
+db_write $WORK/h6/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
+clock
+platform
+read_files $WORK/h7/.config/talon/config.toml
+list_dirs $WORK/h7/.cache/roc/toolchains
+read_files $WORK/h7/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+clock
+platform
+read_files $WORK/h8/.config/talon/config.toml
+list_dirs $WORK/h8/.cache/roc/toolchains
+read_files $WORK/h8/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h8/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $WORK/h8/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+db_write $WORK/h8/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=5
+db_query $WORK/h8/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4
+read_files $WORK/h8/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/0.0.2
+read_files $WORK/h8/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h8/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
+  User-Agent: tln/0.0.2
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h8/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $WORK/h8/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $WORK/h8/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+lock $WORK/h8/.cache/roc/toolchains/0.1.1 nowait: held
+list_dirs $WORK/h8/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.1/roc-linux_x86_64-0.1.1.tar.gz
+sha256_file $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz -C $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc
+list_dirs $WORK/h8/.cache/roc
+write_atomic $WORK/h8/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h8/.cache/roc/talon/tmp/0123456789abcdef $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc check $WORK/h8/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h8/.cache/roc
+delete $WORK/h8/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/.talon.json
+lock $WORK/h8/.config/talon/config.toml nowait: held
+read_files $WORK/h8/.config/talon/config.toml
+read_files $WORK/h8/.config/talon/config.toml
+write_atomic $WORK/h8/.config/talon/config.toml
+unlock $WORK/h8/.config/talon/config.toml
+rename $WORK/h8/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp $WORK/h8/.cache/roc/toolchains/0.1.1
+unlock $WORK/h8/.cache/roc/toolchains/0.1.1
+clock
+platform
+read_files $WORK/h9/.config/talon/config.toml
+list_dirs $WORK/h9/.cache/roc/toolchains
+list_dirs $WORK/h9/.cache/roc/talon/index/github/roc-lang/nightlies
+programs gh
+http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h9/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $WORK/h9/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+list_dirs $WORK/h9/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $WORK/h9/.cache/roc/talon/index/github/roc-lang/roc/1.json $WORK/h9/.cache/roc/talon/index/github/roc-lang/roc/1.meta
+db_query $WORK/h9/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
+db_write $WORK/h9/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
+lock $WORK/h9/.cache/roc/toolchains/0.1.1 nowait: held
+list_dirs $WORK/h9/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.1/roc-linux_x86_64-0.1.1.tar.gz
+sha256_file $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - tar -xf $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz -C $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp --strip-components=1
+delete $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc-linux_x86_64-0.1.1.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc
+list_dirs $WORK/h9/.cache/roc
+write_atomic $WORK/h9/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $WORK/h9/.cache/roc/talon/tmp/0123456789abcdef $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/roc check $WORK/h9/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $WORK/h9/.cache/roc
+delete $WORK/h9/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp/.talon.json
+lock $WORK/h9/.config/talon/config.toml nowait: held
+read_files $WORK/h9/.config/talon/config.toml
+read_files $WORK/h9/.config/talon/config.toml
+write_atomic $WORK/h9/.config/talon/config.toml
+unlock $WORK/h9/.config/talon/config.toml
+rename $WORK/h9/.cache/roc/toolchains/0.1.1.0123456789abcdef.tmp $WORK/h9/.cache/roc/toolchains/0.1.1
+unlock $WORK/h9/.cache/roc/toolchains/0.1.1
+clock
+platform
+read_files $WORK/h10/.config/talon/config.toml
+list_dirs $WORK/h10/.cache/roc/toolchains
+read_files $WORK/h10/.cache/roc/talon/index/registry/https_registry.roc-talon.org/toolchains.json
+http_get https://registry.roc-talon.org/v1/toolchains?after=0
+  User-Agent: tln/0.0.2

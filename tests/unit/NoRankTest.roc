@@ -122,3 +122,42 @@ expect {
 	dbg bad_texts
 	bad_rows == [] and bad_texts == []
 }
+
+# R-SO14 R-EF1 RQ1 RQ6 Q649 Q651 (F) Q672 (slice 269d2, B7): the pick with two lines. Outside a project the pick is the newest RELEASE of `auto` (by version), else the last nightly: a release is chosen before a newer nightly (`init` and R-SO14 try all releases, then the nightlies, the user 2026-12-02). In a project whose hashes have no fact the
+# pick is the same. The order of `auto` does not change it. RED today: the last id of `auto`. The case of a project with facts and two lines is a question (Q269d2-2 of docs/slices/269d-release-registry-client.md): not asserted.
+expect {
+	r0 = "0.1.0"
+	r1 = "0.1.1"
+	r10 = "0.1.10"
+	r9 = "0.1.9"
+	rows = [
+		("outside: the release, not the newer nightly", NoRank.pick({ auto: [r0, r1, n1, n2], scope: Outside, facts: [] }), Ok(r1)),
+		("outside: the order of auto does not matter", NoRank.pick({ auto: [n3, r1, n2, r0, n1], scope: Outside, facts: [] }), Ok(r1)),
+		("outside: by version, not by position: 0.1.10 after 0.1.9", NoRank.pick({ auto: [r10, r9, n3], scope: Outside, facts: [] }), Ok(r10)),
+		("outside: nightlies only, the last (as before)", NoRank.pick({ auto, scope: Outside, facts: [] }), Ok(n3)),
+		("outside: nothing", NoRank.pick({ auto: [], scope: Outside, facts: [] }), Err(Empty)),
+		("project with no fact: the release", NoRank.pick({ auto: [r0, r1, n1, n2, n3], scope: Project(["h1"]), facts: [] }), Ok(r1)),
+		("project with no hash: the release", NoRank.pick({ auto: [n1, r0, n3], scope: Project([]), facts: [] }), Ok(r0)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# R-SO14 R-EF1 R-EF3 RQ1 RQ6 Q649 Q651 (F) Q672 Q269d2-2 (a) (the user, 2026-12-03; slice 269d2, B7): a project whose hashes have facts, with 2 lines. The newest RELEASE with a recorded pass for each known hash comes first; else the newest nightly with evidence; else (no compiler suits)
+# the pick of no facts (the newest release, else the newest nightly). A release with no evidence loses to a nightly with evidence. RED today: the last id of `auto` that suits (a nightly with a pass is chosen before a release with a pass).
+expect {
+	r0 = "0.1.0"
+	r1 = "0.1.1"
+	all = [r0, r1, n1, n2, n3]
+	rows = [
+		("a pass on a release and on a newer nightly: the release", NoRank.pick({ auto: all, scope: Project(["h1"]), facts: [check_pass("h1", r0), check_pass("h1", n3)] }), Ok(r0)),
+		("a pass on 2 releases: the newest of them", NoRank.pick({ auto: all, scope: Project(["h1"]), facts: [check_pass("h1", r0), check_pass("h1", r1), check_pass("h1", n3)] }), Ok(r1)),
+		("a pass on nightlies only: the newest nightly with evidence, not a release with none", NoRank.pick({ auto: all, scope: Project(["h1"]), facts: [check_pass("h1", n1), check_pass("h1", n2)] }), Ok(n2)),
+		("2 hashes: the release that passes for both", NoRank.pick({ auto: all, scope: Project(["h1", "h2"]), facts: [check_pass("h1", r0), check_pass("h1", r1), check_pass("h2", r0), check_pass("h2", n3)] }), Ok(r0)),
+		("a known hash fails everywhere: as with no facts, the newest release", NoRank.pick({ auto: all, scope: Project(["h1"]), facts: [fact("h1", r1, "any", Fail), fact("h1", n3, "any", Fail)] }), Ok(r1)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}

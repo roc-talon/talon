@@ -1,0 +1,6 @@
+== setup --json env:HOME={w}/home env:PATH={w}/home/.local/bin:/usr/bin
+{"schema":1,"command":"setup","ok":true,"data":{"bin_dir":"$HOME/.local/bin","entries":[{"name":"tln","action":"made","form":"hard-link"},{"name":"roc","action":"made","form":"hard-link"}],"roc_old":false,"path":"on-path","path_files":[],"completion":"none","default_roc":{"action":"repaired","id":"nightly-2026-10-18-aaaaaaa"}},"error":null}
+exit 0
+== setup --json env:HOME={w}/home2 env:PATH={w}/home2/.local/bin:/usr/bin
+{"schema":1,"command":"setup","ok":true,"data":{"bin_dir":"$HOME2/.local/bin","entries":[{"name":"tln","action":"made","form":"hard-link"},{"name":"roc","action":"made","form":"hard-link"}],"roc_old":false,"path":"on-path","path_files":[],"completion":"none","default_roc":{"action":"repaired","id":"0.1.0"}},"error":null}
+exit 0

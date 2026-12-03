@@ -1,0 +1,2 @@
+setup
+setup env:HOME={w}/home2 env:PATH={w}/home2/.local/bin:/usr/bin

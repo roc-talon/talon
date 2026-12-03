@@ -8,6 +8,7 @@ import Index
 import JsonDoc
 import Opts
 import Pick
+import Pin
 import Vars
 import ProbeRange
 
@@ -78,8 +79,17 @@ Outdated :: [].{
 
 	## The nightly range of the hash on the compiler list `domain` (R-PB3): `ProbeRange.found` with no askable release, so it reads facts only. An empty `domain` is `Unread`.
 	## Slice 206e3 (R-EP15): `epochs` go to `ProbeRange.Input.epochs` (`[]` with no registry answer).
-	range_of : { hash : Str, domain : List(Str), facts : List(Db.Fact), epochs : List(Epochs.Interval) } -> Outdated.NightlyRange
-	range_of = |x| if (x.domain.is_empty()) Unread else Known(ProbeRange.found({ hash: x.hash, domain: x.domain, askable: [], facts: x.facts, epochs: x.epochs }))
+	## Slice 269c3 (B14, F25, Q648, Q269c3-1 (a)): `held` is the compiler H (the `roc:` pin of the member, else `default-roc`). D is then the ids of `domain` in the line of H (`Pin.same_line`): a compiler of the other line is no part of the column.
+	## Absent, `""` or an id of no line: D is `domain` as it is.
+	range_of : { hash : Str, domain : List(Str), facts : List(Db.Fact), epochs : List(Epochs.Interval), held ?: Str } -> Outdated.NightlyRange
+	range_of = |x| {
+		domain = Outdated.held_domain(x.domain, x.?held ?? "")
+		if (domain.is_empty()) Unread else Known(ProbeRange.found({ hash: x.hash, domain, askable: [], facts: x.facts, epochs: x.epochs }))
+	}
+
+	## Slice 269c3 (B14): the ids of `domain` in the line of `held`. `held` `""` or of no line: `domain` as it is.
+	held_domain : List(Str), Str -> List(Str)
+	held_domain = |domain, held| if (Pin.same_line(held, held)) domain.keep_if(|id| Pin.same_line(id, held)) else domain
 
 	## The cell of the range. `<from> .. <to>`, with a `?` after an end that is not a real fact (R-PB4). No real pass: `none known`. No list: `-`.
 	range_text : Outdated.NightlyRange -> Str

@@ -73,6 +73,16 @@ Launch :: [].{
 		_ => []
 	}
 
+	## Slice 269c3 (B12, R-NS1, R-SO24, Q269c3-3 (a)): the `published_at` of the installed compilers for `Compiler.newest_installed`. One `read_files!` of the `.talon.json` of each id of `installed` (in its order),
+	## only when `Compiler.needs_times(installed)` holds (2 nightlies of one day). Else no call and `[]`.
+	newest_times! : Fx, Roots, List(Str) => List({ id : Str, published_at : U64 })
+	newest_times! = |fx, roots, installed| if Compiler.needs_times(installed) {
+		paths = installed.map(|id| Roots.item(roots, ToolchainMeta(id)))
+		Compiler.times(installed.map2(fx.read_files!(paths), |id, text| { id, text }))
+	} else {
+		[]
+	}
+
 	## Slice 241 (R-CH7, R-CH13): as `toolchains!`, with the installed user-channel builds. A run that holds a user build (a pin `=<user id>`) finds it here. One `list_dirs!` call.
 	toolchains_all! : Fx, Roots => List(Str)
 	toolchains_all! = |fx, roots| match fx.list_dirs!([Text.join(roots.cache, "toolchains")]) {

@@ -22,9 +22,11 @@ import Outdated
 import PickFlow
 import PickIndex
 import PickLoop
+import Pin
 import ResolveBase
 import ResolveLoad
 import ShareHook
+import Toolchain
 import Vars
 
 ## The command code of `tln outdated` (slice 040, R-CM6, TESTING.md 2.2 part C). The pure part is `Outdated`. It resolves nothing, runs no probe, downloads no archive and no compiler, and writes no header and no `talon.toml`.
@@ -114,7 +116,10 @@ flow! = |fx, args| {
 	}
 	# Slice 206e4 (R-SH4, Design Q533): a failure after the closure answer carries the run.
 	ran = ShareHook.ran_of(request, { notes: Bool.True, second: Err(NotRead) })
-	reported = report!(fx, request, { names, built, shown, vars, settings, listed }).map_err(|fail| ShareHook.attach(fail, ran, Bool.False))?
+	# Slice 269c3 (B14, Q269c3-1 (a), Q269c3-4): H of each shown member is its own `roc:` pin, else `default-roc`, else none (`""`).
+	default = loaded.config.default_roc ?? ""
+	helds = shown.map(|file| (file, loaded.members.find_first(|m| m.file == file).map_ok(|m| m.locked.roc ?? default) ?? default))
+	reported = report!(fx, request, { names, built, shown, vars, settings, listed, helds }).map_err(|fail| ShareHook.attach(fail, ran, Bool.False))?
 	# Slice 254 (R-PU30, Q254-5): the owner notes, after the table text is built and before the index notes; printed in `run!` as a warning (Q254-4).
 	owners = AuditResolve.owner_docs(request, loaded.members.keep_if(|m| shown.contains(m.file)), Err(NotRead))
 	Ok({ members: reported.members, moved: reported.moved, pins: Outdated.pins_of(vars), owners, ran, fell: ResolveBase.fell_of(request) })
@@ -122,7 +127,7 @@ flow! = |fx, args| {
 
 # Steps 9 to the end of the table above: the candidates, the compiler list and the facts of the rows that are behind.
 # Slice 252 (R-PU28, Q252-9, section 7a): `moved` are the names with a successor, from the `repos` items of the answer (or of the kept copies with `--offline`). Their rows are shown also when they are not behind.
-report! : Fx, ResolveBase.Request, { names : List(Str), built : { vars : List(Vars.Var), wants : List(Vars.Want) }, shown : List(Str), vars : List(Vars.Var), settings : ResolveBase.Settings, listed : Try(List(Nightlies.Release), [NotRead]) } => Try({ members : List(Outdated.Member), moved : List(Outdated.Moved) }, Fail)
+report! : Fx, ResolveBase.Request, { names : List(Str), built : { vars : List(Vars.Var), wants : List(Vars.Want) }, shown : List(Str), vars : List(Vars.Var), settings : ResolveBase.Settings, listed : Try(List(Nightlies.Release), [NotRead]), helds : List((Str, Str)) } => Try({ members : List(Outdated.Member), moved : List(Outdated.Moved) }, Fail)
 report! = |fx, request, ctx| {
 	names = ctx.names
 	built = ctx.built
@@ -141,17 +146,55 @@ report! = |fx, request, ctx| {
 	pending = shown.map(|file| pending_of(file, vars, found, { now: request.now, min_age: settings.min_age, exclude: settings.exclude, moved }))
 	behind = pending.join_map(|p| p.rows)
 	# R-DI1, D8: the compiler list and the facts are read only when a row is behind.
+	# Slice 269c3 (B14, Q648, Q269c3-4): in `direct` mode the lists of the lines of the H of the members: only releases H read the release list of `roc-lang/roc` only;
+	# releases H and others read both (the release list first, `Nightlies.list_lines_stable_first!`); else the list as before.
+	helds = ctx.helds.map(|(_, h)| h)
+	release_h = helds.any(|h| Pin.same_line(h, "0.0.0"))
+	other_h = helds.any(|h| !Pin.same_line(h, "0.0.0"))
+	direct = is_direct(ResolveBase.list_first(request))
 	releases = match listed {
 		Ok(list) => list
-		Err(NotRead) => if (behind.is_empty()) [] else PickLoop.releases!(fx, request)
+		Err(NotRead) if behind.is_empty() => []
+		Err(NotRead) if direct and release_h and !other_h => stable_releases!(fx, request)
+		Err(NotRead) if direct and release_h and other_h => both_releases!(fx, request)
+		Err(NotRead) => PickLoop.releases!(fx, request)
 	}
 	listed_d = Nightlies.candidates(releases)
-	domain = listed_d.map(|r| r.id)
+	# Slice 269c3 (B14, F25): the D of a member is the line of its H only (`Outdated.held_domain`). The keys of the facts are the ids of the D of any shown member.
+	all_ids = listed_d.map(|r| r.id)
+	domain = all_ids.keep_if(|id| helds.any(|h| !Outdated.held_domain([id], h).is_empty()))
+	held_of = |file| ctx.helds.find_first(|(f, _)| f == file).map_ok(|(_, h)| h) ?? ""
 	hashes = behind.map(|r| r.hash).fold([], |found_hashes, hash| if (found_hashes.contains(hash)) found_hashes else found_hashes.append(hash))
 	local = Facts.load!(fx, { roots: request.roots, keys: hashes.join_map(|hash| domain.map(|id| { hash, nightly: id, target: "any" })) })?
 	ranged = evidence_of(request.index, listed_d, local)
-	members = pending.map(|p| { file: p.file, rows: p.rows.map(|r| { ..r.row, range: Outdated.range_of({ hash: r.hash, domain, facts: ranged.facts, epochs: ranged.epochs }) }), fixed: p.fixed })
+	members = pending.map(|p| { file: p.file, rows: p.rows.map(|r| { ..r.row, range: Outdated.range_of({ hash: r.hash, domain, facts: ranged.facts, epochs: ranged.epochs, held: held_of(p.file) }) }), fixed: p.fixed })
 	Ok({ members, moved })
+}
+
+# Slice 269c3 (Q269c3-4): both lists, the release list first (`Nightlies.list_lines_stable_first!`). A list that cannot be read is empty, as `PickLoop.releases!`.
+both_releases! : Fx, ResolveBase.Request => List(Nightlies.Release)
+both_releases! = |fx, request| match Toolchain.host(fx.platform!()) {
+	Ok(host) => match Nightlies.list_lines_stable_first!(fx, { net: request.net, roots: request.roots, now: request.?real ?? request.now, offline: request.offline, host }) {
+		Ok(found) => found.releases
+		Err(_) => []
+	}
+	Err(_) => []
+}
+
+is_direct : Nightlies.Source -> Bool
+is_direct = |source| match source {
+	Direct => Bool.True
+	_ => Bool.False
+}
+
+# Slice 269c3 (B14): the release list of `roc-lang/roc` (`Nightlies.list_stable!`). A list that cannot be read is empty, as `PickLoop.releases!`.
+stable_releases! : Fx, ResolveBase.Request => List(Nightlies.Release)
+stable_releases! = |fx, request| match Toolchain.host(fx.platform!()) {
+	Ok(host) => match Nightlies.list_stable!(fx, { net: request.net, roots: request.roots, now: request.?real ?? request.now, offline: request.offline, host }) {
+		Ok(found) => found.releases
+		Err(_) => []
+	}
+	Err(_) => []
 }
 
 # Slice 206e3 (R-EP12, R-EP15, R-EF3, R-PB3): the facts and the epochs of the `nightly range` column. With an `Answer` index: the local rows first, then the rank 2 rows of the `runs` and `nearest` of the answer on D (`Matrix.real`: rank 1 wins, a `bot` row wins),

@@ -227,12 +227,15 @@ go! = |fx| {
 	# R-SO24 case 3: the list is always read, as rank 6 can take the newest installed compiler.
 	# Slice 241 (R-CH7, R-CH13): a pin `=<user id>` or `>=<user id>` sees the installed user builds.
 	installed = if (Channel.user_range(loaded.req_text).is_ok()) Launch.toolchains_all!(fx, roots) else Launch.toolchains!(fx, roots)
-	times = if (loaded.req.is_ok() and !installed.is_empty()) Base.times!(fx, roots, installed) else []
+	ranged_times = if (loaded.req.is_ok() and !installed.is_empty()) Base.times!(fx, roots, installed) else []
+	# Slice 269c3 (B12, R-SO24, Q269c3-3 (a)): rank 6 with no `default-roc` and 2 installed nightlies of one day reads the times too (one `read_files!`, the same place).
+	first = Base.facts({ argument: split.argument, toolchain, loaded, env_nightly: Common.nightly_of(env), installed, times: ranged_times })
+	times = if (Compiler.newest_needs_times(first)) Base.times!(fx, roots, installed) else ranged_times
 	# Slice 241 (R-CH6, R-CH11, Design Q615 item 2): the trust of the pin, before any request and before the consent. Not for `roc +<id>` or `ROC_TOOLCHAIN` (they select before the range).
 	if !early {
 		Base.pin_trust!(fx, { text: loaded.req_text, installed, times, config: loaded.channels, project: loaded.project_channels })?
 	}
-	facts = Base.facts({ argument: split.argument, toolchain, loaded, env_nightly: Common.nightly_of(env), installed, times })
+	facts = { ..first, times }
 	# Slice 277b (Q277-1 (a)): the setting `safe-roc`. An early run reads no `config.toml`, and its ranks 1 and 2 are never mapped (Q277-2 (b)).
 	safe = SafeRoc.switch({ env: SafeRoc.env_of(env), config: loaded.config_safe })
 	picked = choose!(fx, { roots, env, pin: loaded.pin, facts, safe })?
@@ -369,6 +372,6 @@ ranged! = |fx, run| {
 	}
 	now = if (run.off) Clock.now!(fx, run.env)? else run.now
 	switch = Pin.switch({ env: Common.nightly_of(run.env), toml: loaded.toml_nightly, config: loaded.config_nightly })
-	id = RocInstall.range_id!(fx, { roots: run.roots, net: Net.from_env(run.env), now, offline: Bool.False, req, req_text: loaded.req_text, min_age: loaded.min_age, exclude: loaded.exclude, snapshot: Err(None), switch, registry: Err(None), channels: loaded.channels, config: loaded.config_registry })?.id
+	id = RocInstall.range_id!(fx, { roots: run.roots, net: Net.from_env(run.env), now, offline: Bool.False, req, req_text: loaded.req_text, min_age: loaded.min_age, exclude: loaded.exclude, snapshot: Err(None), switch, registry: Err(None), channels: loaded.channels, config: loaded.config_registry, held: loaded.default ?? "" })?.id
 	Ok({ id, rank: Range, state: Missing })
 }

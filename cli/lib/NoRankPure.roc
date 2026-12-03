@@ -14,16 +14,20 @@ NoRankPure :: [].{
 	Scope : [Outside, Project(List(Str))]
 
 	pick : { auto : List(Str), scope : NoRankPure.Scope, facts : List(Db.Fact) } -> Try(Str, [Empty])
-	pick = |run| match run.auto.last() {
-		Err(_) => Err(Empty)
-		Ok(latest) => match run.scope {
-			Outside => Ok(latest)
-			Project(hashes) => {
-				checks = run.facts.keep_if(|f| f.target == "any")
-				known = hashes.keep_if(|hash| checks.any(|f| f.hash == hash))
-				passes = |hash, id| checks.any(|f| f.hash == hash and f.outcome == Pass and Pin.same_id(f.nightly, id))
-				suits = run.auto.keep_if(|id| known.all(|hash| passes(hash, id)))
-				Ok(suits.last() ?? latest)
+	pick = |run| {
+		# Slice 269d2 (B7, RQ1 (a), RQ6, Q649, Q269d2-2 (a)): the newest release first (by version), then the newest nightly; the order of `auto` does not matter.
+		newest = |ids| Toolchain.newest_auto({ ids, times: [] })
+		match newest(run.auto) {
+			Err(_) => Err(Empty)
+			Ok(latest) => match run.scope {
+				Outside => Ok(latest)
+				Project(hashes) => {
+					checks = run.facts.keep_if(|f| f.target == "any")
+					known = hashes.keep_if(|hash| checks.any(|f| f.hash == hash))
+					passes = |hash, id| checks.any(|f| f.hash == hash and f.outcome == Pass and Pin.same_id(f.nightly, id))
+					suits = run.auto.keep_if(|id| known.all(|hash| passes(hash, id)))
+					Ok(newest(suits) ?? latest)
+				}
 			}
 		}
 	}

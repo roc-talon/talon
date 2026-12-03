@@ -151,7 +151,9 @@ Base :: [].{
 		read = if (toolchain.is_ok()) Ok(Base.no_facts) else Base.load!(fx, run.roots, found, Given(run.config))
 		loaded = read?
 		times = if (loaded.req.is_ok() and !run.installed.is_empty()) Base.times!(fx, run.roots, run.installed) else []
-		compiler = Base.facts({ argument: Err(Unset), toolchain, loaded, env_nightly: Common.nightly_of(run.env), installed: run.installed, times })
+		first = Base.facts({ argument: Err(Unset), toolchain, loaded, env_nightly: Common.nightly_of(run.env), installed: run.installed, times })
+		# Slice 269c3 (B12, Q269c3-3 (a)): rank 6 with 2 installed nightlies of one day reads the times.
+		compiler = if (Compiler.newest_needs_times(first)) { ..first, times: Base.times!(fx, run.roots, run.installed) } else first
 		match Base.choose!(fx, { roots: run.roots, env: run.env, pin: loaded.pin, facts: compiler }).selected {
 			Ok(sel) => Ok({ base: Ok(sel.id), hashes: loaded.hashes, range: Err(None) })
 			Err(NoCompiler) => Ok({ base: Err(None), hashes: loaded.hashes, range: Err(None) })

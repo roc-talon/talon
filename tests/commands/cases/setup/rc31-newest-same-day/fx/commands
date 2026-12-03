@@ -1,0 +1,2 @@
+setup --json env:HOME={w}/home env:PATH={w}/home/.local/bin:/usr/bin
+setup --json env:HOME={w}/home2 env:PATH={w}/home2/.local/bin:/usr/bin

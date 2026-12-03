@@ -460,6 +460,34 @@ Nightlies :: [].{
 		Ok({ releases: kept, source: found.source, changed, dropped: list.keep_if(|release| !kept.any(|k| k.id == release.id)), stable: read })
 	}
 
+	## Slice 269c3 (Q269c3-4, TW24 proposal of `outdated/rc36`): as `list_lines!`, with the release list of `roc-lang/roc` read first, then the list of the nightlies (`tln outdated` with members of 2 lines, the order of the members).
+	## A failure of the release list read, or a bad page of it, is the note `releases_note` on stderr, and the run goes on with the nightlies only. Then one `Facts.pin_all!` for the rows of both lists.
+	list_lines_stable_first! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release), stable : Bool }, Fail)
+	list_lines_stable_first! = |fx, facts| {
+		(stable, read) = match Github.releases!(fx, { net: facts.net, roots: facts.roots, owner: "roc-lang", repo: "roc", now: facts.now, offline: facts.offline }) {
+			Ok(got) => match Nightlies.stable_releases({ host: facts.host, pages: got.pages }) {
+				Ok(list) => (list, Bool.True)
+				Err(BadPage(n)) => {
+					fx.err!("${Nightlies.releases_note("page ${n.to_str()} of roc-lang/roc is not a release list")}\n")
+					([], Bool.False)
+				}
+			}
+			Err(fail) => {
+				fx.err!("${Nightlies.releases_note(fail.message)}\n")
+				([], Bool.False)
+			}
+		}
+		found = Github.releases!(fx, { net: facts.net, roots: facts.roots, owner: "roc-lang", repo: "nightlies", now: facts.now, offline: facts.offline })?
+		nightlies = match Nightlies.releases({ host: facts.host, pages: found.pages }) {
+			Ok(list) => list
+			Err(BadPage(n)) => return Err(Fail.new(Network, "page ${n.to_str()} of roc-lang/nightlies is not a release list"))
+		}
+		list = Nightlies.order(stable.concat(nightlies))
+		changed = Facts.pin_all!(fx, { roots: facts.roots, listed: Nightlies.pins({ host: facts.host, releases: list }) })?
+		kept = Nightlies.without_changed({ releases: list, changed })
+		Ok({ releases: kept, source: found.source, changed, dropped: list.keep_if(|release| !kept.any(|k| k.id == release.id)), stable: read })
+	}
+
 	## Slice 269c2 (B9, Q648, Q650 D7): as `list!`, for the release list of `roc-lang/roc` only (its cache dir `talon/index/github/roc-lang/roc/`). A search in the release line (`probe --range` with a release pin) reads no nightly list.
 	## A bad page is a failure of kind `Network`: `page <n> of roc-lang/roc is not a release list`.
 	list_stable! : Fx, { net : Net.Settings, roots : Roots, now : U64, offline : Bool, host : Host } => Try({ releases : List(Release), source : [Live, Cached(U64), Missing], changed : List(Facts.Change), dropped : List(Release) }, Fail)

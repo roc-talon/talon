@@ -204,3 +204,124 @@ Choices of the code (not in the tests; the review can change them):
 | D1 | Code is right. `YankrowsTest` `named_source` expects: put `yanked: []` in `base`, and write the "no set" case as a plain literal (a record update cannot add a field) |
 | D2 | Code is right. `YankrowsTest` `read_page`: annotate `row_text : Toolchain.Row -> Str` so `page_text([], ...)` compiles |
 | Choices in 7.8 | Accepted as proposals for the review (TW24): leaf time check only for release rows, after the proof and before any write; the file is written for a changed yank set only when it already has rows; `all_yanked` when the pick finds nothing and the yank removed at least one release of the line; the yank warning only for a named id |
+
+## 8. 269d2 tests (test agent, 2026-12-03)
+
+Status: tests red, for review. No code was changed (cli/, worker/, packages/ are as before). Scope: B6 (one list for the callers), B7 (the newest release as the first default of `setup`, `init`, R-SO14), B8 (the pin of `init`), B9 (R-RG9 during these choices), and Q269d1-4 (`@latest` in the line of the default with the registry list). Answers used: RQ6 (c), RQ14 (a) and the D4 ruling of 269b (direct mode: with no default and no compiler the release list is read too), RQ21 (a) as Q651 (D) applies it (exit 15, the existing text names `--registry direct`; RQ26 / Q669: only for a compiler download), RQ24 (b), Q269d1-4 (a). The L0 driver is `l0-21` (`l0-20` is 269c3).
+
+### 8.1 Plan
+
+| Layer | Test | Rules | B | State today |
+| --- | --- | --- | --- | --- |
+| L0 (existing driver `l0-8`) | `ToolchainTest`, the last `expect`: `Toolchain.latest` with 2 lines (12 rows): the newest allowed release by version, also when a nightly is newer by date; an older release when the newest is too young; no release allowed: the newest allowed nightly; prerelease and over-limit never; switch off; `min-release-age-exclude` | R-ST16, R-SO14, R-NS2, R-NS3, R-C7, R-C15, RQ1, RQ6, Q649, Q651 (F) | B7 | red (value) |
+| L0 (existing driver `l0-5`) | `NoRankTest`, the last `expect`: `NoRank.pick` with 2 lines (7 rows): outside a project and in a project with no fact, the release comes before a newer nightly; by version; order of `auto` does not matter | R-SO14, R-EF1, RQ1, RQ6, Q649 | B7 | red (value) |
+| L0 (new driver `l0-21`) | `StartpickTest`: `Toolchain.start_note` (new function, proposal): the note when the pick is a nightly and the list has a release candidate; none for a release pick, nightlies only, a prerelease, an over-limit version | RQ6 (c), Q651 (F), R-OUT2 | B7 | red (compile: the function does not exist) |
+| L2 `registry/rd30-latest-line-registry` | `roc install @latest` with the registry list: with a release default the pick is the newest allowed RELEASE (0.1.1, log checked, from roc-lang/roc), not the newer nightly; with a nightly default the newest nightly (run 2, guard) | RQ3 (a), RQ1, R-SO15, R-LV1, R-LV2, R-AP80, Q647, Q269d1-4 | B6, B7 | red (run 1) |
+| L2 `registry/rd31-setup-default-release` | `setup` with the registry list (N1, 0.1.0, 0.1.1, 0.1.2 too young, a newer nightly): `default-roc = "0.1.1"`, one registry GET, no GitHub call, no log call (nothing is downloaded) | R-ST16, R-SO15, R-SO24, R-NS3, R-C7, RQ6, Q649, Q651 (F) | B6, B7 | red |
+| L2 `registry/rd32-setup-no-release-fits` | the only release is too young: the newest allowed nightly, the note on stderr, exit 0 | R-ST16, R-C7, RQ6 (c), Q651 (F) | B7 | red |
+| L2 `registry/rd33-setup-registry-down` | the registry of `config.toml` answers 500: the unread note (the registry text), exit 0, no default, NO GitHub request although the fake GitHub has a release | R-ST16, R-RG9 (1), Q647, Q651 (D), RQ26 | B6, B9 | red |
+| L2 `registry/rd34-setup-direct-release` | `TALON_REGISTRY=direct`: both GitHub lists are read, the first default is the release 0.1.1. Run 2 (home2): the release list answers 500: the D7 note, the default is the newest nightly, no `no release is allowed` note | R-ST16, R-DI2, RQ14 (a), Q650 D7, D4 of 269b | B7 | red (run 1) |
+| L2 `registry/rd35-range-caret-release` | rank 4 (R-SO13) with `[toolchain] roc = "^0.1"` and the registry list: the newest allowed release in the range (0.1.1), log checked from the same read of the list (one GET), prompt, download from roc-lang/roc | R-SO13, R-NS7, R-LV1, R-IX4, Q647 | B6, B7 | green (GUARD: the code does it already) |
+| L2 `norank/nr3-release-first` (entry `norank`, the word `list:env` is new in `L2NoRank.roc`) | R-SO14 and `init` (which uses it with the scope Outside), 10 runs: (1) newest allowed release, log checked; (2) a yanked release is skipped: 0.1.0; (3) both allowed releases yanked: the nightly with the note; (4) only a young release: the nightly with the note; (5) switch off: the release; (6) switch off, no release: exit 10; (7) registry 500: exit 15, no GitHub; (8) a project with no fact: the release; (9) direct: both GitHub lists, release 0.1.1, no log; (10) the built-in default does not answer: exit 15, no fall back | R-SO14, R-SO15, R-SO23, R-SO24, R-NS2, R-NS3, R-C7, R-CV1, R-LV1, R-LV2, R-RG9, RQ1, RQ6, RQ14, RQ21, Q647, Q649, Q651 | B6, B7, B8, B9 | red (runs 1 to 5, 7, 8, 10; 6 and 9 differ too) |
+
+B8 (the pin of `init`): `init` takes its compiler from R-SO14 (`init/it4-nocompiler`: scope Outside) and the resolve writes the held compiler as `roc: <id>` (R-IN2, R-IN4). So `nr3` run 1 (the compiler is 0.1.1) is the pick; the pin text `roc: "0.1.1"` is the id as it is. No separate pure function exists for the pin, so no L0 row. The old project and the default are not changed: no code path writes a pin, so no new test (`init/it1-app` to `it3`, unchanged and green).
+
+Mutants (section 5): M5: rd31 and rd34 (setup reads the GitHub list); M6: nr3 run 1 and rd30 run 1 (a nightly is picked); M7: nr3 run 4 (a young release is taken by the age gate: it must not be); a mutant that checks no leaf for the pick of `NoRank.offer!`: nr3 runs 1, 2, 5, 8 (the `checkpoint` and tile calls), a mutant that reads the GitHub list in a registry run: nr3 run 7 and rd33.
+
+### 8.2 Proposals (TW24; the code agent may dispute, TW18)
+
+| Item | Proposal |
+| --- | --- |
+| `Toolchain.start_note : { id : Str, releases : List(Nightlies.Release) } -> Try(Str, [None])` | The text is `no compiler release is old enough or allowed. Talon takes the newest allowed nightly: <id>.` The caller prints `note: <text>` (`RocInstall.print_note!`) before the default is written (setup) or before the download line (R-SO14, `init`). Only when the pick is a nightly and the list has a release `X.Y.Z` (no prerelease, no over-limit version): so a run with nightlies only, or a list with no release, prints nothing new |
+| `Toolchain.latest` | The pick is `Pin.newest` of `auto` with no held compiler (releases by version, then nightlies, RQ1 (a)). `NoRankPure.pick` takes the same order. `auto` has no yanked id for setup, R-SO14 and `init` (the yank of 269d1 B11) |
+| The source of the list | `setup` reads `IndexQuery.list_source` (the environment and `config.toml`, no flag): a registry list (`Nightlies.list_of!`, no `fall: false`: RQ26) or, for `direct`, both GitHub lists (`Nightlies.list_lines!`, RQ14 (a)). `NoRank.ensure!` passes `list` of its `Start.Downloads` to `offer!` (today it does not: finding F-D2-1). `NoRank.offer!` runs the log check of the pick (`LogCheck.compiler!`, as `RocInstall.offer!`) for a registry list |
+| `@latest` with the registry list | The same arrangement as the direct list: `Pin.newest` with the default as `held`, applied only for the text `@latest` (a step is not changed) |
+| The word `list:env` of `L2NoRank` | `tests/commands/L2NoRank.roc`: the list of the run is `IndexQuery.list_source` of `TALON_REGISTRY` (as a command); no word: `Direct` (the old cases) |
+
+### 8.3 Questions (answered by the user, 2026-12-03: all six are (a), see "Answers 269d2")
+
+| Id | Question | Options | Recommendation | Not tested |
+| --- | --- | --- | --- | --- |
+| Q269d2-1 | RQ6 (c) says `setup` takes the newest allowed nightly with a note when no release fits. Q651 (F) says `setup`, `init` and R-SO14: the newest release, then OLDER releases, then the nightly. Does `setup` try an older release when the newest is too young? | (a) yes, as Q651 (F). (b) no: the newest release only, else the nightly | (a): one function for the 3 callers | rd31 holds (a) (0.1.2 is too young, 0.1.1 is the default). With (b) change rd31 |
+| Q269d2-2 | R-SO14 (1) with a project that HAS facts and 2 lines: the first compiler of the order (releases, then nightlies) that suits, or the newest that suits in any line (a nightly with a pass before a release with no fact)? | (a) the order of the lines: the newest release that suits, else the newest nightly that suits, else the newest release. (b) the evidence first: any compiler that suits, then the order of the lines | (a) | the project with facts and 2 lines |
+| Q269d2-3 | `setup` and the built-in default registry that does not answer: RQ26 (a command that downloads no compiler keeps the fall back of R-RG9) says GitHub. But then setup writes a default that Talon chose from an unlogged list (Q647) | (a) the fall back stays (the note of R-RG9, a nightly or a release from GitHub). (b) no fall back: the unread note, no default | (b), as the set registry (rd33): the default is a choice of Talon | the built-in default for `setup` (rd33 uses a set registry) |
+| Q269d2-4 | R-SO14 and `init` when every allowed release is YANKED: the nightly with the note (nr3 run 3), or the stop of `roc update stable` (exit 10, `Nightlies.all_yanked`)? | (a) the nightly, as RQ6 (c): `update stable` names a line, R-SO14 does not. (b) exit 10 | (a) | nr3 run 3 holds (a) |
+| Q269d2-5 | In `direct` mode, `setup`, `init` and R-SO14 (no default, no compiler) read the release list of `roc-lang/roc` too (RQ14 (a), the D4 ruling of 269b, Q650 D7 (c)). This changes 23 old L2 cases and 1 L3 case (8.5): one more list read, no change of the pick. The tests hold it | (a) as the D4 ruling. (b) a `direct` run reads the nightlies only for these 3 | (a) | the whole 8.5 |
+| Q269d2-6 | `GitInstall.note!` (R-R2: the note that a source build is a nightly) reads `Nightlies.list!`. Which list in a registry run? B6 says each caller takes the source of the run | (a) the registry list (kept, no new request). (b) leave: the note is best effort and reads GitHub | (a) | `GitInstall.note!` |
+
+### 8.4 Deferred
+
+| Row | Why |
+| --- | --- |
+| B6 for `ToolCompilerFlow.roc:98`, `:120`, `ToolUpdateFlow.roc:331`, `:345`, `ProbeSearch.roc:228` (their `fetch_optional!` and `offer!` take no `list` or `registry`, so no log check) | An L2 case needs a tool or probe flow in registry mode (the closure of the package comes from the registry too): `tool/ti3-compiler` has 568 calls. A hand-written red expected file is not safe. Proposal for the code: `registry: First(Err(Unset))` / `Later(...)` as `Proxy.roc:328` and `RocUse.roc:448`. The case: `tool/rd36-tool-compiler-logged`, `probe/rd37-range-logged` (from `ti3` run 8 and a probe range case) after the code is green, with a prototype to bake. This is a real gap: those downloads are unlogged today |
+| `ProbeSearch.roc:72` `Nightlies.list!` | Same: the list is the GitHub list in a registry run. The line of the pin (269c2) is kept |
+| `init` L2 with the registry (full flow, B7, B8) | `init/it4-nocompiler` has 120 calls with the ladder; the registry run needs the closure answers of the platform. The choice is `NoRank.ensure!` (nr3). Not written |
+| The callers that build `NoRank.Run` (`Fetch`, `ResolveBase.no_rank`, `PathFlow`, `Init`) set `downloads.list` | `ensure!` ignores `list` today (F-D2-1). nr3 sets it by the word `list:env`; an L2 case of one real flow (for example `install --frozen` with a registry and no compiler) is written after the code is green |
+| B11 `update ^0.1` skips a yanked compiler (the row of 269d1 7.4) | rank 4 with a range and a yank: no case yet (`rd35` has no yank). With the code of B6 |
+| L3 `compilers/rr17-release-fake-registry`, `init/rr18-real-init`, `compilers/rr19-real-0.1.0-pin` | As in 7.4 (log tiles as bytes in the fake HTTP server; the deploy) |
+| `GitInstall.note!` | Q269d2-6 |
+
+### 8.5 Old tests changed (TW21: each expected file was read; only lines were added)
+
+The cause: with no default and no compiler, a `direct` run reads `roc-lang/roc` after `roc-lang/nightlies` (Q269d2-5). Each case gets the empty list `[]` as the route of `roc-lang/roc` (so no note), and its `calls.log` and `tree.diff` get the call lines and the cache file of that read (`index/github/roc-lang/roc/1.json`, `1.meta`). No line was removed or changed.
+
+| Test | Change |
+| --- | --- |
+| L2 `setup/st8-first-default`, `setup/st11-exclude` | route `[]`; `calls.log`, `tree.diff` |
+| L2 `setup/st7-talon-bad`, `setup/st8-first-default`, `setup/st11-exclude` | `fx/env`: `TALON_REGISTRY=direct` (these runs of `setup` read the list, and the committed `setup` ignored the registry; with the registry list of 269d2 the built-in default would be read) |
+| L2 `norank/nr1-order`, `norank/nr2-exclude`, `init/it4-nocompiler` | route `[]`; `calls.log` (and `tree.diff` for nr1, nr2) |
+| L2 `closure/cl3-frozen-none`, `closure/cl4-frozen-age`, `fetch/fe-flow`, `fetch/fe-flows`, `fetch/fe-none`, `install/in2-nocompiler`, `install/sf34-pick-twin`, `path/pt2-exclude`, `path/pt3-nightly-switch`, `probe/pn1-nocompiler`, `probe/sm8-no-compiler`, `proxy/px1-flow`, `proxy/px5-no-rank`, `roc/us5-both-missing`, `tool/tc2-nothing`, `upgrade/ur7-nocompiler`, `verify/vn1-nocompiler` | route `[]`; `calls.log` (and `tree.diff` where the cache file is new) |
+| L3 `compilers/px1-proxy` | route `[]` (`given/http/api/repos/roc-lang/roc/releases%3Fper_page=100`); `http.log`: one line `GET /api/repos/roc-lang/roc/releases?per_page=100 200` |
+| `tests/commands/L2NoRank.roc` | the word `list:env` (no word: `Direct`, the old cases are the same) |
+
+No old unit test asserts the old rule: `ToolchainTest` and `NoRankTest` have nightlies only in the `latest` and `pick` rows (they stay true). `SetupTest`, `InitTest` and the other L0 files pass with the prototype. `init/it1-app` to `it3` and `x/*` are not changed (they have a default or an installed compiler: no R-SO14, no release list read).
+
+### 8.6 How the expected files were made
+
+The new L2 cases (all but rd35's guard: it is green on HEAD too) and the changed expected files of 8.5 were baked with `UPDATE=1` in a throwaway worktree of HEAD (`.tmp/wt-269d2`) where a scratch PROTOTYPE of the intended behaviour was applied (it is NOT in the tree; the worktree is removed): `Toolchain.latest` and `NoRankPure.pick` by `Pin.newest`, `Toolchain.start_note`, `RocInstall.latest!` with the list of the run, the log check, the yank filter and the list of the direct lines in `NoRank.offer!`, `list` in `NoRank.ensure!`, the arrangement of `@latest` for a registry list. With it all 978 L2 cases pass but the 4 of 269c3, all 103 L3 cases pass, and all L0 drivers pass. On HEAD the new cases fail: nr3, rd30 to rd34 (the right reason: HEAD reads GitHub, or picks the last id of `auto`); rd35 is green. Each expected file was read: no `/home/` or `/tmp/` path (the `talon/tmp/` of the cache is not a machine path), no baked failure; the exit codes of nr3 (10, 15, 15) and rd33 (0, the unread note) are the intended ones. The generator is `research/slice-269d2/gen.py` (`python3 research/slice-269d2/gen.py [case ...]`, then UPDATE with a prototype).
+
+Finding F-D2-1: `NoRank.ensure!` does not pass the list of the run to `NoRank.offer!` (only `pick_id!` does). So the download of R-SO14 (and of `init`) never reads the registry list in the committed code, and has no log check. The harness word `list:env` exposes it (nr3). Finding F-D2-2: `RocInstall.latest!` (setup) reads `Nightlies.list!` only, so `setup` ignores the registry; a `TALON_REGISTRY` of `setup` runs in L2 before this slice needed `direct` in `fx/env` (8.5).
+
+### Answers 269d2 (the user, 2026-12-03)
+
+| Id | Answer |
+| --- | --- |
+| Q269d2-1 | (a) `setup` tries all releases newest first; only when none fits, the newest allowed nightly with a note |
+| Q269d2-2 | (a) R-SO14 with project facts of two lines: the newest release with evidence first, else the newest nightly with evidence, else as with no facts (RQ1, RQ6) |
+| Q269d2-3 | (a) `setup` with the built-in default registry down: no GitHub fall back, exit 15, the text names `TALON_REGISTRY=direct` |
+| Q269d2-4 | (a) R-SO14 with every allowed release yanked: the newest allowed nightly with a note |
+| Q269d2-5 | (a) Direct mode: setup, init and R-SO14 read both GitHub lists (RQ14 (a), 269b D4) |
+| Q269d2-6 | (a) `tln git install` note: the run's registry list (both lines) |
+
+
+### 8.7 Tests for the answers 269d2 (test agent, 2026-12-03)
+
+Q672 (TalonRegistry, Design: R-NS2 and Resolution 1 with 2 lines, R-SH3 filter 3, no fall back for automatic downloads) is added to the `rules` files of rd31 to rd36 and nr3 (rd30: no change, it checks none of these), rd35, and to the test comments of the `ToolchainTest` and `NoRankTest` rows. Rule ids only.
+
+| Answer | Test | State |
+| --- | --- | --- |
+| Q269d2-1 (a), Q269d2-4 (a), Q269d2-5 (a) | as before (rd31, nr3 run 3, rd34, nr3 run 9) | unchanged |
+| Q269d2-2 (a) | L0 `NoRankTest`, last `expect` (5 rows): project with facts and 2 lines: the newest release with a pass; 2 releases; nightlies with evidence only (a release with no evidence loses); 2 hashes; a known hash that fails everywhere: as no facts | red (value) |
+| Q269d2-3 (a) | L2 `registry/rd36-setup-default-down`: no registry set, the built-in default gives no answer, a GitHub list has a release: exit 15, no GitHub request, no `default-roc`. Text (TW24): the text of the built-in default with `Set TALON_REGISTRY=direct, or registry = "direct" in config.toml, ...` (the old text names `--registry direct`, and `setup` has no flag). The expected files are WRITTEN BY HAND from rd33 (calls up to the failed GET; the entries are made before the default step; no stdout after the failure: an assumption the code agent may dispute) | red |
+| Q269d2-6 (a) | L0 `GitTest`, last `expect`: `GitRef.nightly_note` with both lines: a release id is never the commit of a nightly; the nightly of the list is still named | green (guard) |
+
+Deferred (Q269d2-6, L2): which list `GitInstall.note!` reads in a registry run. A `git install` case needs the Zig and source-build calls of `roc/gi1-install` (hundreds of calls) and the note is best effort, so a hand-written red file is not safe. After the code: `roc/gi6-note-registry-list` from `gi1-install` with a registry world, baked with a prototype. The code change: `note!` takes the run's source (`Nightlies.list_of!` with `fall: Bool.True` or the kept list; RQ26: it downloads no compiler).
+
+### 8.8 269d2 code (code agent, 2026-12-03)
+
+| Part | Change |
+| --- | --- |
+| `Toolchain.latest` | `Toolchain.newest_auto` of `auto`: `Pin.newest` with no held compiler (the releases by version, then the nightlies). Ids of no line only: the last id. A tie keeps the later id of `auto` (the old rule) |
+| `Toolchain.start_note` | New, as the proposal of `StartpickTest` |
+| `NoRankPure.pick` | `Toolchain.newest_auto` in place of `last()`, for `auto` and for the ids that suit (Q269d2-2 (a)) |
+| `RocInstall.latest!` (setup) | The list of the run (`IndexQuery.list_source`, no flag). `direct`: `Nightlies.list_lines!`. A registry: `Nightlies.list_of!` with `fall: False`; a failure of the built-in default is the failure of `setup` (exit 15, `Registry.no_flag_text`), a failure of a set registry is the unread note (rd33). A yanked id is not chosen. The result has `start` (`Toolchain.start_note`); `SetupFlow` prints it after the kept note |
+| `Registry.no_flag_text` | New (TW24, rd36): `Use --registry direct, or` becomes `Set TALON_REGISTRY=direct, or` |
+| `RocInstall.log_check!` | New: the log check of a registry pick (the block of `offer_line!`, moved). `offer_line!` and `NoRank.offer!` use it |
+| `NoRank.offer!` | `direct`: both GitHub lists (`Nightlies.list_lines!`). The yank filter on `auto`. The start note after the kept note. The log check of the pick |
+| `NoRank.ensure!` | Passes `downloads.list` to `offer!` (F-D2-1) |
+| `RocInstall.offer_line!` | `@latest` with a registry list (no user channel): `Pin.newest` with the default as held (rd30) |
+| `GitInstall.note!` | Q269d2-6 (a): the list of the run (`TALON_REGISTRY`, else `config.toml` read only when the variable is not set). A registry: `Nightlies.list_of!` (fall back of R-RG9 kept, RQ26). `direct`: the nightlies list, as before (the `gi` cases are `direct`). No L2 case (8.7 deferred) |
+
+Not done (8.4 deferred, no test): `ToolCompilerFlow`, `ToolUpdateFlow`, `ProbeSearch` (no `registry` field yet).
+
+Disputes: none.

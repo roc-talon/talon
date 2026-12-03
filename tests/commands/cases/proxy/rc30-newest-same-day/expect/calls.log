@@ -1,0 +1,38 @@
+args
+env_all
+clock
+cwd
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/nightly-2026-10-18-aaaaaaa/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-18-fffffff/.talon.json
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-18-aaaaaaa/.last-use
+canonical $HOME/.cache $HOME/.cache/roc
+exec $HOME/.cache/roc/toolchains/nightly-2026-10-18-aaaaaaa/roc version
+  env XDG_CACHE_HOME=$HOME/.cache
+  env ROC_CACHE_DIR=$HOME/.cache/roc
+  env TALON_IN_PROXY=1
+args
+env_all
+clock
+cwd
+read_files $HOME2/.config/talon/config.toml
+list_dirs $HOME2/.cache/roc/toolchains
+write_atomic $HOME2/.cache/roc/toolchains/0.1.0/.last-use
+canonical $HOME2/.cache $HOME2/.cache/roc
+exec $HOME2/.cache/roc/toolchains/0.1.0/roc version
+  env XDG_CACHE_HOME=$HOME2/.cache
+  env ROC_CACHE_DIR=$HOME2/.cache/roc
+  env TALON_IN_PROXY=1
+args
+env_all
+clock
+cwd
+read_files $HOME3/.config/talon/config.toml
+list_dirs $HOME3/.cache/roc/toolchains
+read_files $HOME3/.cache/roc/toolchains/0.1.0/.talon.json $HOME3/.cache/roc/toolchains/nightly-2026-10-18-aaaaaaa/.talon.json $HOME3/.cache/roc/toolchains/nightly-2026-10-18-fffffff/.talon.json
+write_atomic $HOME3/.cache/roc/toolchains/0.1.0/.last-use
+canonical $HOME3/.cache $HOME3/.cache/roc
+exec $HOME3/.cache/roc/toolchains/0.1.0/roc version
+  env XDG_CACHE_HOME=$HOME3/.cache
+  env ROC_CACHE_DIR=$HOME3/.cache/roc
+  env TALON_IN_PROXY=1

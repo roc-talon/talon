@@ -1,0 +1,1 @@
+R-ST16 R-NS3 R-AP5 R-CV1 R-SO15 Q647 Q670 Q672 (slice 269d2, B7, B11; gap of mutant M7: `RocInstall.latest!` chooses a yanked id). As rd31, but the registry yanks 0.1.1 (`"yanked":["0.1.1"]`): `tln setup` takes 0.1.0, the newest allowed release that is not yanked, and writes `default-roc = "0.1.0"`. No GitHub call.

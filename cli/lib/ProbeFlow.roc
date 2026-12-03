@@ -75,7 +75,9 @@ ProbeFlow :: [].{
 		toolchain = Compiler.toolchain_of(env)?
 		on_path = Install.compiler!(fx, roots, Bool.False)
 		installed = Launch.toolchains!(fx, roots)
-		picked = Compiler.select({ argument: Err(Unset), env: toolchain, req: Err(Unset), nightly: Bool.True, has_toml: Bool.False, version_file: Err(None), default: config.default_roc, path: on_path.map_ok(|found| found.id), installed, times: [] })
+		first = { argument: Err(Unset), env: toolchain, req: Err(Unset), nightly: Bool.True, has_toml: Bool.False, version_file: Err(None), default: config.default_roc, path: on_path.map_ok(|found| found.id), installed, times: [] }
+		# Slice 269c3 (B12, Q269c3-3 (a)): rank 6 with 2 installed nightlies of one day reads the times.
+		picked = Compiler.select(if (Compiler.newest_needs_times(first)) { ..first, times: Launch.newest_times!(fx, roots, installed) } else first)
 		downloads = { auto: Consent.auto_install(env), allow: opts.allow_downloads, yes: args.yes, mode: Mode.from_env({ env: Dict.from_list(env), json: args.json }), quiet: args.quiet, offline: args.offline, env }
 		held = match picked {
 			Ok(sel) => sel.id
@@ -93,7 +95,8 @@ ProbeFlow :: [].{
 		settings = ResolveBase.settings_of(request, prepared.loaded)
 		ResolveBase.check_pin(prepared.loaded, settings, prepared.decision, Verify)?
 		# Slice 277b2 (Q277-6 (a)): with the setting `safe-roc` the probe runs on the twin of the held compiler.
-		safe = ResolveBase.safe_held!(fx, request, prepared.loaded, prepared.decision)?
+		# Slice 269c3 (B13): a `*` range pick that read both lists (`ResolveBase.with_lines`).
+		safe = ResolveBase.safe_held!(fx, ResolveBase.with_lines(request, prepared.loaded), prepared.loaded, prepared.decision)?
 		held = HeldRoc.held!(fx, safe.request, prepared.loaded, safe.decision.held)?
 		started = Start.run!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads: ResolveBase.ladder_downloads(safe.request) })?
 		run = { roots: request.roots, now: request.now, started, probe: ResolveBase.probe_settings(request, prepared.loaded), url: "", offline: request.offline, downloader: request.net.downloader }

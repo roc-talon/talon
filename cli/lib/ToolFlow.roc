@@ -474,12 +474,16 @@ choose! = |fx, args, plan, facts, bundle| {
 
 # R-SO6, R-SO24 case 3: rank 6 with no `default-roc` is the newest installed nightly or release. One `list_dirs!`, and the note on stderr when a compiler is found. `""` when none is installed.
 newest_of! : Fx, ToolBuild.Facts => Str
-newest_of! = |fx, facts| match Compiler.newest_installed({ installed: Launch.toolchains!(fx, facts.roots), times: [] }) {
-	Ok(id) => {
-		fx.err!("note: ${Compiler.newest_note(id)}\n")
-		id
+newest_of! = |fx, facts| {
+	installed = Launch.toolchains!(fx, facts.roots)
+	# Slice 269c3 (B12, Q269c3-3 (a)): the times only for 2 installed nightlies of one day.
+	match Compiler.newest_installed({ installed, times: Launch.newest_times!(fx, facts.roots, installed) }) {
+		Ok(id) => {
+			fx.err!("note: ${Compiler.newest_note(id)}\n")
+			id
+		}
+		Err(None) => ""
 	}
-	Err(None) => ""
 }
 
 # R-SO2: `ROC_TOOLCHAIN` (rank 2), `""` when it is not set.

@@ -589,7 +589,7 @@ expect {
 	list = [old, young]
 	mixed = [rel_old, rel_young]
 	ask = |releases, req, snapshot, nightly, exclude| { releases, req, now: today, min_age: 2 * day, snapshot, nightly, exclude }
-	pick = |releases, req, snapshot, nightly, exclude| Toolchain.range_pick(ask(releases, req, snapshot, nightly, exclude))
+	pick = |releases, req, snapshot, nightly, exclude| Toolchain.range_pick({ releases, req, now: today, min_age: 2 * day, snapshot, nightly, exclude })
 	allowed = |releases, req, snapshot, nightly, exclude| Toolchain.range_allowed(ask(releases, req, snapshot, nightly, exclude)).map(|r| r.id)
 	rows = [
 		("Any, no pattern: the old nightly", pick(list, Any, Err(None), Bool.True, []), Ok(old.id)),
@@ -653,6 +653,38 @@ expect {
 		("min-release-age 0", note(n1, 0, ["roc-lang/*"]), Err(None)),
 		("an id that is not in the list", note("nightly-2026-10-15-abcdef0", two, ["roc-lang/*"]), Err(None)),
 		("an empty list", Toolchain.kept_note({ id: n1, releases: [], now, min_age: two, exclude: ["roc-lang/*"] }), Err(None)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# R-ST16 R-SO14 R-NS3 R-C7 R-C15 R-NS2 RQ1 RQ6 Q648 Q649 Q651 (F) Q672 (slice 269d2, B7; the user, 2026-12-02: `init` and R-SO14 try all releases, then the nightlies; `setup` takes a nightly with a note when no release fits): `latest` with two lines is the NEWEST ALLOWED RELEASE (by version, never by date), also when a
+# nightly is newer by date. The older releases are tried when the newest is too young (the allowed list `auto` is the input, so a young release is not in it). With no release allowed: the newest allowed nightly (RQ6). A prerelease and a version over the limits are never chosen (Q650 D3, RQ22 (a)).
+# The caller prints the note of `start_note` when a nightly is taken while a release is listed (StartpickTest). Nightlies only: unchanged. RED today: `latest` is the last id of `auto` (the list order).
+expect {
+	now = 1_000_000_000
+	day = 86400
+	rel_asset = |id| Ok({ name: "roc-linux_x86_64-${id}.tar.gz", url: "https://github.com/roc-lang/roc/releases/download/${id}/roc-linux_x86_64-${id}.tar.gz", size: 95_016_159, sha256: Ok(sha_a) })
+	r = |id, age| rel({ id, at: now - age, asset: rel_asset(id) })
+	nn = |id, age| rel({ id, at: now - age, asset: Ok(one_asset(id)) })
+	n_old = nn("nightly-2026-10-09-258ab27", 9 * day)
+	n_new = nn("nightly-2026-10-20-aaaaaaa", 5 * day / 2)
+	latest = |releases, nightly, exclude| Toolchain.latest({ releases, now, min_age: 2 * day, nightly, exclude })
+	both = [n_old, r("0.1.0", 9 * day), r("0.1.1", 3 * day), n_new]
+	rows = [
+		("the newest allowed release, not the newer nightly", latest(both, Bool.True, []), Ok("0.1.1")),
+		("the order of the list does not matter", latest([n_new, r("0.1.1", 3 * day), n_old, r("0.1.0", 9 * day)], Bool.True, []), Ok("0.1.1")),
+		("a young release is skipped: the newest ALLOWED release", latest(both.append(r("0.1.2", day)), Bool.True, []), Ok("0.1.1")),
+		("an older release is tried before a nightly (the newest release is too young)", latest([n_old, r("0.1.0", 9 * day), r("0.1.2", day), n_new], Bool.True, []), Ok("0.1.0")),
+		("no release is allowed: the newest allowed nightly (RQ6 (c))", latest([n_old, r("0.1.2", day), n_new], Bool.True, []), Ok("nightly-2026-10-20-aaaaaaa")),
+		("a release by version, not by date: 0.1.10 is older by date and newer by version", latest([r("0.1.9", 3 * day), r("0.1.10", 30 * day)], Bool.True, []), Ok("0.1.10")),
+		("a prerelease and a version over the limits are never chosen", latest(both.concat([r("0.2.0-RC1", 5 * day), r("4096.0.0", 5 * day)]), Bool.True, []), Ok("0.1.1")),
+		("the switch off: a release, never a nightly", latest(both, Bool.False, []), Ok("0.1.1")),
+		("the switch off and no release: Empty (R-NS2)", latest([n_old, n_new], Bool.False, []), Err(Empty)),
+		("nightlies only: the newest nightly, as before", latest([n_old, n_new], Bool.True, []), Ok("nightly-2026-10-20-aaaaaaa")),
+		("min-release-age-exclude of roc-lang/roc: the young release is allowed (R-C15)", latest(both.append(r("0.1.2", day)), Bool.True, ["roc-lang/roc"]), Ok("0.1.2")),
+		("nothing", latest([], Bool.True, []), Err(Empty)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

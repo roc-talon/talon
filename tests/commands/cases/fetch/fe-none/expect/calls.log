@@ -32,6 +32,11 @@ programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
   User-Agent: tln/0.0.2
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=6
@@ -80,6 +85,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 tty
@@ -136,6 +143,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 tty
 ask "No compiler is selected. Download nightly-2026-10-18-5349569, 73.0 MB? It becomes the default compiler. [y/N] "
@@ -154,6 +163,8 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 delete $HOME/.cache/roc/packages/J4ffHU5jBcwncMaoigaq9GD5vxM2JqSaMGU2b6UfYt3x.0123456789abcdef.tmp
 random
@@ -170,5 +181,7 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/roc
+read_files $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 delete $HOME/.cache/roc/packages/52DaeWZpHDRKvQVusG7stG6M1TH8z4g1wbxiEHGFwJCn.0123456789abcdef.tmp

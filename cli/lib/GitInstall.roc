@@ -7,6 +7,7 @@ import Fx
 import GitBuild
 import GitRef
 import Github
+import IndexQuery
 import Item
 import Launch
 import Net
@@ -147,13 +148,29 @@ check_curl! = |fx, net| {
 }
 
 # Step 7, R-R2: the note is best effort. A failed list gives no note.
+# Slice 269d2 (B6, Q269d2-6 (a)): the list is the list of the run: `TALON_REGISTRY`, else the `registry` of `config.toml` (read only when the variable is not set), else the built-in default. A registry list has both lines and is read with the fall back of R-RG9
+# (RQ26: no compiler is downloaded from it). `direct`: the list of the nightlies, as before.
 note! : Fx, Args, { net : Net.Settings, roots : Roots, real : U64, host : Nightlies.Host, sha : Str } => {}
-note! = |fx, args, run| match Nightlies.list!(fx, { net: run.net, roots: run.roots, now: run.real, offline: Bool.False, host: run.host }) {
-	Ok(found) => match GitRef.nightly_note({ sha: run.sha, releases: found.releases }) {
-		Ok(text) => if (!args.quiet) fx.err!("${text}\n")
-		Err(None) => {}
+note! = |fx, args, run| {
+	config = match run.net.registry {
+		Ok(_) => Err(Unset)
+		Err(Unset) => match RocInstall.read_config_lenient!(fx, run.roots) {
+			Ok(c) => c.registry
+			Err(_) => return {}
+		}
 	}
-	Err(_) => {}
+	source = match IndexQuery.list_source({ flag: Err(Unset), env: run.net.registry, config, offline: Bool.False, kept: Bool.False }) {
+		Ok(s) => s
+		Err(_) => return {}
+	}
+	read = Nightlies.list_of!(fx, { net: run.net, roots: run.roots, now: run.real, offline: Bool.False, host: run.host, source })
+	match read {
+		Ok(found) => match GitRef.nightly_note({ sha: run.sha, releases: found.releases }) {
+			Ok(text) => if (!args.quiet) fx.err!("${text}\n")
+			Err(None) => {}
+		}
+		Err(_) => {}
+	}
 }
 
 # Steps 9 to 12: the source, the Zig, the build under the lock, the first default.

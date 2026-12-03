@@ -1,0 +1,6 @@
+== env:CI=true verify --file p3/main.roc
+exit 13
+== env:CI=true verify --file p3/main.roc env:HOME={w}/home2
+exit 13
+== env:CI=true verify --file p3/main.roc env:HOME={w}/home3
+exit 13

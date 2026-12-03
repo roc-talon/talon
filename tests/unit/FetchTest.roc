@@ -167,7 +167,7 @@ expect {
 		("the selected id is installed and is also the one on PATH", view("nightly-2026-10-14-38a3029", ["nightly-2026-10-14-38a3029"], path), "nightly-2026-10-14-38a3029"),
 		("one installed compiler", view("", ["nightly-2026-10-03-3d3d3d3"], Err(NoCompiler)), "nightly-2026-10-03-3d3d3d3"),
 		("two nightlies of one day: the tag text decides", view("", ["nightly-2026-10-10-aaaaaaa", "nightly-2026-10-10-bbbbbbb"], path), "nightly-2026-10-10-bbbbbbb"),
-		("a release with no time is older than a nightly (it has no day)", view("", ["0.2.0", "nightly-2026-10-03-3d3d3d3"], path), "nightly-2026-10-03-3d3d3d3"),
+		("a release is before a nightly (slice 269c3, B12: RQ1 (a), Q648; was: a release with no time is older than a nightly)", view("", ["0.2.0", "nightly-2026-10-03-3d3d3d3"], path), "0.2.0"),
 		("two releases with no time: the version decides", view("", ["0.10.0", "0.9.0"], path), "0.10.0"),
 		("a named build is selected by name (R-NS6)", view("git-dev", ["git-dev", "nightly-2026-10-10-0e0e0e0"], path), "git-dev"),
 		("a link is selected by name (its program is read by Launch.program!)", view("link-mine", ["link-mine", "nightly-2026-10-10-0e0e0e0"], path), "link-mine"),
