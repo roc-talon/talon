@@ -1,4 +1,3 @@
-# BLOCKED: see skip-reason. Remove the tag blocked when the live registry lists the release 0.1.0 (the deploy of slices 267 and 268).
 # R-CV1 R-CV3 R-CV5 R-LV1 R-LV2 R-SG3 R-AP80 R-SE11 R-SO10 R-SO11 R-NS2 Q647 Q650 Q672 (slice 269d3, B13, L4 with the tags net and real-roc): `tln roc install 0.1.0` with a FRESH home, the REAL registry and the real release 0.1.0 (research/roc-0.1.0/RELEASE.md).
 # The list of the registry has the row of 0.1.0, so the release is LISTED: Talon does not ask api.github.com (Q647). It checks the leaf of the log (the group roc-lang/roc:<target>, the tag form, the real sha256 of the asset, R-SG3), downloads roc-<target>-0.1.0.tar.gz from roc-lang/roc (R-AP80), and the pin has the source registry (R-CV5).
 # Run 2: installed, no request. Then the compiler of the case says `Roc compiler version 0.1.0` (R-SO10: the id is the plain text 0.1.0).
