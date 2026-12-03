@@ -1,0 +1,12 @@
+== 1: install by name
+exit 0
+installed 0.1.0
+0.1.0 is now the default compiler
+== 2: again
+exit 0
+0.1.0 is already installed
+compilers installed: 0.1.0
+"sha256":"the sha256 of the asset"
+"sha256_source":"registry"
+leaf of 0.1.0: yes
+Roc compiler version 0.1.0

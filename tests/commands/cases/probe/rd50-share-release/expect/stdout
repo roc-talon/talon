@@ -1,0 +1,5 @@
+== HQ env:CI=true env:DO_NOT_TRACK=1
+  shared 3 facts of HQ: 3 counted, 0 skipped by the registry
+    not shared: 0.1.0-rc1 any: the compiler has no recorded sha256, or is a source build, a link or a copy
+    not shared: 0.2.0 linux_x86_64: not a unit check
+    not shared: 0.3.0 any: the compiler has no recorded sha256, or is a source build, a link or a copy

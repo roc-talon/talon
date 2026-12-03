@@ -1,0 +1,1 @@
+R-IX4 (slice 269d2b gap, mutants N3 and N5): rd39 world, but ONE command (`tool update`, all tools) updates foo and bar (two compilers: -11 and -12) with --yes. The first compiler reads the registry list (First, one GET after=0); the next uses the kept rows (Later): no second request. Entry and fx as rd39.

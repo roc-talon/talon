@@ -27,11 +27,10 @@ list_dirs $HOME/.cache/roc/toolchains
 random
 list_dirs $HOME/.cache/roc/packages
 platform
-list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
-http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
+read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
   User-Agent: tln/0.0.2
-  Authorization: Bearer tok1
-write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=10

@@ -351,7 +351,7 @@ Pin :: [].{
 	##
 	## | Case | Result |
 	## | --- | --- |
-	## | `compiler` is a nightly, and `nightly` is false | Failure, kind `NoTuple` (exit 10): `the roc on PATH, <id>, is a nightly, and nightly is false (set by <source text>). No roc release is known, so no compiler can be selected.` |
+	## | `compiler` is a nightly, and `nightly` is false | Failure, kind `NoTuple` (exit 10): `the roc on PATH, <id>, is a nightly, and nightly is false (set by <source text>). Use a compiler release (tln roc list), or change the nightly switch.` |
 	## | `req` does not admit `compiler` | Failure, kind `Consent` (exit 13, R-PH7): `the roc on PATH, <id>, is outside [toolchain] roc (<req text>). This version of tln runs only the roc on PATH, so it cannot select another compiler.` |
 	## | Else | `Ok({})` |
 	##
@@ -387,7 +387,7 @@ Pin :: [].{
 			Ok({})
 		} else if facts.held_from == Path {
 			match (switch_off, outside) {
-				(Bool.True, _) => Err(Fail.new(NoTuple, "the roc on PATH, ${facts.compiler}, is a nightly, and nightly is false (set by ${source}). No roc release is known, so no compiler can be selected."))
+				(Bool.True, _) => Err(Fail.new(NoTuple, "the roc on PATH, ${facts.compiler}, is a nightly, and nightly is false (set by ${source}). Use a compiler release (tln roc list), or change the nightly switch."))
 				(_, Ok(text)) => Err(Fail.new(Consent, "the roc on PATH, ${facts.compiler}, is outside [toolchain] roc (${text}). This version of tln runs only the roc on PATH, so it cannot select another compiler."))
 				_ => Ok({})
 			}

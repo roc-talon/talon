@@ -1,0 +1,7 @@
+gap L0 on unchanged copy: PASS
+gap M2 on mutant: FAIL: l0-gap(exit 1): 3 failure lines
+gap M8 on mutant: FAIL: l0-gap(exit 1): 2 failure lines
+gap M11 on mutant: FAIL: l0-gap(exit 1): 2 failure lines
+gap M13 on mutant: FAIL: l0-gap(exit 1): 2 failure lines
+gap M10 on unchanged copy: commands: 1 passed, 0 failed 
+gap M10 on mutant: FAIL probe/gap-m10-share-release-bot commands: 0 passed, 1 failed 

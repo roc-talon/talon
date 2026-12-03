@@ -124,7 +124,7 @@ facts = (fact(REF, N_OLD, "any", "pass") + fact(REF, N_NEW, "any", "fail", modul
 ROWS2 = [(REF, N_OLD, "pass", "any"), (REF, N_NEW, "fail", "any")]
 line = "%s env:CI=true env:DO_NOT_TRACK=1" % REF
 stdout = ("== %s\n  shared 2 facts of HQ: 2 counted, 0 skipped by the registry\n"
-          "    not shared: %s any: the compiler has no recorded sha256 or is not a nightly\n"
+          "    not shared: %s any: the compiler has no recorded sha256, or is a source build, a link or a copy\n"
           "    not shared: %s any: a hang, or a machine error\n"
           "    not shared: %s linux_x86_64: not a unit check\n") % (line, N_X, N_H, N_NEW)
 log = ENV + QUERY(REF) + platform_pinned(4) + closure_log(REF, N_OLD, N_NEW) + ID_READ + send_log(ROWS2) + TOTALS
@@ -234,7 +234,7 @@ for n in range(1, 21):
 # ps11: no fact passes the local filters 2, 3 and 6 (R-PB6 (5), Q495, Q503): a hang and a nightly that is pinned for another target only. No closure query, no compat request, no share.json read. Exit 0. The reasons are the filter reasons.
 facts = fact(REF, N_X, "any", "pass") + fact(REF, N_H, "any", "hang")
 log = ENV + QUERY(REF) + platform_pinned(2)
-stdout = ("== %s\n  nothing to share\n    not shared: %s any: the compiler has no recorded sha256 or is not a nightly\n    not shared: %s any: a hang, or a machine error\n") % (REF, N_X, N_H)
+stdout = ("== %s\n  nothing to share\n    not shared: %s any: the compiler has no recorded sha256, or is a source build, a link or a copy\n    not shared: %s any: a hang, or a machine error\n") % (REF, N_X, N_H)
 case("ps11-share-nothing", "R-PB6 R-SH3 R-E7 R-OUT2",
      "no stored fact passes the local filters 2, 3 and 6: a nightly that is pinned for windows_x86_64 only (not recorded for this machine, Q492) and a hang. No closure query (nothing can go, Q503), no compat request, no read of share.json, exit 0, the line `nothing to share` and the lines of the facts that were kept back; the reasons are the filter reasons (the hang is `a hang`, not `not in an answer`).",
      [REF], facts, log, stdout, "", doc(), None)

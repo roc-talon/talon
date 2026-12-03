@@ -8,4 +8,4 @@ warning: the sha256 of nightly-2026-10-14-38a3029 for linux_x86_64 changed: firs
 warning: the sha256 of nightly-2026-10-16-1df370f for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 warning: the sha256 of nightly-2026-10-18-5349569 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 warning: the sha256 of nightly-2026-10-19-0badf00 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
-tln: error[no_tuple]: no compiler release is known
+tln: error[no_tuple]: no compiler is known

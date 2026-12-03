@@ -1,0 +1,2 @@
+# <hash>:<compiler> <code> <stdout> <stderr>: the answer of a unit probe. No row: it passes.
+4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq:nightly-2026-10-08-8c8c8c8	1	-	../fixtures/check/out/unit-fail.stderr

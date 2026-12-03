@@ -309,6 +309,7 @@ platform_item! = |fx, args, job| match ToolFlow.platform_for!(fx, args, job.fact
 }
 
 # Step 3 (R-T25, R-DL1 to R-DL5): the compilers that no installed release covers, one decision for the command. No build: no question.
+# Slice 269d2b (B6, Q647, R-CV1, R-LV1, R-IX4): each download takes the list of the run (the registry list in a registry run) and the log check. The first id reads the list (`First`), the next ids use the kept rows (`Later`): one request for the command.
 consent! : Fx, Args, ToolBuild.Facts, List(Str) => Try({}, Fail)
 consent! = |fx, args, base, pins| {
 	if (pins.is_empty()) return Ok({})
@@ -327,8 +328,10 @@ consent! = |fx, args, base, pins| {
 	match want {
 		Stop(fail) => Err(fail)
 		Download => {
+			var $read = First(Err(Unset))
 			for id in ids {
-				_ = RocInstall.fetch_optional!(fx, { id, env: base.env, offline: args.offline })?
+				_ = RocInstall.fetch_optional!(fx, { id, env: base.env, offline: args.offline, registry: $read })?
+				$read = Later(Err(Unset))
 			}
 			Ok({})
 		}
@@ -341,8 +344,10 @@ consent! = |fx, args, base, pins| {
 asked! : Fx, Args, ToolBuild.Facts, { ids : List(Str), mode : Mode } => Try({}, Fail)
 asked! = |fx, args, base, run| {
 	var $offers = []
+	var $read = First(Err(Unset))
 	for id in run.ids {
-		$offers = $offers.append(RocInstall.offer!(fx, { id, env: base.env, offline: args.offline })?)
+		$offers = $offers.append(RocInstall.offer!(fx, { id, env: base.env, offline: args.offline, registry: $read })?)
+		$read = Later(Err(Unset))
 	}
 	sum = DownloadAsk.totals($offers)
 	if (sum.ids.is_empty()) return Ok({})

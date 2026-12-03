@@ -1,0 +1,82 @@
+--- home/.cache/roc/talon/compat.tsv
++++ home/.cache/roc/talon/compat.tsv
+@@ -0,0 +1,6 @@
++format	1
++fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	nightly-2026-10-08-8c8c8c8	any	fail	Yaml.roc	
++fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	nightly-2026-10-09-9d9d9d9	any	pass		
++pinned	nightly-2026-10-08-8c8c8c8	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-10-09-9d9d9d9	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-10-10-0e0e0e0	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12
+@@ -0,0 +1,12 @@
++ccf6bb3fc26fc5e6def05194574a089873d04f31c8f7d07024c2f5ea16b5291d
++bb387f17ed7ba00c394c713ec337bfd2e2ae482a139d4c3a08ab0f61e3e579ed
++c68fcdabe809c18cee3059754100063d75597069f8fdf169460682f6177b3eed
++ad3ac679805267a5c364cff7cdf6e7acd82b51827787fc98fe5e709b104d2713
++94e5da0e3a0a82fd81b502c6c37133f308fdbe3f69a2a2f0ee179cda832fa158
++8521702775068349d677a09e5c8c1dd239a220873c1fabfb902291b009ec3f92
++23efadbc8b6f5a42931cea996e4e3dd75b3245104250d30de1d3fa55866d4f78
++0674d7c36702b91dad537e3105039c4d898d305b9ca744a2a74c18c9c6b68c4e
++0af2aa117d5434d8c0350f88e90e9cfc4897550ef3cb15891bf132f7b321657d
++a80fc9690002b6e31aa0172fac95ac519e3f477b991c0cb775dfe759e90a1150
++cb0f9bc51cc1a977d29d15049c69c6f4b6a55812e5f6f4dab5d18ee5bc665321
++9890c62fc574774869b2246a78c2e061918569c39459ea5a6eb28793943c7537
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12
+@@ -0,0 +1,12 @@
++github.com/acme/filler/releases/download/{v}/ 0.0.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.1.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.2.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.3.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.4.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.5.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.6.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.7.0 11111111111111111111111111111111 1790000000000
++github.com/acme/filler/releases/download/{v}/ 0.8.0 11111111111111111111111111111111 1790000000000
++roc-lang/nightlies:linux_x86_64 nightly-2026-10-08-8c8c8c8 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 1791471600000
++roc-lang/nightlies:linux_x86_64 nightly-2026-10-09-9d9d9d9 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 1791558000000
++roc-lang/nightlies:linux_x86_64 nightly-2026-10-10-0e0e0e0 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 1791644400000
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+@@ -0,0 +1 @@
++{"format":1,"rows":[{"tag":"nightly-2026-10-08-8c8c8c8","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-08-8c8c8c8.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73000008,"published_at":1791471600000,"log_index":10},{"tag":"nightly-2026-10-09-9d9d9d9","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73000009,"published_at":1791558000000,"log_index":11},{"tag":"nightly-2026-10-10-0e0e0e0","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-10-0e0e0e0.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73000000,"published_at":1791644400000,"log_index":12}],"yanked":["nightly-2026-10-10-0e0e0e0"]}
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600}]}
+--- home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/.talon.json
++++ home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/.talon.json
+@@ -0,0 +1 @@
++{"format":1,"id":"nightly-2026-10-08-8c8c8c8","url":"https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-08-8c8c8c8/roc_nightly-linux_x86_64-2026-10-08-8c8c8c8.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","sha256_source":"registry","typed":"nightly-2026-10-08-8c8c8c8","compat":"8c8c8c8","installed_at":"2026-10-15T12:00:00Z","published_at":"2026-10-08T15:00:00Z"}
+--- home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/LICENSE
++++ home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/LICENSE
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/legal_details
++++ home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/legal_details
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/roc
++++ home/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/roc
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.local/share/talon/log/http_127.0.0.1_9/checkpoint
++++ home/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+@@ -0,0 +1,5 @@
++127.0.0.1:9/log
++12
++hldmkY86W7ewULqvimXH0ucvuezEvaCVFNUTBg5feOY=
++
++— 127.0.0.1:9/log Vs57blS1jlUiIAloQ7dTBd17h2XryOZd8SrpvVuvwrraOMD41IyhBIkhhsE+cSQWoam3CFxDUGbXAnQWL2SiE5BzkAA=

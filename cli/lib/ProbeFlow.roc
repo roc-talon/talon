@@ -11,6 +11,7 @@ import Compiler
 import Consent
 import Fail
 import Fetch
+import IndexQuery
 import Install
 import Known
 import Launch
@@ -327,9 +328,12 @@ ranged! = |fx, request, target| {
 	installed = Launch.toolchains!(fx, request.roots)
 	program = unbundle_program!(fx, request, { selected: Fetch.selected({ held: "", default: loaded.config.default_roc ?? "" }), installed })?
 	materialise!(fx, request, { target, rows, node, program })?
+	# Slice 269d2b (B6, Q269d2b-2): the compiler list of the search is the list of the run (`TALON_REGISTRY` and `config.toml`; `probe` has no `--registry` flag).
+	list = IndexQuery.list_source({ flag: Err(Unset), env: request.net.registry, config: loaded.config.registry, offline: request.offline, kept: Bool.False })?
 	found = ProbeSearch.run!(
 		fx,
 		{
+			list,
 			roots: request.roots,
 			net: request.net,
 			now: request.now,

@@ -1,6 +1,6 @@
 == outdated --offline --file u1/main.roc
 $PROJECT/u1/main.roc
-  package  current  wanted  latest              nightly range
+  package  current  wanted  latest              compiler range
   json     2.0.0    2.0.1   3.0.0 (new series)  -
 exit 0
 == outdated --offline --json --file u1/main.roc

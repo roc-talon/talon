@@ -29,7 +29,7 @@ import Toolchain
 ## | --- | --- | --- |
 ## | 1 | `PrivacyGuard.check!` with the source `Url(source)` (no source: no call). A failure ends the command before any read of `compat.db` and before any registry request. | R-PB6, R-RG4, R-RG6 |
 ## | 2 | `db_query!` `FactsOf(hash)`. `Err(TooNew)`: exit 19 (`Db.on_err`), no request. No fact at all: `Ok` with no row and nothing else (no more call). | R-TF3 |
-## | 3 | `platform!`, then `db_query!` `Pinned(keys)` with one key (tag, `Nightlies.target` of this machine) for each nightly of the facts: the tags found are `recorded` (Q492). | R-SH3 filter 3 |
+## | 3 | `platform!`, then `db_query!` `Pinned(keys)` with one key (tag, `Nightlies.target` of this machine) for each nightly, release `X.Y.Z` or twin of the facts: the tags found are `recorded` (Q492). | R-SH3 filter 3 |
 ## | 4 | One `ClosureIndex.send!` with `ProbeShare.closure_request` (headers `User-Agent`, `Content-Type`, no ingest). A failure ends the command (exit 15, R-E6). | R-PB6 (3), Q491 |
 ## | 5 | `ProbeShare.rows` with the answer, `headers: []`. No row: `Ok`, no request. `ProbeShare.batches`. | R-PB6, R-SH3 |
 ## | 6 | `read_files!` of `share.json`. Does not parse: exit 19, no request. Missing: made with a new id. | R-SH5, R-SH13, Q497 |
@@ -89,8 +89,8 @@ ProbeShareFlow :: [].{
 			None => []
 			Some(found) => [found]
 		}
-		# Slice 277c (Q663 part 2, A19): the twins are releases of D too, so a bot row of a twin stops its fact.
-		domain = stored.map(|f| f.nightly).keep_if(|id| Compiler.kind(id) == Nightly or Pin.plain_of(id).is_ok()).map(|id| { id, published_at: 0, asset: Err(NoAsset) })
+		# Slice 277c (Q663 part 2, A19): the twins are releases of D too, so a bot row of a twin stops its fact. Slice 269d3 (B10, Q672 (2)): the releases `X.Y.Z` too.
+		domain = stored.map(|f| f.nightly).keep_if(|id| Compiler.is_official(id) or Pin.plain_of(id).is_ok()).map(|id| { id, published_at: 0, asset: Err(NoAsset) })
 		plan = ProbeShare.rows({ hash: input.hash, facts: stored, recorded, answers, headers: [], domain, talon_version: Help.version, queued_at: "" })
 		if plan.rows.is_empty() {
 			return Ok({ ..none, kept_back: plan.kept_back })
@@ -126,8 +126,8 @@ guard! = |fx, input| if input.source.is_empty() {
 recorded! : Fx, Db.Open, { stored : List(Db.Fact), host : Nightlies.Host } => Try(List(Str), Fail)
 recorded! = |fx, open, facts| {
 	target = Nightlies.target(facts.host)
-	# Slice 277c (Q277-16 (b)): the first-seen rows of the twins of the facts too (made only by a list that has the twin row, U3).
-	tags = facts.stored.map(|f| f.nightly).keep_if(|id| Compiler.kind(id) == Nightly or Pin.plain_of(id).is_ok()).fold([], |found, id| if (found.contains(id)) found else found.append(id))
+	# Slice 277c (Q277-16 (b)): the first-seen rows of the twins of the facts too (made only by a list that has the twin row, U3). Slice 269d3 (B10, RQ16 (b)): and of the releases `X.Y.Z`.
+	tags = facts.stored.map(|f| f.nightly).keep_if(|id| Compiler.is_official(id) or Pin.plain_of(id).is_ok()).fold([], |found, id| if (found.contains(id)) found else found.append(id))
 	match fx.db_query!(open, Pinned(tags.map(|tag| { tag, target }))) {
 		Ok(Pinned(rows)) => Ok(rows.keep_if(|r| r.target == target).map(|r| r.tag))
 		Ok(_) => Ok([])

@@ -31,7 +31,7 @@ dry run: nothing was written
 exit 0
 == outdated --file u1/main.roc
 $PROJECT/u1/main.roc
-  package  current  wanted  latest  nightly range
+  package  current  wanted  latest  compiler range
   json     2.0.0    2.1.1   2.1.1   -
   parser   1.0.0    1.1.0   1.1.0   -
   pf       0.1.0    0.1.1   0.1.1   -

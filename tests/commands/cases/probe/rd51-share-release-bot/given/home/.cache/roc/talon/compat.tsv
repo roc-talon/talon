@@ -1,0 +1,13 @@
+format	1
+fact	HQ	0.2.0	any	fail	Foo.roc	
+fact	HQ	nightly-2026-10-12-2664a27	any	pass		
+fact	HQ	0.1.0	any	pass		
+fact	HQ	0.3.0	any	pass		
+fact	HQ	0.1.0-rc1	any	pass		
+fact	HQ	0.2.0	linux_x86_64	pass		abc
+fact	HOTHER	0.1.0	any	pass		
+pinned	0.1.0	linux_x86_64	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	github-digest
+pinned	0.2.0	linux_x86_64	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	github-digest
+pinned	nightly-2026-10-12-2664a27	linux_x86_64	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	github-digest
+pinned	0.1.0-rc1	linux_x86_64	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	github-digest
+pinned	0.3.0	windows_x86_64	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	github-digest

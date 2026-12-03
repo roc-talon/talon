@@ -1,0 +1,10 @@
+== probe json --range --file p1/main.roc
+acme/json 2.1.0 passes on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-10-0e0e0e0
+  lower end: nightly-2026-10-09-9d9d9d9 (real)
+  upper end: nightly-2026-10-10-0e0e0e0 (real)
+exit 0
+== probe json --range --file p2/main.roc
+acme/json 2.1.0 passes on 0.1.0 .. 0.1.1
+  lower end: 0.1.0 (real)
+  upper end: 0.1.1 (real)
+exit 0

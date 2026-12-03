@@ -1,0 +1,36 @@
+--- home/.cache/roc/talon/compat.tsv
++++ home/.cache/roc/talon/compat.tsv
+@@ -0,0 +1,9 @@
++format	1
++fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	0.1.0	any	pass		
++fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	0.1.1	any	pass		
++fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	nightly-2026-10-09-9d9d9d9	any	pass		
++fact	4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq	nightly-2026-10-10-0e0e0e0	any	pass		
++pinned	0.1.0	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	0.1.1	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-10-09-9d9d9d9	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-10-10-0e0e0e0	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+@@ -0,0 +1 @@
++{"format":1,"rows":[{"tag":"nightly-2026-10-09-9d9d9d9","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73000009,"published_at":1791558000000,"log_index":10},{"tag":"nightly-2026-10-10-0e0e0e0","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-10-0e0e0e0.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73000000,"published_at":1791644400000,"log_index":11},{"tag":"0.1.0","target":"linux_x86_64","asset_name":"roc-linux_x86_64-0.1.0.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":95000001,"published_at":1789905600000,"log_index":12},{"tag":"0.1.1","target":"linux_x86_64","asset_name":"roc-linux_x86_64-0.1.1.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":95000001,"published_at":1791460800000,"log_index":13}],"yanked":[]}
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600},{"path":"$PROJECT/p2/main.roc","last_use":1792065600}]}
+--- home/.cache/roc/toolchains/0.1.0/.last-use
++++ home/.cache/roc/toolchains/0.1.0/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.cache/roc/toolchains/0.1.1/.last-use
++++ home/.cache/roc/toolchains/0.1.1/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z

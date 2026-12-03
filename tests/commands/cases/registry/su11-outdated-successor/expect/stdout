@@ -1,6 +1,6 @@
 == outdated --file u1/main.roc
 $PROJECT/u1/main.roc
-  package  current  wanted  latest                          nightly range
+  package  current  wanted  latest                          compiler range
   json     2.0.0    2.0.0   2.0.0 (moved to acme/roc-json)  -
 exit 0
 == outdated --json --file u1/main.roc

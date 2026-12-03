@@ -37,7 +37,7 @@ Smoke :: [].{
 	## | `installed` | The compiler ids that have a program (an installed toolchain, or the `roc` on `PATH` of that id: `Compiler.find`). Row 2: the id of the key is in it. A smoke build never downloads |
 	## | `done` | The rows of the table `smoke` for these keys. Row 3: no row has the key |
 	## | `recorded` | The compiler ids that have a recorded sha256 for the target of this machine (`Pinned`, R-CV6): the `recorded` of filter 3 |
-	## | `answers`, `domain` | The closure answers of the command and its compilers. Row 4: no `bot` row for the key (`Matrix.rows`, the compiler compared with `PinOrder.same_id`), and no row of `hints` for the key with `pass_count` + `fail_count` + `crash_count` of 3 or more (first guess). Row 5: filter 3 (`Compiler.kind` is `Nightly` and the id is in `recorded`), then filter 4 (the hash is the `hash` of an `artifacts` row or a `releases` row of an answer) |
+	## | `answers`, `domain` | The closure answers of the command and its compilers. Row 4: no `bot` row for the key (`Matrix.rows`, the compiler compared with `PinOrder.same_id`), and no row of `hints` for the key with `pass_count` + `fail_count` + `crash_count` of 3 or more (first guess). Row 5: filter 3 (`Compiler.is_official`: a nightly or a release `X.Y.Z` by the tag form, RQ16 (b); and the id is in `recorded`), then filter 4 (the hash is the `hash` of an `artifacts` row or a `releases` row of an answer) |
 	##
 	## The key of `done`, `bot` and `hints` rows is compared by hash and target, and the compiler with `PinOrder.same_id` (R-CV1).
 	choose : { built : List(Db.Key), installed : List(Str), done : List(Db.SmokeRow), recorded : List(Str), answers : List(Wire.Answer), domain : List(Nightlies.Release) } -> List(Smoke.Choice)
@@ -63,7 +63,7 @@ Smoke :: [].{
 					Skip(BotRow)
 				} else if hinted {
 					Skip(Hints)
-				} else if !(Compiler.kind(k.nightly) == Nightly and x.recorded.contains(k.nightly)) {
+				} else if !(Compiler.is_official(k.nightly) and x.recorded.contains(k.nightly)) {
 					Skip(Compiler)
 				} else if !hashes.contains(k.hash) {
 					Skip(NotInAnswer)

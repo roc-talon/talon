@@ -146,14 +146,20 @@ expect {
 	wrong(cases) == []
 }
 
-# R-SM3 row 5: the platform passes the filters 3 and 4 of R-SH3. Filter 3: a nightly tag that has a recorded sha256 (a release id `X.Y.Z` is refused, Design Q431). Filter 4: the hash is the `hash` of an `artifacts` row or a `releases` row of an answer of the command (not `unknown`).
+# R-SM3 row 5: the platform passes the filters 3 and 4 of R-SH3. Filter 3: a nightly tag or a release `X.Y.Z` that has a recorded sha256 (RQ16 (b), Q672: a release goes by its tag form). Filter 4: the hash is the `hash` of an `artifacts` row or a `releases` row of an answer of the command (not `unknown`).
+# Slice 269d3 (B10): the old rule refused a release id (Design Q431).
 expect {
 	released = { ..plain, artifacts: [], releases: [release("HP")] }
+	on_release = |recorded| { ..good, built: [key("0.1.0", "x64musl")], installed: ["0.1.0"], recorded }
 	cases = [
 		("a recorded nightly, the hash in an artifacts row", view(good), ["c2 x64musl build"]),
 		("the nightly has no recorded sha256", view({ ..good, recorded: [] }), ["c2 x64musl compiler"]),
 		("another nightly is recorded", view({ ..good, recorded: [c3] }), ["c2 x64musl compiler"]),
-		("a release id, also installed and recorded", view({ ..good, built: [key("0.1.0", "x64musl")], installed: ["0.1.0"], recorded: ["0.1.0"] }), ["0.1.0 x64musl compiler"]),
+		("RQ16 (b): a release id, installed and recorded, is built by its tag form", view(on_release(["0.1.0"])), ["0.1.0 x64musl build"]),
+		("RQ16 (b): a release id with no recorded sha256", view(on_release([])), ["0.1.0 x64musl compiler"]),
+		("RQ16 (b): another release is recorded", view(on_release(["0.2.0"])), ["0.1.0 x64musl compiler"]),
+		("RQ16 (b): a release, the hash in no answer", view({ ..on_release(["0.1.0"]), answers: [answer([art("H1")], [], [], [], [])] }), ["0.1.0 x64musl not-in-answer"]),
+		("a prerelease is no release", view({ ..good, built: [key("0.1.0-RC2", "x64musl")], installed: ["0.1.0-RC2"], recorded: ["0.1.0-RC2"] }), ["0.1.0-RC2 x64musl compiler"]),
 		("a named build, also installed and recorded", view({ ..good, built: [key("link-mine", "x64musl")], installed: ["link-mine"], recorded: ["link-mine"] }), ["link-mine x64musl compiler"]),
 		("the hash is in a releases row only", view({ ..good, answers: [released] }), ["c2 x64musl build"]),
 		("the hash is in the second answer", view({ ..good, answers: [answer([art("H1")], [], [], [], []), plain] }), ["c2 x64musl build"]),

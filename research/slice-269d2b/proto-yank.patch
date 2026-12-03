@@ -1,0 +1,11 @@
+--- a/cli/lib/ProbeSearch.roc
++++ b/cli/lib/ProbeSearch.roc
+@@ -92,7 +92,7 @@
+ 			}
+ 			Registry(_) => {
+ 				got = Nightlies.list_of!(fx, { net: run.net, roots: run.roots, now: list_facts.now, offline: run.offline, host, source, fall: Bool.False }).map_err(no_flag)?
+-				{ releases: got.releases.keep_if(|r| Pin.same_line(r.id, "0.0.0") == stable) }
++				{ releases: Nightlies.not_yanked({ releases: got.releases.keep_if(|r| Pin.same_line(r.id, "0.0.0") == stable), yanked: got.yanked }) }
+ 			}
+ 		}
+ 		domain = Nightlies.candidates(listed.releases).map(|r| r.id)

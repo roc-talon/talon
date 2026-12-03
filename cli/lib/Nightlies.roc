@@ -337,7 +337,7 @@ Nightlies :: [].{
 	##
 	## | Error | Kind | Message |
 	## | --- | --- | --- |
-	## | `Empty` | `NoTuple` | `no compiler release is known` |
+	## | `Empty` | `NoTuple` | `no compiler is known` |
 	## | `NoMatch("nightly-2026-11")` | `Usage` | `no compiler matches nightly-2026-11` |
 	## | `Ambiguous` | `Usage` | `nightly-2026-09-01 matches 2 compilers: <id>, <id>. Use a longer prefix or the full id.` |
 	## | `NoBase` | `Environment` | `no compiler is selected, so a relative step has no start. Run: tln roc install @latest and tln roc default <id>` |
@@ -345,7 +345,7 @@ Nightlies :: [].{
 	## | `OutOfRange({ base, step })` | `Usage` | `no compiler is 1 step older than <base>`, `no compiler is 3 steps newer than <base>` |
 	failure : PickError -> Fail
 	failure = |error| match error {
-		Empty => Fail.new(NoTuple, "no compiler release is known")
+		Empty => Fail.new(NoTuple, "no compiler is known")
 		NoMatch(text) => Fail.new(Usage, "no compiler matches ${text}")
 		Ambiguous({ text, ids }) => Fail.new(Usage, "${text} matches ${ids.len().to_str()} compilers: ${Str.join_with(ids, ", ")}. Use a longer prefix or the full id.")
 		NoBase => Fail.new(Environment, "no compiler is selected, so a relative step has no start. Run: tln roc install @latest and tln roc default <id>")

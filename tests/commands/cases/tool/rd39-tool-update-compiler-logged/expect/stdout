@@ -1,0 +1,6 @@
+== tool update foo
+updated foo 1.1.0 to 1.2.0 (acme/foo)
+exit 0
+== tool update bar --yes
+updated bar 1.0.0 to 1.1.0 (acme/bar)
+exit 0

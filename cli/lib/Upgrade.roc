@@ -33,7 +33,7 @@ Upgrade :: [].{
 	## | 2 | `--frozen` | `flag '--frozen' works only for tln install with no names` | R-FL13 |
 	## | 3 | `--strategy lowest` | `--strategy lowest does not work with tln upgrade: upgrade only moves up` | R-UP8 |
 	## | 4 | A name with a selector (`json@^3`) (review of Q4) | `tln upgrade does not take a selector: '<name>'. Use tln update <name>` | R-SL5 |
-	## | 5 | `--no-check` with a free nightly (no names, or the name `roc`, slice 039). Slice 039 replaces the `Internal` failure of the name `roc` with this check | `--no-check does not work when tln upgrade moves the nightly: the roc pin moves only after the check. Name the packages to hold the nightly: tln upgrade <name> --no-check` | R-UP9, R-EC2 |
+	## | 5 | `--no-check` with a free nightly (no names, or the name `roc`, slice 039). Slice 039 replaces the `Internal` failure of the name `roc` with this check | `--no-check does not work when tln upgrade moves the compiler: the roc pin moves only after the check. Name the packages to hold the compiler: tln upgrade <name> --no-check` | R-UP9, R-EC2 |
 	read : Args -> Try({ opts : Opts }, Fail)
 	read = |args| {
 		given = |flag| args.options.any(|(name, _)| name == flag)
@@ -50,7 +50,7 @@ Upgrade :: [].{
 			Err(_) => {}
 		}
 		if opts.no_check and NightlyPlan.scope(opts.names).nightly == Free {
-			return Err(Fail.new(Usage, "--no-check does not work when tln upgrade moves the nightly: the roc pin moves only after the check. Name the packages to hold the nightly: tln upgrade <name> --no-check"))
+			return Err(Fail.new(Usage, "--no-check does not work when tln upgrade moves the compiler: the roc pin moves only after the check. Name the packages to hold the compiler: tln upgrade <name> --no-check"))
 		}
 		Ok({ opts: opts })
 	}

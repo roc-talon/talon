@@ -12,6 +12,7 @@ import Pin
 import Probe
 import ProbeFetch
 import ProbeRange
+import Registry
 import RocInstall
 import Roots
 import Toolchain
@@ -21,7 +22,7 @@ import Units
 ##
 ## | Step | Call |
 ## | --- | --- |
-## | 1 | `fx.platform!`, then `Nightlies.list!`: the compiler list (R-CV1). D is the candidates of the list in the order of R-NS1 (R-EP11). A list that cannot be read is the failure of the run |
+## | 1 | `fx.platform!`, then the compiler list (R-CV1): `Nightlies.list!` for `Direct`, `Nightlies.list_of!` for a registry (slice 269d2b). D is the candidates of the list in the order of R-NS1 (R-EP11). A list that cannot be read is the failure of the run |
 ## | 2 | One `Facts.load!` for all releases of D (R-AL4) |
 ## | 3 | `Launch.child_env!` (one `canonical!` call) |
 ## | 4 | Phase 1 (R-P5 "installed nightlies are tried first"). Rounds. `ProbeRange.step` with the installed candidates as `askable`, `Units.budget` (R-P5), `Launch.program!` and `Launch.touch!` for each compiler (R-CC9), one `fx.probes!` call, `Units.results` for each probe, one `Facts.save!` with `Replace` (R-PP4) |
@@ -65,6 +66,9 @@ ProbeSearch :: [].{
 
 		## Slice 269c2 (B9, Q648): the `roc:` pin of the project. The search is in the line of the pin: a release pin reads the release list only, and no compiler of the other line is probed or downloaded. No pin: the nightlies, as before.
 		pin : Try(Str, [NoPin]),
+
+		## Slice 269d2b (B6, Q647, R-CV1, R-NS3, Q269d2b-2): the source of the compiler list of the run (`IndexQuery.list_source`). Left out: `Direct`.
+		list ?: Nightlies.Source,
 	}
 
 	## What the search found: the range, `facts` (R-PB9: only the facts that this run probed, in the probe order, not the stored rows), the number of probes that started, the failure of the budget when `probe.max` cut a round, the number of releases of D with no fact (for `ProbeCmd.stop`), and the number of compilers that the search downloaded.
@@ -79,7 +83,19 @@ ProbeSearch :: [].{
 			Err(NoPin) => Bool.False
 		}
 		# Slice 269c2 (B9): each list has one line, so D, the askable ids and the downloads are in the line of the pin.
-		listed = if (stable) Nightlies.list_stable!(fx, list_facts)? else Nightlies.list!(fx, list_facts)?
+		# Slice 269d2b (B6, Q647, Q269d2b-1): a registry list has both lines, so the search keeps the line of the pin. No fall back of R-RG9 (the search can download): a failure of the built-in default names `TALON_REGISTRY=direct`.
+		source = run.?list ?? Direct
+		listed = match source {
+			Direct => {
+				got = if (stable) Nightlies.list_stable!(fx, list_facts)? else Nightlies.list!(fx, list_facts)?
+				{ releases: got.releases }
+			}
+			Registry(_) => {
+				got = Nightlies.list_of!(fx, { net: run.net, roots: run.roots, now: list_facts.now, offline: run.offline, host, source, fall: Bool.False }).map_err(no_flag)?
+				# Slice 269d2b (Q269d2b-3 (b), R-NS2, R-C6): a yanked id leaves D, as if it were not listed.
+				{ releases: Nightlies.not_yanked({ releases: got.releases.keep_if(|r| Pin.same_line(r.id, "0.0.0") == stable), yanked: got.yanked }) }
+			}
+		}
 		domain = Nightlies.candidates(listed.releases).map(|r| r.id)
 		allowed = Toolchain.domain({ releases: listed.releases, now: run.now, min_age: run.min_age, nightly: run.nightly, exclude: run.exclude }).auto
 		askable = allowed.keep_if(|id| run.installed.contains(id))
@@ -225,7 +241,7 @@ fetch! : Fx, ProbeSearch.Run, List({ id : Str, size : U64 }), More => Got
 fetch! = |fx, run, list, state| {
 	var $got = { have: state.have, failed: [], tried: state.tried, downloads: state.downloads }
 	for item in list {
-		match RocInstall.fetch_optional!(fx, { id: item.id, env: run.env, offline: run.offline }) {
+		match RocInstall.fetch_optional!(fx, { id: item.id, env: run.env, offline: run.offline, list: kept(run.?list ?? Direct) }) {
 			Ok(Present) => {
 				$got = { ..$got, have: $got.have.append(item.id) }
 			}
@@ -239,4 +255,18 @@ fetch! = |fx, run, list, state| {
 		}
 	}
 	$got
+}
+
+# Slice 269d2b (R-IX4): a download of phase 2 uses the kept rows of the list that `run!` read (no second request).
+kept : Nightlies.Source -> Nightlies.Source
+kept = |source| match source {
+	Direct => Direct
+	Registry(r) => Registry({ ..r, kept: Bool.True, first: Bool.False })
+}
+
+# Slice 269d2b (Q269d2b-1, as `RocInstall.latest!`): `probe` has no `--registry` flag, so the text of the built-in default names `TALON_REGISTRY=direct`.
+no_flag : Fail -> Fail
+no_flag = |fail| match fail.fallback {
+	Ok(_) => { ..fail, message: Registry.no_flag_text(fail.message) }
+	Err(None) => fail
 }

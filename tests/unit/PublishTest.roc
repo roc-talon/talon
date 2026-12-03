@@ -214,30 +214,93 @@ expect {
 		and Publish.facts({ hash: h1, stored: [fact(h1, n1, "linux_x86_64", Pass, "abc")] }) == { list: [], warning: Err(None) }
 }
 
-# R-PUB3 R-AP71 R-CH16 Q431 (slice 269a1, B1, F6): `Publish.facts` sends only the facts whose compiler is an official nightly tag. A release (also a prerelease), a `git-`, a `link-`, a `copy-` build and a user-channel build stay local:
-# the Worker answers 400 for the whole publish when one fact has such a compiler. The new rule of the filter: Q431 filter 3, R-CH16 (no local id leaves the machine).
+# R-PUB3 R-AP71 R-CH16 Q431 Q672 RQ16 (slice 269a1, B1, F6; slice 269d3, B10): `Publish.facts` sends the facts whose compiler is an official nightly tag or a release `X.Y.Z` (the tag form, RQ16 (b): no check of the list of the run; the Worker skips a fact whose id it does not have, R-AP71).
+# A prerelease, a `git-`, a `link-`, a `copy-` build and a user-channel build stay local: the Worker answers 400 for the whole publish when one fact has such a compiler (`v0.1.0`, `0.1` and `0.1.0-rc1` are 400, R-AP71). R-CH16: no local id leaves the machine.
+# Slice 269a1 had the rule "a release stays local" (Design Q431): it is replaced by Q672 (2).
 expect {
-	local = ["0.1.0", "0.1.0-RC2", "0.1.1", "git-0123abcd", "link-dev", "copy-fix-1", "acme-2026-10-09-abc1234"]
-	stored = [fact(h1, n2, "any", Pass, "")].concat(local.map(|id| fact(h1, id, "any", Pass, ""))).append(fact(h1, n1, "any", Fail, ""))
+	local = ["0.1.0-RC2", "0.1.0-rc1", "v0.1.0", "git-0123abcd", "link-dev", "copy-fix-1", "acme-2026-10-09-abc1234"]
+	stored = [fact(h1, n2, "any", Pass, "")].concat(local.map(|id| fact(h1, id, "any", Pass, ""))).append(fact(h1, n1, "any", Fail, "")).append(fact(h1, "0.1.0", "any", Pass, "")).append(fact(h1, "0.1.1", "any", Fail, ""))
 	mixed = Publish.facts({ hash: h1, stored })
 	only_local = Publish.facts({ hash: h1, stored: local.map(|id| fact(h1, id, "any", Pass, "")) })
-	mixed.list == [wire(n1, "fail"), wire(n2, "pass")]
+	only_release = Publish.facts({ hash: h1, stored: [fact(h1, "0.1.0", "any", Pass, "")] })
+	mixed.list == [wire("0.1.0", "pass"), wire("0.1.1", "fail"), wire(n1, "fail"), wire(n2, "pass")]
 		and mixed.warning == Err(None)
 		and only_local == { list: [], warning: Err(None) }
+		and only_release == { list: [wire("0.1.0", "pass")], warning: Err(None) }
 		and local.all(|id| Publish.facts({ hash: h1, stored: [fact(h1, id, "any", Pass, "")] }) == { list: [], warning: Err(None) })
 }
 
-# R-PUB3 R-PUB4 Q510 (slice 269a1, B1): a fact that stays local does not count for the 500 limit. 500 nightlies and one release: all 500 go, with no warning. 501 nightlies and a release: the warning counts 501, not 502.
+# R-PUB3 R-AP71 Q672 (B10): a release fact has the same other conditions as a nightly fact: a unit check (empty closure) and the target `any`, on the hash of the publish. A release fact of another hash, a build row (another target) and a closure row stay out.
+expect {
+	stored = [
+		fact(h1, "0.1.0", "any", Pass, ""),
+		fact(h2, "0.1.0", "any", Pass, ""),
+		fact(h1, "0.2.0", "linux_x86_64", Pass, ""),
+		fact(h1, "0.3.0", "any", Hang, ""),
+		fact(h1, "0.4.0", "any", Crash, ""),
+	]
+	got = Publish.facts({ hash: h1, stored })
+	got.list == [wire("0.1.0", "pass"), wire("0.3.0", "hang"), wire("0.4.0", "crash")]
+}
+
+# R-PUB3 R-PUB4 Q510 (slice 269a1, B1): a fact that stays local does not count for the 500 limit. 500 nightlies and one prerelease: all 500 go, with no warning. 501 nightlies and a prerelease: the warning counts 501, not 502.
+# Slice 269d3: the local fact is a prerelease (a release goes now, so it counts, Q672 (2)). Which facts the limit drops when releases and nightlies are more than 500 together is the question Q269d3-2 of the slice file: no test.
 expect {
 	tags = nights(501)
 	nightlies = tags.take_first(500).map(|n| fact(h1, n, "any", Pass, ""))
-	with_release = nightlies.append(fact(h1, "0.1.0", "any", Pass, ""))
-	exact = Publish.facts({ hash: h1, stored: with_release })
-	over = Publish.facts({ hash: h1, stored: with_release.append(fact(h1, tags.get(500) ?? "", "any", Pass, "")) })
+	with_local = nightlies.append(fact(h1, "0.1.0-RC2", "any", Pass, ""))
+	exact = Publish.facts({ hash: h1, stored: with_local })
+	over = Publish.facts({ hash: h1, stored: with_local.append(fact(h1, tags.get(500) ?? "", "any", Pass, "")) })
 	exact.list.len() == 500
 		and exact.warning == Err(None)
 		and over.list.len() == 500
 		and over.warning == Ok("sent 500 of 501 facts for ${h1}: the registry takes at most 500 for a publish")
+}
+
+# R-PUB3 R-PUB4 Q510 Q269d3-2 (b) (the user, 2026-12-03): over 500 facts, `Publish.facts` keeps ALL release facts and drops the oldest nightly facts first. 3 releases and 499 nightlies are 502 facts: the 3 releases and the 497 newest nightlies go, the 2 oldest nightlies stay local, and the warning counts 502.
+# 2 releases and 498 nightlies are 500: all go, no warning. The list keeps the text order (the releases first).
+expect {
+	tags = nights(499)
+	releases = ["0.1.0", "0.1.1", "0.2.0"]
+	stored = tags.map(|n| fact(h1, n, "any", Pass, "")).concat(releases.map(|r| fact(h1, r, "any", Pass, "")))
+	over = Publish.facts({ hash: h1, stored })
+	exact = Publish.facts({ hash: h1, stored: stored.drop_first(0).take_first(498).concat([fact(h1, "0.1.0", "any", Pass, ""), fact(h1, "0.1.1", "any", Pass, "")]) })
+	over.list.len() == 500
+		and over.list.take_first(3).map(|f| f.nightly) == releases
+		and over.list.drop_first(3).map(|f| f.nightly) == tags.drop_first(2)
+		and over.warning == Ok("sent 500 of 502 facts for ${h1}: the registry takes at most 500 for a publish")
+		and exact.list.len() == 500
+		and exact.warning == Err(None)
+}
+
+# R-PUB3 R-PUB4 Q510 Q269d3-2 (b) (slice 269d3, mutant M13): 501 releases and no nightly: no nightly can be dropped, so the limit drops the OLDEST release (the smallest tag) as it drops the oldest nightlies. The kept end is the right one.
+expect {
+	rels = List.repeat("", 501).map_with_index(|_, i| "1.${(i // 100).to_str()}.${(i % 100).to_str()}")
+	got = Publish.facts({ hash: h1, stored: rels.map(|r| fact(h1, r, "any", Pass, "")) })
+	got.list.len() == 500
+		and !got.list.map(|f| f.nightly).contains("1.0.0")
+		and got.list.map(|f| f.nightly).contains("1.5.0")
+}
+
+# R-PUB3 R-AP71 Q277c-3 (b) (slice 269d3, mutant M11): `Publish.goes`: a fact on a `-safe` twin that the list of the run has goes; a twin that the list does not have, and a run with no list, stay local.
+expect {
+	twin = "${n1}-safe"
+	stored = [fact(h1, n1, "any", Pass, ""), fact(h1, twin, "any", Pass, "")]
+	listed = Publish.facts({ hash: h1, stored, listed: [n1, twin] }).list.map(|f| f.nightly)
+	unlisted = Publish.facts({ hash: h1, stored, listed: [n1] }).list.map(|f| f.nightly)
+	none = Publish.facts({ hash: h1, stored }).list.map(|f| f.nightly)
+	listed == [n1, twin] and unlisted == [n1] and none == [n1] and Publish.goes(twin, [twin]) and !Publish.goes(twin, [])
+}
+
+# R-PUB3 R-OUT2 (B12, TW24 proposal): the text about the stored facts that stay local. A release goes now, so the text no longer names it: `a prerelease` takes its place. Slice 269a1 text: `... a release, a link, git or copy build, or a user channel build.`
+expect {
+	why = "a compiler that the registry does not take: a prerelease, a link, git or copy build, or a user channel build."
+	some = Publish.skipped({ hash: h1, sent: 2, stored: 8 })
+	none = Publish.skipped({ hash: h1, sent: 0, stored: 4 })
+	some == Ok({ kind: Note, text: "2 of 8 facts for ${h1} were sent. The other 6 are on ${why}" })
+		and none == Ok({ kind: Warning, text: "none of the 4 facts for ${h1} was sent. They are on ${why}" })
+		and Publish.skipped({ hash: h1, sent: 4, stored: 4 }) == Err(None)
+		and Publish.skipped({ hash: h1, sent: 0, stored: 0 }) == Err(None)
 }
 
 # R-AP8, R-AP26, R-AP45, R-AP71, R-PU2: `POST <origin>/v1/releases` with the headers `User-Agent`, `Content-Type`, `Authorization: Bearer <JWT>` (in this order) and the body `{compat, url}` (the members of `records.Compat.encode_publish`, in its order). 20 s.

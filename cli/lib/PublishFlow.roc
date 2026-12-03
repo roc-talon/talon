@@ -201,7 +201,7 @@ facts! = |fx, input, hash| {
 				Err(None) => {}
 			}
 			# Slice 269a1 (B1): the facts that stay local. The R-PUB3 text is only for no stored fact.
-			sent = units.keep_if(|f| Compiler.kind(f.nightly) == Nightly or Publish.twin_listed(f.nightly, listed)).len()
+			sent = units.keep_if(|f| Publish.goes(f.nightly, listed)).len()
 			match Publish.skipped({ hash, sent, stored: units.len(), unlisted: Publish.unlisted({ hash, stored, listed }) }) {
 				Ok(line) => match line.kind {
 					Warning => fx.err!("warning: ${line.text}\n")

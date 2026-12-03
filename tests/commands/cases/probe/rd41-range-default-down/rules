@@ -1,0 +1,3 @@
+R-PB3 R-NS3 R-CV1 R-RG9 R-OUT4 Q647 Q669 Q672 Q269d2b-1 (a) (the user, 2026-12-03; slice 269d2b, B6, B9). No registry in config.toml and no TALON_REGISTRY: the built-in default https://registry.roc-talon.org gives no answer (no DNS). A GitHub list of roc-lang/nightlies that WOULD answer is in the case, but `probe --range` never reads it: the search can download compilers (`--probe-downloads`), and a choice of Talon never comes from an unlogged list (Q647).
+`tln probe json --range --probe-downloads`: exit 15, the text of the built-in default that names TALON_REGISTRY=direct (as registry/rd36 for `setup`). No GitHub request, no probe, no download.
+Red today: ProbeSearch reads the GitHub list and the search runs (exit 0).

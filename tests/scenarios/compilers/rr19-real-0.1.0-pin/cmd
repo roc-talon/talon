@@ -1,0 +1,30 @@
+# BLOCKED: see skip-reason. Remove the tag blocked when the live registry lists the release 0.1.0 (the deploy of slices 267 and 268).
+# R-CV1 R-CV3 R-CV5 R-LV1 R-LV2 R-SG3 R-AP80 R-SE11 R-SO10 R-SO11 R-NS2 Q647 Q650 Q672 (slice 269d3, B13, L4 with the tags net and real-roc): `tln roc install 0.1.0` with a FRESH home, the REAL registry and the real release 0.1.0 (research/roc-0.1.0/RELEASE.md).
+# The list of the registry has the row of 0.1.0, so the release is LISTED: Talon does not ask api.github.com (Q647). It checks the leaf of the log (the group roc-lang/roc:<target>, the tag form, the real sha256 of the asset, R-SG3), downloads roc-<target>-0.1.0.tar.gz from roc-lang/roc (R-AP80), and the pin has the source registry (R-CV5).
+# Run 2: installed, no request. Then the compiler of the case says `Roc compiler version 0.1.0` (R-SO10: the id is the plain text 0.1.0).
+# Real compiler and real network: the nightly run only (NET=1 REAL_ROC=1). The compiler goes to the cache dirs of the case, never to the cache of the user.
+export XDG_CACHE_HOME=$TALON_TEST_DIR/xdg ROC_CACHE_DIR=$TALON_TEST_DIR/xdg/roc
+export XDG_DATA_HOME=$TALON_TEST_DIR/xdg-data
+trap 'rm -rf "${XDG_CACHE_HOME:?}" "${XDG_DATA_HOME:?}"' EXIT
+host() { # the target name and the sha256 of the asset of the real 0.1.0 (research/roc-0.1.0/RELEASE.md, section 2)
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) T=linux_x86_64; S=40f3e43f762dbf18597201739a6f645badcd05edbf9ea353805c5453a9336cfd ;;
+    Linux-aarch64) T=linux_arm64; S=635c38a0128fdc77cfe4f225ecd2e213e24f04fe65e3ccbafea5ca20e041d01f ;;
+    Darwin-arm64) T=macos_apple_silicon; S=6143ed7eb2b5bebaefa6c4b48f97dede0e97644d4fde076b6258076cbecfc504 ;;
+    Darwin-x86_64) T=macos_x86_64; S=12ac24a0eea147134d74b060746388e7f1981db996c2fbeb47c21f2fafd9ca45 ;;
+    *) echo "host not covered by this case"; exit 3 ;;
+  esac
+}
+host
+PATH=$(dirname "$(command -v tln)"):/usr/bin:/bin
+export PATH
+st() { if "$@" > $TALON_TEST_DIR/o.out 2> $TALON_TEST_DIR/o.err; then echo "exit 0"; else echo "exit $?"; fi; cat $TALON_TEST_DIR/o.out; }
+echo "== 1: install by name"
+st tln roc install 0.1.0
+echo "== 2: again"
+st tln roc install 0.1.0
+echo "compilers installed: $(ls $ROC_CACHE_DIR/toolchains)"
+grep -o '"sha256":"[0-9a-f]*"' $ROC_CACHE_DIR/toolchains/0.1.0/.talon.json | sed "s/$S/the sha256 of the asset/"
+grep -o '"sha256_source":"[a-z-]*"' $ROC_CACHE_DIR/toolchains/0.1.0/.talon.json
+grep -rhc "^roc-lang/roc:$T 0.1.0 sha256:$S " $XDG_CACHE_HOME/roc/talon/index/registry/*/log/tile/entries | awk '{ n += $1 } END { if (n > 0) print "leaf of 0.1.0: yes"; else print "leaf of 0.1.0: no" }'
+$ROC_CACHE_DIR/toolchains/0.1.0/roc version

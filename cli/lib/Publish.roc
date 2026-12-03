@@ -1,6 +1,7 @@
 import records.Compat
 import records.Problem
 import records.Release
+import Compiler
 import Db
 import Fail
 import Github
@@ -225,26 +226,40 @@ Publish :: [].{
 	## `list` is sorted by `nightly` (text order, the oldest tag first). More than 500 facts (Q510, R-PUB4 item 4): `list` has the 500 facts of the newest nightlies (the largest tags) and `warning` is
 	## `Ok("sent 500 of <n> facts for <hash>: the registry takes at most 500 for a publish")` with `<n>` the number of facts that can go; else `Err(None)`.
 	##
-	## Slice 269a1 (R-PUB3, R-CH16, Q431 filter 3, B1): only a fact whose compiler is an official nightly tag goes. A fact on a release, a prerelease, a `git-`, `link-` or `copy-` build or a user-channel build stays local, and does not count for the 500 limit.
+	## Slice 269a1 (R-PUB3, R-CH16, B1), slice 269d3 (B10, RQ16 (b), Q672 (2)): only a fact whose compiler is an official nightly tag or a release `X.Y.Z` goes (`Publish.goes`: the tag form, no check of a list). A fact on a prerelease, a `git-`, `link-` or `copy-` build or a user-channel build stays local, and does not count for the 500 limit.
+	## Slice 269d3 (Q269d3-2 (b)): over 500 facts, all release facts stay in `list`, and the facts of the oldest nightlies (the smallest tags) are dropped first. `list` keeps the text order.
 	##
 	## Slice 277c (A19, Q277c-3 (b), R-AP71): `listed` are the tags of the registry compiler list of the run (`GET /v1/toolchains`). A fact on a `-safe` twin goes when `listed` has the twin (`PinOrder.same_id`: either tag form).
 	## No `listed` (no list read): no twin fact goes.
 	facts : { hash : Str, stored : List(Db.Fact), listed ?: List(Str) } -> { list : List(Publish.Fact), warning : Try(Str, [None]) }
 	facts = |input| {
 		listed = input.?listed ?? []
-		mine = Publish.units({ hash: input.hash, stored: input.stored }).keep_if(|f| PinOrder.is_nightly(f.nightly) or Publish.twin_listed(f.nightly, listed))
+		mine = Publish.units({ hash: input.hash, stored: input.stored }).keep_if(|f| Publish.goes(f.nightly, listed))
 		sorted = mine.sort_with(|a, b| ProbeShare.by_text(a.nightly, b.nightly))
 		count = sorted.len()
-		list = sorted.map(|f| { nightly: f.nightly, target: f.target, result: Db.outcome_word(f.outcome), error_digest: Err(None) })
+		wire = |f| { nightly: f.nightly, target: f.target, result: Db.outcome_word(f.outcome), error_digest: Err(None) }
 		if count > Publish.max_facts {
+			var $left = count - Publish.max_facts
+			var $kept = []
+			for f in sorted {
+				if $left > 0 and Compiler.kind(f.nightly) != Release {
+					$left = $left - 1
+				} else {
+					$kept = $kept.append(f)
+				}
+			}
 			{
-				list: list.take_last(Publish.max_facts),
+				list: $kept.take_last(Publish.max_facts).map(wire),
 				warning: Ok("sent ${Publish.max_facts.to_str()} of ${count.to_str()} facts for ${input.hash}: the registry takes at most ${Publish.max_facts.to_str()} for a publish"),
 			}
 		} else {
-			{ list, warning: Err(None) }
+			{ list: sorted.map(wire), warning: Err(None) }
 		}
 	}
+
+	## Slice 269d3 (R-PUB3, R-AP71, RQ16 (b), Q672 (2)): a stored unit fact on `id` goes to the registry: `id` is a nightly tag or a release `X.Y.Z` (`Compiler.is_official`), or a `-safe` twin that `listed` has (`twin_listed`).
+	goes : Str, List(Str) -> Bool
+	goes = |id, listed| Compiler.is_official(id) or Publish.twin_listed(id, listed)
 
 	## R-AP8, R-AP26, R-AP45, R-AP71, R-PUB3: `POST <origin>/v1/releases`. Headers, in this order: `Registry.headers({ version, body: Json })` (`User-Agent`, `Content-Type`), then `Authorization: Bearer <token>`.
 	## The body is `Compat.encode_publish({ url, compat })`: `compat` is `Ok(facts)` for at least one fact, and `Err(None)` (the member is left out) for no fact (R-PUB3). `timeout_s` 20 (R-DA9, Q511).
@@ -278,9 +293,9 @@ Publish :: [].{
 	skipped : { hash : Str, sent : U64, stored : U64, unlisted ?: U64 } -> Try({ kind : [Note, Warning], text : Str }, [None])
 	skipped = |x| {
 		why = if (x.?unlisted ?? 0) > 0 {
-			"a compiler that the registry does not take: a release, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have."
+			"a compiler that the registry does not take: a prerelease, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have."
 		} else {
-			"a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build."
+			"a compiler that the registry does not take: a prerelease, a link, git or copy build, or a user channel build."
 		}
 		if x.stored == 0 or x.sent >= x.stored {
 			Err(None)

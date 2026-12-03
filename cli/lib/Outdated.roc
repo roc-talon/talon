@@ -24,7 +24,7 @@ import ProbeRange
 ## | `current` | The version of the first use in the header | R-C9 |
 ## | `wanted` | `Outdated.versions`: the newest release of the group of `current` that the ranges admit (the key of `talon.toml`, or the implied range) | R-C1, R-C6, R-C7, R-UP10 |
 ## | `latest` | `Outdated.versions`: the newest release of the URL form in any series, with no range. Another series: the text ends with ` (new series)` | R-UP1, R-UP12, R-UP3 |
-## | `nightly range` | `Outdated.range_text` of `Outdated.range_of` for the hash of the current release | R-PB3, R-EP6, R-EP11 |
+## | `compiler range` | `Outdated.range_text` of `Outdated.range_of` for the hash of the current release | R-PB3, R-EP6, R-EP11 |
 ##
 ## A row is shown when `Outdated.behind` holds: `current` differs from `wanted` or from `latest`. An entry at its newest release has no row. A `Fixed` host (R-DI11) has no row and gives one line `Index.fixed_line`. A path entry and a foreign URL are no variable, so they are not shown.
 ##
@@ -145,7 +145,7 @@ Outdated :: [].{
 	##
 	## ```text
 	## /p/main.roc
-	##   package  current  wanted  latest              nightly range
+	##   package  current  wanted  latest              compiler range
 	##   json     2.1.0    2.2.0   3.0.2 (new series)  nightly-2026-10-09-258ab27 .. nightly-2026-10-12-2a2a2a2?
 	##   fixed: example.org has no index without a registry
 	## ```
@@ -183,7 +183,7 @@ end_text = |end| if (end.real) end.id else "${end.id}?"
 # The header row and one row for each row, the first 4 columns padded to the longest cell and 2 spaces.
 table_lines : Str, List(Outdated.Row), List(Outdated.Moved), List(Outdated.Pin) -> List(Str)
 table_lines = |file, rows, moved, pins| {
-	head = { alias: "package", current: "current", wanted: "wanted", latest: "latest", range: "nightly range" }
+	head = { alias: "package", current: "current", wanted: "wanted", latest: "latest", range: "compiler range" }
 	latest_cell = |r| {
 		series = if (r.new_series) "${r.latest} (new series)" else r.latest
 		match Outdated.successor_of(r, moved) {

@@ -85,11 +85,12 @@ ProbeShare :: [].{
 	}
 
 	## R-PB6 (3), Design Q491: the body of the one `POST /v1/closure` of `--share`: `groups` empty, `hashes` the one hash, `compilers` a list of 1 window (Design Q667), from the oldest to the newest nightly (text order of the tag) of the facts that can be sent without the answer:
-	## a unit check (empty `closure`), not a `Hang`, the compiler a nightly (`Compiler.kind`) that is in `recorded`. No such fact: `compilers` is `Err(None)` (no member). The facts of other hashes are ignored.
+	## a unit check (empty `closure`), not a `Hang`, the compiler a nightly or a release (`shareable`) that is in `recorded`. No such fact: `compilers` is `Err(None)` (no member). The facts of other hashes are ignored.
 	closure_request : { hash : Str, facts : List(Db.Fact), recorded : List(Str) } -> { groups : List({ group : Str, series : Try(Str, [None]), range : Try(Str, [None]) }), hashes : List(Str), compilers : Try(List({ from : Try(Str, [None]), to : Try(Str, [None]) }), [None]) }
 
 	##
 	## Slice 277c (A19, Q667, R-AP83): a recorded `-safe` twin can go too. A window never holds 2 lines: one window for the plain nightlies, then one for the twins, each from the oldest to the newest of its line.
+	## Slice 269d3 (B10, Q672 (2), Q667, R-AP83): a recorded release `X.Y.Z` can go too (`shareable`). Its window is first (the order of the text of `from`), from the oldest to the newest release by VERSION (`0.9.0` before `0.10.0`), then the window of the plain nightlies, then the one of the twins.
 	closure_request = |input| {
 		ids = input.facts
 			.keep_if(|f| f.hash == input.hash and f.closure.is_empty() and f.outcome != Hang and shareable(f.nightly) and input.recorded.any(|id| PinOrder.same_id(id, f.nightly)))
@@ -99,7 +100,10 @@ ProbeShare :: [].{
 			(Ok(from), Ok(to)) => Ok({ from: Ok(from), to: Ok(to) })
 			_ => Err(None)
 		}
-		windows = [window(ids.keep_if(|id| PinOrder.plain_of(id).is_err())), window(ids.keep_if(|id| PinOrder.plain_of(id).is_ok()))].keep_oks(|w| w)
+		releases = ids.keep_if(|id| Compiler.kind(id) == Release).sort_with(|a, b| PinOrder.by_version(a, b))
+		plain = ids.keep_if(|id| Compiler.kind(id) == Nightly)
+		twins = ids.keep_if(|id| PinOrder.plain_of(id).is_ok())
+		windows = [window(releases), window(plain), window(twins)].keep_oks(|w| w)
 		compilers = if (windows.is_empty()) Err(None) else Ok(windows)
 		{ groups: [], hashes: [input.hash], compilers }
 	}
@@ -153,7 +157,7 @@ ProbeShare :: [].{
 	## R-PB6, R-OUT2 (proposal, TW24): the lines on stdout, each with a line end. `label` is `<name> <version>` (the label of `ProbeCmd.text`). With 1 fact `fact`, else `facts`:
 	## 0. `nothing to share\n` instead of line 1 when `shared.requests` is 0 and `unsent` is empty (R-PB6 (5), Design Q495).
 	## 1. `shared <sent> fact(s) of <label>: <counted> counted, <skipped> skipped by the registry`
-	## 2. for each of `kept_back`, in order, then for each of `unsent` (after the kept back, in order: `  not shared: <nightly> <target>: not sent`, R-PB6 (4)): `  not shared: <nightly> <target>: <reason>`. The reasons: `Off(_)` and `NotProbed` do not occur; `Kind` `not a unit check`, `Compiler` `the compiler has no recorded sha256 or is not a nightly`,
+	## 2. for each of `kept_back`, in order, then for each of `unsent` (after the kept back, in order: `  not shared: <nightly> <target>: not sent`, R-PB6 (4)): `  not shared: <nightly> <target>: <reason>`. The reasons: `Off(_)` and `NotProbed` do not occur; `Kind` `not a unit check`, `Compiler` `the compiler has no recorded sha256, or is a source build, a link or a copy`,
 	##    `NotInAnswer` `the hash is not in an answer of the registry`, `BotRow` `the registry has a bot result for it`, `Result` `a hang, or a machine error`, `Target` `the registry does not take this target for the kind of the hash`.
 	lines : { label : Str, shared : ProbeShare.Shared, kept_back : List(ProbeShare.KeptBack), unsent : List(Db.Queued) } -> List(Str)
 	lines = |facts| {
@@ -226,7 +230,7 @@ why_text = |why| match why {
 	Off(_) => "sharing is off"
 	NotProbed => "not a probe of this command"
 	Kind => "not a unit check"
-	Compiler => "the compiler has no recorded sha256 or is not a nightly"
+	Compiler => "the compiler has no recorded sha256, or is a source build, a link or a copy"
 	NotInAnswer => "the hash is not in an answer of the registry"
 	BotRow => "the registry has a bot result for it"
 	Result => "a hang, or a machine error"
@@ -245,9 +249,9 @@ why_word = |why| match why {
 	Target => "target"
 }
 
-# R-SH3 filter 3 (slice 277c, Q277-16 (b)): a nightly tag or its `-safe` twin.
+# R-SH3 filter 3 (slice 277c, Q277-16 (b); slice 269d3, RQ16 (b), Q672 (2)): a nightly tag, a release `X.Y.Z` (by the tag form, no check of a list), or the `-safe` twin of a nightly.
 shareable : Str -> Bool
-shareable = |id| Compiler.kind(id) == Nightly or PinOrder.plain_of(id).is_ok()
+shareable = |id| Compiler.is_official(id) or PinOrder.plain_of(id).is_ok()
 
 # The filters that need no answer, in the order of R-SH3: 2 (a unit check), 3 (a recorded nightly), 6 (not a hang).
 local_why : Db.Fact, Bool -> Try({}, ShareQueue.Why)

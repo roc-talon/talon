@@ -17,6 +17,6 @@ resolved at 2026-10-15T12:00:00Z, 4 probes
 exit 0
 == outdated --file p1/main.roc
 $PROJECT/p1/main.roc
-  package  current  wanted  latest  nightly range
+  package  current  wanted  latest  compiler range
   pf       0.1.0    0.1.1   0.1.1   -
 exit 0

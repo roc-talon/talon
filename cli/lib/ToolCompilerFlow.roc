@@ -95,7 +95,8 @@ download! = |fx, ctx| {
 	match want {
 		Stop(fail) => Err(ToolCompiler.after_try({ fail, name: ctx.run.name, version: ctx.run.version, pin: ctx.pin, tried: ctx.list }))
 		Download => {
-			_ = RocInstall.fetch_optional!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline })?
+			# Slice 269d2b (B6, Q647, R-CV1, R-LV1): the list of the run (the registry list in a registry run), and the log check of the pin. No step before reads the compiler list.
+			_ = RocInstall.fetch_optional!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline, registry: First(Err(Unset)) })?
 			Ok(after(ctx))
 		}
 		TryInstalled => match known {
@@ -117,7 +118,8 @@ interactive! = |fx, ctx, mode| match mode {
 # Step 5: the prompt, with the size of the download, the list of the failed releases and the line about the default.
 asked! : Fx, Ctx => Try(ToolCompilerFlow.Chosen, Fail)
 asked! = |fx, ctx| {
-	offer = RocInstall.offer!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline })?
+	# Slice 269d2b (B6, Q647): the list of the run and the log check, as `download!`.
+	offer = RocInstall.offer!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline, registry: First(Err(Unset)) })?
 	match offer {
 		Present(_) => Ok(own(ctx.pin))
 		Download(found) => {

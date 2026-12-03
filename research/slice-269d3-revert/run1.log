@@ -1,0 +1,18 @@
+base L0 [l0-5 l0-6 l0-7 l0-8]: PASS
+    l0-8: [dbg] (Ok([("json", "0.26.0", Move("0.26.0-rc1"), Err(None))]), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies >=0.26.0-rc1, <0.27.0 (1 releases, 1 outside the 
+base L2 (rd50 probe/ps probe/sf publish/ share/sh1-flow share/sh51 share/sh6): commands: 67 passed, 0 failed
+M1: killed by L0 (FAIL: l0-5(exit 1) l0-6(exit 1) l0-7(exit 1) l0-8(exit 1)): l0-5:     0 compiler errors;l0-5:     1 failed;l0-6:     0 compiler errors;l0-6:     3 failed;
+M2: L0 no new fail; killed by L2: probe/sf33-share-twin 
+M3: killed by L0 (FAIL: l0-8(exit 1)): l0-8:     0 compiler errors;l0-8:     1 failed;l0-8: }, hash: "H1", target: "any", outcome: Pass, machine_error: Bool.False };
+M4: killed by L0 (FAIL: l0-5(exit 1)): l0-5:     0 compiler errors;l0-5:     2 failed;
+M5: killed by L0 (FAIL: l0-7(exit 1)): l0-7:     0 compiler errors;l0-7:     3 failed;
+M6: killed by L0 (FAIL: l0-7(exit 1)): l0-7:     0 compiler errors;l0-7:     1 failed;
+M7: killed by L0 (FAIL: l0-7(exit 1)): l0-7:     0 compiler errors;l0-7:     1 failed;
+M8: L0 no new fail; killed by L2: probe/sf33-share-twin 
+M9: L0 no new fail; killed by L2: probe/rd50-share-release 
+M10: SURVIVED (L0 PASS same as base; L2 commands: 67 passed, 0 failed same as base)
+M11: L0 no new fail; killed by L2: publish/sf37-twin-facts 
+M12: killed by L0 (FAIL: l0-6(exit 1)): l0-6:     0 compiler errors;l0-6:     1 failed;
+M13: SURVIVED (L0 PASS same as base; L2 commands: 67 passed, 0 failed same as base)
+M14: killed by L0 (FAIL: l0-6(exit 1)): l0-6:     0 compiler errors;l0-6:     1 failed;
+M15: L0 no new fail; killed by L2: publish/rl1-release-fact publish/sf37-twin-facts 

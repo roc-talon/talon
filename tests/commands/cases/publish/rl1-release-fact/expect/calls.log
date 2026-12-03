@@ -15,7 +15,7 @@ http_send POST http://127.0.0.1:9/v1/releases timeout=20
   User-Agent: tln/0.0.2
   Content-Type: application/json
   Authorization: Bearer jwt1
-  <body> {"compat":[{"error_digest":null,"nightly":"nightly-2026-10-12-2664a27","result":"pass","target":"any"},{"error_digest":null,"nightly":"nightly-2026-10-14-38a3029","result":"fail","target":"any"}],"url":"https://github.com/acme/json/releases/download/2.1.0/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq.tar.zst"}
+  <body> {"compat":[{"error_digest":null,"nightly":"0.1.0","result":"pass","target":"any"},{"error_digest":null,"nightly":"nightly-2026-10-12-2664a27","result":"pass","target":"any"},{"error_digest":null,"nightly":"nightly-2026-10-14-38a3029","result":"fail","target":"any"}],"url":"https://github.com/acme/json/releases/download/2.1.0/4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq.tar.zst"}
 args
 env_all
 env_all

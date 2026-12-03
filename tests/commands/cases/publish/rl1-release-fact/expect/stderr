@@ -1,4 +1,4 @@
-note: 2 of 8 facts for 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq were sent. The other 6 are on a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build.
+note: 3 of 8 facts for 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq were sent. The other 5 are on a compiler that the registry does not take: a prerelease, a link, git or copy build, or a user channel build.
 note: no earlier release of github.com/acme/json/releases/download/{v}/ before 2.1.0: roc bump did not run
-warning: none of the 4 facts for 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq was sent. They are on a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build.
+warning: none of the 4 facts for 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq was sent. They are on a compiler that the registry does not take: a prerelease, a link, git or copy build, or a user channel build.
 note: no earlier release of github.com/acme/json/releases/download/{v}/ before 2.1.0: roc bump did not run

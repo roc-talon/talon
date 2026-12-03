@@ -136,7 +136,8 @@ expect {
 	wrong(cases) == []
 }
 
-# R-SH3 filter 3 (6.2, R-CV6): the compiler is an official nightly with the recorded sha256. A nightly with no recorded sha256, and a source build, a link or a copy (R-NS6, 6.6) are stopped, also with a recorded flag.
+# R-SH3 filter 3 (6.2, R-CV6): the compiler is an official nightly or release with the recorded sha256. A nightly or a release with no recorded sha256, and a source build, a link or a copy (R-NS6, 6.6) are stopped, also with a recorded flag.
+# Slice 269d3 (B10, RQ16 (b), Q672): the tag of a fact of a release is the form `X.Y.Z`; it goes by that form, with no check of the list of the run (the Worker skips a fact whose id it does not have, R-AP71, R-CT2). A prerelease and a text of another form are not a release.
 expect {
 	using = |id, recorded| { ..good, compiler: { id, recorded } }
 	cases = [
@@ -146,8 +147,38 @@ expect {
 		("a link", go(on, using("link-mine", Bool.True), [plain]), Skip(Compiler)),
 		("a copy", go(on, using("copy-mine", Bool.True), [plain]), Skip(Compiler)),
 		("a local debug build", go(on, using("debug-abc1234", Bool.True), [plain]), Skip(Compiler)),
-		("Q431: a release X.Y.Z with a recorded sha256", go(on, using("0.1.0", Bool.True), [plain]), Skip(Compiler)),
-		("Q431: a release X.Y.Z with no recorded sha256", go(on, using("0.2.0", Bool.False), [plain]), Skip(Compiler)),
+		("RQ16 (b): a release X.Y.Z with a recorded sha256 is queued by its tag form", go(on, using("0.1.0", Bool.True), [plain]), Queue({ ..row, nightly: "0.1.0" })),
+		("RQ16 (b): a release with a number of 2 digits", go(on, using("0.10.2", Bool.True), [plain]), Queue({ ..row, nightly: "0.10.2" })),
+		("RQ16 (b): a release with no recorded sha256", go(on, using("0.2.0", Bool.False), [plain]), Skip(Compiler)),
+		("a prerelease is no release", go(on, using("0.1.0-RC2", Bool.True), [plain]), Skip(Compiler)),
+		("v0.1.0 is no release tag", go(on, using("v0.1.0", Bool.True), [plain]), Skip(Compiler)),
+		("a release twin is made by no text (Q277-17 (a))", go(on, using("0.1.0-safe", Bool.True), [plain]), Skip(Compiler)),
+		("a release with an answer that does not have the hash: the later filter 4 stops it", go(on, { ..using("0.1.0", Bool.True), hash: "H9" }, [plain]), Skip(NotInAnswer)),
+	]
+	wrong(cases) == []
+}
+
+# R-SH3 filter 3 and filter 5 (Resolution R-EF3): a `bot` row of a release stops its fact (the key is the pair of the tag form). A bot row of a nightly does not stop a fact of a release.
+expect {
+	bot_release = answer([art("H1")], [run("H1", "any", Bot, Pass, "0.1.0", "0.1.0")], [], [])
+	bot_nightly = answer([art("H1")], [run("H1", "any", Bot, Pass, c2, c2)], [], [])
+	on_release = { ..good, compiler: { id: "0.1.0", recorded: Bool.True } }
+	with_release = |answers| ShareQueue.admit({ sharing: on, fact: on_release, answers, headers: [], domain: domain.append(rel("0.1.0", 10)), talon_version: version, queued_at: at })
+	cases = [
+		("a bot row of the release stops the fact", with_release([bot_release]), Skip(BotRow)),
+		("a bot row of a nightly does not", with_release([bot_nightly]), Queue({ ..row, nightly: "0.1.0" })),
+	]
+	wrong(cases) == []
+}
+
+# R-SH3 filter 3, Q277-16 (b) (slice 269d3, mutant M2): the `-safe` twin of a nightly is queued when it is recorded, and stopped when it is not. A release twin text (`0.1.0-safe`) never goes (Q277-17 (a)).
+expect {
+	twin = "${c2}-safe"
+	using = |id, recorded| { ..good, compiler: { id, recorded } }
+	cases = [
+		("a recorded twin of a nightly is queued", go(on, using(twin, Bool.True), [plain]), Queue({ ..row, nightly: twin })),
+		("a twin with no recorded sha256", go(on, using(twin, Bool.False), [plain]), Skip(Compiler)),
+		("a release twin text", go(on, using("0.1.0-safe", Bool.True), [plain]), Skip(Compiler)),
 	]
 	wrong(cases) == []
 }

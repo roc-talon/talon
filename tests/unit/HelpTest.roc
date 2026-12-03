@@ -85,7 +85,8 @@ roc_update_lines = [
 	"Install the newest compiler release, and move the global default to it.",
 	"",
 	"Arguments:",
-	"  <channel>  The name of a user channel (tln roc channel list). With none: the nightlies",
+	# Slice 269d3 (B12, F25, R-OUT2, TW24 proposal): with no channel, `roc update` stays in the line of the default compiler (RQ3 (a)): the official compilers are 2 lines now (R-NS1, Q648). The old text was `With none: the nightlies`.
+	"  <channel>  The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)",
 	"",
 	"Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help",
 ]

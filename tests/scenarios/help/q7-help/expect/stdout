@@ -41,6 +41,6 @@ Also: tln roc up
 Install the newest compiler release, and move the global default to it.
 
 Arguments:
-  <channel>  The name of a user channel (tln roc channel list). With none: the nightlies
+  <channel>  The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)
 
 Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help

@@ -77,11 +77,16 @@ expect {
 	got == { rows: [queued("H1", c1, "any", Pass)], kept_back: [{ nightly: c1, target: "linux_x86_64", why: Kind }] }
 }
 
-# R-PB6, R-SH3 filter 3: the compiler is a nightly with a recorded sha256. A nightly that is not in `recorded`, and a release `X.Y.Z` (also when recorded), stay back (`Compiler`). A tag in the other form (R-CV1) is the same compiler.
+# R-PB6, R-SH3 filter 3: the compiler is a nightly or a release `X.Y.Z` with a recorded sha256. A nightly or a release that is not in `recorded` stays back (`Compiler`). A tag in the other form (R-CV1) is the same compiler.
+# Slice 269d3 (B10, RQ16 (b), Q672): a release goes by its tag form, when it is recorded (Design Q431 refused it). A prerelease stays back, also when it is recorded. The rows are in the text order of the tag: `0.4.1` before `nightly-`.
 expect {
-	local = { ..input("H1", [fact("H1", c1, "any", Pass, ""), fact("H1", c2, "any", Pass, ""), fact("H1", "0.4.1", "any", Pass, "")]), recorded: [c1, "0.4.1"] }
+	local = {
+		..input("H1", [fact("H1", c1, "any", Pass, ""), fact("H1", c2, "any", Pass, ""), fact("H1", "0.4.1", "any", Pass, ""), fact("H1", "0.4.2", "any", Fail, ""), fact("H1", "0.4.3-rc1", "any", Pass, "")]),
+		recorded: [c1, "0.4.1", "0.4.3-rc1"],
+	}
 	got = ProbeShare.rows(local)
-	got.rows == [queued("H1", c1, "any", Pass)] and got.kept_back == [{ nightly: "0.4.1", target: "any", why: Compiler }, { nightly: c2, target: "any", why: Compiler }]
+	got.rows == [queued("H1", "0.4.1", "any", Pass), queued("H1", c1, "any", Pass)]
+		and got.kept_back == [{ nightly: "0.4.2", target: "any", why: Compiler }, { nightly: "0.4.3-rc1", target: "any", why: Compiler }, { nightly: c2, target: "any", why: Compiler }]
 }
 
 # R-PB6, R-SH3 filter 4: the hash must be in an answer of the registry (an artifact record or a release row). With no answer, or an answer that names other hashes, nothing goes: each fact stays back with `NotInAnswer`.
@@ -214,13 +219,14 @@ expect {
 # R-PB6, R-OUT2, R-OUT4 (proposal): the reasons that the other filters give, in the lines and in the words of `data`.
 expect {
 	shared = { requests: 0, sent: 0, counted: 0, first: 0, skipped: 0 }
+	# Slice 269d3 (B12, F21, R-OUT2, TW24 proposal): a release goes now, so `is not a nightly` is false. The reason `Compiler` is a compiler with no recorded sha256, or a source build, a link or a copy (the words of R-SH3 filter 3). The `data` word `compiler` stays.
 	reasons = [Kind, Compiler, NotInAnswer]
 	back = reasons.map_with_index(|why, i| { nightly: c1, target: "t${i.to_str()}", why })
 	lines = ProbeShare.lines({ label: "x 1.0.0", shared, kept_back: back, unsent: [] })
 	lines.drop_first(1)
 		== [
 			"  not shared: ${c1} t0: not a unit check\n",
-			"  not shared: ${c1} t1: the compiler has no recorded sha256 or is not a nightly\n",
+			"  not shared: ${c1} t1: the compiler has no recorded sha256, or is a source build, a link or a copy\n",
 			"  not shared: ${c1} t2: the hash is not in an answer of the registry\n",
 		]
 		and JsonDoc.render(ProbeShare.data({ shared, kept_back: back, unsent: [] }))
@@ -257,14 +263,36 @@ expect {
 }
 
 # R-PB6 (3), Q491: the body of the one closure request. `groups` empty, `hashes` the one hash, `compilers` from the oldest to the newest nightly of the facts that can be sent without the answer: a unit check, no hang, a nightly in `recorded`.
-# A build row, a hang, an unrecorded nightly, a release `X.Y.Z` and a fact of another hash do not count. No such fact: no `compilers`.
+# A build row, a hang, an unrecorded nightly and a fact of another hash do not count. No such fact: no `compilers`.
+# Slice 269d3 (B10, Q672, Design Q667, R-AP83): a recorded release `X.Y.Z` is a window of its own, because a window never holds 2 lines. The releases are from the oldest to the newest by VERSION (`0.9.0` before `0.10.0`), and the window of the releases is before the window of the nightlies (the order of the text of `from`, RQ1 (a)). A prerelease and an unrecorded release do not count.
 expect {
 	r = |facts, recorded| ProbeShare.closure_request({ hash: "H1", facts, recorded })
 	all = [fact("H1", c4, "any", Pass, ""), fact("H1", c2, "any", Fail, ""), fact("H1", c3, "any", Pass, ""), fact("H1", c1, "any", Hang, ""), fact("H1", c5, "x", Pass, "abc"), fact("H2", "nightly-2026-09-01-aaaaaaa", "any", Pass, ""), fact("H1", "0.4.1", "any", Pass, "")]
 	rec = [c1, c2, c3, c4, c5, "0.4.1", "nightly-2026-09-01-aaaaaaa"]
 	one = r([fact("H1", c3, "any", Pass, "")], [c3])
-	r(all, rec) == { groups: [], hashes: ["H1"], compilers: Ok([{ from: Ok(c2), to: Ok(c4) }]) }
+	r(all, rec) == { groups: [], hashes: ["H1"], compilers: Ok([{ from: Ok("0.4.1"), to: Ok("0.4.1") }, { from: Ok(c2), to: Ok(c4) }]) }
 		and one.compilers == Ok([{ from: Ok(c3), to: Ok(c3) }])
+}
+
+# R-PB6 (3), Q667, R-AP83, R-CV2 (B10): the window of the releases is by version, not by text. 0.9.0, 0.10.0 and 0.2.0 give the window from 0.2.0 to 0.10.0. An unrecorded release, a prerelease, a hang and a release of another hash are not in it. Only a release: one window. No recorded release: no window of releases.
+expect {
+	r = |facts, recorded| ProbeShare.closure_request({ hash: "H1", facts, recorded })
+	rf = |id| fact("H1", id, "any", Pass, "")
+	many = [rf("0.9.0"), rf("0.10.0"), rf("0.2.0"), rf("0.11.0"), rf("0.3.0-rc1"), fact("H1", "0.12.0", "any", Hang, ""), fact("H2", "0.13.0", "any", Pass, "")]
+	rec = ["0.9.0", "0.10.0", "0.2.0", "0.3.0-rc1", "0.12.0", "0.13.0"]
+	r(many, rec).compilers == Ok([{ from: Ok("0.2.0"), to: Ok("0.10.0") }])
+		and r([rf("0.1.0")], ["0.1.0"]).compilers == Ok([{ from: Ok("0.1.0"), to: Ok("0.1.0") }])
+		and r([rf("0.1.0")], []).compilers == Err(None)
+		and r([rf("0.1.0-rc1")], ["0.1.0-rc1"]).compilers == Err(None)
+}
+
+# R-PB6 (3), Q667, R-AP83, Q277-16 (b) (slice 269d3, mutant M8): the order of the windows is the releases, then the plain nightlies, then the twins, whatever the order of the facts.
+expect {
+	twin = "nightly-2026-10-13-bbbbbbb-safe"
+	plain_id = "nightly-2026-10-14-38a3029"
+	facts = [fact("H1", twin, "any", Pass, ""), fact("H1", plain_id, "any", Pass, ""), fact("H1", "0.2.0", "any", Pass, ""), fact("H1", c2, "any", Pass, "")]
+	got = ProbeShare.closure_request({ hash: "H1", facts, recorded: [twin, plain_id, "0.2.0", c2] })
+	got.compilers == Ok([{ from: Ok("0.2.0"), to: Ok("0.2.0") }, { from: Ok(c2), to: Ok(plain_id) }, { from: Ok(twin), to: Ok(twin) }])
 }
 
 # R-PB6 (1), (4), Q494, Q498, R-EC15: `--offline` and the cap are exit 15 (kind `network`).

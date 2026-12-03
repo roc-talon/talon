@@ -1,0 +1,15 @@
+base L2: commands: 17 passed, 0 failed
+N1: killed by L2: tool/rd38-tool-compiler-logged 
+N2: killed by L2: tool/rd38-tool-compiler-logged 
+N3: SURVIVED (commands: 17 passed, 0 failed)
+N4: SURVIVED (commands: 17 passed, 0 failed)
+N5: killed by L2: tool/rd39-tool-update-compiler-logged 
+N6: killed by L2: probe/rd41-range-default-down 
+N7: killed by L2: probe/rd41-range-default-down 
+N8: killed by L2: probe/rd40-range-logged probe/rd43-range-yanked 
+N9: killed by L2: probe/rd42-range-line-registry 
+N10: killed by L2: probe/rc24-probe-range-release 
+N11: killed by L2: probe/rd43-range-yanked 
+N12: killed by L2: probe/rd40-range-logged probe/rd43-range-yanked 
+N13: killed by L2: probe/ps14-share-after-12 probe/rd40-range-logged probe/rd41-range-default-down probe/rd42-range-line-registry probe/rd43-range-yanked 
+N14: killed by L2: probe/ps14-share-after-12 probe/rd40-range-logged probe/rd42-range-line-registry probe/rd43-range-yanked 

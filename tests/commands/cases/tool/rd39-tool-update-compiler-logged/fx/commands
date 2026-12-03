@@ -1,0 +1,2 @@
+tool update foo
+tool update bar --yes

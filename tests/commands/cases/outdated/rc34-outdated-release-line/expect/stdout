@@ -1,5 +1,5 @@
 == outdated --file p1/main.roc
 $PROJECT/p1/main.roc
-  package  current  wanted  latest              nightly range
+  package  current  wanted  latest              compiler range
   json     2.1.0    2.2.0   3.0.2 (new series)  0.1.0 .. 0.1.1
 exit 0

@@ -1,0 +1,31 @@
+# BLOCKED: see skip-reason. Remove the tag blocked when the live registry lists the release 0.1.0 (the deploy of slices 267 and 268).
+# R-SO14 R-ST16 R-IN2 R-IN4 R-CV1 R-CV3 R-LV1 R-LV2 R-SG3 R-AP80 R-DL2 R-NS2 Q647 Q649 Q650 Q672 (slice 269d3, B13, L4 with the tags net and real-roc, the README quick start with the first release): a FRESH home (no toolchains, no packages, no compat.db),
+# NO roc on PATH, TALON_AUTO_INSTALL=yes (given/env), the REAL registry and the real release 0.1.0 of roc-lang/roc (research/roc-0.1.0/RELEASE.md). TALON_NOW (given/env) is 2026-12-05: a release that roc publishes later is in the future, so the age gate (R-C7) hides it and the case keeps its answer.
+# `tln init` has no compiler, so R-SO14 picks the newest allowed RELEASE (RQ1 (a), Q649), reads it from the registry list, checks its leaf in the log (group roc-lang/roc:<target>, R-SG3) and downloads it from roc-lang/roc (R-AP80): the pin of the app is `roc: "0.1.0"` (R-IN2). Then `tln add lukewilliamboswell/roc-parser@7.0.0` (facts of the registry, ladder probes with 0.1.0), and the real `roc check` of 0.1.0 passes.
+# Real compiler and real network: the nightly run only (NET=1 REAL_ROC=1). The compiler goes to the cache dirs of the case, never to the cache of the user. The sha256 and the target of this host are from RELEASE.md. The 5 nightlies of the pinned compiler (ROC_TAG) are not used.
+export XDG_CACHE_HOME=$TALON_TEST_DIR/xdg ROC_CACHE_DIR=$TALON_TEST_DIR/xdg/roc
+export XDG_DATA_HOME=$TALON_TEST_DIR/xdg-data
+trap 'rm -rf "${XDG_CACHE_HOME:?}" "${XDG_DATA_HOME:?}"' EXIT
+host() { # the target name and the sha256 of the asset of the real 0.1.0 (research/roc-0.1.0/RELEASE.md, section 2)
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) T=linux_x86_64; S=40f3e43f762dbf18597201739a6f645badcd05edbf9ea353805c5453a9336cfd ;;
+    Linux-aarch64) T=linux_arm64; S=635c38a0128fdc77cfe4f225ecd2e213e24f04fe65e3ccbafea5ca20e041d01f ;;
+    Darwin-arm64) T=macos_apple_silicon; S=6143ed7eb2b5bebaefa6c4b48f97dede0e97644d4fde076b6258076cbecfc504 ;;
+    Darwin-x86_64) T=macos_x86_64; S=12ac24a0eea147134d74b060746388e7f1981db996c2fbeb47c21f2fafd9ca45 ;;
+    *) echo "host not covered by this case"; exit 3 ;;
+  esac
+}
+host
+PATH=$(dirname "$(command -v tln)"):/usr/bin:/bin
+export PATH
+if command -v roc > /dev/null 2>&1; then echo "roc on PATH: none expected, found one: the case is wrong"; exit 3; fi
+echo "roc on PATH: none"
+if tln init > $TALON_TEST_DIR/i.out 2> $TALON_TEST_DIR/i.err; then echo "init: exit 0"; else echo "init: exit $?"; cat $TALON_TEST_DIR/i.err; fi
+grep -o 'roc: "0.1.0"' main.roc
+grep -o 'default-roc = "0.1.0"' $HOME/.config/talon/config.toml
+if tln add lukewilliamboswell/roc-parser@7.0.0 > $TALON_TEST_DIR/a.out 2> $TALON_TEST_DIR/a.err; then echo "add: exit 0"; else echo "add: exit $?"; cat $TALON_TEST_DIR/a.err; fi
+grep -o 'parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/[A-Za-z0-9]*[.]tar[.]zst"' main.roc
+echo "compilers installed: $(ls $ROC_CACHE_DIR/toolchains)"
+# The log check: the entry of the leaf is in the kept log, with the group of the release repository, the tag form and the real sha256 (R-LV2, R-SG3, R-CV3).
+grep -rhc "^roc-lang/roc:$T 0.1.0 sha256:$S " $XDG_CACHE_HOME/roc/talon/index/registry/*/log/tile/entries | awk '{ n += $1 } END { if (n > 0) print "leaf of 0.1.0: yes"; else print "leaf of 0.1.0: no" }'
+if $ROC_CACHE_DIR/toolchains/0.1.0/roc check main.roc > $TALON_TEST_DIR/c.out 2>&1; then echo "roc check: exit 0"; else echo "roc check: exit $?"; cat $TALON_TEST_DIR/c.out; fi

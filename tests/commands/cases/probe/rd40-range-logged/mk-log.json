@@ -1,0 +1,13 @@
+{
+ "host": "127.0.0.1:9",
+ "leaves": {
+  "10": "roc-lang/nightlies:linux_x86_64 nightly-2026-10-09-9d9d9d9 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 1791558000000",
+  "11": "roc-lang/nightlies:linux_x86_64 nightly-2026-10-10-0e0e0e0 sha256:b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 1791644400000"
+ },
+ "serve": [
+  {
+   "file": "checkpoint",
+   "size": 12
+  }
+ ]
+}

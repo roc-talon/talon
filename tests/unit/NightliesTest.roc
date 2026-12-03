@@ -423,7 +423,8 @@ expect {
 # negative step and `newer` for a positive one. The failure of a missing base is the kind `Environment` of R-SO14 (exit 18).
 expect {
 	rows = [
-		(Empty, Fail.new(NoTuple, "no compiler release is known")),
+		# Slice 269d3 (B12, F21, R-NS2, R-OUT2, TW24 proposal): `Empty` is no compiler of any line (2 lines now, Q648): the old text `no compiler release is known` names a release only. The text of the switch off (`Toolchain`, `no compiler release is known, and nightly is false ...`) stays: the domain is the releases then.
+		(Empty, Fail.new(NoTuple, "no compiler is known")),
 		(NoMatch("nightly-2026-11"), Fail.new(Usage, "no compiler matches nightly-2026-11")),
 		(
 			Ambiguous({ text: "nightly-2026-09-01", ids: ["nightly-2026-09-01-24e3995", "nightly-2026-09-01-db83307"] }),

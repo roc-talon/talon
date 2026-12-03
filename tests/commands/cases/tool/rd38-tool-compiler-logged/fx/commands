@@ -1,0 +1,2 @@
+tool install acme/x
+tool install acme/y --roc pinned

@@ -1,0 +1,1 @@
+{"artifacts":[{"hash":"HQ","kind":"package","exposed":[],"platform_hash":null,"roc_pin":null,"size":10,"deps":[],"target_names":[]}],"releases":[],"epochs":[],"runs":[{"hash":"HQ","target":"any","source":"bot","result":"pass","error_digest":null,"from":"0.1.0","to":"0.2.0"}],"nearest":[],"hints":[],"log_size":40,"unknown":[],"checked":[],"repos":[]}

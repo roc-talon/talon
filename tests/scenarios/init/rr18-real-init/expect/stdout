@@ -1,0 +1,9 @@
+roc on PATH: none
+init: exit 0
+roc: "0.1.0"
+default-roc = "0.1.0"
+add: exit 0
+parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst"
+compilers installed: 0.1.0
+leaf of 0.1.0: yes
+roc check: exit 0

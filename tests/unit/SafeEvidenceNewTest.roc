@@ -173,11 +173,11 @@ expect {
 	bad == []
 }
 
-# A19, Q277c-3 (b), TW24 proposal: the text about the facts that stay local. `Publish.skipped` gets the optional field `unlisted`, the number of stored twin facts that the list does not have. With `unlisted` 0 or left out: the text is as today (the L2 case `publish/rl1-release-fact`).
+# A19, Q277c-3 (b), TW24 proposal: the text about the facts that stay local. `Publish.skipped` gets the optional field `unlisted`, the number of stored twin facts that the list does not have. With `unlisted` 0 or left out: the text of the L2 case `publish/rl1-release-fact`. Slice 269d3 (B10, B12, TW24 proposal): a release goes (RQ16 (b)), so the text no longer names `a release`; it names `a prerelease` (R-OUT2).
 # With `unlisted` above 0 the list of reasons ends with `, or a -safe build that the registry list does not have`.
 expect {
-	why = "a compiler that the registry does not take: a release, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have."
-	old = "a compiler that the registry does not take: a release, a link, git or copy build, or a user channel build."
+	why = "a compiler that the registry does not take: a prerelease, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have."
+	old = "a compiler that the registry does not take: a prerelease, a link, git or copy build, or a user channel build."
 	some = Publish.skipped({ hash: "H1", sent: 2, stored: 4, unlisted: 1 })
 	none = Publish.skipped({ hash: "H1", sent: 0, stored: 3, unlisted: 3 })
 	zero = Publish.skipped({ hash: "H1", sent: 2, stored: 4, unlisted: 0 })

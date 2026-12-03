@@ -89,7 +89,8 @@ expect {
 	frozen = "tln: error[usage]: flag '--frozen' works only for tln install with no names"
 	lowest = "tln: error[usage]: --strategy lowest does not work with tln upgrade: upgrade only moves up"
 	selector = |name| "tln: error[usage]: tln upgrade does not take a selector: '${name}'. Use tln update ${name}"
-	no_check = "tln: error[usage]: --no-check does not work when tln upgrade moves the nightly: the roc pin moves only after the check. Name the packages to hold the nightly: tln upgrade <name> --no-check"
+	# Slice 269d3 (B12, F25, R-OUT2, TW24 proposal): `upgrade` moves a release as well as a nightly (RQ3 (a): the line of the held compiler), so the text says `the compiler`, not `the nightly`.
+	no_check = "tln: error[usage]: --no-check does not work when tln upgrade moves the compiler: the roc pin moves only after the check. Name the packages to hold the compiler: tln upgrade <name> --no-check"
 	rows = [
 		(["upgrade"], Ok(([], [Bool.False, Bool.False, Bool.False], Err(Unset)))),
 		(["upgrade", "json", "parser"], Ok((["json", "parser"], [Bool.False, Bool.False, Bool.False], Err(Unset)))),

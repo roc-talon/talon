@@ -325,3 +325,277 @@ Deferred (Q269d2-6, L2): which list `GitInstall.note!` reads in a registry run. 
 Not done (8.4 deferred, no test): `ToolCompilerFlow`, `ToolUpdateFlow`, `ProbeSearch` (no `registry` field yet).
 
 Disputes: none.
+
+## 9. 269d3 tests (test agent, 2026-12-03)
+
+Status: tests red, for review. No code was changed (cli/, worker/, packages/ are as before). Scope: B10 (share, hints, smoke share, probe share, publish), B12 (texts), B13 (L3 with the real 0.1.0, written, blocked). No new L0 driver: all L0 tests are in existing modules (`l0-1`, `l0-3`, `l0-4`, `l0-5`, `l0-6`, `l0-7`, `l0-8`, `l0-19`). L2 names: `probe/rd50-share-release` (the ids `rd38` to `rd40` are used by 269d2b). Answers used: RQ16 (b), RQ20 (a), Q672 (2), Q277c-3 (b).
+
+Finding F-D3-1 (the scope text of B10 is stale). Section 2, row B10, says "a release goes only when the registry of the run lists it". That is RQ16 (a). RQ16 was answered (b), and the design says it: CLI R-SH3 filter 3 and Q672 (2): "the facts of a release are shared, hinted and published by the tag form `X.Y.Z`", with NO check of the list of the run (the Worker skips a fact whose id it has no row for, Registry R-AP71, R-CT2). Only a `-safe` twin needs the list (Q277c-3 (b), done in 277c). The tests follow the design: a RECORDED release goes by its tag form; no test asks for the list. If the lead wants (a), rd50, rl1 and the L0 rows of 9.1 change.
+
+### 9.1 Plan
+
+| Layer | Test | Rules | B | State today |
+|---|---|---|---|---|
+| L0 `l0-8` | `SharequeueTest`, filter 3 (changed): a release `X.Y.Z` with a recorded sha256 is queued with its tag as `nightly`; `0.10.2`; a release with no recorded sha256, a prerelease `0.1.0-RC2`, `v0.1.0`, a release twin `0.1.0-safe` are `Skip(Compiler)`; a release not in an answer is `NotInAnswer` | R-SH3 filter 3, RQ16 (b), Q672, Q277-17 (a) | B10 | red (value) |
+| L0 `l0-8` | same, new: a `bot` row of the release stops its fact (`BotRow`); a bot row of a nightly does not | R-SH3 filter 5, R-EF3, Q672 | B10 | red (value, behind filter 3) |
+| L0 `l0-5` | `SmokeTest`, row 5 (changed): a release installed and recorded is `build`; not recorded, another release recorded, a prerelease, a named build are `compiler`; a release in no answer is `not-in-answer` | R-SM3 row 5, R-SH3 filter 3, RQ16 (b) | B10 | red (2 rows) |
+| L0 `l0-6` | `PublishTest.facts` (changed): releases `0.1.0`, `0.1.1` go (first, text order), nightlies go; a prerelease, `v0.1.0`, git, link, copy, user channel stay local; only a release gives a list | R-PUB3, R-AP71, R-CH16, Q672 | B10 | red (value) |
+| L0 `l0-6` | `PublishTest.facts`, new: a release fact has the same other conditions (unit check, target `any`, the hash; `hang` and `crash` go) | R-PUB3, R-AP71 | B10 | red |
+| L0 `l0-6` | `PublishTest`, the 500 limit (changed): the local fact is a prerelease (a release counts now) | R-PUB3, R-PUB4, Q510 | B10 | green (guard) |
+| L0 `l0-6` | `PublishTest.skipped` (new): the text names `a prerelease`, not `a release` | R-PUB3, R-OUT2 | B12 | red (value) |
+| L0 `l0-19` | `SafeEvidenceNewTest`, the text of `Publish.skipped` with and without `unlisted` (changed: `a release` becomes `a prerelease`) | R-OUT2, Q277c-3 (b) | B12 | red (value) |
+| L0 `l0-7` | `ProbeshareTest.rows`, filter 3 (changed): `0.4.1` and `0.4.2` recorded go, `0.4.3-rc1` recorded and an unrecorded nightly stay back, the rows in text order | R-PB6, R-SH3 filter 3, RQ16 (b) | B10 | red (value) |
+| L0 `l0-7` | `ProbeShare.closure_request` (changed): a recorded release is a window of its own, before the nightly window | R-PB6 (3), Q667, R-AP83 | B10 | red (value) |
+| L0 `l0-7` | `closure_request` (new): the window of releases is by VERSION (`0.2.0` to `0.10.0`, not text order); unrecorded, prerelease, hang and other hash are out; only a release gives one window; none gives no `compilers` | R-PB6 (3), R-AP83, R-CV2 | B10 | red (value) |
+| L0 `l0-7` | the reason text of `Compiler` (changed): `the compiler has no recorded sha256, or is a source build, a link or a copy` | R-OUT2 | B12 | red (value) |
+| L0 `l0-3` | `NightliesTest.failure(Empty)`: `no compiler is known` | R-NS2, R-OUT2 | B12 | red (value) |
+| L0 `l0-4` | `PinTest.gate`, the roc on PATH is a nightly and the switch is off: the end `Use a compiler release (tln roc list), or change the nightly switch.` | R-NS2, R-OUT2 | B12 | red (value) |
+| L0 `l0-1` | `UpgradeTest.read`, `--no-check`: `moves the compiler` and `hold the compiler` | R-UP9, R-OUT2 | B12 | red (value) |
+| L0 `l0-5` | `HelpTest`, `<channel>`: `With none: the line of the default compiler (releases or nightlies)` | R-OUT2 | B12 | red (value) |
+| L2 `probe/rd50-share-release` | `tln probe --share` with facts on 0.1.0, 0.2.0, a nightly (recorded), 0.3.0 (not recorded for the host), 0.1.0-rc1, a build row: `pinned=4`; one closure request with 2 windows (releases `0.1.0` to `0.2.0`, then the nightly); one compat request of 3 rows; the lines of the 3 facts that stay back; share.json counts 3 | R-PB6, R-SH3, R-AP10, R-AP16, R-AP83, RQ16 (b), Q672 | B10 | red |
+| L2 `publish/rl1-release-fact` (changed, was the case of 269a1) | `tln publish`: 3 of 8 facts go (the release first), the other 5 stay local; run 2: `v0.1.0`, a prerelease, link and git build: none sent | R-PUB3, R-AP71, R-CH16, Q672 | B10, B12 | red |
+| L2 text cases (changed): `probe/ps2`, `ps11`, `sf33` (reason text), `norank/nr1-order` (`no compiler is known`), `roc/so9-launcher`, `resolve/rs-no-compiler` (PATH nightly end), `upgrade/ur1`, `ur3`, `ur10` (`the compiler`), `help/hp1` (`<channel>`) | | R-OUT2 | B12 | red (text) |
+| L3 text cases (changed): `compilers/so9-launcher`, `ri2-refusals`, `help/q7-help` | | R-OUT2 | B12 | red (text; run: 3 of 3 fail on the old text) |
+| L3 `init/rr18-real-init` (NET=1 REAL_ROC=1, tags `net real-roc blocked`) | fresh home, no `roc`, the real registry: `tln init` picks 0.1.0 (pin `roc: "0.1.0"`, `default-roc = "0.1.0"`), `tln add lukewilliamboswell/roc-parser@7.0.0`, the leaf of the log (`roc-lang/roc:<target> 0.1.0 sha256:<real>`) is in the kept log, the real `roc check` of 0.1.0 passes | R-SO14, R-ST16, R-IN2, R-CV1, R-LV1, R-LV2, R-SG3, R-AP80, Q647, Q649, Q672 | B13 | written, skipped (blocked until the deploy) |
+| L3 `compilers/rr19-real-0.1.0-pin` (same tags) | `tln roc install 0.1.0` against the real registry: listed, leaf of the log, default; run 2 "already installed"; `.talon.json` has the real sha256 and the source `registry`; `roc version` is `Roc compiler version 0.1.0` | R-CV1, R-CV3, R-CV5, R-LV1, R-LV2, R-SG3, R-AP80, R-SO10, Q647, Q672 | B13 | written, skipped (blocked) |
+
+Run results: L0 `l0-1`, `l0-3`, `l0-4`, `l0-5`, `l0-6`, `l0-7`, `l0-8`, `l0-19` each fail ONLY in the rows above (compile errors: 0). L2: the 11 changed cases and rd50 fail for the right reason (a text, a count or a body); L3: so9-launcher, ri2-refusals and q7-help fail on the old text; rr18 and rr19 are SKIP lines. `scripts/test.sh selftest` passes. NET=1 cases were not run.
+
+Mutants (for the verify step; M8 of section 5 is the opposite reading and is dropped, F-D3-1): M8b: publish keeps a release local (`PublishTest`, rl1); M11: filter 3 refuses a release (`SharequeueTest`, `SmokeTest`, rd50, rl1); M12: the closure window sorts the releases by text (`closure_request` `0.2.0` to `0.10.0`); M13: `ProbeShareFlow.recorded!` does not look up a release (rd50: `pinned=4`); M14: `Publish.skipped` still says `a release` (L0, rl1).
+
+### 9.2 Proposals (TW24; the code agent may dispute, TW18)
+
+| Item | Proposal |
+|---|---|
+| Release test | A fact is of a release when `Compiler.kind(id) == Release` (`X.Y.Z`, no prerelease part). `ShareQueue.admit`, `ProbeShare.shareable`, `Smoke.choose`, `Publish.facts` use one function. A release twin is none (Q277-17 (a)) |
+| Where the code changes | `ShareQueue.admit` (line 86), `ProbeShare.shareable` and `closure_request`, `ProbeShareFlow.recorded!` and the `domain` of `rows` (lines 93, 130: they keep only nightlies and twins, so a release is never looked up in `pinned`), `Smoke.choose` (line 66), `Publish.facts` (line 235), `PublishFlow` (line 204, the count `sent`), `Publish.skipped` |
+| Order of the windows of `closure_request` | releases (oldest to newest by version), then the plain nightlies, then the twins. The releases are first as in the text order of `from` and RQ1 (a). The design does not fix it: a dispute, not a design change |
+| Order of the facts | The text order of the tag, as today: `0.1.0` before `nightly-...`. Two releases by text (`0.10.0` before `0.9.0`) is allowed in the rows (the Worker does not care) |
+| Text, `Publish.skipped` | `a compiler that the registry does not take: a prerelease, a link, git or copy build, or a user channel build.` (and, with `unlisted`, `a prerelease, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have.`) |
+| Text, reason `Compiler` of `--share` | `the compiler has no recorded sha256, or is a source build, a link or a copy` (the words of R-SH3 filter 3). The `data` word `compiler` stays |
+| Text, `Nightlies.failure(Empty)` | `no compiler is known`. The text of the switch off (`Toolchain`: `no compiler release is known, and nightly is false (set by ...)`) stays: the domain is the releases then, so it is true |
+| Text, `Pin` (rank 4 to 6 gate, a PATH nightly, switch off) | `... is a nightly, and nightly is false (set by <source>). Use a compiler release (tln roc list), or change the nightly switch.` Instead of `No roc release is known, so no compiler can be selected.` (false since 0.1.0). `tln roc use <id>` (`Use a release, or change the nightly switch.`) is true while a release is listed: no change |
+| Text, `Upgrade.roc:53` | `--no-check does not work when tln upgrade moves the compiler: the roc pin moves only after the check. Name the packages to hold the compiler: tln upgrade <name> --no-check` (upgrade moves a release too, RQ3 (a)) |
+| Text, `Help.roc:303` | `<channel>  The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)` |
+| README (not edited: I may not) | The line of the `config.toml` example (today line 268, `nightly = true  # leave it true: false allows compiler releases only, and Roc has none yet`) becomes: `nightly = true                 # leave it true: false allows compiler releases only (Roc has a release: 0.1.0)`. The sentence "If you set none, and the built-in default gives no answer ... the command goes on in `direct` mode" is true only for a command that downloads no compiler (RQ26, Q669, Q269d2-3): the README author should add that |
+| `tests/tools/mk-probe-share.sh` (not edited: forbidden) | Two lines have the old reason text `the compiler has no recorded sha256 or is not a nightly` (the generator of the `probe/ps*` cases). Replace with the new text. I changed the 3 expected files by hand (`ps2`, `ps11`, `sf33`) |
+| B13, nightly CI | No change of `scripts/env.sh` (`ROC_TAG` stays a nightly) and none of the matrix. `rr18` and `rr19` install the real 0.1.0 by themselves into their own cache dirs (about 95 MB each), so the nightly run `NET=1 REAL_ROC=1` runs them with no change of `.github/`. The step when the deploy is done: remove the tag `blocked` and the file `skip-reason` of the 2 cases (a test change: the test agent, not the code agent), run `NET=1 REAL_ROC=1 tests/run.sh rr18 rr19` once, and read the output. They cover Linux and macOS hosts (the table of `host()` in `cmd`); a Windows host exits 3 |
+
+### 9.3 Questions (TW17: stop until answered)
+
+| Id | Question | Options | Recommendation | Not tested |
+|---|---|---|---|---|
+| Q269d3-1 | F-D3-1: B10 says "only when the registry lists it" (RQ16 (a)); RQ16 was answered (b) and the design says the tag form with no check. Which is it? | (a) the design as it stands (tag form, no list check; only twins need the list). (b) the list of the run for a release too (as the twin) | (a): safe because the Worker skips (R-AP71, R-CT2) a fact it has no row for; (b) would need the list read in `share`, `hints` and `smoke`, which read no list today | nothing is held for (b); with (b) change rd50, rl1 and the rows of 9.1 |
+| Q269d3-2 | `Publish.facts` with more than 500 facts (R-PUB4 item 4) when releases and nightlies are together: which 500? Today the text order cuts the oldest TEXT, so `0.1.0` (`0` before `n`) is dropped first | (a) the text order as today (releases dropped first). (b) all releases stay, the oldest nightlies go. (c) the newest by date of the compiler, both lines together | (b): a release has few facts, and its facts are the ones that the author of the package needs most | the mix over 500: no test (the limit test uses a prerelease) |
+| Q269d3-3 | The column `nightly range` of `tln outdated` (`Outdated.roc:186`) and CLI R-CM6 name it. With a held release the column shows release ends (269c3, rc34). Rename? `--json` `nightly_range` stays | (a) keep. (b) `compiler range`. (c) `range` | (b) for the human table only; the `--json` name stays (compatible). The design text of R-CM6 changes in the same commit | no test: `OutdatedTest` and `outdated/*` keep `nightly range` |
+
+### 9.4 Deferred
+
+| Row | Why |
+|---|---|
+| L2 `share/rd51-queue-release` (a release in the queue of a ladder or an `update`, `ShareRound`, `ShareHook`) | The flows are `share/sh60-ladder-share` (95 calls) and `sh49-update-share`; a release world needs the registry list with a release row, the leaf and the ladder. A hand-written red file of that size is not safe. After the code is green: bake from `sh60` with a held release. The pure part is covered by `SharequeueTest`, and the `pinned` look-up of `ShareRound` and `ShareHook` already asks for every id of the round (no nightly filter there) |
+| L2 smoke share with a release (`share/sh70-smoke-build` family) | Same: `Smoke.choose` is covered in L0 (9.1). `ShareHook` queries `pinned` for each key id |
+| L3 `compilers/rr17-release-fake-registry` | As in 7.4: the log tiles as bytes in the fake HTTP server (after the code is green) |
+| The over-limit release `16.0.0` in a fact | The Worker skips it and counts it (R-AP71): the client sends it; no client rule, so no test |
+| B12, the column `nightly range` | Q269d3-3 |
+| `--json` members | Not changed: `nightly` in the share and probe data, `nightly_range` stay |
+
+### 9.5 Old tests that assert the old rule (changed only as the rule requires)
+
+| Test | Old assertion | Change |
+|---|---|---|
+| `SharequeueTest` filter 3 (was line 149) | Q431: a release is `Skip(Compiler)`, recorded or not | The recorded release is `Queue`; the unrecorded one stays `Skip(Compiler)`; new rows for a prerelease, `v0.1.0`, a twin of a release |
+| `SmokeTest` row 5 (was line 156) | `0.1.0 x64musl compiler` for a recorded release | `build`; new rows |
+| `PublishTest` (3 expects, from 269a1) | A release stays local; `skipped` text names `a release`; the 500 limit used a release as the local fact | The release goes; text with `a prerelease`; the limit uses a prerelease |
+| `ProbeshareTest` (filter 3, `closure_request`, the reason text) | A release `X.Y.Z` stays back; the window holds nightlies only | As in 9.1 |
+| `SafeEvidenceNewTest` (277c) | `skipped` text with `a release` | `a prerelease` (a text; the `unlisted` part is the same) |
+| L2 `publish/rl1-release-fact` | `0.1.0` stays local, 2 of 8 sent | 3 of 8; `home2` has `v0.1.0` in place of `0.1.0`, so run 2 still sends nothing |
+| `NightliesTest.roc:425`, `PinTest` (PATH nightly), `UpgradeTest`, `HelpTest`, and their L2 and L3 expected files | The old texts (B12) | The texts of 9.2 (only the changed words; each expected file was read) |
+| Stay true | `ToolchainTest` (the switch-off text `no compiler release is known, and nightly is false`), `PinTest` (`Use a release, or change the nightly switch.` of `tln roc use`), `LogproofTest`, `ClosurerequestTest` | none |
+
+### 9.6 How the expected files were made
+
+`probe/rd50-share-release`: copied from `probe/sf33-share-twin` and changed BY HAND (ids, counts, the 2 windows, the 3 rows, the lines of the facts that stay back). No prototype was baked: the case is small, and each line was derived from the design and from the green case. On HEAD it fails on the nightly-only request (the right reason). `publish/rl1-release-fact` and the text cases: edited by hand or with `sed` on the exact old text; each file was read. No expected file has a `/home/` or `/tmp/` path, and none holds a baked failure. If the code agent finds a line that does not match (the order of the kept-back lines of rd50 is the text order of the tag, then the target), that is a dispute (TW18). I ran only the changed L0 drivers, the 12 L2 cases, 5 L3 cases and `selftest`, capped (heavy2 slot, 16G, `timeout 600`): no job hit the cap.
+
+## 10. 269d2b tests (test agent, 2026-12-03)
+
+Status: tests red, for review. No code was changed (cli/, worker/, packages/ are as before). Scope: B6 for the callers that 269d2 left (8.4): `ToolCompilerFlow.roc` (`fetch_optional!` in `download!`, `offer!` in `asked!`), `ToolUpdateFlow.roc` (`fetch_optional!` in `consent!`, `offer!` in `asked!`), `ProbeSearch.roc` (the list read of `run!` and `fetch_optional!` in `fetch!`). Answers used: Q647 (automatic downloads use only the registry list; the compiler installed is log checked), R-CV1, R-NS3 (probe searches), R-LV1, R-IX4, RQ26 / Q669 (a command that downloads a compiler has no fall back), Q672.
+
+### 10.1 Plan
+
+The ids rd38 to rd40 are the next free `rd` ids (rd37 is `registry/rd37-setup-yanked`; check `ls tests/commands/cases/*/rd*` before 269d3 takes more). The 8.4 names `rd36` and `rd37` were taken in 8.7.
+
+| Layer | Test | Rules | B | State today |
+|---|---|---|---|---|
+| L2 `tool/rd38-tool-compiler-logged` (from `tool/ti4-nothing`, 225 calls) | Registry `http://127.0.0.1:9` in `config.toml`, TALON_LOG_KEY set, no GitHub list of `roc-lang/nightlies` (a 404). Run 1 `tool install acme/x` (answer `1`): the pin is not installed, so the prompt; the offer of the pin reads the registry list (one GET `/v1/toolchains?after=0`), checks the leaf of log index 10 before the prompt, downloads from `roc-lang/nightlies` with the size of the row; `.talon.json` has `sha256_source` `registry`. Run 2 `tool install acme/y --roc pinned`: no prompt (`fetch_optional!`), the page `after=11` (kept rows), the leaf of index 11, the download | R-T14, R-T16, R-T30, R-NI8, R-DL1, R-DL3, R-CV1, R-LV1, R-LV2, R-SG3, R-IX4, R-NS3, R-RG4, Q647, Q672 | B6 | red (both runs exit 2: the list is the GitHub list, 404) |
+| L2 `tool/rd39-tool-update-compiler-logged` (from `tool/tu1-update`, 203 calls) | `tool update foo` (answer `y`: `asked!`, `offer!`) and `tool update bar --yes` (`consent!`, `fetch_optional!`): the pins are not installed. The compiler list is the registry list, log checked (leaf 10 and 11), no GitHub list of `roc-lang/nightlies`. The app lists stay GitHub lists (R-LV1: `tool update` has no registry app list and no app check) | R-T24, R-T25, R-DL1, R-DL3, R-CV1, R-LV1, R-LV2, R-SG3, R-IX4, R-NS3, R-SO15, Q647, Q672 | B6 | red (exit 2 on the first run) |
+| L2 `probe/rd40-range-logged` (from `probe/rc25-probe-range-nightly-line`, 85 calls) | `probe json --range --probe-downloads` with a registry: D is read from the registry list (one GET), n09 is installed, n10 is not: phase 2 downloads n10 from the SAME kept list (no second GET), log checked (leaf of index 11) before the lock and the download, then the probe passes: both ends real, exit 0 | R-PB3, R-PB4, R-NI4, R-DL4, R-DL5, R-NS3, R-C7, R-CV1, R-LV1, R-LV2, R-SG3, R-IX4, Q647, Q648, Q672 | B6 | red (exit 2: the list is the GitHub list) |
+| L2 `probe/rd41-range-default-down` (from rd40, no registry setting) | Q269d2b-1 (a): the built-in default registry gives no answer (no DNS); a GitHub list of `roc-lang/nightlies` that WOULD answer is in the case. `probe json --range --probe-downloads`: exit 15, the text names `Set TALON_REGISTRY=direct, or registry = "direct" in config.toml` (as `registry/rd36`), one request (the registry), no GitHub request, no probe | R-PB3, R-NS3, R-CV1, R-RG9, R-OUT4, Q647, Q669, Q672, Q269d2b-1 | B6, B9 | red (exit 0: the search runs on the GitHub list) |
+
+Direct guards (no new case, they exist and stay green): `tool/ti3-compiler` run 8 and `tool/ti4-nothing` (`fetch_optional!`/`offer!` of `ToolCompilerFlow`, `TALON_REGISTRY=direct`: the GitHub list, no log call), `tool/tu1-update` (`ToolUpdateFlow`, direct), `probe/pd1-downloads` and `probe/rc25-probe-range-nightly-line` (`ProbeSearch`, direct). No L0 row: the three code changes only pass `list` and `registry` to functions that are tested already (`RocInstall.offer!`, `Nightlies.list_of!`: `registry/rd1`, `rd30`, `rd35`), and no new pure function is needed (no `l0-22` driver was taken).
+
+Mutants: M-a (`ToolCompilerFlow.download!` passes no `registry`): rd38 run 2; M-b (`ToolCompilerFlow.asked!`): rd38 run 1; M-c (`ToolUpdateFlow.consent!`): rd39 run 2; M-d (`ToolUpdateFlow.asked!`): rd39 run 1; M-e (`ProbeSearch.run!` reads `Nightlies.list!`): rd40; M-f (`ProbeSearch.fetch!` without the kept list: a second GET or the GitHub list): rd40; M-g (no log check of the pick: the `checkpoint` and tile lines are missing): rd38, rd39, rd40.
+
+### 10.2 Old tests changed (TW21: each expected file was read)
+
+The cause is the same as in 8.5. A registry run now reads the registry list in `ToolUpdateFlow`, `ToolCompilerFlow` and in `probe --range`. A case with no `TALON_REGISTRY` and no registry in `config.toml` has the built-in default registry (R-RG2), which has no answer in L2. Those cases are cases of the `direct` world.
+
+| Test | Change | State today |
+|---|---|---|
+| L2 `probe/pc2-range`, `pc3-exclude`, `pc4-range-facts`, `pd1-downloads`, `rc24-probe-range-release`, `rc25-probe-range-nightly-line` | `fx/env`: the line `TALON_REGISTRY=direct`. No expected file changes (the rules text of rc24 and rc25 already says `TALON_REGISTRY=direct`) | green (probe ignores the registry today) |
+| L2 `tool/tr1-rebuild`, `tool/tr2-selected` | `fx/env`: the line `TALON_REGISTRY=direct` (`tool rebuild` downloads a compiler through `ToolUpdateFlow.consent!`). No expected file changes | green |
+| L2 `probe/ps14-share-after-12` (`config.toml` has a registry) | The GitHub list of `roc-lang/nightlies` (10 nightlies) is now the registry list: `fx/http/127.0.0.1%3A9/v1/toolchains?after=0` has the same 10 rows (tag, size, sha256 and time as the GitHub list; log index 1 to 10, oldest first), the GitHub route is deleted. `expect/calls.log`: the GET of the registry (`toolchains?after=0`, no `Authorization` header: the token goes only to GitHub) in place of the GitHub list; `expect/tree.diff`: the kept `toolchains.json` in place of the GitHub cache page, and `sha256_source` `registry` in the 10 `pinned` rows. Stdout, stderr and exit (12) are unchanged | red (the list is the GitHub list: a 404 now) |
+
+The fixtures: `research/slice-269d2b/gen.py` (`python3 research/slice-269d2b/gen.py [rd38 rd39 rd40 ps14]`). The generator copies an existing direct case, changes it to the registry world, and writes `mk-log.json` (the log leaves) through `tests/tools/mk-log.mjs`.
+
+### 10.3 Proposals (TW24; the code agent may dispute, TW18)
+
+| Item | Proposal |
+|---|---|
+| The code of the three callers | `ToolCompilerFlow` (`download!`, `asked!`): `registry: First(Err(Unset))` in `RocInstall.fetch_optional!` and `RocInstall.offer!`, as `Proxy.roc:328`: neither step reads the compiler list before (the closure and the app list are not compiler lists). `ToolUpdateFlow` (`consent!`, `asked!`): `First(Err(Unset))` for the first id and `Later(Err(Unset))` for the next ids (R-IX4: one GET for the command; rd39 has one id in each run, so the split is not tested, see 10.5). `ProbeSearch`: a field `list ?: Nightlies.Source` in `ProbeSearch.Run`, `ProbeFlow.ranged!` fills it with `IndexQuery.list_source` (flag `Err(Unset)`, `net.registry`, `config.registry`, `kept: Bool.False`); `run!` reads `Nightlies.list_of!` (no `fall`) for a registry and the old reads for `Direct`; `fetch!` passes the kept form (`kept: True`, `first: False`) to `fetch_optional!`. The prototype (the file `research/slice-269d2b/proto.patch`, 4 files, 121 lines; for rd41 `ProbeSearch.run!` maps the failure with `Registry.no_flag_text`, as `RocInstall.latest!`) bakes the expected files; the code agent may choose another shape if the calls are the same |
+| The registry setting of `probe` | `probe --range` takes the setting from `TALON_REGISTRY` and `config.toml` only (no `--registry` flag in this slice; `ProbeFlow` has `registry: Off` today). A `--registry` flag for `probe` is a design change and not in this slice |
+| Calls | In a registry run: no `api.github.com/repos/roc-lang/nightlies` request; one `GET /v1/toolchains` for the command (the later reads use the kept file); the log check (`checkpoint`, tile) of the downloaded compiler before the lock; `.talon.json` has `sha256_source` `registry`. The app lists of `tool update` stay GitHub lists |
+
+### 10.4 Questions (TW17: stop until answered)
+
+| Id | Question | Options | Recommendation | Not tested |
+|---|---|---|---|---|
+| Q269d2b-1 (answered (a), 2026-12-03: rd41) | `probe --range` with the BUILT-IN default registry that does not answer. Today the list is the GitHub list, and the search can download compilers (`--probe-downloads`). Q647 and RQ21 (a) say that a choice of Talon never comes from an unlogged list. The probe search reports a range, but its phase 2 downloads | (a) exit 15, the text of the built-in default names `TALON_REGISTRY=direct` (as `setup`, rd36). (b) the fall back of R-RG9 stays for the list (the note of R-RG9), and phase 2 downloads nothing from it. (c) the fall back stays for both | (a): one rule for all callers of B6, no search over an unlogged list | none (rd41 holds (a)) |
+| Q269d2b-2 | Resolution of the old cases: a case of the `direct` world now needs `TALON_REGISTRY=direct` (10.2: 8 cases). Is this the intended reading, that `probe --range` and `tool rebuild` with NO registry setting use the built-in default registry (R-RG2) and not the GitHub list? | (a) yes (Q647, R-CV1, R-NS3 name the probe searches). (b) `probe` with no set registry stays `direct` | (a) | none (10.2 holds (a); with (b) revert the 6 probe lines and ps14 stays) |
+
+### 10.5 Deferred
+
+| Row | Why |
+|---|---|
+| `probe --range` with a release pin in a registry run (the line filter: `ProbeSearch.run!` reads `list_stable!` for a release pin, 269c2 B9) | `Nightlies.list_of!` gives both lines. The pick of the line for a registry list is in the code of this slice. No case: rd40 has a nightly pin. After the code: `probe/rd41-range-release-registry` from `probe/rc24-probe-range-release`, baked with the prototype |
+| `tool update` with 2 ids in one run (First then Later, one GET) | rd39 has one id for each run. After the code: a third run `tool update` with both tools out of date and both pins not installed (one prompt for 2 compilers, one GET) |
+| `tool update talon` / `tln x` / `tool install` of a second app after a first download in one run | The same two functions (`ToolCompilerFlow`); no new rule |
+| `--offline` for the three callers (the kept rows, R-IX6, no request) | `registry/rd23`-style: after the code |
+| (none: Q269d2b-1 is answered and tested by rd41) | |
+
+### 10.6 How the expected files were made
+
+rd38, rd39, rd40, rd41 and ps14 were baked with `UPDATE=1` in a copy of the working tree (`.tmp/wt-269d2b`, the files `cli/`, `bot/`, `packages/`, `scripts/`, `tests/`) where the prototype `research/slice-269d2b/proto.patch` was applied (`research/slice-269d2b/bake.sh <case> ...`; the prototype is NOT in `cli/`). Each file was read against the design and the analog green cases (`tool/ti4-nothing`, `tool/tu1-update`, `probe/rc25-probe-range-nightly-line`, `registry/rd1`): no `/home/` or `/tmp/` path (`research/slice-269d1/clean.sh`), no baked failure, exit 0 in each run. With the prototype: the 3 new cases and ps14 pass, the 8 old cases of 10.2 pass, and `registry/`, `tool/`, `x/`, `channels/`, `gate/`, `logproof/`, `run/`, `share/`, `probe/` give no other failure (the 4 failures of `probe/` are `ps2`, `ps11`, `sf33` and `rd50`, tests of 269d3 for code that is not in the copy). On the code of the tree: rd38, rd39, rd40 and ps14 fail for the right reason (a request to `roc-lang/nightlies`, exit 2), and the 8 old cases pass.
+
+Findings (not tests of a rule, for the review):
+
+| Id | Finding |
+|---|---|
+| F-D2b-1 | `tool install` that downloads the pin (rd38 run 1: no `default-roc`, the `roc` on `PATH` is the selected compiler, rank 7) writes `default-roc = "<the pin>"` to `config.toml` (R-SO24 sets the default when none is set). The text of `tool/ti4-nothing` says that a selected compiler of rank 7 gives no default. This is the same with `direct` on the code of the tree (a check with a copy of ti4 and the answer `1`): it is not a result of this slice. rd38 holds the behaviour of the code (the expected `tree.diff` has the line). If the text of ti4 is the intended rule, this is a bug of `RocInstall.install_offer!` and rd38 changes |
+| F-D2b-2 | The old cases `probe/rc24` and `rc25` have the text `TALON_REGISTRY=direct` in their rules, but their `fx/env` had no such line (they ran with the default registry that `probe` ignored). 10.2 makes the text true |
+
+### 10.7 269d2b code (code agent, 2026-12-03)
+
+| Part | Change |
+| --- | --- |
+| `ToolCompilerFlow.download!`, `asked!` | `registry: First(Err(Unset))` in `RocInstall.fetch_optional!` and `RocInstall.offer!` (the list of the run, the log check of the pin) |
+| `ToolUpdateFlow.consent!`, `asked!` | `First(Err(Unset))` for the first id, `Later(Err(Unset))` for the next ids (R-IX4: one request for the command) |
+| `ProbeSearch.Run` | New field `list ?: Nightlies.Source` (left out: `Direct`) |
+| `ProbeSearch.run!` | `Direct`: the old reads (`list_stable!` for a release pin, else `list!`). A registry: `Nightlies.list_of!` with `fall: False`; the rows are kept only in the line of the pin (`Pin.same_line` with a release, 10.5 row 1: no case yet). A failure of the built-in default gets `Registry.no_flag_text` (rd41, exit 15); a failure of a set registry is as it is |
+| `ProbeSearch.fetch!` | `list` is the kept form of the run's source (`kept: True`, `first: False`): no second request, the log check of each download |
+| `ProbeFlow.ranged!` | `list` = `IndexQuery.list_source` (flag `Err(Unset)`, `net.registry`, `config.registry`, `kept: False`) |
+
+Not done (no test, no rule given): a yanked compiler of the registry list is not removed from the phase 2 downloads of `probe --range` (269d1 B11 names the automatic choices; R-NS3 names the probe searches). Proposal: a later row with `Nightlies.not_yanked` on `allowed`. Done later in 10.10 by Q269d2b-3 (b).
+
+Status: `check`, `fmt`, `l0` pass. L2 `tool/`, `probe/`, `registry/`, `x/`, `channels/`, `gate/`, `logproof/`, `run/`, `share/`, `setup/`, `norank/`: all pass (rd38 to rd41, ps14, the 8 cases of 10.2). L3 `tools/`, `ptools/`, `probe/`, `compilers/cl2`, `compilers/px1`, `run/rn1`, `fx/pl1`: pass (`registry/cw6` is skipped by its tag).
+
+Disputes: none.
+
+### Answers 269d3 and 269d2b (the user and the lead, 2026-12-03)
+
+| Id | Answer | By |
+| --- | --- | --- |
+| Q269d3-1 | (a) The design as it stands: a release fact goes by the tag form `X.Y.Z`, with no check of the list of the run (RQ16 (b), CLI R-SH3 filter 3, Design Q672 (2)). The B10 row of section 2 is older than RQ16 (b); it is not true. | the lead, from the user's RQ16 (b) |
+| Q269d3-2 | (b) Over 500 facts, `Publish.facts` keeps all release facts and drops the oldest nightly facts first. The user asked why not split into more requests: a publish is one idempotent request that makes the release (R-PU14), and the cap is the D1 statement size (R-AP46), so a split needs a new registry endpoint. That is a later registry item, not 0.0.2. | the user |
+| Q269d3-3 | (b) The human column is `compiler range`. The `--json` member `nightly_range` stays. | the user |
+| Q269d2b-1 | (a) `probe --range` with the built-in default registry down: exit 15, the text names `TALON_REGISTRY=direct` (as `setup`, rd36). | the user |
+| Q269d2b-2 | (a) With no registry set, `probe --range` and `tool rebuild` use the built-in default registry (Q647, R-CV1, R-NS3). | the user |
+| F-D2b-1 | No change: a download sets `default-roc` when none is set (Resolution R-SO15), as in rd38. | the lead |
+| `tests/tools/mk-probe-share.sh` | Old reason text in 2 lines. Not editable by the slice agents; the lead asks its owner after 269d3 is green. | the lead |
+
+### 9.7 Answers 269d3 and tests for them (test agent, 2026-12-03)
+
+Q269d3-1 (a), Q269d3-2 (b) and Q269d3-3 (b) are answered (the table "Answers 269d3 and 269d2b" above). Section 9.3 is closed. F-D3-1: the design stands, the tests of 9.1 stay.
+
+| Answer | Test | State |
+|---|---|---|
+| Q269d3-1 (a) | none new: 9.1 holds it | as before |
+| Q269d3-2 (b) | L0 `PublishTest` (new expect, `l0-6`): 3 releases and 499 nightlies are 502 facts: the 3 releases and the 497 newest nightlies go (the list is in text order, releases first), the 2 oldest nightlies stay local, the warning counts 502; 2 releases and 498 nightlies are 500: all go, no warning | red (value: HEAD drops the releases first) |
+| Q269d3-3 (b) | L0 `OutdatedTest` (`l0-1`, the table text): the header is `compiler range`; the `--json` `nightly_range` stays (the same expect checks the `data`). L2: the header line of 18 expected stdout files of `outdated/*`, `registry/*` (cv1, pb3, of1, of2, op9, rg9, ap30, su11, yf1), `fetch/fe-flows`, `share/sh51-send-outdated`, `update/sf27-update-twin` | red (text); run: `outdated/od1`, `rc34`, `registry/pb3` fail only on the header |
+
+Changed: the header words only (no other line of any file). The old column text in a comment or a `rules` file is a history word and was not changed. No `outdated` L3 case has the column.
+
+Answers used (the user, 2026-12-03, "Answers 269d3 and 269d2b"): Q269d2b-1 (a): rd41. Q269d2b-2 (a): the 8 `TALON_REGISTRY=direct` edits of 10.2 stand. F-D2b-1: no change (R-SO15), rd38 holds the `default-roc` line.
+
+### 9.8 269d3 code (code agent, 2026-12-03)
+
+Status: code green for 269d3, except one old L2 case (dispute D3-1). No test file was changed (TW18).
+
+| File | Change | B |
+|---|---|---|
+| `cli/lib/Compiler.roc` | New `Compiler.is_official` (a nightly tag or a release `X.Y.Z`: `kind` is not `Local`). The one test of the tag form for filter 3, R-SM3 row 5 and R-PUB3 (proposal 9.2 "Release test") | B10 |
+| `cli/lib/ShareQueue.roc` | Filter 3: `is_official` or a nightly twin, and recorded | B10 |
+| `cli/lib/Smoke.roc` | Row 5: `is_official` and recorded (no twin, as before) | B10 |
+| `cli/lib/ProbeShare.roc` | `shareable` takes a release. `closure_request`: windows releases (sorted by `PinOrder.by_version`), then plain nightlies, then twins. Reason text of `Compiler` | B10, B12 |
+| `cli/lib/ProbeShareFlow.roc` | `recorded!` and the `domain` of `rows` take the releases too | B10 |
+| `cli/lib/Publish.roc` | New `Publish.goes` (`is_official` or a listed twin). `facts`: over 500, all releases stay, the oldest nightlies go first (Q269d3-2 (b)). `skipped` text: `a prerelease` | B10, B12 |
+| `cli/lib/PublishFlow.roc` | The count `sent` uses `Publish.goes` | B10 |
+| `cli/lib/Nightlies.roc`, `Pin.roc`, `Upgrade.roc`, `Help.roc`, `Outdated.roc` | The texts of 9.2, the column `compiler range` (Q269d3-3 (b)) | B12 |
+
+Runs (capped, heavy2): `scripts/test.sh check fmt l0` pass. L2 `probe publish share outdated registry fetch update upgrade help roc resolve norank`: all pass but `publish/sf37-twin-facts`. L3 `compilers/ help/`: 27 pass, `rr19` SKIP (blocked).
+
+Finding (test runs): the two code agents both used `TMPDIR=<wd>/.tmp/tmp`, so the L2 work dirs (`$TMPDIR/talon-l2/<case>`) were the same; 4 probe cases failed at random until I used `TMPDIR=<wd>/.tmp/tmp-d3`. Two agents that run L2 at one time need two TMPDIR values.
+
+#### Disputes (TW18)
+
+| Id | Test | Why | Proposal |
+|---|---|---|---|
+| D3-1 | L2 `publish/sf37-twin-facts` (slice 277c) | Its 5 stored facts have a release `0.1.0`. The case asserts the old rule (Design Q431): the release fact stays local (`3 facts sent`, `3 of 5`, the body has no `0.1.0`, the note says `a release`). Q672 (2) and RQ16 (b) send a release by the tag form, so the code sends 4 facts. Section 9.5 does not list this case. | Test agent: change the expected files of sf37 only as the rule requires: stdout `4 facts sent`; stderr `note: 4 of 5 facts ... The other 1 are on a compiler that the registry does not take: a prerelease, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have.`; the body of the POST in `calls.log` has `{"error_digest":null,"nightly":"0.1.0","result":"pass","target":"any"}` first. Or replace the release fact in `given/` with `v0.1.0` (as `rl1` home2) to keep `3 of 5`. Also the `rules` text ("the release stay local"). |
+
+### 9.9 Ruling on D3-1 (the lead, 2026-12-03)
+
+The code is right. Under Q672 (2) and RQ16 (b) the stored release fact `0.1.0` of `publish/sf37-twin-facts` goes. The test agent changed the case (the release is NOT swapped for `v0.1.0`): `4 facts sent`; the note `4 of 5 facts for <hash> were sent. The other 1 are on a compiler that the registry does not take: a prerelease, a link, git or copy build, a user channel build, or a -safe build that the registry list does not have.`; `0.1.0` is first in the POST body (text order); the `rules` text says so. Run with the current tree (TMPDIR `.tmp/tmp-t3`): `publish/sf37` passes.
+
+### 10.8 Two more tests (test agent, 2026-12-03, after 10.7)
+
+| Layer | Test | Rules | B | State |
+|---|---|---|---|---|
+| L2 `probe/rd42-range-line-registry` (from `probe/rc25-probe-range-nightly-line`, 2 runs) | The registry lists BOTH lines (n09, n10, 0.1.0, 0.1.1; all installed, no download, no log key). Run 1 (nightly pin n09): D has the nightlies only: `n09 .. n10`, both ends real, only the 2 nightlies are probed. Run 2 (release pin 0.1.0): D has the releases only: `0.1.0 .. 0.1.1`, only the 2 releases are probed. A mutant with no line filter fails both runs (the 4 compilers are in D, never ordered, Q648) | R-PB3, R-PB4, R-NS2, R-NS3, R-EP11, R-CV1, R-IX4, RQ3 (a), Q648, Q672 | B6 | green (guard: the line filter of 10.7) |
+| L2 yank of phase 2 of `probe --range` (name proposed: `probe/rd43-range-yanked`) | NOT written: TW17, Q269d2b-3 | R-NS2, R-C6, D-STOP (d), Q670 | B11 | stopped |
+
+rd42 expected files: baked with `UPDATE=1` in a copy of the current tree (`.tmp/wt-t2b`, no prototype: the code is green) with `research/slice-269d2b/bake.sh` (`WT=` and `TMPDIR=` set), and read: no machine path, both runs exit 0, one GET `toolchains?after=0` in run 1 and one `after=13` (the kept rows) in run 2. The fixtures come from `research/slice-269d2b/gen.py rd42`.
+
+| Id | Question | Options | Recommendation | Not tested |
+|---|---|---|---|---|
+| Q269d2b-3 | A YANKED compiler of the registry list in `probe --range` (B11, D-STOP (d), R-NS2, R-C6: automatic choices skip a yanked id, a name or a pin can still take it). Phase 2 downloads and probes compilers by itself, so it must skip a yanked one. The design does not say what stays of it in D, the domain of the search, and `ProbeRange` reads a release of D with no real fact as an unknown cell that breaks the contiguity of a range. Example: D = n08 (not installed), n09 (installed, passes), n10 (not installed, YANKED). With n10 in D the upper end of the range is `unknown` (exit 12, "no real fact"); with n10 out of D it is real (exit 0). The same for the print: nothing is printed for the skipped id in any option | (a) The yanked id stays in D and leaves only `askable` (`Nightlies.not_yanked` on `allowed`, the proposal of 10.7): it is never downloaded or probed, its cell stays unknown, a range next to it has an unknown end. (b) The yanked id leaves D too (as if unlisted): the ends next to it are real. (c) As (a), plus a line on stderr that names each skipped yanked id | (a): D is the list as the registry has it (R-C9 spirit: a yank hides a candidate from a choice, it does not erase it), the range stays honest, and no new text is needed | the whole yank row. After the answer: `probe/rd43-range-yanked` (registry list with `yanked: [n10]`; phase 2 downloads n08 only; no download and no probe of n10), red on the code of 10.7, baked with a prototype of `Nightlies.not_yanked` on `allowed` |
+
+### Answer Q269d2b-3 (the user, 2026-12-03)
+
+The user's answer: if exit 12 means that the search ends early, (b); else (a). R-PB4: exit 12 (`budget`) is the code of a search that stopped before it found real ends (the budget is spent, or no download is allowed), and each end that is not a real fact is `unknown`. A yanked id in the window would give that stop on each run, and no later run could clear it. So the answer is (b): a yanked id leaves the search window D in a registry run, and the ends next to it are real.
+
+### 10.9 Yank of phase 2 (test agent, 2026-12-03, after "Answer Q269d2b-3")
+
+| Layer | Test | Rules | B | State |
+|---|---|---|---|---|
+| L2 `probe/rd43-range-yanked` (from `probe/rd40-range-logged`) | Q269d2b-3 (b): the registry lists n08 (log index 10, not installed), n09 (11, installed) and n10 (12, not installed), and the page has `yanked: [n10]`. json passes on n09 and fails on n08. `probe json --range --probe-downloads`: a yanked id leaves D, so D is n08, n09. Phase 2 downloads n08 (log checked, leaf 10) and probes it (a fail): the range is `n09 .. n09`, both ends real, exit 0. n10 is never downloaded and never probed, and nothing is printed for it | R-PB3, R-PB4, R-NI4, R-DL4, R-NS2, R-NS3, R-C6, R-CV1, R-LV1, R-LV2, R-SG3, R-IX4, R-EC12, Q647, Q670, Q672, Q269d2b-3 (b) | B11 | red (D keeps n10: the range is `n09 .. n10`, the search asks for n10) |
+
+Prototype (`research/slice-269d2b/proto-yank.patch`, one line in the registry branch of `ProbeSearch.run!`): `Nightlies.not_yanked({ releases: <the rows of the line of the pin>, yanked: got.yanked })`. The expected files were baked with it in the copy `.tmp/wt-t2b` and read: exit 0, one GET of the list, the log check and the download of n08 only, 2 probes (n09, n08), no `nightly-2026-10-10` in any call, no machine path. Q269d2b-3 is answered, so the row "stopped" of 10.8 is now written.
+
+### 10.10 269d2b code for Q269d2b-3 (code agent, 2026-12-03)
+
+| Part | Change |
+| --- | --- |
+| `ProbeSearch.run!` (registry branch) | `Nightlies.not_yanked` with `got.yanked` on the rows of the line of the pin: a yanked id leaves D (Q269d2b-3 (b)), so it is never asked, downloaded or probed. `Direct` is not changed (no yank in the GitHub lists) |
+
+Status: `check` and `fmt` pass. L2 `probe/`, `tool/`, `registry/`, `norank/`: 396 passed, 0 failed (rd42 and rd43 too). `l0`: only `l0-7` fails, on a duplicate name `plain` in `tests/unit/ProbeshareTest.roc` (lines 39 and 292, a test file of 269d3, not this code). Disputes: none.
+
+### 10.10 Two gap cases of the mutation check (test agent, 2026-12-03)
+
+The cases `gap-n3-update-two-yes` and `gap-n4-update-two-ask` of `research/slice-269d2b-revert/gap/cases/tool/` are moved into the suite, with the rules text and the ids changed. They kill the mutants N3, N4 and N5 (`ToolUpdateFlow` reads the list again for the next ids).
+
+| Layer | Test | Rules | B | State |
+|---|---|---|---|---|
+| L2 `tool/rd44-update-two-yes` | One command `tool update --yes` updates foo and bar (two compilers that are not installed): `consent!` `Download`, `fetch_optional!` for each id. One GET `toolchains?after=0` for the command (the first id `First`, the next id `Later`: the kept rows), the leaves 10 and 11 are checked, both compilers are downloaded, both tools are built | R-T24, R-T25, R-DL1, R-DL3, R-CV1, R-LV1, R-LV2, R-SG3, R-IX4, R-NS3, Q647, Q672 | B6 | green |
+| L2 `tool/rd45-update-two-ask` | The same with no `--yes` and the answer `y`: `asked!` offers both ids with one GET, one question for 2 compilers (`Download 2 compilers, 147.3 MB`), then both downloads | same | B6 | green |
+
+The expected files were made by the mutation check on the code of 269d2b. I ran them on the code of the tree (copy `.tmp/wt-t2b`, no prototype): both pass. I read them: exit 0, the lines of both tools, one request to the registry list in each, the checkpoint read once and the tiles once, the kept `toolchains.json` read for the second id, no GitHub list of `roc-lang/nightlies`, no machine path. Mutant N3 or N5 (a second `First`) gives a second `GET`; N4 in `asked!` the same.

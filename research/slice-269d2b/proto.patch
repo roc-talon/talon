@@ -1,0 +1,121 @@
+--- a/cli/lib/ToolCompilerFlow.roc
++++ b/cli/lib/ToolCompilerFlow.roc
+@@ -95,7 +95,7 @@
+ 	match want {
+ 		Stop(fail) => Err(ToolCompiler.after_try({ fail, name: ctx.run.name, version: ctx.run.version, pin: ctx.pin, tried: ctx.list }))
+ 		Download => {
+-			_ = RocInstall.fetch_optional!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline })?
++			_ = RocInstall.fetch_optional!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline, registry: First(Err(Unset)) })?
+ 			Ok(after(ctx))
+ 		}
+ 		TryInstalled => match known {
+@@ -117,7 +117,7 @@
+ # Step 5: the prompt, with the size of the download, the list of the failed releases and the line about the default.
+ asked! : Fx, Ctx => Try(ToolCompilerFlow.Chosen, Fail)
+ asked! = |fx, ctx| {
+-	offer = RocInstall.offer!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline })?
++	offer = RocInstall.offer!(fx, { id: ctx.pin, env: ctx.run.env, offline: ctx.args.offline, registry: First(Err(Unset)) })?
+ 	match offer {
+ 		Present(_) => Ok(own(ctx.pin))
+ 		Download(found) => {
+--- a/cli/lib/ToolUpdateFlow.roc
++++ b/cli/lib/ToolUpdateFlow.roc
+@@ -327,8 +327,10 @@
+ 	match want {
+ 		Stop(fail) => Err(fail)
+ 		Download => {
++			var $first = Bool.True
+ 			for id in ids {
+-				_ = RocInstall.fetch_optional!(fx, { id, env: base.env, offline: args.offline })?
++				_ = RocInstall.fetch_optional!(fx, { id, env: base.env, offline: args.offline, registry: if ($first) First(Err(Unset)) else Later(Err(Unset)) })?
++				$first = Bool.False
+ 			}
+ 			Ok({})
+ 		}
+@@ -341,8 +343,10 @@
+ asked! : Fx, Args, ToolBuild.Facts, { ids : List(Str), mode : Mode } => Try({}, Fail)
+ asked! = |fx, args, base, run| {
+ 	var $offers = []
++	var $first = Bool.True
+ 	for id in run.ids {
+-		$offers = $offers.append(RocInstall.offer!(fx, { id, env: base.env, offline: args.offline })?)
++		$offers = $offers.append(RocInstall.offer!(fx, { id, env: base.env, offline: args.offline, registry: if ($first) First(Err(Unset)) else Later(Err(Unset)) })?)
++		$first = Bool.False
+ 	}
+ 	sum = DownloadAsk.totals($offers)
+ 	if (sum.ids.is_empty()) return Ok({})
+--- a/cli/lib/ProbeSearch.roc
++++ b/cli/lib/ProbeSearch.roc
+@@ -1,4 +1,5 @@
+ import Answer
++import Registry
+ import Consent
+ import Db
+ import Facts
+@@ -65,6 +66,9 @@
+ 
+ 		## Slice 269c2 (B9, Q648): the `roc:` pin of the project. The search is in the line of the pin: a release pin reads the release list only, and no compiler of the other line is probed or downloaded. No pin: the nightlies, as before.
+ 		pin : Try(Str, [NoPin]),
++
++		## Prototype of slice 269d2b: the source of the compiler list of the run (B6). Left out: `Direct`.
++		list ?: Nightlies.Source,
+ 	}
+ 
+ 	## What the search found: the range, `facts` (R-PB9: only the facts that this run probed, in the probe order, not the stored rows), the number of probes that started, the failure of the budget when `probe.max` cut a round, the number of releases of D with no fact (for `ProbeCmd.stop`), and the number of compilers that the search downloaded.
+@@ -79,7 +83,16 @@
+ 			Err(NoPin) => Bool.False
+ 		}
+ 		# Slice 269c2 (B9): each list has one line, so D, the askable ids and the downloads are in the line of the pin.
+-		listed = if (stable) Nightlies.list_stable!(fx, list_facts)? else Nightlies.list!(fx, list_facts)?
++		listed = match run.?list ?? Direct {
++			Direct => {
++				got = if (stable) Nightlies.list_stable!(fx, list_facts)? else Nightlies.list!(fx, list_facts)?
++				{ releases: got.releases }
++			}
++			source => {
++				got = Nightlies.list_of!(fx, { net: run.net, roots: run.roots, now: run.?real ?? run.now, offline: run.offline, host, source, fall: Bool.False }).map_err(|fail| { ..fail, message: Registry.no_flag_text(fail.message) })?
++				{ releases: got.releases }
++			}
++		}
+ 		domain = Nightlies.candidates(listed.releases).map(|r| r.id)
+ 		allowed = Toolchain.domain({ releases: listed.releases, now: run.now, min_age: run.min_age, nightly: run.nightly, exclude: run.exclude }).auto
+ 		askable = allowed.keep_if(|id| run.installed.contains(id))
+@@ -225,7 +238,7 @@
+ fetch! = |fx, run, list, state| {
+ 	var $got = { have: state.have, failed: [], tried: state.tried, downloads: state.downloads }
+ 	for item in list {
+-		match RocInstall.fetch_optional!(fx, { id: item.id, env: run.env, offline: run.offline }) {
++		match RocInstall.fetch_optional!(fx, { id: item.id, env: run.env, offline: run.offline, list: later(run.?list ?? Direct) }) {
+ 			Ok(Present) => {
+ 				$got = { ..$got, have: $got.have.append(item.id) }
+ 			}
+@@ -240,3 +253,10 @@
+ 	}
+ 	$got
+ }
++
++# Prototype of slice 269d2b: a later read of the registry list is the kept file (R-IX4).
++later : Nightlies.Source -> Nightlies.Source
++later = |source| match source {
++	Direct => Direct
++	Registry(r) => Registry({ ..r, kept: Bool.True, first: Bool.False })
++}
+--- a/cli/lib/ProbeFlow.roc
++++ b/cli/lib/ProbeFlow.roc
+@@ -1,3 +1,4 @@
++import IndexQuery
+ import Opts
+ import Answer
+ import Args
+@@ -327,9 +328,11 @@
+ 	installed = Launch.toolchains!(fx, request.roots)
+ 	program = unbundle_program!(fx, request, { selected: Fetch.selected({ held: "", default: loaded.config.default_roc ?? "" }), installed })?
+ 	materialise!(fx, request, { target, rows, node, program })?
++	list = IndexQuery.list_source({ flag: Err(Unset), env: request.net.registry, config: loaded.config.registry, offline: request.offline, kept: Bool.False })?
+ 	found = ProbeSearch.run!(
+ 		fx,
+ 		{
++			list,
+ 			roots: request.roots,
+ 			net: request.net,
+ 			now: request.now,

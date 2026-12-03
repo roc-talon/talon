@@ -1,0 +1,6 @@
+== tool install acme/x
+installed x 1.0.0 (acme/x)
+exit 0
+== tool install acme/y --roc pinned
+installed y 1.0.0 (acme/y)
+exit 0

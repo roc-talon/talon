@@ -34,6 +34,11 @@ Compiler :: [].{
 		}
 	}
 
+	## Slice 269d3 (R-SH3 filter 3, R-PUB3, R-SM3 row 5, RQ16 (b), Q672 (2)): the facts of the compiler go to the registry by the tag form, with no check of a list: a nightly tag or a release `X.Y.Z` (`kind` is not `Local`).
+	## A prerelease, `v0.1.0`, a release twin text (Q277-17 (a)), a named or local build: `Bool.False`. The `-safe` twin of a nightly is a separate test (`PinOrder.plain_of`).
+	is_official : Str -> Bool
+	is_official = |id| Compiler.kind(id) != Local
+
 	## R-SO2, R-EV5, R-SC12, R-NS6: `ROC_TOOLCHAIN` (rank 2) from the environment. An empty value is the same as no value. Only the first variable of that name counts.
 	## A full compiler id of any kind is accepted: a nightly or a release (`Pin.is_id`), or a named build `git-<name>`, `link-<name>`, `copy-<name>` (R-NS6: chosen by name; the name is not empty and has no `/`, no `\`, no space).
 	## Any other text (a prefix such as `nightly-2026-10`, `link-` with no name) is a failure of kind `Usage` (exit 2, as a bad `TALON_NOW`): `ROC_TOOLCHAIN is not a full compiler id: <text>`.
