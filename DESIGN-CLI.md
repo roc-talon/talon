@@ -32,11 +32,46 @@ A reference such as CLI 6.2 is section 6.2 of `DESIGN-CLI.md`. Design, Resolutio
 | R-CM24 | `tln run [<name>] [--each] [--keep-going] [-- args]` | Run the steps of a script of `[scripts]` in `talon.toml`, in order, with no shell. With `--each`, run it in each workspace directory, in dependency order. With no name, list the scripts or the order. Rules: R-RUN1 to R-RUN19, R-EA1 to R-EA8, R-HK1. Phase P1. | `bun run`, `npm run` |
 | R-CM25 | `tln path <alias>` | Print the directory of a header entry: `packages/<hash>/` for a release URL, fetched when missing. Read-only. Rules: R-PTH1 to R-PTH5. Phase P1. | |
 
-R-CM26: Help. `tln help`, `tln --help` and `tln -h` print the general text. `tln help <command>`, `tln <command> --help` and `tln <command> -h` print the usage of that command: the synopsis, the arguments, and the flags that R-FL12 allows for it. The text goes to stdout, exit code 0. `--help` and `-h` win over a bad flag and over operands. An unknown command is exit code 2 (R-CM27). The help does not show a form that is not built. The texts are a proposal (R-OUT2).
+R-CM26: Help. `tln help`, `tln --help` and `tln -h` print the general text. `tln help <command>`, `tln <command> --help` and `tln <command> -h` print the usage of that command: the synopsis, the arguments, and the flags that R-FL12 allows for it. The text goes to stdout, exit code 0. `--help` and `-h` win over a bad flag and over operands. An unknown command is exit code 2 (R-CM27). The help does not show a form that is not built. The general text shows no synonym and no line about them; the help of a command lists its synonyms with its other forms (R-SY13, R-SY14). The texts are a proposal (R-OUT2).
 
-R-CM27: An unknown command word (top level, a sub word, or a `roc channel` word) is exit code 2. The message names the closest command, by the rule of Q262-1 (the table of words from other tools, and the edit distance), when there is one.
+R-CM27: An unknown command word (top level, a sub word, or a `roc channel` word) is exit code 2. The message names the closest command, by the rule of Q262-1 (the table of words from other tools, and the edit distance), when there is one. The candidates are the long forms and the other forms of R-CM19, not the synonyms (R-SY18).
 
-R-CM19: Verb aliases. A long form and its other forms are the same command at every level: top level, `tool`, `roc` and `cache`. Help and error text print the long form. `roc channel` has the words `add`, `remove` (`rm`) and `list` (`ls`). There, `add` is its own command (R-CH12), and `install` and `i` are not forms of it (Design Q677).
+### Synonyms
+
+The user chose bird-of-prey words as more forms of some commands (Design Q676). A synonym is an alias: the long form stays, and no command is renamed.
+
+| Id | Long form | Synonym | Levels | Success line when the synonym is typed (R-SY15) |
+| --- | --- | --- | --- | --- |
+| R-SY1 | `install` | `snatch` | top, `tool`, `roc` | `snatched parser 2.0.0` |
+| R-SY2 | `run` | `fly` | top | plain (the program prints) |
+| R-SY3 | `update` | `molt` | top, `tool`, `roc` | `molted parser 1.1.0 → 1.2.0` |
+| R-SY4 | `init` | `hatch` | top | `hatched app foo` |
+| R-SY5 | `x` | `swoop` | top | plain (the program prints) |
+| R-SY6 | `remove` | `drop` | top, `tool`, `roc`, `roc channel` | `dropped parser` |
+| R-SY7 | `list` | `roost` | top, `tool`, `roc`, `cache`, `roc channel` | plain (the list) |
+| R-SY8 | `publish` | `land` | top | `landed parser 1.2.0` |
+
+| Id | Rule |
+| --- | --- |
+| R-SY9 | A synonym works at each level of the table where its long form exists, and at no other level. `tln roc snatch` is `tln roc install`. `tln cache snatch` and `tln roc channel snatch` are unknown words (R-CM27): in `roc channel`, `add` is its own command (R-CM19). |
+| R-SY10 | A synonym is a command word only. It is not a flag value, a package name, or a header alias (`--as`). |
+| R-SY11 | Aliases only. Each long form and each R-CM19 form stays. |
+| R-SY12 | A synonym and its long form take the same arguments and flags (R-FL12) and give the same exit codes and effects. |
+| R-SY13 | The general help (`tln --help`) shows no synonym and has no line that points to them. |
+| R-SY14 | The help of a command adds its synonyms to its other forms, for example `(also: add, i, snatch)`. `tln snatch --help` prints the help of `install`. |
+| R-SY15 | When the user types the synonym, the success line of human output is the line of the table (the words are an R-OUT2 proposal that the user accepted). Only that line changes. With the long form or another R-CM19 form, with `--quiet`, and with `--json`, the output is plain. Errors, warnings, usage text, progress lines and `--json` `data` are always plain and name the long form (R-CM19). |
+| R-SY16 | `--json`: the `command` member is the word as typed (Q262-8): `tln snatch --json` gives `"command": "snatch"`. A script that reads `command` must accept a synonym. |
+| R-SY17 | The `tln init` templates (with the CI file), the README command tables and the examples in the design files use the plain names. |
+| R-SY18 | The typo hints of R-CM27 do not use the synonyms as candidates, and the hint prints the long form. |
+| R-SY19 | Shell completions list the plain names first. A synonym completes only after its first letter is typed. |
+| R-SY20 | No config key turns the synonyms on or off. |
+| R-SY21 | A new synonym must not be a command, an R-CM19 form, a common shell command or a word of the Q262-1 table. |
+| R-SY22 | Reserved: `scout` (a possible search command). No command uses it. |
+| R-SY23 | No synonym: `upgrade` (it is already confused with `update`), `outdated`, `why`, `verify`, `audit`, `patch`, `probe`, `path`, `cache`, `setup`, `yank`, `move`, `share`, `help`, `roc use`, `roc default`, `roc link`, `tool rebuild`, `cache gc`, `cache clean`, `cache dir`. |
+| R-SY24 | `tln install` prints no themed summary line (no `landed: N packages`): `landed` is only the word of `publish`. |
+
+
+R-CM19: Verb aliases. A long form and its other forms are the same command at every level: top level, `tool`, `roc` and `cache`. Help and error text print the long form. The synonyms of R-SY1 to R-SY8 are more forms, with the rules of R-SY9 to R-SY24. `roc channel` has the words `add`, `remove` (`rm`) and `list` (`ls`). There, `add` is its own command (R-CH12), and `install` and `i` are not forms of it (Design Q677).
 
 | Long form | Other forms | Example |
 | --- | --- | --- |
