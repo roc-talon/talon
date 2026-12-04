@@ -79,14 +79,14 @@ install_lines = [
 ]
 
 roc_update_lines = [
-	"Usage: tln roc update [<channel>]",
+	"Usage: tln roc update [nightly|stable|<channel>]",
 	"Also: tln roc up",
 	"",
 	"Install the newest compiler release, and move the global default to it.",
 	"",
 	"Arguments:",
 	# Slice 269d3 (B12, F25, R-OUT2, TW24 proposal): with no channel, `roc update` stays in the line of the default compiler (RQ3 (a)): the official compilers are 2 lines now (R-NS1, Q648). The old text was `With none: the nightlies`.
-	"  <channel>  The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)",
+	"  <channel>  nightly, stable, or the name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)",
 	"",
 	"Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help",
 ]
@@ -346,4 +346,25 @@ expect {
 	)
 	dbg bad
 	bad == []
+}
+
+# Slice 285 (Design Q677, N29 of the naming audit): R-FL12 names `--dry-run` (own meaning), `--remove-tools` and `--keep-all` only for `tool rm talon`
+# (R-RM4, R-NI10). The help of `tool remove` marks these 3 flag rows with the note `(tln tool remove talon only)`, as `--from-source` has `(tln tool update talon)`. No other flag row has it.
+expect {
+	note = " (tln tool remove talon only)"
+	text = Help.command("tool remove") ?? ""
+	rows = text.split_on("\n").keep_if(|l| l.starts_with("  -"))
+	flag_of = |l| l.trim_start().split_on(" ").first() ?? ""
+	marked = rows.keep_if(|l| l.ends_with(note)).map(flag_of)
+	unmarked_talon = ["--dry-run", "--remove-tools", "--keep-all"].keep_if(|f| !marked.contains(f))
+	extra = marked.keep_if(|f| !["--dry-run", "--remove-tools", "--keep-all"].contains(f))
+	dbg (rows, unmarked_talon, extra)
+	unmarked_talon == [] and extra == [] and rows.len() == 3
+}
+
+# Slice 285 (N29): the `--dry-run` row of `cache gc` and `cache clean` has no such note.
+expect {
+	got = ["cache gc", "cache clean"].keep_if(|k| (Help.command(k) ?? "").contains("tln tool remove talon only"))
+	dbg got
+	got == []
 }

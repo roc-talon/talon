@@ -1,0 +1,1 @@
+tool update --allow-downloads env:TALON_INTERACTIVE=0 env:TALON_AUTO_INSTALL=no

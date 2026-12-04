@@ -317,7 +317,7 @@ consent! = |fx, args, base, pins| {
 	ids = ToolUpdate.downloads({ pins, installed })
 	if (ids.is_empty()) return Ok({})
 	mode = Mode.from_env({ env: Dict.from_list(base.env), json: args.json })
-	decide = |at| ToolUpdate.want({ ids, auto: Consent.auto_install(base.env), yes: args.yes, mode: at })
+	decide = |at| ToolUpdate.want({ ids, auto: Consent.auto_install(base.env), yes: args.yes or args.options.any(|(name, _)| name == "--allow-downloads"), mode: at })
 	(want, known) = match decide(mode) {
 		NeedTty => {
 			with_tty = Mode.with_tty(mode, fx.tty!())

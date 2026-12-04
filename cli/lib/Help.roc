@@ -148,12 +148,12 @@ spec = |key| {
 		"roc list" => one([""], "Show the installed compilers", [])
 		"roc remove" => one(["<id>"], "Remove one compiler", ["<id>"])
 		"roc default" => one(["<ref> FLAGS", "--git <owner/repo@ref> FLAGS"], "Set the global default compiler", ["<ref>", "<owner/repo@ref>"])
-		"roc update" => one(["[<channel>]"], "Install the newest compiler release, and move the global default to it", ["<channel>"])
+		"roc update" => one(["[nightly|stable|<channel>]"], "Install the newest compiler release, and move the global default to it", ["<channel>"])
 		"roc channel" => one(["add <name> [<URL>] FLAGS", "remove <name>", "list"], "Add, remove or list compiler channels", ["<name>", "<URL>"])
 		"tool install" => one(["<owner/app>[@<sel>] FLAGS", "--git <owner/app@ref> FLAGS"], "Build a Roc app and put it on PATH", ["<owner/app>[@<sel>]", "<owner/app@ref>"])
 		"tool list" => one([""], "Show the global tools", [])
 		"tool update" => one(["[<tool>] FLAGS", "talon FLAGS"], "Move tools to their newest releases (talon: update tln itself)", ["<tool>"])
-		"tool rebuild" => one(["[<tool>]"], "Build tools again on the default compiler", ["<tool>"])
+		"tool rebuild" => one(["[<tool>] FLAGS"], "Build tools again on the default compiler", ["<tool>"])
 		"tool remove" => one(["<tool> FLAGS", "talon FLAGS"], "Remove a tool (talon: remove tln)", ["<tool>"])
 		"cache gc" => one([""], "Remove what no known project uses", [])
 		"cache clean" => one([""], "Remove cache files on request", [])
@@ -217,6 +217,10 @@ flag_order = [
 not_built : Str, Str -> Bool
 not_built = |key, flag| (key == "x" and ["--git", "--path", "--resolve"].contains(flag)) or (key == "tool install" and flag == "--resolve")
 
+# Slice 285 (Design Q677): the note of the flags that only `tool remove talon` uses (R-FL12).
+talon_only : Str
+talon_only = " (tln tool remove talon only)"
+
 # The flag column and the text of a flag for a command key (section 6.6).
 flag_row : Str, Str -> (Str, Str)
 flag_row = |key, flag| match flag {
@@ -226,7 +230,9 @@ flag_row = |key, flag| match flag {
 	"--no-check" => ("--no-check", "Do not check the result")
 	"--snapshot" => ("--snapshot <log:N|time>", "Hide the releases after a registry log size or a time")
 	"--strategy" => ("--strategy highest|lowest", "Choose the highest or the lowest versions")
-	"--dry-run" => if ["cache gc", "cache clean", "tool remove"].contains(key) {
+	"--dry-run" => if key == "tool remove" {
+		("--dry-run", "Show what would be removed, and remove nothing${talon_only}")
+	} else if ["cache gc", "cache clean"].contains(key) {
 		("--dry-run", "Show what would be removed, and remove nothing")
 	} else {
 		("--dry-run", "Show the changes, and write nothing")
@@ -260,8 +266,8 @@ flag_row = |key, flag| match flag {
 	"--roc" => ("--roc pinned|installed", "Which compiler builds the app")
 	"--allow-unchecked" => ("--allow-unchecked", "Use a cached build that was not checked online")
 	"--resolve" => ("--resolve", "Resolve the packages of the header")
-	"--remove-tools" => ("--remove-tools", "Remove the tools too")
-	"--keep-all" => ("--keep-all", "Keep everything (only tln goes)")
+	"--remove-tools" => ("--remove-tools", "Remove the tools too${talon_only}")
+	"--keep-all" => ("--keep-all", "Keep everything (only tln goes)${talon_only}")
 	"--replace-roc" => ("--replace-roc", "Replace a roc that tln did not write")
 	"--no-modify-path" => ("--no-modify-path", "Do not add the PATH line")
 	"--tag-prefix" => ("--tag-prefix <p>", "The tag prefix of the channel releases")
@@ -300,7 +306,7 @@ arg_text = |key, label| match label {
 	"<owner/repo@ref>" => "A git ref of a repository"
 	"@<ref>" => "A git ref of roc-lang/roc"
 	"<name> <path>" => "A name and the path of a roc binary"
-	"<channel>" => "The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)"
+	"<channel>" => "nightly, stable, or the name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)"
 	"<URL>" => "The GitHub repository of the channel"
 	"<tool>" => "A tool name"
 	"<tag>" => "A release tag of this repository"

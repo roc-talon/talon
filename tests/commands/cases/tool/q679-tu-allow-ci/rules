@@ -1,0 +1,1 @@
+R-NI17 R-NR6 R-NR1 R-FL12 R-DL4 R-DL5 R-T25 (slice 285, Design Q679, red until the code lands): as q679-tu-allow-tty with no person (env:TALON_INTERACTIVE=0): `tool update --allow-downloads` downloads and updates, exit 0. The no-flag run of the same world is exit 13 (tool/tu1-update run 1).

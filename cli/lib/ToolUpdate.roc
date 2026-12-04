@@ -88,8 +88,8 @@ ToolUpdate :: [].{
 		|found, id| if (facts.installed.contains(id) or found.contains(id)) found else found.append(id),
 	)
 
-	## R-T25, R-DL1 to R-DL5, R-NM5, R-NM9, R-HF1: what the command does for `ids` (not empty: `downloads`). One decision for the whole command: the first row that holds wins. `auto` is `TALON_AUTO_INSTALL`, `yes` is `--yes`, `mode` is the mode of the run (`Mode.from_env`, then `Mode.with_tty` for `NeedTty`).
-	## Each id is judged by `Consent.required_want` (no answer flag: `tool update` and `tool rebuild` have none).
+	## R-T25, R-DL1 to R-DL5, R-NM5, R-NM9, R-HF1: what the command does for `ids` (not empty: `downloads`). One decision for the whole command: the first row that holds wins. `auto` is `TALON_AUTO_INSTALL`, `yes` is `--yes` or `--allow-downloads` (Design Q679: both answer R-NI17, and both win over `TALON_AUTO_INSTALL=no`), `mode` is the mode of the run (`Mode.from_env`, then `Mode.with_tty` for `NeedTty`).
+	## Each id is judged by `Consent.required_want` (the flow gives `--allow-downloads` in `yes`, so `flag` stays `NoFlag`).
 	##
 	## | # | Case | Result |
 	## | --- | --- | --- |
@@ -118,20 +118,20 @@ ToolUpdate :: [].{
 		}
 	}
 
-	## R-T25, R-DL5, R-NM5: the failure of a command with `TALON_AUTO_INSTALL=no` and no `--yes`. Kind `Consent` (exit 13). As `Consent.download_refused`, but the ways do not name `--allow-downloads` (`tool update` and `tool rebuild` refuse that flag, R-FL12) (proposal):
-	## `the compiler <id> is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install <id>, pass --yes, or set TALON_AUTO_INSTALL=yes.`
+	## R-T25, R-DL5, R-NM5: the failure of a command with `TALON_AUTO_INSTALL=no` and no `--yes`. Kind `Consent` (exit 13). As `Consent.download_refused`, and the ways name `--allow-downloads` (R-NI17, Design Q679) (proposal):
+	## `the compiler <id> is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install <id>, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.`
 	refused : Str -> Fail
-	refused = |id| Fail.new(Consent, "the compiler ${id} is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install ${id}, pass --yes, or set TALON_AUTO_INSTALL=yes.")
+	refused = |id| Fail.new(Consent, "the compiler ${id} is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install ${id}, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.")
 
-	## R-T25, R-DL4, R-NM5: the failure of a command with no person and no answer. Kind `Consent` (exit 13). It names the flags (proposal): `<n> compiler download(s) needed (<ids>). Pass --yes or set TALON_AUTO_INSTALL=yes.` With 1 id: `1 compiler download is needed (<id>).`, else `<n> compiler downloads are needed (<id>, <id>).`
+	## R-T25, R-DL4, R-NM5: the failure of a command with no person and no answer. Kind `Consent` (exit 13). It names the flags (proposal): `<n> compiler download(s) needed (<ids>). Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.` With 1 id: `1 compiler download is needed (<id>).`, else `<n> compiler downloads are needed (<id>, <id>).`
 	consent_stop : List(Str) -> Fail
 	consent_stop = |ids| {
 		count = ids.len()
 		what = if (count == 1) "1 compiler download is needed" else "${count.to_str()} compiler downloads are needed"
-		Fail.new(Consent, "${what} (${Str.join_with(ids, ", ")}). Pass --yes or set TALON_AUTO_INSTALL=yes.")
+		Fail.new(Consent, "${what} (${Str.join_with(ids, ", ")}). Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.")
 	}
 
-	## R-T25, R-DL1, R-NR2, R-NR6, R-NM6 (proposal): the one prompt of the command for the downloads of all tools. `size` is the sum of the sizes of the archives in bytes (`Toolchain.size_text`). Kind `Required(["TALON_AUTO_INSTALL=yes"])` (`Prompt.decide` adds `--yes`), yes/no, the interactive default is `Yes`.
+	## R-T25, R-DL1, R-NR2, R-NR6, R-NM6 (proposal): the one prompt of the command for the downloads of all tools. `size` is the sum of the sizes of the archives in bytes (`Toolchain.size_text`). Kind `Required(["--allow-downloads", "TALON_AUTO_INSTALL=yes"])` (`Prompt.decide` adds `--yes`), yes/no, the interactive default is `Yes`.
 	##
 	## | Field | Text |
 	## | --- | --- |
@@ -146,7 +146,7 @@ ToolUpdate :: [].{
 		what = "${count.to_str()} ${if (count == 1) "compiler" else "compilers"}"
 		Prompt.{
 			id: "tool-download",
-			kind: Required(["TALON_AUTO_INSTALL=yes"]),
+			kind: Required(["--allow-downloads", "TALON_AUTO_INSTALL=yes"]),
 			shape: YesNo,
 			default: Yes,
 			question: "Download ${what}, ${size}: ${Str.join_with(facts.ids, ", ")}?",

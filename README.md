@@ -248,7 +248,7 @@ Project tools (locked in `[tools]` of `talon.toml`) use `--tool` on `install`, `
 | Flag | Meaning |
 | --- | --- |
 | `--json` | Write one JSON document to stdout (not for `tln x` and `tln run <name>`). |
-| `--yes` | Answer each prompt with its default. |
+| `--yes` | Answer each prompt with no question: yes to a yes/no prompt (also when the default is no), and the default option of a prompt with options. It gives no consent to share. |
 | `--offline` | Use the cache only. |
 | `--quiet` | Hide notes and progress. |
 | `--registry <url\|direct>` | The registry for this command. `direct` means GitHub only. |

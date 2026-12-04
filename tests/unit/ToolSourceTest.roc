@@ -275,7 +275,7 @@ expect {
 }
 
 # R-T25 R-DL1 R-DL2 R-DL3 R-DL4 R-DL5 R-NM5 R-NM9 R-HF1 (one decision for the whole command; the texts are proposals, TW24): what the command does for the downloads of all tools. A compiler that is no nightly id cannot be downloaded: `the compiler <id> is not installed. Run: tln roc install <id>.` (exit 13). `TALON_AUTO_INSTALL=no` with no `--yes`: refused (exit 13).
-# `--yes` or `TALON_AUTO_INSTALL=yes`: download, no prompt. A person at a terminal: one prompt for all downloads. No terminal known yet: `NeedTty` (one `tty!` call). No person and no answer: exit 13, the text names `--yes` (`tool update` has no `--allow-downloads`, R-FL12).
+# `--yes` or `TALON_AUTO_INSTALL=yes`: download, no prompt. A person at a terminal: one prompt for all downloads. No terminal known yet: `NeedTty` (one `tty!` call). No person and no answer: exit 13, the text names `--allow-downloads` (R-NI17, Design Q679: the text names `--allow-downloads` and `TALON_AUTO_INSTALL=yes`, as R-DL4 says).
 expect {
 	a = "nightly-2026-10-14-38a3029"
 	b = "nightly-2026-09-01-abcdef0"
@@ -290,12 +290,12 @@ expect {
 		(want([a], Ask, Bool.False, Interactive), "ask"),
 		(want([a, b], Ask, Bool.False, Interactive), "ask"),
 		(want([a], Ask, Bool.False, NeedsTty), "need-tty"),
-		(want([a], Ask, Bool.False, NonInteractive), consent("1 compiler download is needed (${a}). Pass --yes or set TALON_AUTO_INSTALL=yes.")),
-		(want([a, b], Ask, Bool.False, NonInteractive), consent("2 compiler downloads are needed (${a}, ${b}). Pass --yes or set TALON_AUTO_INSTALL=yes.")),
+		(want([a], Ask, Bool.False, NonInteractive), consent("1 compiler download is needed (${a}). Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.")),
+		(want([a, b], Ask, Bool.False, NonInteractive), consent("2 compiler downloads are needed (${a}, ${b}). Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.")),
 		(want([a, b], Ask, Bool.True, NonInteractive), "download"),
 		(want([a], Yes, Bool.False, NonInteractive), "download"),
 		(want([a], Yes, Bool.False, Interactive), "download"),
-		(want([a], No, Bool.False, Interactive), consent("the compiler ${a} is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install ${a}, pass --yes, or set TALON_AUTO_INSTALL=yes.")),
+		(want([a], No, Bool.False, Interactive), consent("the compiler ${a} is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install ${a}, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.")),
 		(want([a], No, Bool.True, NonInteractive), "download"),
 		(want(["git-abc123"], Ask, Bool.True, Interactive), consent("the compiler git-abc123 is not installed. Run: tln roc install git-abc123.")),
 		(want([a, "link-mine"], Yes, Bool.False, NonInteractive), consent("the compiler link-mine is not installed. Run: tln roc install link-mine.")),
@@ -306,7 +306,7 @@ expect {
 }
 
 # R-ST6 R-ST11 (the text is a proposal, TW24): the failure of `update` and `rebuild` for a bin dir entry that tln did not write names the file and says to move or remove it. It does not name `--as` (these commands have no such flag).
-# R-T25 R-DL1 R-NR2 R-NR6 R-NM5 R-NM6 (the texts are proposals, TW24): the one prompt of the command for the downloads of all tools: yes/no, default yes, `Required` (a non-interactive run needs `--yes` or `TALON_AUTO_INSTALL=yes`). The question has the count of the compilers, the sum of the sizes and the ids. A No answer is a failure of kind consent (exit 13) and no tool is changed.
+# R-T25 R-DL1 R-NR2 R-NR6 R-NM5 R-NM6 (the texts are proposals, TW24): the one prompt of the command for the downloads of all tools: yes/no, default yes, `Required` (a non-interactive run needs `--allow-downloads`, `--yes` or `TALON_AUTO_INSTALL=yes`, R-NR6). The question has the count of the compilers, the sum of the sizes and the ids. A No answer is a failure of kind consent (exit 13) and no tool is changed.
 expect {
 	a = "nightly-2026-10-14-38a3029"
 	b = "nightly-2026-09-01-abcdef0"
@@ -320,7 +320,7 @@ expect {
 		(two.subject, "the download of 2 compilers"),
 		((one.answer_line)(Yes), "downloading 1 compiler (73.9 MB)"),
 		((two.answer_line)(No), "no download of 2 compilers"),
-		(Str.inspect(one.kind), "Required([\"TALON_AUTO_INSTALL=yes\"])"),
+		(Str.inspect(one.kind), "Required([\"--allow-downloads\", \"TALON_AUTO_INSTALL=yes\"])"),
 		(Str.inspect(one.shape), "YesNo"),
 		(Str.inspect(one.default), "Yes"),
 		(ToolUpdate.foreign_failure("/h/.local/bin/fe").line(), "tln: error[usage]: /h/.local/bin/fe is not a file that tln wrote, so tln does not replace it. Move or remove that file, then run the command again."),

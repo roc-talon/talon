@@ -265,24 +265,24 @@ Flags:
 Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
 exit 0
 == roc up -h
-Usage: tln roc update [<channel>]
+Usage: tln roc update [nightly|stable|<channel>]
 Also: tln roc up
 
 Install the newest compiler release, and move the global default to it.
 
 Arguments:
-  <channel>  The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)
+  <channel>  nightly, stable, or the name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)
 
 Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
 exit 0
 == help roc update
-Usage: tln roc update [<channel>]
+Usage: tln roc update [nightly|stable|<channel>]
 Also: tln roc up
 
 Install the newest compiler release, and move the global default to it.
 
 Arguments:
-  <channel>  The name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)
+  <channel>  nightly, stable, or the name of a user channel (tln roc channel list). With none: the line of the default compiler (releases or nightlies)
 
 Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
 exit 0
@@ -344,12 +344,15 @@ Flags:
 Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
 exit 0
 == tool rebuild --help
-Usage: tln tool rebuild [<tool>]
+Usage: tln tool rebuild [<tool>] [flags]
 
 Build tools again on the default compiler.
 
 Arguments:
   <tool>  A tool name
+
+Flags:
+  --allow-downloads  Download the compilers that the command needs with no prompt
 
 Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
 exit 0

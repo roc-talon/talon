@@ -1,0 +1,4 @@
+== tool update --allow-downloads
+updated foo 1.1.0 to 1.2.0 (acme/foo)
+updated bar 1.0.0 to 1.1.0 (acme/bar)
+exit 0
