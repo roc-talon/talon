@@ -50,6 +50,7 @@ expect {
 # R-CH16 (Registry R-AP57, R-AP74): the window of a registry request never holds a user-channel build; the registry has no such row (ClosureRequest keeps `Pin.is_nightly`).
 # A domain with a user-channel row: it does not stay, so it is not an end of the window. With only user rows, no compiler stays.
 expect {
+	domain : List(ClosureRequest.Row) -> ClosureRequest.Domain
 	domain = |rows| { rows, nightly: Bool.True, req: Err(Unset), now: 99999999, min_age: 0, exclude: [], snapshot: None }
 	nrow = { id: "nightly-2026-11-05-ccccccc", published_at: 1000, log_index: 1 }
 	urow = { id: "reify-2026-11-08-eeeeeee", published_at: 5000, log_index: 2 }

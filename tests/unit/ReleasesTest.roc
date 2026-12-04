@@ -257,7 +257,9 @@ expect {
 		("unread nightly: the failure of the read", source(n1130, Unread(unread), Bool.False, Err(None)), Err(unread)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| (label, got))
-	codes = [(gone("x"), 16), (snap("x", "7"), 10), (Err(unread), 15)].keep_if(
+	code_rows : List((Try([Listed, Github(Str)], Fail), I32))
+	code_rows = [(gone("x"), 16), (snap("x", "7"), 10), (Err(unread), 15)]
+	codes = code_rows.keep_if(
 		|(got, code)| match got {
 			Err(f) => f.kind.code() != code
 			Ok(_) => Bool.True

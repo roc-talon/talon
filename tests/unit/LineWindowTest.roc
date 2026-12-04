@@ -36,6 +36,7 @@ rows = [
 two_days = 172800
 
 # A full record: an optional field cannot be added with the update syntax (`d(n2)` is a compile error).
+dom : Str, U64, Try(Str, [Unset]), Bool, ClosureRequest.Snapshot -> ClosureRequest.Domain
 dom = |held, min_age, req, nightly, snapshot| { rows, nightly, req, held, now: 1791972000, min_age, exclude: [], snapshot }
 
 d = |held| dom(held, two_days, Err(Unset), Bool.True, None)
@@ -75,6 +76,7 @@ expect {
 		{ id: n4, published_at: 1791885600, log_index: 4 },
 		{ id: n2, published_at: 1791194400, log_index: 2 },
 	]
+	dn : Str -> ClosureRequest.Domain
 	dn = |held| { rows: nrows, nightly: Bool.True, req: Err(Unset), held, now: 1791972000, min_age: two_days, exclude: [], snapshot: None }
 	open_from = |id| Ok(Ok([{ from: Ok(id), to: Err(None) }]))
 	rows_of = [

@@ -400,17 +400,20 @@ def check_pin(root, fails):
     script = os.path.join(root, "scripts", "get-roc.sh")
     env_sh = open(os.path.join(root, "scripts", "env.sh"), encoding="utf-8").read()
     pinned = re.findall(r"nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]+", env_sh)
-    m = re.search(r"^ROC_TAG=\$\{ROC_TAG:-(nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]+)\}$", env_sh, re.M)
+    # Slice 288: ROC_TAG is a release tag (semver, `0.1.0`) or a nightly tag.
+    m = re.search(r"^ROC_TAG=\$\{ROC_TAG:-(nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]+|\d+\.\d+\.\d+)\}$", env_sh, re.M)
     if not m:
-        fails.append("scripts/env.sh: no line `ROC_TAG=${ROC_TAG:-nightly-<date>-<sha>}`")
-    elif m.group(1) != "nightly-2026-11-13-03dce41":
-        fails.append("scripts/env.sh: ROC_TAG is %s, the pin is nightly-2026-11-13-03dce41 (docs/slices/PLAN.md)" % m.group(1))
+        fails.append("scripts/env.sh: no line `ROC_TAG=${ROC_TAG:-<release, such as 0.1.0, or nightly-<date>-<sha>>}`")
+    elif m.group(1) != "0.1.0":
+        fails.append("scripts/env.sh: ROC_TAG is %s, the pin is 0.1.0 (docs/slices/PLAN.md)" % m.group(1))
     # Slice 101 (TW28, R-WH13): a second tag, ROC_TAG_WORKER, for worker/ (the nightly of the platform release).
     mw = re.search(r"^ROC_TAG_WORKER=\$\{ROC_TAG_WORKER:-(nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]+)\}$", env_sh, re.M)
     if not mw:
         fails.append("scripts/env.sh: no line `ROC_TAG_WORKER=${ROC_TAG_WORKER:-nightly-<date>-<sha>}`")
-    if len(pinned) != 2:
-        fails.append("scripts/env.sh: the nightly tags must be in the text twice (ROC_TAG and ROC_TAG_WORKER), found %d" % len(pinned))
+    # Each nightly tag is in the text once, in its own line: ROC_TAG (when it is a nightly) and ROC_TAG_WORKER.
+    want_n = 1 + (1 if m and m.group(1).startswith("nightly-") else 0)
+    if len(pinned) != want_n:
+        fails.append("scripts/env.sh: the nightly tags must be in the text %d time(s) (ROC_TAG if it is a nightly, and ROC_TAG_WORKER), found %d" % (want_n, len(pinned)))
     roc_line = re.search(r"^ROC=\$\{ROC:-(.*)\}$", env_sh, re.M)
     if not roc_line or not re.search(r"\$\{?ROC_TAG\}?", roc_line.group(1)):
         fails.append("scripts/env.sh: the default of ROC must use $ROC_TAG")
