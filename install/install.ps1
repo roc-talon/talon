@@ -85,7 +85,7 @@ function Install-Talon {
     Write-Host "This installs $Label ($Asset) from ${Repo}:"
     Write-Host "  - tln.exe goes in $Bin"
     Write-Host "  - tln setup then adds tln, the roc launcher and completions to $(Join-Path $HOME '.local\bin'),"
-    Write-Host "    and that directory to your user PATH (DESIGN-CLI.md 6.7)"
+    Write-Host "    and that directory to your user PATH"
     if (-not $Yes) {
         if (Test-Interactive) {
             $reply = Read-Host 'Proceed? [Y/n]'

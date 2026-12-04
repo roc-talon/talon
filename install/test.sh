@@ -135,6 +135,9 @@ for sh in "${SHELLS[@]}"; do
         grep -q 'Non-interactive mode: no prompt' "$h/out" && ! grep -q 'Proceed?' "$h/out"; then
         ok "$sh: latest release, setup gets the flags"
     else bad "$sh: latest release"; cat "$h/out"; fi
+    # R-ST20 (slice 291, Design Q692 D9): user output names no section of the design files. The output of the run above has no "DESIGN" (the banner said "DESIGN-CLI.md 6.7").
+    if ! grep -q 'DESIGN' "$h/out"; then ok "$sh: R-ST20: the output names no design file"
+    else bad "$sh: R-ST20: the output names a design file"; grep 'DESIGN' "$h/out"; fi
 
     # R-S4 R-IS6 R-NI15: an exact version. --yes is passed to setup.
     h="$W/h-$n-ver"

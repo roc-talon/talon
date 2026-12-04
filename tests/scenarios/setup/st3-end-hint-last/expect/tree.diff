@@ -1,0 +1,35 @@
+--- home/.bashrc
++++ home/.bashrc
+@@ -4,3 +4,4 @@
+       *) return;;
+ esac
+ alias ll='ls -l'
++case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
+Binary files orig/home/.local/bin/roc and home/.local/bin/roc differ
+Binary files orig/home/.local/bin/tln and home/.local/bin/tln differ
+--- home/.local/share/bash-completion/completions/tln
++++ home/.local/share/bash-completion/completions/tln
+@@ -0,0 +1,16 @@
++# bash completion for tln. Made by tln setup.
++_tln() {
++	local cur="${COMP_WORDS[COMP_CWORD]}"
++	local words=""
++	if [ "$COMP_CWORD" -eq 1 ]; then
++		words="init install remove update upgrade outdated why probe list patch verify x publish audit roc tool cache setup yank move share"
++	elif [ "$COMP_CWORD" -eq 2 ]; then
++		case "${COMP_WORDS[1]}" in
++			roc) words="install link use list remove default update" ;;
++			tool) words="install list update rebuild remove" ;;
++			cache) words="gc clean list dir" ;;
++		esac
++	fi
++	COMPREPLY=($(compgen -W "$words" -- "$cur"))
++}
++complete -F _tln tln
+--- home/.profile
++++ home/.profile
+@@ -4,3 +4,4 @@
+         . "$HOME/.bashrc"
+     fi
+ fi
++case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup

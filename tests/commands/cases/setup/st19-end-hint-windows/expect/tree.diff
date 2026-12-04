@@ -1,0 +1,12 @@
+--- home/u1/AppData/Local\talon/tools.json
++++ home/u1/AppData/Local\talon/tools.json
+@@ -0,0 +1 @@
++{"format":1,"tools":{"talon":{"name":"roc-talon/talon","source":{"kind":"prebuilt","version":"0.0.2","url":"https://github.com/roc-talon/talon/releases/download/v0.0.2/tln-x64win.exe"},"build":{"hashes":[],"nightly":"","target":"x64win"},"sha256":"c0f6b75416a0391ba930cab86246f0abc3d59ac05acfad86f1b80a1aa32267c5","libs":[],"installed_at":"2026-10-22T12:00:00Z","bin":{"tln":"c0f6b75416a0391ba930cab86246f0abc3d59ac05acfad86f1b80a1aa32267c5","roc":"c0f6b75416a0391ba930cab86246f0abc3d59ac05acfad86f1b80a1aa32267c5"}}}}
+--- home/u1\.local\bin/roc.exe
++++ home/u1\.local\bin/roc.exe
+@@ -0,0 +1 @@
++tln binary v3
+--- home/u1\.local\bin/tln.exe
++++ home/u1\.local\bin/tln.exe
+@@ -0,0 +1 @@
++tln binary v3

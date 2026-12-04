@@ -352,6 +352,8 @@ foreach ($m in 'cl', 'chunk', 'close') {
     $work = New-Case
     $r = Run-File (New-Env $work $DeadBase) @()
     Assert-That ($r.Out -match 'Non-interactive mode: no prompt' -and $r.Out -notmatch 'Proceed\?') 'R-IS4 R-NI15 CI=true: "Non-interactive mode: no prompt", no "Proceed?"' $r.Out
+    # R-ST20 (slice 291, Design Q692 D9, Q693; not run by its test agent: no PowerShell): user output names no section of the design files (the banner said "DESIGN-CLI.md 6.7").
+    Assert-That ($r.Out -notmatch 'DESIGN') 'R-ST20 the output names no design file' $r.Out
     $r = Run-File (New-Env $work $DeadBase @{ TALON_YES = '1' }) @()
     Assert-That ($r.Out -notmatch 'Proceed\?' -and $r.Out -notmatch 'Non-interactive') 'R-NI15 R-EV10 TALON_YES=1: no prompt and no non-interactive text' $r.Out
     $r = Run-File (New-Env $work $DeadBase) @('-Yes')

@@ -1,0 +1,14 @@
+== setup --quiet
+exit 0
+== setup --quiet env:PATH=/usr/bin
+exit 0
+== setup --json env:PATH=/usr/bin
+{"schema":1,"command":"setup","ok":true,"data":{"bin_dir":"$HOME/.local/bin","entries":[{"name":"tln","action":"kept","form":null},{"name":"roc","action":"kept","form":null}],"roc_old":false,"path":"present","path_files":[],"completion":"present","default_roc":{"action":"kept","id":"nightly-2026-10-14-38a3029"}},"error":null}
+exit 0
+== setup --json
+{"schema":1,"command":"setup","ok":true,"data":{"bin_dir":"$HOME/.local/bin","entries":[{"name":"tln","action":"kept","form":null},{"name":"roc","action":"kept","form":null}],"roc_old":false,"path":"present","path_files":[],"completion":"present","default_roc":{"action":"kept","id":"nightly-2026-10-14-38a3029"}},"error":null}
+exit 0
+== setup env:PATH=/usr/bin env:SHELL=/bin/zsh
+PATH: added $HOME/.local/bin to $HOME/.zprofile, $HOME/.zshrc
+completions: $HOME/.local/share/zsh/site-functions/_tln
+exit 0

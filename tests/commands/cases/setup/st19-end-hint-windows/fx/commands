@@ -1,0 +1,4 @@
+# R-ST20, R-HF11: Windows, the bin dir is not on PATH. The user Path is changed by the child (CI: the default Yes), and the hint is the last stderr block, in the PowerShell form (the line puts the dir in front of the Path of this session).
+setup
+# R-ST20: --quiet prints no hint on Windows either.
+setup --quiet

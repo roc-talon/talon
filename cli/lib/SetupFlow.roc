@@ -55,6 +55,8 @@ SetupFlow :: [].{
 		Ok(plan) => match flow!(fx, args, plan) {
 			Ok(result) => {
 				print!(fx, args, result)
+				# R-ST20 (slice 291): the last block on stderr, after a good setup, not with `--quiet` or `--json`.
+				if (!args.quiet and !args.json) fx.err!(result.hint)
 				0
 			}
 			Err(fail) => Common.failed!(fx, args, fail)
@@ -115,7 +117,7 @@ CompletionPlan : [Present, None, Pending({ path : Str, content : Str })]
 Answers : { replace : Bool, modify : Bool }
 
 # Steps 2 to 11.
-flow! : Fx, Args, Setup.Plan => Try({ done : SetupText.Done, lead : List(Str) }, Fail)
+flow! : Fx, Args, Setup.Plan => Try({ done : SetupText.Done, lead : List(Str), hint : Str }, Fail)
 flow! = |fx, args, plan| {
 	facts = gather!(fx)?
 	warn!(fx, facts)
@@ -155,7 +157,8 @@ flow! = |fx, args, plan| {
 		},
 		default: chosen,
 	}
-	Ok({ done, lead })
+	hint = Setup.end_hint({ os: facts.os, shell: Setup.shell_of(SetupText.var_of(facts.env, "SHELL")), on_path: Setup.on_path_in({ os: facts.os, env: facts.env, dir: facts.bin }), bin: facts.bin })
+	Ok({ done, lead, hint })
 }
 
 # Step 13 (R-ST16, slice 072a), after the writes: the first default compiler. The calls, in order (the L2 case `setup/st8-first-default` fixes them):
@@ -563,7 +566,7 @@ write_path! = |fx, facts, files| if facts.os == Windows {
 }
 
 # Step 12: the lines on stdout, or with `--json` the lines on stderr and the envelope on stdout (`--quiet` hides the lines).
-print! : Fx, Args, { done : SetupText.Done, lead : List(Str) } => {}
+print! : Fx, Args, { done : SetupText.Done, lead : List(Str), hint : Str } => {}
 print! = |fx, args, result| {
 	done = result.done
 	shown = Common.shown_fx(fx, args)

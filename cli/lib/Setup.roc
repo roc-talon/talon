@@ -251,6 +251,39 @@ Setup :: [].{
 	on_path : { path : Str, dir : Str } -> Bool
 	on_path = |facts| SetupText.parts_of(facts.path).contains(SetupText.clean_part(facts.dir))
 
+	## R-ST20, Design Q693: `on_path` for a system. Linux and macOS: the variable `PATH` (exact name), parts split by `:`, exact compare. Windows: the variable `Path` (any case), parts split by `;`, an empty part left out, the compare of the dirs ignores case.
+	on_path_in : { os : Setup.Os, env : List((Str, Str)), dir : Str } -> Bool
+	on_path_in = |facts| match facts.os {
+		Windows => {
+			value = match facts.env.find_first(|(name, _)| name.with_ascii_lowercased() == "path") {
+				Ok((_, text)) => text
+				Err(_) => ""
+			}
+			want = facts.dir.with_ascii_lowercased()
+			value.split_on(";").keep_if(|part| !part.is_empty()).any(|part| part.with_ascii_lowercased() == want)
+		}
+		_ => Setup.on_path({ path: SetupText.var_of(facts.env, "PATH"), dir: facts.dir })
+	}
+
+	## R-ST20, Design Q692 D9, Q693: the last block on stderr after a good `tln setup`, each line with a line end. `on_path` false: the line for the shell (sh form for sh, bash, zsh and an unknown shell; `fish_add_path` for fish; PowerShell on Windows), then the first command. `on_path` true: the first command only. The text is an R-OUT2 proposal.
+	end_hint : { os : Setup.Os, shell : Try(Setup.Shell, [Unknown]), on_path : Bool, bin : Str } -> Str
+	end_hint = |facts| {
+		first = "  tln init my-app\n"
+		if facts.on_path {
+			"To start a project, run:\n${first}"
+		} else {
+			line = if facts.os == Windows {
+				"  \$env:Path = \"${facts.bin};\$env:Path\""
+			} else {
+				match facts.shell {
+					Ok(Fish) => "  fish_add_path \"${facts.bin}\""
+					_ => "  export PATH=\"${facts.bin}:\$PATH\""
+				}
+			}
+			"To use tln in this terminal, run:\n${line}\nor open a new terminal. Then:\n${first}"
+		}
+	}
+
 	## R-ST3: a `roc` that comes before the bin dir on `PATH`. `found` is the path of each `roc` file on `PATH`, in the order of `PATH` (`Fx.path_roc!`: the path of a file is `<part of PATH>/roc`). The result is the first file whose directory is not `dir` and is a
 	## part of `PATH` before the first part that is `dir`. `Err(None)` when `dir` is not a part of `PATH` (nothing comes before it: question Q3), or when no such file is found.
 	shadow : { path : Str, dir : Str, found : List(Str) } -> Try(Str, [None])

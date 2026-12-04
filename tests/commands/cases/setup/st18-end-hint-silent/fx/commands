@@ -1,0 +1,9 @@
+# R-ST20: --quiet prints no end hint. The bin dir is on PATH here (only the first command would show without the flag).
+setup --quiet
+# R-ST20, R-NI14: --quiet, and the bin dir is not on PATH (CI: the PATH prompt is not shown, the answer is the default Yes, the lines go to the profile files): no hint with the line for the shell.
+setup --quiet env:PATH=/usr/bin
+# R-ST20, R-J3: --json prints no end hint, not on PATH or on it. The human lines and the notes stay on stderr (none here).
+setup --json env:PATH=/usr/bin
+setup --json
+# R-ST20, R-ST19: the same state with no flag: the hint is the last stderr block. zsh form (the sh line), the bin dir is not on PATH. This run makes the rule visible: the 4 runs above print nothing on stderr.
+setup env:PATH=/usr/bin env:SHELL=/bin/zsh

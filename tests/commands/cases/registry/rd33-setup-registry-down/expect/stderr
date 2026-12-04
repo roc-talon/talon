@@ -1,1 +1,3 @@
 note: no default compiler was set, because the list of compilers cannot be read (the registry http://127.0.0.1:9 (config.toml) answered 500: internal error. Use --registry direct, or registry = "direct" in config.toml, to read GitHub in place of it.). The first command that needs a compiler picks one.
+To start a project, run:
+  tln init my-app

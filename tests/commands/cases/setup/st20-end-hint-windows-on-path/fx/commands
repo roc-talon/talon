@@ -1,0 +1,2 @@
+# R-ST20 (Design Q693): Windows, the bin dir is on PATH. The variable is `Path` and the dir has other case (`U1\.LOCAL\bin`): the check ignores case and splits on `;`. So the hint is only the first command. The user Path step (R-HF11) is the same as in st19.
+setup

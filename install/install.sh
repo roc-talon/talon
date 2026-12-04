@@ -120,7 +120,7 @@ main() {
     say "This installs $LABEL ($ASSET) from $REPO:"
     say "  - tln goes in $BIN"
     say "  - tln setup then adds tln, the roc launcher and completions to ~/.local/bin,"
-    say "    and the PATH line to your shell profile (DESIGN-CLI.md 6.7)"
+    say "    and the PATH line to your shell profile"
     if [ -z "$YES" ]; then
         if interactive; then
             printf 'Proceed? [Y/n] ' >&2

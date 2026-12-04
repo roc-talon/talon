@@ -1,2 +1,4 @@
 adding $HOME/.local/bin to PATH in $HOME/.profile
+To start a project, run:
+  tln init my-app
 nothing to do: the entries, the PATH line and the completions are in place

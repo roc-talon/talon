@@ -1,2 +1,14 @@
 adding $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc
+To use tln in this terminal, run:
+  export PATH="$HOME/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+To use tln in this terminal, run:
+  export PATH="$HOME/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
 adding $WORK/h2/.local/bin to PATH in $WORK/h2/.profile, $WORK/h2/.bashrc
+To start a project, run:
+  tln init my-app
+To start a project, run:
+  tln init my-app

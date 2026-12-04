@@ -1,2 +1,4 @@
 warning: $HOME/.local/share/talon/bin/foo is missing, so tln setup made no entry for foo.
 note: no default compiler was set, because the list of compilers cannot be read (no GitHub repository roc-lang/nightlies (a private repository needs a token)). The first command that needs a compiler picks one.
+To start a project, run:
+  tln init my-app

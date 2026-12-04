@@ -1,0 +1,3 @@
+adding $HOME/u1\.local\bin to PATH in the user Path
+To start a project, run:
+  tln init my-app

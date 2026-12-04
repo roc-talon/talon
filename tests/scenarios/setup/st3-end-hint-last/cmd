@@ -1,0 +1,17 @@
+# R-ST20 (slice 291): the hint is the LAST thing that the user sees. The real `tln setup` writes stdout (the lines of the report) and stderr (the hint) to one stream (`2>&1`), so the order of the writes shows. L2 compares stdout and stderr as 2 files, so it cannot see the order.
+# The runner has CI=true (no prompt). SHELL=/bin/bash. The bin dir is not on the PATH of the runner.
+export TALON_NOW=2026-10-22T12:00:00Z
+export SHELL=/bin/bash
+D=$TALON_TEST_DIR
+export XDG_DATA_HOME=$D/data
+TLN=$(command -v tln)
+mkdir -p $XDG_DATA_HOME/talon/bin
+cp "$TLN" $XDG_DATA_HOME/talon/bin/tln
+printf '{"format":1,"tools":{}}\n' > $XDG_DATA_HOME/talon/tools.json
+echo "== 1: R-ST20: the bin dir is not on PATH. The merged output has the lines of the report first (stdout), and ends with the block of the hint: the line for bash, then the first command."
+tln setup 2>&1
+echo "== 2: R-ST20: setup again, the bin dir is on PATH. The merged output ends with the first command only."
+env PATH=$HOME/.local/bin:$PATH tln setup 2>&1
+echo "== 3: R-ST20: --quiet: no output at all (no hint); --json: the last line is the envelope, the hint is not there."
+tln setup --quiet 2>&1
+tln setup --json 2>&1 | tail -n 1 | cut -c1-60
