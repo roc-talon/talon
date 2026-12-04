@@ -9,6 +9,14 @@ sha256_file $HOME/.local/bin/roc
 path_roc
 read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
 read_files $HOME/.local/share/bash-completion/completions/tln
+tty
+read_files $HOME/.config/talon/config.toml
+ask "Help other Roc users pick versions that work?
+When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
+It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
+Change it later with: tln share on | tln share off
+Details: tln help share
+Share test results? [y/N] "
 read_files $HOME/.config/talon/config.toml
 args
 env_all

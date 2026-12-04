@@ -16,7 +16,6 @@ db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/30 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/30
-ask "Download 1 compiler, 95.0 MB: 0.1.0? [Y/n] "
 lock $HOME/.cache/roc/toolchains/0.1.0 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for install.sh and install.ps1 against a fake release on file:// URLs. No test uses the network (a fake curl answers for the URLs of the default release page).
-# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md), R-IS6 read check of the data files `tln setup --check` (slice 287, Design Q681, Q687).
+# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 (removed by Design Q694, slice 293) R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md), R-IS6 read check of the data files `tln setup --check` (slice 287, Design Q681, Q687).
 # Usage: install/test.sh [sh ...]   shells to run install.sh with (default: dash bash busybox sh)
 #        PWSH=<path to pwsh>       also tests install.ps1 (on Linux: Windows target faked)
 # scripts/test.sh runs this file in its self-test (row install), with the shells of the machine and pwsh when there is one.
@@ -128,18 +128,18 @@ extras() { ls -A "$1/$BINSUB" | grep -v -e '^tln$' -e '[.]log$' | tr '\n' ' '; }
 if [ $# -gt 0 ]; then SHELLS=("$@"); else SHELLS=(dash bash "busybox sh"); fi
 for sh in "${SHELLS[@]}"; do
     n=$(printf %s "$sh" | tr -c "A-Za-z0-9" _)   # the name in file names: "/bin/sh" and "busybox sh" must not make paths
-    # R-IS1 R-IS2 R-IS6 R-IS4 R-NI15: the newest release (latest/download), setup gets the flags. No terminal: the script says that it asks nothing and goes on (the command names the install).
+    # R-IS1 R-IS2 R-IS6 R-IS4: the newest release (latest/download), setup gets the flags. Slice 293 (Design Q694, R-NI15 removed): the script asks no question in any mode, so it prints no "Non-interactive mode" line (a proposal, TW24: the line said that there was no prompt).
     h="$W/h-$n-latest"
     if run "$sh" "$h" --no-modify-path && [ -x "$h/.local/share/talon/bin/tln" ] &&
         grep -q '^setup --no-modify-path$' "$h/.local/share/talon/bin/setup.log" && grep -q 'tln 0.4.0' "$h/out" &&
-        grep -q 'Non-interactive mode: no prompt' "$h/out" && ! grep -q 'Proceed?' "$h/out"; then
+        ! grep -q 'Non-interactive mode' "$h/out" && ! grep -q 'Proceed?' "$h/out"; then
         ok "$sh: latest release, setup gets the flags"
     else bad "$sh: latest release"; cat "$h/out"; fi
     # R-ST20 (slice 291, Design Q692 D9): user output names no section of the design files. The output of the run above has no "DESIGN" (the banner said "DESIGN-CLI.md 6.7").
     if ! grep -q 'DESIGN' "$h/out"; then ok "$sh: R-ST20: the output names no design file"
     else bad "$sh: R-ST20: the output names a design file"; grep 'DESIGN' "$h/out"; fi
 
-    # R-S4 R-IS6 R-NI15: an exact version. --yes is passed to setup.
+    # R-S4 R-IS6 R-IS4: an exact version. --yes is passed to setup.
     h="$W/h-$n-ver"
     if run "$sh" "$h" --version v0.3.1 --yes && grep -q 'installed tln 0.3.1' "$h/out" &&
         grep -q '^setup --yes$' "$h/.local/share/talon/bin/setup.log"; then
@@ -228,26 +228,26 @@ exit 127
     else bad "$sh: URLs (rc $rc)"; cat "$W/curl-$n.log"; fi
     XPATH="" XENV=()
 
-    # R-IS4 R-NI15 R-IS6 R-EV10: the question under a terminal, `curl | sh` (the script is stdin, the answer comes from /dev/tty). n: exit 1 `cancelled`, nothing is made.
-    # Enter: the default Yes installs, and tln setup gets /dev/tty as stdin (R-IS6). --yes and TALON_YES=1 ask nothing and pass --yes to setup.
+    # R-IS4 R-IS6 R-EV10 (slice 293, Design Q694 D3: R-NI15 is removed): under a terminal, `curl | sh` (the script is stdin). The script asks no question: a typed n is not read by the script
+    # (it does not cancel), Enter changes nothing, the install goes on, and tln setup gets /dev/tty as stdin (R-IS6: its prompts R-NI14 and R-NI16 read from it). --yes and TALON_YES=1 pass --yes to setup.
     printf 'n\n' > "$W/ans-n"; printf '\n' > "$W/ans-enter"; : > "$W/ans-none"
     PIPE=1
     h="$W/h-$n-ask-n"; trun "$sh" "$h" "$W/ans-n" --no-modify-path; rc=$?
     h2="$W/h-$n-ask-y"; trun "$sh" "$h2" "$W/ans-enter" --no-modify-path; rc2=$?
     h3="$W/h-$n-ask-yes"; trun "$sh" "$h3" "$W/ans-none" --yes; rc3=$?
-    if [ $rc = 1 ] && grep -q 'Proceed? \[Y/n\]' "$h/out" && grep -q 'cancelled' "$h/out" && [ ! -e "$h/$BINSUB" ] &&
-        [ $rc2 = 0 ] && grep -q 'Proceed? \[Y/n\]' "$h2/out" && grep -q 'installed tln 0.4.0' "$h2/out" && [ "$(cat "$h2/$BINSUB/stdin.log")" = tty ] && grep -q '^setup --no-modify-path$' "$h2/$BINSUB/setup.log" &&
+    if [ $rc = 0 ] && ! grep -q 'Proceed?' "$h/out" && ! grep -q 'cancelled' "$h/out" && grep -q 'installed tln 0.4.0' "$h/out" && [ "$(cat "$h/$BINSUB/stdin.log")" = tty ] && grep -q '^setup --no-modify-path$' "$h/$BINSUB/setup.log" &&
+        [ $rc2 = 0 ] && ! grep -q 'Proceed?' "$h2/out" && grep -q 'installed tln 0.4.0' "$h2/out" && [ "$(cat "$h2/$BINSUB/stdin.log")" = tty ] && grep -q '^setup --no-modify-path$' "$h2/$BINSUB/setup.log" &&
         [ $rc3 = 0 ] && ! grep -q 'Proceed?' "$h3/out" && [ "$(cat "$h3/$BINSUB/stdin.log")" = tty ] && grep -q '^setup --yes$' "$h3/$BINSUB/setup.log"; then
-        ok "$sh: curl | sh: n cancels, Enter installs, setup reads /dev/tty, --yes asks nothing"
+        ok "$sh: curl | sh: no question (n and Enter change nothing), setup reads /dev/tty, --yes goes to setup"
     else bad "$sh: the question (rc $rc $rc2 $rc3)"; cat "$h/out" "$h2/out" "$h3/out"; fi
     TENV=(TALON_INTERACTIVE=1 TALON_YES=1)
     h="$W/h-$n-ask-env"; trun "$sh" "$h" "$W/ans-enter"; rc=$?
     if [ $rc = 0 ] && ! grep -q 'Proceed?' "$h/out" && grep -q '^setup --yes$' "$h/$BINSUB/setup.log"; then ok "$sh: TALON_YES=1 asks nothing and passes --yes to setup (R-EV10)"
     else bad "$sh: TALON_YES=1 (rc $rc)"; cat "$h/out"; fi
-    # The non-interactive rules of section 4 (R-EV8): each of these turns the question off, also under a terminal. The script goes on and says so.
+    # The non-interactive rules of section 4 (R-EV8): each of these is non-interactive, also under a terminal. The script asks nothing (as in each mode, slice 293) and prints no "Non-interactive mode" line (TW24 proposal).
     for e in TALON_INTERACTIVE=0 CI=true CI=1 DEBIAN_FRONTEND=noninteractive NONINTERACTIVE=1; do
         TENV=("$e"); h="$W/h-$n-ni-$e"; trun "$sh" "$h" "$W/ans-none" --no-modify-path; rc=$?
-        if [ $rc = 0 ] && ! grep -q 'Proceed?' "$h/out" && grep -q 'Non-interactive mode: no prompt' "$h/out" && grep -q 'installed tln 0.4.0' "$h/out"; then ok "$sh: $e is non-interactive, no question"
+        if [ $rc = 0 ] && ! grep -q 'Proceed?' "$h/out" && ! grep -q 'Non-interactive mode' "$h/out" && grep -q 'installed tln 0.4.0' "$h/out"; then ok "$sh: $e is non-interactive, no question"
         else bad "$sh: $e (rc $rc)"; cat "$h/out"; fi
     done
     TENV=(TALON_INTERACTIVE=1) PIPE=""

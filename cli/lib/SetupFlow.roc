@@ -8,6 +8,7 @@ import ConfigToml
 import Consent
 import Exit
 import Fail
+import FirstRunFlow
 import Fx
 import Help
 import Launch
@@ -39,10 +40,10 @@ import ToolsJson
 ## | 6 | `path_roc!`. `Setup.shadow`: the warning of R-ST3. A foreign `tln` or tool entry gets a warning, nothing is changed (R-ST6). | R-ST3, R-ST6 |
 ## | 7 | The `PATH` step. `GITHUB_PATH` is set: `OnPath` when `Setup.on_path`, else `read_files!` of that file and `Setup.github_edit`. Else (slice 275) one `read_files!` of all `Setup.candidates` (also when the dir is on `PATH`: R-ST17 looks for the marker), `Setup.target_files` (by `SHELL`, `ZDOTDIR` and the files that exist) and `Setup.path_plan`. `Pending` needs the prompt of step 9. A shell that Talon does not know gets `.profile` and the note of Q655-h. | R-ST4, R-ST17, R-ST18 |
 ## | 8 | The completions, only when `SHELL` is bash, zsh or fish: `read_files!` of `Setup.completion_path`, then `Setup.completion` (`Keep` when the file has the same text). | R-ST5 |
-## | 9 | The prompts, before any write and before any lock (R-CC3 point 5): R-NI13 when the `roc` entry is foreign (`Consent.setup_replace_roc`, the flag `--replace-roc` is `Ok(Yes)`), then R-NI14 one time for all files of step 7 when it has a `Pending` (`Consent.setup_modify_path`, the flag `--no-modify-path` is `Ok(No)`). The answer `No` to R-NI13 prints the note of R-ST2 on stderr (section 6 of the slice file). | R-NI13, R-NI14, R-ST2 |
+## | 9 | The prompts, before any write and before any lock (R-CC3 point 5). Slice 293 (Design Q694): one `tty!` call when the mode needs it and a person may be asked (an item with no flag and no `--yes`, or the share question: `FirstRunFlow.wanted`). An item that a flag, `--yes` or no person answers gets its own prompt value and answer line, the `roc` item first (`Consent.setup_replace_roc`, the flag `--replace-roc` is `Ok(Yes)`), then the profile item (`Consent.setup_modify_path`, the flag `--no-modify-path` is `Ok(No)`). The other items are in one prompt, `Consent.setup_items` (R-NI14). A `roc` that stays prints the note of R-ST2 on stderr. Then, with a person, the share question (`FirstRunFlow.setup_ask!`, R-SH11, R-NI16). | R-NI14, R-ST2, R-ST4, R-SH11 |
 ## | 10a | The entry `talon` (slices 052 and 063), first write of step 10, only when `BuildSkip.target` knows the machine. First `TalonUpdate.setup_entry` decides on the facts of step 3 (no clock needed): `Keep` (the entry has the version and the sha256 of the running `tln`) gives no call and no line. `Put` (missing, or it differs): `Clock.now!`, then `Fx.locked!` on `Roots.item(ToolsJson)`: `read_files!` again, `setup_entry` again on that text (the sha256 is the one of step 5), one `write_atomic!` of `ToolsJson.put_talon`. | R-IS6, R-S4, R-CC1, R-CC6 |
 ## | 10b | Slice 078 (R-T4, R-ST11, R-ST9), after the last entry and the move of `roc`, when at least one entry was made: `Fx.locked!` on `tools.json`: `read_files!`, `BinRecord.record_all` (the name of each made entry, the sha256 of its source), one `write_atomic!` only when the text changes. | R-T4, R-ST11, R-CC6 |
-## | 10 | The writes. `make_dirs!` of `<bin>` when an entry is made. `Yes` for R-NI13: `rename!` of `<bin>/roc` to `<bin>/roc.old`, then `link-system` (step 11). Each entry to make, in the order of `Setup.names`: `random!`, `hard_link!` to the temp name `<bin>/<entry>.<hex>.tmp`, else `copy_file!` to it, then `rename!` to `<bin>/<entry>` (R-CC1, R-ST7). The `PATH` files: one `write_atomic!` with all of them. The completion: `write_atomic!`. | R-ST7, R-ST2, R-ST4, R-ST5 |
+## | 10 | The writes. `make_dirs!` of `<bin>` when an entry is made. `Yes` for the `roc` item (R-ST2): `rename!` of `<bin>/roc` to `<bin>/roc.old`, then `link-system` (step 11). Each entry to make, in the order of `Setup.names`: `random!`, `hard_link!` to the temp name `<bin>/<entry>.<hex>.tmp`, else `copy_file!` to it, then `rename!` to `<bin>/<entry>` (R-CC1, R-ST7). The `PATH` files: one `write_atomic!` with all of them. The completion: `write_atomic!`. | R-ST7, R-ST2, R-ST4, R-ST5 |
 ## | 11 | `link-system` (R-ST2, R-LK4): `Clock.now!`, then `Fx.locked!` on the item `<cache>/toolchains/link-system`, in the lock `Launch.toolchains!` (one `list_dirs!`). An item that exists is kept. Else `random!`, `write_atomic!` of `<item>.<hex>.tmp/.talon.json` (`Link.meta` with the path `<bin>/roc.old`), `rename!` of the temp dir. | R-ST2, R-LK4 |
 ## | 12 | The output: first the line `TalonUpdate.recorded_text` when step 10a wrote the entry, then the lines of the slice file section 6 on stdout (`Common.shown_fx`), or with `--json` the envelope with `data` on stdout and the lines on stderr. | R-OUT2, R-J3 |
 SetupFlow :: [].{
@@ -445,36 +446,85 @@ completion_step! = |fx, facts| {
 	}
 }
 
-# Step 9: the prompts. R-NI13 when `roc` is foreign, then R-NI14 when the `PATH` step has a text to write. Both come before the first write (D5).
+# Step 9: the prompts (slice 293, R-NI14): one prompt for the open items, the answer lines of the others, then the share question with a person (R-SH11). All come before the first write (D5).
 ask! : Fx, Args, Setup.Plan, { facts : Facts, path : PathPlan } => Try(Answers, Fail)
 ask! = |fx, args, plan, run| {
 	facts = run.facts
-	mode = Mode.from_env({ env: Dict.from_list(facts.env), json: args.json })
+	from_env = Mode.from_env({ env: Dict.from_list(facts.env), json: args.json })
 	roc_foreign = facts.rows.any(|row| row.entry.entry == exe_name(facts.os, "roc") and row.verdict == Foreign)
-	roc_answer = if roc_foreign {
-		prompt = Consent.setup_replace_roc({ path: roc_path(facts), old: old_path(facts) })
-		flag = if (plan.replace_roc) Ok(Yes) else Err(NoFlag)
-		Prompt.ask!(fx, prompt, { mode, yes: args.yes, quiet: args.quiet, flag })?
-	} else {
-		{ answer: No, mode }
+	roc_flag = if (plan.replace_roc) Ok(Yes) else Err(NoFlag)
+	path_files : Try(List(Str), [None])
+	path_files = match run.path.plan {
+		Pending(files) => Ok(files.map(|file| file.path))
+		_ => Err(None)
 	}
-	replace = roc_foreign and roc_answer.answer == Yes
-	if roc_foreign and !replace {
-		fx.err!("note: ${roc_path(facts)} is not a Talon file, so no roc launcher was installed. To replace it, run: tln setup --replace-roc\n")
-	}
-	if replace and facts.bin_names.contains(Setup.old_roc(facts.os)) {
-		return Err(Fail.new(Conflict, "${old_path(facts)} exists. Talon does not replace it. Move it away, then run tln setup --replace-roc again."))
-	}
-	modify = match run.path.plan {
-		Pending(files) => {
-			prompt = Consent.setup_modify_path({ dir: facts.bin, files: files.map(|file| file.path) })
-			flag = if (plan.no_modify_path) Ok(No) else Err(NoFlag)
-			Prompt.ask!(fx, prompt, { mode: roc_answer.mode, yes: args.yes, quiet: args.quiet, flag })?.answer == Yes
+	path_flag = if (plan.no_modify_path) Ok(No) else Err(NoFlag)
+	# The items that a person may answer: no answer flag and no `--yes` (R-NI14, R-NM10).
+	open_roc = roc_foreign and roc_flag.is_err() and !args.yes
+	open_path = path_files.is_ok() and path_flag.is_err() and !args.yes
+	share = FirstRunFlow.wanted(args, facts.env)
+	roc_alone! = |mode| {
+		answer = Prompt.ask!(fx, Consent.setup_replace_roc({ path: roc_path(facts), old: old_path(facts) }), { mode, yes: args.yes, quiet: args.quiet, flag: roc_flag })?.answer
+		if answer == Yes {
+			conflict(facts)?
+		} else {
+			declined_roc!(fx, facts)
 		}
-		_ => Bool.False
+		Ok(answer == Yes)
+	}
+	# An item that a flag or `--yes` answers keeps its own prompt value and its answer line (R-NM6), before any `tty!` call. The roc item first, then the profile item (the order of the answer lines). A `roc.old` that exists stops the run here (R-ST2).
+	roc_early = if (roc_foreign and !open_roc) Ok(roc_alone!(from_env)?) else Err(None)
+	# R-HF1: one `tty!` call, only when a person may be asked (an open item or the share question).
+	mode = if (from_env == NeedsTty and (open_roc or open_path or share)) Mode.with_tty(from_env, fx.tty!()) else from_env
+	person = mode == Interactive
+	# With no person, an open item gets its answer line too.
+	roc_alone = if (open_roc and !person) Ok(roc_alone!(mode)?) else roc_early
+	path_alone = match path_files {
+		Ok(files) if !(open_path and person) => Ok(Prompt.ask!(fx, Consent.setup_modify_path({ dir: facts.bin, files }), { mode, yes: args.yes, quiet: args.quiet, flag: path_flag })?.answer == Yes)
+		_ => Err(None)
+	}
+	# R-NI14 (Design Q694): one prompt for the open items, the profile item first. No item: no prompt.
+	list_path = open_path and person
+	list_roc = open_roc and person
+	listed_path = if (list_path) path_files.map_ok(|files| { dir: facts.bin, files }) else Err(None)
+	listed_roc = if (list_roc) Ok({ path: roc_path(facts), old: old_path(facts) }) else Err(None)
+	together = if list_path or list_roc {
+		Prompt.ask!(fx, Consent.setup_items({ path: listed_path, roc: listed_roc }), { mode, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })?.answer == Yes
+	} else {
+		Bool.False
+	}
+	replace = match roc_alone {
+		Ok(answer) => answer
+		Err(None) => list_roc and together
+	}
+	if list_roc and !together {
+		declined_roc!(fx, facts)
+	}
+	if list_roc and together {
+		conflict(facts)?
+	}
+	modify = match path_alone {
+		Ok(answer) => answer
+		Err(None) => list_path and together
+	}
+	# R-SH11, R-NI16 (slice 293): with a person, the share question comes after the setup prompt and before the writes.
+	if share and person {
+		FirstRunFlow.setup_ask!(fx, args, facts.env)?
 	}
 	Ok({ replace, modify })
 }
+
+# R-ST2: a `roc.old` that exists stops a move of `roc` (exit 17), before any write.
+conflict : Facts -> Try({}, Fail)
+conflict = |facts| if facts.bin_names.contains(Setup.old_roc(facts.os)) {
+	Err(Fail.new(Conflict, "${old_path(facts)} exists. Talon does not replace it. Move it away, then run tln setup --replace-roc again."))
+} else {
+	Ok({})
+}
+
+# R-ST2: the note of a `roc` that Talon did not write and that stays.
+declined_roc! : Fx, Facts => {}
+declined_roc! = |fx, facts| fx.err!("note: ${roc_path(facts)} is not a Talon file, so no roc launcher was installed. To replace it, run: tln setup --replace-roc\n")
 
 # Step 10: the entries. `make_dirs!` of `<bin>` when an entry is made. A replaced `roc` moves first (D15). Each entry is made in the order of `Setup.names`.
 write_entries! : Fx, Facts, Bool => Try(List((Str, [HardLink, Copy])), Fail)

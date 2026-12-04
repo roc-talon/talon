@@ -15,7 +15,6 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
-ask "Download 1 compiler, 73.0 MB: nightly-2026-10-18-aaaaaaa? [Y/n] "
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-18-aaaaaaa nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

@@ -15,7 +15,6 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
-ask "Download 1 compiler, 73.0 MB: nightly-2026-10-18-5349569? [Y/n] "
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random
@@ -285,7 +284,41 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME7/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME7/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME7/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME7/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
-ask "Download 1 compiler, 73.0 MB: nightly-2026-10-18-5349569? [Y/n] "
+lock $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
+list_dirs $HOME7/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-18-5349569/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
+sha256_file $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
+spawn_all limit=1
+  job - tar -xf $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz -C $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp --strip-components=1
+delete $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
+spawn_all limit=1
+  job - chmod 0755 $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc
+list_dirs $HOME7/.cache/roc
+write_atomic $HOME7/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job $HOME7/.cache/roc/talon/tmp/0123456789abcdef $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc check $HOME7/.cache/roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs $HOME7/.cache/roc
+delete $HOME7/.cache/roc/talon/tmp/0123456789abcdef
+write_atomic $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/.talon.json
+lock $HOME7/.config/talon/config.toml nowait: held
+read_files $HOME7/.config/talon/config.toml
+unlock $HOME7/.config/talon/config.toml
+rename $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569
+unlock $HOME7/.cache/roc/toolchains/nightly-2026-10-18-5349569
+lock $HOME7/.config/talon/config.toml nowait: held
+read_files $HOME7/.config/talon/config.toml
+read_files $HOME7/.config/talon/config.toml
+write_atomic $HOME7/.config/talon/config.toml
+unlock $HOME7/.config/talon/config.toml
+cwd
+list_dirs $PROJECT
+list_dirs $WORK
+read_files $PROJECT/talon.toml
+read_files $PROJECT/main.roc
 args
 env_all
 env_all

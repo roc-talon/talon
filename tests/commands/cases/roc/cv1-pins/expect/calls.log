@@ -299,8 +299,6 @@ read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 args
 env_all
-tty
-read_files $HOME2/.config/talon/config.toml
 env_all
 clock
 cwd
@@ -343,7 +341,6 @@ list_dirs $HOME2/.cache/roc/toolchains
 list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
-ask "nightly-2026-10-17-601b54c is not installed. Download 1 compiler, 73.1 MB? [y/N] "
 args
 env_all
 tty

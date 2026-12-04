@@ -4,3 +4,4 @@ Run 1 (h1, a person: the fake tty, the answer is Enter, the default is Yes): one
 Run 2 (h2, `CI=true`, `TALON_AUTO_INSTALL=yes`): the same with no prompt: the answer line `downloading 2 compilers (<size>)` on stderr.
 Run 3 (h3, `CI=true`, `TALON_AUTO_INSTALL=no`): exit 13, nothing is downloaded, no default.
 Run 4 (h4, `CI=true`, no answer): exit 13 with the text of the stop of the consent rules, 2 downloads.
+Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.

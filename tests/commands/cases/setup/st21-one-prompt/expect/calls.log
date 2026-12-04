@@ -1,0 +1,295 @@
+args
+env_all
+platform
+read_files $HOME/.local/share/talon/tools.json
+list_dirs $HOME/.local/share/talon/bin $HOME/.local/bin
+sha256_file $HOME/.local/share/talon/bin/tln
+sha256_file $HOME/.local/bin/roc
+path_roc
+read_files $HOME/.profile $HOME/.bash_profile $HOME/.bash_login $HOME/.bashrc $HOME/.zprofile $HOME/.zshrc $HOME/.config/fish/conf.d/talon.fish
+read_files $HOME/.local/share/bash-completion/completions/tln
+tty
+ask "tln setup will:
+  - add $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc
+  - move $HOME/.local/bin/roc (not from Talon) to $HOME/.local/bin/roc.old
+Go ahead? [Y/n] "
+read_files $HOME/.config/talon/config.toml
+ask "Help other Roc users pick versions that work?
+When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
+It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
+Change it later with: tln share on | tln share off
+Details: tln help share
+Share test results? [y/N] "
+lock $HOME/.config/talon/config.toml nowait: held
+read_files $HOME/.config/talon/config.toml
+read_files $HOME/.config/talon/config.toml
+write_atomic $HOME/.config/talon/config.toml
+unlock $HOME/.config/talon/config.toml
+lock $HOME/.local/share/talon/share.json nowait: held
+read_files $HOME/.local/share/talon/share.json
+random
+random
+random
+write_atomic $HOME/.local/share/talon/share.json.0123456789abcdef.tmp
+spawn_all limit=1
+  job - chmod 0600 $HOME/.local/share/talon/share.json.0123456789abcdef.tmp
+rename $HOME/.local/share/talon/share.json.0123456789abcdef.tmp $HOME/.local/share/talon/share.json
+unlock $HOME/.local/share/talon/share.json
+make_dirs $HOME/.local/bin
+rename $HOME/.local/bin/roc $HOME/.local/bin/roc.old
+clock
+lock $HOME/.cache/roc/toolchains/link-system nowait: held
+list_dirs $HOME/.cache/roc/toolchains
+random
+write_atomic $HOME/.cache/roc/toolchains/link-system.0123456789abcdef.tmp/.talon.json
+rename $HOME/.cache/roc/toolchains/link-system.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/link-system
+unlock $HOME/.cache/roc/toolchains/link-system
+random
+hard_link $HOME/.local/share/talon/bin/tln $HOME/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME/.local/bin/tln.0123456789abcdef.tmp $HOME/.local/bin/tln
+random
+hard_link $HOME/.local/share/talon/bin/tln $HOME/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME/.local/bin/roc.0123456789abcdef.tmp $HOME/.local/bin/roc
+lock $HOME/.local/share/talon/tools.json nowait: held
+read_files $HOME/.local/share/talon/tools.json
+write_atomic $HOME/.local/share/talon/tools.json
+unlock $HOME/.local/share/talon/tools.json
+write_atomic $HOME/.profile $HOME/.bashrc
+write_atomic $HOME/.local/share/bash-completion/completions/tln
+read_files $HOME/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME2/.local/share/talon/tools.json
+list_dirs $HOME2/.local/share/talon/bin $HOME2/.local/bin
+sha256_file $HOME2/.local/share/talon/bin/tln
+sha256_file $HOME2/.local/bin/roc
+path_roc
+read_files $HOME2/.profile $HOME2/.bash_profile $HOME2/.bash_login $HOME2/.bashrc $HOME2/.zprofile $HOME2/.zshrc $HOME2/.config/fish/conf.d/talon.fish
+read_files $HOME2/.local/share/bash-completion/completions/tln
+tty
+ask "tln setup will:
+  - add $HOME2/.local/bin to PATH in $HOME2/.profile, $HOME2/.bashrc
+  - move $HOME2/.local/bin/roc (not from Talon) to $HOME2/.local/bin/roc.old
+Go ahead? [Y/n] "
+read_files $HOME2/.config/talon/config.toml
+ask "Help other Roc users pick versions that work?
+When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
+It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
+Change it later with: tln share on | tln share off
+Details: tln help share
+Share test results? [y/N] "
+lock $HOME2/.config/talon/config.toml nowait: held
+read_files $HOME2/.config/talon/config.toml
+read_files $HOME2/.config/talon/config.toml
+write_atomic $HOME2/.config/talon/config.toml
+unlock $HOME2/.config/talon/config.toml
+make_dirs $HOME2/.local/bin
+random
+hard_link $HOME2/.local/share/talon/bin/tln $HOME2/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME2/.local/bin/tln.0123456789abcdef.tmp $HOME2/.local/bin/tln
+lock $HOME2/.local/share/talon/tools.json nowait: held
+read_files $HOME2/.local/share/talon/tools.json
+write_atomic $HOME2/.local/share/talon/tools.json
+unlock $HOME2/.local/share/talon/tools.json
+write_atomic $HOME2/.local/share/bash-completion/completions/tln
+read_files $HOME2/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME3/.local/share/talon/tools.json
+list_dirs $HOME3/.local/share/talon/bin $HOME3/.local/bin
+sha256_file $HOME3/.local/share/talon/bin/tln
+sha256_file $HOME3/.local/bin/roc
+path_roc
+read_files $HOME3/.profile $HOME3/.bash_profile $HOME3/.bash_login $HOME3/.bashrc $HOME3/.zprofile $HOME3/.zshrc $HOME3/.config/fish/conf.d/talon.fish
+read_files $HOME3/.local/share/bash-completion/completions/tln
+tty
+ask "tln setup will:
+  - move $HOME3/.local/bin/roc (not from Talon) to $HOME3/.local/bin/roc.old
+Go ahead? [Y/n] "
+read_files $HOME3/.config/talon/config.toml
+make_dirs $HOME3/.local/bin
+rename $HOME3/.local/bin/roc $HOME3/.local/bin/roc.old
+clock
+lock $HOME3/.cache/roc/toolchains/link-system nowait: held
+list_dirs $HOME3/.cache/roc/toolchains
+random
+write_atomic $HOME3/.cache/roc/toolchains/link-system.0123456789abcdef.tmp/.talon.json
+rename $HOME3/.cache/roc/toolchains/link-system.0123456789abcdef.tmp $HOME3/.cache/roc/toolchains/link-system
+unlock $HOME3/.cache/roc/toolchains/link-system
+random
+hard_link $HOME3/.local/share/talon/bin/tln $HOME3/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME3/.local/bin/tln.0123456789abcdef.tmp $HOME3/.local/bin/tln
+random
+hard_link $HOME3/.local/share/talon/bin/tln $HOME3/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME3/.local/bin/roc.0123456789abcdef.tmp $HOME3/.local/bin/roc
+lock $HOME3/.local/share/talon/tools.json nowait: held
+read_files $HOME3/.local/share/talon/tools.json
+write_atomic $HOME3/.local/share/talon/tools.json
+unlock $HOME3/.local/share/talon/tools.json
+write_atomic $HOME3/.local/share/bash-completion/completions/tln
+read_files $HOME3/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME4/.local/share/talon/tools.json
+list_dirs $HOME4/.local/share/talon/bin $HOME4/.local/bin
+sha256_file $HOME4/.local/share/talon/bin/tln
+sha256_file $HOME4/.local/bin/roc
+path_roc
+read_files $HOME4/.profile $HOME4/.bash_profile $HOME4/.bash_login $HOME4/.bashrc $HOME4/.zprofile $HOME4/.zshrc $HOME4/.config/fish/conf.d/talon.fish
+read_files $HOME4/.local/share/bash-completion/completions/tln
+tty
+ask "tln setup will:
+  - add $HOME4/.local/bin to PATH in $HOME4/.profile, $HOME4/.bashrc
+Go ahead? [Y/n] "
+read_files $HOME4/.config/talon/config.toml
+make_dirs $HOME4/.local/bin
+rename $HOME4/.local/bin/roc $HOME4/.local/bin/roc.old
+clock
+lock $HOME4/.cache/roc/toolchains/link-system nowait: held
+list_dirs $HOME4/.cache/roc/toolchains
+random
+write_atomic $HOME4/.cache/roc/toolchains/link-system.0123456789abcdef.tmp/.talon.json
+rename $HOME4/.cache/roc/toolchains/link-system.0123456789abcdef.tmp $HOME4/.cache/roc/toolchains/link-system
+unlock $HOME4/.cache/roc/toolchains/link-system
+random
+hard_link $HOME4/.local/share/talon/bin/tln $HOME4/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME4/.local/bin/tln.0123456789abcdef.tmp $HOME4/.local/bin/tln
+random
+hard_link $HOME4/.local/share/talon/bin/tln $HOME4/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME4/.local/bin/roc.0123456789abcdef.tmp $HOME4/.local/bin/roc
+lock $HOME4/.local/share/talon/tools.json nowait: held
+read_files $HOME4/.local/share/talon/tools.json
+write_atomic $HOME4/.local/share/talon/tools.json
+unlock $HOME4/.local/share/talon/tools.json
+write_atomic $HOME4/.profile $HOME4/.bashrc
+write_atomic $HOME4/.local/share/bash-completion/completions/tln
+read_files $HOME4/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME5/.local/share/talon/tools.json
+list_dirs $HOME5/.local/share/talon/bin $HOME5/.local/bin
+sha256_file $HOME5/.local/share/talon/bin/tln
+sha256_file $HOME5/.local/bin/roc
+path_roc
+read_files $HOME5/.profile $HOME5/.bash_profile $HOME5/.bash_login $HOME5/.bashrc $HOME5/.zprofile $HOME5/.zshrc $HOME5/.config/fish/conf.d/talon.fish
+read_files $HOME5/.local/share/bash-completion/completions/tln
+make_dirs $HOME5/.local/bin
+random
+hard_link $HOME5/.local/share/talon/bin/tln $HOME5/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME5/.local/bin/tln.0123456789abcdef.tmp $HOME5/.local/bin/tln
+lock $HOME5/.local/share/talon/tools.json nowait: held
+read_files $HOME5/.local/share/talon/tools.json
+write_atomic $HOME5/.local/share/talon/tools.json
+unlock $HOME5/.local/share/talon/tools.json
+write_atomic $HOME5/.profile $HOME5/.bashrc
+write_atomic $HOME5/.local/share/bash-completion/completions/tln
+read_files $HOME5/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME6/.local/share/talon/tools.json
+list_dirs $HOME6/.local/share/talon/bin $HOME6/.local/bin
+sha256_file $HOME6/.local/share/talon/bin/tln
+path_roc
+read_files $HOME6/.profile $HOME6/.bash_profile $HOME6/.bash_login $HOME6/.bashrc $HOME6/.zprofile $HOME6/.zshrc $HOME6/.config/fish/conf.d/talon.fish
+read_files $HOME6/.local/share/bash-completion/completions/tln
+tty
+read_files $HOME6/.config/talon/config.toml
+ask "Help other Roc users pick versions that work?
+When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
+It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
+Change it later with: tln share on | tln share off
+Details: tln help share
+Share test results? [y/N] "
+make_dirs $HOME6/.local/bin
+random
+hard_link $HOME6/.local/share/talon/bin/tln $HOME6/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME6/.local/bin/tln.0123456789abcdef.tmp $HOME6/.local/bin/tln
+random
+hard_link $HOME6/.local/share/talon/bin/tln $HOME6/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME6/.local/bin/roc.0123456789abcdef.tmp $HOME6/.local/bin/roc
+lock $HOME6/.local/share/talon/tools.json nowait: held
+read_files $HOME6/.local/share/talon/tools.json
+write_atomic $HOME6/.local/share/talon/tools.json
+unlock $HOME6/.local/share/talon/tools.json
+write_atomic $HOME6/.local/share/bash-completion/completions/tln
+read_files $HOME6/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME7/.local/share/talon/tools.json
+list_dirs $HOME7/.local/share/talon/bin $HOME7/.local/bin
+sha256_file $HOME7/.local/share/talon/bin/tln
+sha256_file $HOME7/.local/bin/roc
+path_roc
+read_files $HOME7/.profile $HOME7/.bash_profile $HOME7/.bash_login $HOME7/.bashrc $HOME7/.zprofile $HOME7/.zshrc $HOME7/.config/fish/conf.d/talon.fish
+read_files $HOME7/.local/share/bash-completion/completions/tln
+make_dirs $HOME7/.local/bin
+rename $HOME7/.local/bin/roc $HOME7/.local/bin/roc.old
+clock
+lock $HOME7/.cache/roc/toolchains/link-system nowait: held
+list_dirs $HOME7/.cache/roc/toolchains
+random
+write_atomic $HOME7/.cache/roc/toolchains/link-system.0123456789abcdef.tmp/.talon.json
+rename $HOME7/.cache/roc/toolchains/link-system.0123456789abcdef.tmp $HOME7/.cache/roc/toolchains/link-system
+unlock $HOME7/.cache/roc/toolchains/link-system
+random
+hard_link $HOME7/.local/share/talon/bin/tln $HOME7/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME7/.local/bin/tln.0123456789abcdef.tmp $HOME7/.local/bin/tln
+random
+hard_link $HOME7/.local/share/talon/bin/tln $HOME7/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME7/.local/bin/roc.0123456789abcdef.tmp $HOME7/.local/bin/roc
+lock $HOME7/.local/share/talon/tools.json nowait: held
+read_files $HOME7/.local/share/talon/tools.json
+write_atomic $HOME7/.local/share/talon/tools.json
+unlock $HOME7/.local/share/talon/tools.json
+write_atomic $HOME7/.profile $HOME7/.bashrc
+write_atomic $HOME7/.local/share/bash-completion/completions/tln
+read_files $HOME7/.config/talon/config.toml
+args
+env_all
+platform
+read_files $HOME8/.local/share/talon/tools.json
+list_dirs $HOME8/.local/share/talon/bin $HOME8/.local/bin
+sha256_file $HOME8/.local/share/talon/bin/tln
+sha256_file $HOME8/.local/bin/roc
+path_roc
+read_files $HOME8/.profile $HOME8/.bash_profile $HOME8/.bash_login $HOME8/.bashrc $HOME8/.zprofile $HOME8/.zshrc $HOME8/.config/fish/conf.d/talon.fish
+read_files $HOME8/.local/share/bash-completion/completions/tln
+make_dirs $HOME8/.local/bin
+rename $HOME8/.local/bin/roc $HOME8/.local/bin/roc.old
+clock
+lock $HOME8/.cache/roc/toolchains/link-system nowait: held
+list_dirs $HOME8/.cache/roc/toolchains
+random
+write_atomic $HOME8/.cache/roc/toolchains/link-system.0123456789abcdef.tmp/.talon.json
+rename $HOME8/.cache/roc/toolchains/link-system.0123456789abcdef.tmp $HOME8/.cache/roc/toolchains/link-system
+unlock $HOME8/.cache/roc/toolchains/link-system
+random
+hard_link $HOME8/.local/share/talon/bin/tln $HOME8/.local/bin/tln.0123456789abcdef.tmp
+rename $HOME8/.local/bin/tln.0123456789abcdef.tmp $HOME8/.local/bin/tln
+random
+hard_link $HOME8/.local/share/talon/bin/tln $HOME8/.local/bin/roc.0123456789abcdef.tmp
+rename $HOME8/.local/bin/roc.0123456789abcdef.tmp $HOME8/.local/bin/roc
+lock $HOME8/.local/share/talon/tools.json nowait: held
+read_files $HOME8/.local/share/talon/tools.json
+write_atomic $HOME8/.local/share/talon/tools.json
+unlock $HOME8/.local/share/talon/tools.json
+write_atomic $HOME8/.profile $HOME8/.bashrc
+write_atomic $HOME8/.local/share/bash-completion/completions/tln
+read_files $HOME8/.config/talon/config.toml
+args
+env_all
+tty
+read_files $HOME8/.config/talon/config.toml
+ask "Help other Roc users pick versions that work?
+When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
+It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
+Change it later with: tln share on | tln share off
+Details: tln help share
+Share test results? [y/N] "
+env_all

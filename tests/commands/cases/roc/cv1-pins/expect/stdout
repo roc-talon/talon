@@ -29,7 +29,7 @@ exit 16
 exit 16
 == update json --file p-pin/main.roc
 exit 16
-== env:HOME={w}/home2 update json --file p-range/main.roc
+== env:CI=true env:HOME={w}/home2 update json --file p-range/main.roc
 exit 13
 == env:HOME={w}/home3 roc install nightly-2026-10-09-258ab27 --yes
 installed nightly-2026-10-09-258ab27

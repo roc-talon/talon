@@ -22,8 +22,8 @@ roc default nightly-2026-10-13-91fa0c2
 roc use nightly-2026-10-13-91fa0c2 --file p1/main.roc
 # R-CV6 R-SO22 R-DL1: the pin of the project is the changed tag, which is not installed (call 12: the loop reads the facts first, call 11, and the probe of the loop needs the compiler): the first probe needs it, the offer stops with exit 16. No prompt.
 update json --file p-pin/main.roc
-# R-CV6 R-SO13 R-C7: rank 4. HOME is home2, which has no compiler. The range of p-range holds 5 releases. The newest, 2026-10-18, and 2026-10-16 and 2026-10-13 are changed (calls 13 and 14: the new rows are recorded; the loop reads the facts, call 15; the ladder reads the list a second time for the offer, call 16: no write), so the required download is 2026-10-17. The warnings (once, from the offer), then the prompt (the answer is n: exit 13).
-env:HOME={w}/home2 update json --file p-range/main.roc
+# R-CV6 R-SO13 R-C7: rank 4. HOME is home2, which has no compiler. The range of p-range holds 5 releases. The newest, 2026-10-18, and 2026-10-16 and 2026-10-13 are changed (calls 13 and 14: the new rows are recorded; the loop reads the facts, call 15; the ladder reads the list a second time for the offer, call 16: no write), so the required download is 2026-10-17. The warnings (once, from the offer), then the stop (exit 13) that names the count and the size. Slice 293 (Design Q694, R-NI5): a person is not asked any more, so this run has no person (CI) to stop before the download (it was the answer n).
+env:CI=true env:HOME={w}/home2 update json --file p-range/main.roc
 # R-CC8 R-CV6: HOME is home3, which has one recorded row (2026-10-13, changed). The read works (call 17) and the write of the 9 new rows is busy (call 18): the warning says that the facts are not saved, and the install goes on. The change is known from the read, so the warning for 2026-10-13 is printed too.
 env:HOME={w}/home3 roc install nightly-2026-10-09-258ab27 --yes
 # R-TF3 R-CV6: a db with a newer format (call 19): exit 19, no list use, no install. The same for each command that reads the list.

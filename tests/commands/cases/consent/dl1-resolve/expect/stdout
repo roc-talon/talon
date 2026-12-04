@@ -7,8 +7,13 @@ $PROJECT/u1/main.roc
   ~ json: acme/json 2.0.0 -> 2.2.0
 resolved at 2026-10-22T12:00:00Z, 6 probes
 exit 0
-== update json --file u2/main.roc
-exit 13
+== env:HOME={w}/home2 update json --file u2/main.roc
+check: passed
+build: passed
+$PROJECT/u2/main.roc
+  ~ json: acme/json 2.0.0 -> 2.2.0
+resolved at 2026-10-22T12:00:00Z, 6 probes
+exit 0
 == env:CI=true update json --file u3/main.roc
 exit 13
 == env:CI=true update json --file u4/main.roc --allow-downloads

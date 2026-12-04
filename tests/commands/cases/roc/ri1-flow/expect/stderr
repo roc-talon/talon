@@ -1,5 +1,8 @@
+downloading nightly-2026-10-09-258ab27 (73.9 MB)
 tln: error[network]: nightly-2026-10-10-abcdef0 is not installed and --offline is set
-tln: error[consent]: nightly-2026-10-12-2664a27 is not installed. Nothing was downloaded.
+downloading nightly-2026-10-11-1a2b3c4 (61.2 MB)
+downloading nightly-2026-10-12-2664a27 (73.6 MB)
+downloading nightly-2026-10-13-91fa0c2 (73.5 MB)
 waiting for another tln: nightly-2026-10-13-91fa0c2
 downloading nightly-2026-10-14-38a3029 (73.4 MB)
 downloading nightly-2026-10-15-38e6c42 (73.3 MB)

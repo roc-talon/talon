@@ -24,7 +24,9 @@ build: passed
 $PROJECT/p10/main.roc
   ~ roc: nightly-2026-10-09-9d9d9d9 -> nightly-2026-10-11-1f1f1f1
 resolved at 2026-10-15T12:00:00Z, 7 probes
+downloading 2 compilers (148.1 MB)
 skipped 2 compiler downloads (148.1 MB), pass --probe-downloads
+downloading 2 compilers (148.1 MB)
 downloading nightly-2026-10-11-1f1f1f1 (74.1 MB)
 tln: error[budget]: the probe budget is spent: probe.max is 2. Set probe.max higher.
 downloading nightly-2026-10-11-1f1f1f1 (74.1 MB)

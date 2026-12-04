@@ -85,6 +85,37 @@ Consent :: [].{
 		}
 	}
 
+	## R-NI14 (`setup`; slice 293, Design Q694, R-ST2, R-ST4): the one setup prompt. It lists each item that a person answers, then asks once. Kind `Default`, yes/no, the interactive default is `Yes`. The answer is the answer of each listed item.
+	## An item that a flag, `--yes` or no person answers is not in the list: it keeps its own prompt value (`setup_modify_path`, `setup_replace_roc`) and its answer line (R-NM6). `path` is the profile item (the bin dir and its files), `roc` is the move of a `roc` that Talon did not write.
+	##
+	## | Field | Text (a proposal, TW24) |
+	## | --- | --- |
+	## | `id` | `setup` |
+	## | `question` | `tln setup will:`, then one line for each item: `  - add <dir> to PATH in <files>`, `  - move <path> (not from Talon) to <old>`; then `Go ahead?` |
+	## | `subject` | `the changes of tln setup` |
+	## | `answer_line` | `Yes`: `tln setup goes ahead`. `No`: `tln setup changes no file`. (Not shown: the prompt is only asked of a person.) |
+	setup_items : { path : Try({ dir : Str, files : List(Str) }, [None]), roc : Try({ path : Str, old : Str }, [None]) } -> Prompt
+	setup_items = |facts| {
+		path_line = match facts.path {
+			Ok(p) => ["  - add ${p.dir} to PATH in ${Str.join_with(p.files, ", ")}"]
+			Err(None) => []
+		}
+		roc_line = match facts.roc {
+			Ok(r) => ["  - move ${r.path} (not from Talon) to ${r.old}"]
+			Err(None) => []
+		}
+		lines = ["tln setup will:"].concat(path_line).concat(roc_line).concat(["Go ahead?"])
+		Prompt.{
+			id: "setup",
+			kind: Default,
+			shape: YesNo,
+			default: Yes,
+			question: Str.join_with(lines, "\n"),
+			subject: "the changes of tln setup",
+			answer_line: |answer| if (answer == Yes) "tln setup goes ahead" else "tln setup changes no file",
+		}
+	}
+
 	## R-NI7, R-NR2, R-NR3, R-GC14 (slice 029, `cache clean`): confirm the removal and its size. Kind `Default` (R-NR3: the command names what it removes: the index, the `x` builds, with `--all` the packages and the build caches),
 	## yes/no, the interactive default is `Yes` (R-NI7). No answer flag: `--dry-run` shows the list first. Non-interactive: `Prompt.decide` gives `Use(Yes)` (R-GC14: removes with no prompt). `count` is the number of items (dirs), `size` the total in bytes as `Toolchain.size_text` writes it (R-NR2).
 	##
@@ -312,13 +343,20 @@ Consent :: [].{
 	## | 1 | `id` has no source (`Pin.has_source` is false: a prefix, `git-<sha8>`, `link-<name>`, `copy-<name>`). Slice 269b3 (B10, Q647): a release and a prerelease have a source (`roc-lang/roc`). The proxy has the same rule (`Proxy.want`) | `Refuse` | R-NS2, Q647 |
 	## | 2 | `auto` is `No`, `flag` is not set and `yes` is false | `AutoNo`, in each mode, with no prompt and with no request. A flag on the command line (`--allow-downloads`, `--yes`) wins over the variable (flag over environment, answer Q1 of the review), so rows 3 and following hold. | R-DL5 |
 	## | 3 | `auto` is `Yes`, or `flag` is `Ok(Yes)`, or `yes` is true (with `auto` not `No`) | `Install`: the answer is Yes with no prompt (the answer line, R-NM6). The run makes no `tty!` call. | R-DL5, R-NM10 |
-	## | 4 | `mode` is `Interactive` | `Ask`: the prompt `command_download` (the default is No) | R-DL3 |
+	## | 4 | `mode` is `Interactive` | `Install` with no prompt (Design Q694): no installed compiler can run the command, so the download starts with the answer line of R-NM6. `Ask` is not given any more | R-DL3, R-NI5 |
 	## | 5 | `mode` is `NeedsTty` | `NeedTty`: the caller asks the terminal (R-HF1), then calls again with `Mode.with_tty` | R-HF1 |
 	## | 6 | `mode` is `NonInteractive` | `NeedsConsent`: the run stops with exit 13. The text has the count and the size of the download (R-DL1), so the caller reads the list of releases first (`RocInstall.offer!`), then fails with `download_stop`. | R-DL4, R-NI5 |
 	##
 	## `Refuse` is the failure of `Compiler.require` for the same id (exit 13, `the compiler <id> is not installed. Run: tln roc install <id>.`: no download can help, R-NS2). `AutoNo` is the failure `download_refused`.
 	required_want : { id : Str, auto : [Ask, Yes, No], mode : Mode, yes : Bool, flag : Try(Answer, [NoFlag]) } -> [Refuse, AutoNo, NeedsConsent, Install, Ask, NeedTty]
-	required_want = |run| {
+	required_want = |run| match Consent.tool_want(run) {
+		Ask => Install
+		other => other
+	}
+
+	## R-NI8, R-NI17 (`tool install`, `tool update`; Design Q694 D10, Q696): the rows of `required_want` as they were before slice 293. Row 4 (`mode` is `Interactive`) gives `Ask`: these tool downloads keep their prompt, because they come only when no installed compiler is known to work (R-T30).
+	tool_want : { id : Str, auto : [Ask, Yes, No], mode : Mode, yes : Bool, flag : Try(Answer, [NoFlag]) } -> [Refuse, AutoNo, NeedsConsent, Install, Ask, NeedTty]
+	tool_want = |run| {
 		answered = run.yes or flag_is_yes(run.flag)
 		if !Pin.has_source(run.id) {
 			Refuse

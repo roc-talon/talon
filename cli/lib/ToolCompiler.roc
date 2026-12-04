@@ -161,7 +161,7 @@ ToolCompiler :: [].{
 	## | # | Case | Result |
 	## | --- | --- | --- |
 	## | 1 | `roc` is `Installed` | `TryInstalled` (option 2: R-T16). It wins over `auto`, `yes` and the mode. No download is made, so `TALON_AUTO_INSTALL=no` does not stop it. |
-	## | 2 | `Consent.required_want` is `Install` (`roc` is `Pinned`, or `yes`, or `auto` is `Yes`) | `Download` (option 1, the default, R-NM9) |
+	## | 2 | `Consent.tool_want` is `Install` (`roc` is `Pinned`, or `yes`, or `auto` is `Yes`) | `Download` (option 1, the default, R-NM9) |
 	## | 3 | It is `Ask` | `Ask` |
 	## | 4 | It is `NeedTty` | `NeedTty` |
 	## | 5 | Any other result (`Refuse`: the pin is not a nightly tag, `AutoNo`, `NeedsConsent`: no person and no answer) | `Stop` with the failure of `ToolInstall.want` (exit 13: `ToolInstall.consent_stop`, `Consent.download_refused`, or `the compiler <id> is not installed. Run: tln roc install <id>.`) |
@@ -173,7 +173,7 @@ ToolCompiler :: [].{
 				Pinned => Ok(Yes)
 				_ => Err(NoFlag)
 			}
-			match Consent.required_want({ id: run.id, auto: run.auto, mode: run.mode, yes: run.yes, flag }) {
+			match Consent.tool_want({ id: run.id, auto: run.auto, mode: run.mode, yes: run.yes, flag }) {
 				Install => Download
 				Ask => Ask
 				NeedTty => NeedTty

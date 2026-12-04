@@ -27,7 +27,7 @@ Install Talon (tln) from the GitHub Releases of $REPO.
 Usage: install.sh [--version <v>] [--yes] [--no-modify-path]
 
   --version <v>       Install release v (default: the newest release)
-  --yes               Do not ask for confirmation
+  --yes               Pass --yes to tln setup (it asks no question)
   --no-modify-path    Do not add the bin dir to PATH (passed to tln setup)
 
 Environment: TALON_REPO, TALON_DOWNLOAD_BASE, TALON_YES=1 (the same as --yes), and the non-interactive
@@ -53,7 +53,7 @@ detect_target() {
 }
 
 # Same rules as tln (DESIGN-CLI.md 4), except the terminal test: with `curl | sh`, stdin is
-# the script, so the installer reads the answer from /dev/tty (R-IS4).
+# the script, so tln setup reads its answers from /dev/tty (R-IS4, R-IS6).
 interactive() {
     case "${TALON_INTERACTIVE:-}" in
         0) return 1 ;;
@@ -102,7 +102,7 @@ main() {
         esac
     done
 
-    # TALON_YES=1 is the same as --yes (R-EV10, R-NI15).
+    # TALON_YES=1 is the same as --yes (R-EV10, R-IS4).
     if [ "${TALON_YES:-}" = 1 ] && [ -z "$YES" ]; then YES=1; SETUP_ARGS="$SETUP_ARGS --yes"; fi
 
     TARGET=$(detect_target)
@@ -121,16 +121,7 @@ main() {
     say "  - tln goes in $BIN"
     say "  - tln setup then adds tln, the roc launcher and completions to ~/.local/bin,"
     say "    and the PATH line to your shell profile"
-    if [ -z "$YES" ]; then
-        if interactive; then
-            printf 'Proceed? [Y/n] ' >&2
-            reply=""
-            read -r reply </dev/tty || reply=""
-            case "$reply" in n|N|no|NO|No) die "cancelled" ;; esac
-        else
-            say "Non-interactive mode: no prompt (the command names the install)."
-        fi
-    fi
+    # The script asks no question of its own (R-IS4, Design Q694): the prompts are those of tln setup.
 
     # A tln of another origin earlier on PATH runs before the new one (R-IS13). Only a note.
     other=$(command -v tln 2>/dev/null || true)
@@ -188,7 +179,7 @@ main() {
     fi
 
     # tln setup writes the talon entry of tools.json and connects the shell (R-IS6).
-    # With a terminal, its prompts (R-NI13, R-NI14) read from /dev/tty, as the prompt above.
+    # With a terminal, its prompts (R-NI14, R-NI16) read from /dev/tty.
     # shellcheck disable=SC2086 # SETUP_ARGS is a list of flags
     if interactive; then
         "$BIN/tln" setup $SETUP_ARGS </dev/tty

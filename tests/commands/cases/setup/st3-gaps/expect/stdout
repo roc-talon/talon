@@ -2,6 +2,6 @@
 exit 17
 == setup
 made $HOME/.local/bin/tln (hard link)
-PATH: added $HOME/.local/bin to $HOME/.profile, $HOME/.bashrc
+PATH: not changed. To add $HOME/.local/bin, put this line in $HOME/.profile, $HOME/.bashrc: case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # talon: added by tln setup
 completions: $HOME/.local/share/bash-completion/completions/tln
 exit 0

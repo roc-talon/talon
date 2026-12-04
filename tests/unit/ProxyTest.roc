@@ -177,11 +177,12 @@ expect {
 # Slice 025: the rows of `TALON_AUTO_INSTALL` moved to `tests/unit/consent.roc` (`Consent.auto_install`: the commands read it too).
 
 # R-PX4 R-DL3 R-DL4 R-DL8 R-DL9 R-DL10 R-NI5 R-CV1 (slice 023b): what the proxy does for a compiler that is not installed, before any request. The nightly tag of the pin, in both forms, is downloaded. `no` never. `yes` always (no prompt, no `tty!` call).
-# `ask` (the default) prompts when a person is there, asks the terminal first when that is not known (`NeedsTty`), and refuses in non-interactive mode. A text that is not a nightly tag is never downloaded (question Q2), and never asks the terminal.
+# `ask` (the default) prompts when a person is there, asks the terminal first when that is not known (`NeedsTty`), and refuses in non-interactive mode.
+# Slice 293 (Design Q694, R-DL8, R-NI5): `ask` with a person installs with no prompt (`Install`; the answer line and the progress go to stderr). `NeedsTty` and the non-interactive refusal stay. A text that is not a nightly tag is never downloaded (question Q2), and never asks the terminal.
 expect {
 	want = |id, auto, mode| Proxy.want({ id, auto, mode })
 	nightly_rows = [
-		("ask, a person", want(a2, Ask, Interactive), Ask),
+		("ask, a person: no prompt (slice 293, R-DL8)", want(a2, Ask, Interactive), Install),
 		("ask, not known yet", want(a2, Ask, NeedsTty), NeedTty),
 		("ask, no person (R-DL8)", want(a2, Ask, NonInteractive), Refuse),
 		("yes, a person (R-DL9)", want(a2, Yes, Interactive), Install),
@@ -191,7 +192,7 @@ expect {
 		("no, not known yet: no tty call", want(a2, No, NeedsTty), Refuse),
 		("no, no person", want(a2, No, NonInteractive), Refuse),
 		("the July form", want(jul, Yes, NonInteractive), Install),
-		("the July form, ask", want(jul, Ask, Interactive), Ask),
+		("the July form, ask, a person (slice 293)", want(jul, Ask, Interactive), Install),
 	]
 	other_rows = [
 		("a prefix", want("nightly-2026-10", Yes, Interactive), Refuse),
@@ -209,12 +210,12 @@ expect {
 	release_rows = [
 		("a release, yes (269b3)", want("0.1.0", Yes, Interactive), Install),
 		("a release, yes, no person (269b3)", want("0.1.0", Yes, NonInteractive), Install),
-		("a release, ask, a person (269b3)", want("0.1.0", Ask, Interactive), Ask),
+		("a release, ask, a person: no prompt (269b3, slice 293)", want("0.1.0", Ask, Interactive), Install),
 		("a release, ask, not known yet (269b3)", want("0.1.0", Ask, NeedsTty), NeedTty),
 		("a release, ask, no person (269b3, R-DL8)", want("0.1.0", Ask, NonInteractive), Refuse),
 		("a release, no (269b3, R-DL10)", want("0.1.0", No, Interactive), Refuse),
 		("a prerelease, yes (269b3, Q650 D3)", want("0.1.0-RC2", Yes, NonInteractive), Install),
-		("a prerelease, ask, a person (269b3)", want("0.1.0-RC2", Ask, Interactive), Ask),
+		("a prerelease, ask, a person: no prompt (269b3, slice 293)", want("0.1.0-RC2", Ask, Interactive), Install),
 	]
 	bad_nightly = nightly_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))
 	bad_other = other_rows.keep_if(|(_, got, want_)| got != want_).map(|(label, got, want_)| (label, want_, got))

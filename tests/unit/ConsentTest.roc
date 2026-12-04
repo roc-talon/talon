@@ -238,6 +238,7 @@ expect {
 # `--yes` and `TALON_AUTO_INSTALL=yes` give the answer Yes with no prompt and no `tty!` call. `TALON_AUTO_INSTALL=no` refuses with no prompt in each mode. With none of them: a person is asked (the default is No), the terminal is asked when that is
 # not known, and a run with no person needs consent (`NeedsConsent`: exit 13, `download_stop` gives the text, so the caller reads the list first). A text that is not a nightly tag is never downloaded (as the proxy: Q2 of slice 023b), also with `yes`, and it never asks the terminal.
 # `TALON_AUTO_INSTALL=no` refuses with no prompt, unless a flag on the command line (`--allow-downloads`, `--yes`) answers: flag over environment (answer Q1 of the review).
+# Slice 293 (Design Q694, R-NI5, R-DL3): a person is not asked. With a person (`Interactive`) the result is `Install` (the download starts with the answer line of R-NM6); the terminal is still asked when it is not known (`NeedTty`), because a run with no person stops with exit 13 as before.
 # Q647 Q650-D3 R-DL2 R-PX4 (slice 269b3 B10, the final rule ids are not written yet): a release `X.Y.Z` and a prerelease `X.Y.Z-<pre>` are downloaded as a nightly is. Only a text that is not a full id stays refused.
 expect {
 	a2 = "nightly-2026-10-09-258ab27"
@@ -255,7 +256,7 @@ expect {
 	flagged = Ok(Yes)
 	stop = "needs-consent"
 	nightly_rows = [
-		("ask, a person", want(a2, Ask, Interactive, Bool.False, none), "ask"),
+		("ask, a person: no prompt (slice 293, Q694)", want(a2, Ask, Interactive, Bool.False, none), "install"),
 		("ask, not known yet", want(a2, Ask, NeedsTty, Bool.False, none), "need-tty"),
 		("ask, no person (R-DL4)", want(a2, Ask, NonInteractive, Bool.False, none), stop),
 		("--allow-downloads, no person", want(a2, Ask, NonInteractive, Bool.False, flagged), "install"),
@@ -278,7 +279,7 @@ expect {
 		("no with --yes, a person: no prompt", want(a2, No, Interactive, Bool.True, none), "install"),
 		("no with --yes, not known yet: no tty call", want(a2, No, NeedsTty, Bool.True, none), "install"),
 		("the July form, yes", want(jul, Yes, NonInteractive, Bool.False, none), "install"),
-		("the July form, ask, a person", want(jul, Ask, Interactive, Bool.False, none), "ask"),
+		("the July form, ask, a person: no prompt (slice 293)", want(jul, Ask, Interactive, Bool.False, none), "install"),
 	]
 	other_rows = [
 		("a prefix, yes", want("nightly-2026-10", Yes, Interactive, Bool.False, none), "refuse"),
@@ -298,7 +299,7 @@ expect {
 	release_rows = [
 		("a release, yes (269b3)", want("0.1.0", Yes, Interactive, Bool.False, none), "install"),
 		("a release, auto no: the variable, not a refusal (269b3)", want("0.1.0", No, Interactive, Bool.False, none), "auto-no"),
-		("a release, ask, a person (269b3)", want("0.1.0", Ask, Interactive, Bool.False, none), "ask"),
+		("a release, ask, a person: no prompt (269b3, slice 293)", want("0.1.0", Ask, Interactive, Bool.False, none), "install"),
 		("a release, ask, not known yet (269b3)", want("0.1.0", Ask, NeedsTty, Bool.False, none), "need-tty"),
 		("a release, ask, no person (269b3, R-DL4)", want("0.1.0", Ask, NonInteractive, Bool.False, none), stop),
 		("a release, --allow-downloads, no person (269b3)", want("0.1.0", Ask, NonInteractive, Bool.False, flagged), "install"),

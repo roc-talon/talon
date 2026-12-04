@@ -30,7 +30,6 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
-ask "nightly-2026-10-09-258ab27 (the roc: entry of the header) is not installed. Download 1 compiler, 73.9 MB? [Y/n] "
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random
@@ -84,22 +83,6 @@ exec $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/roc check p1/main.ro
   env XDG_CACHE_HOME=$HOME/.cache
   env ROC_CACHE_DIR=$HOME/.cache/roc
   env TALON_IN_PROXY=1
-args
-env_all
-clock
-cwd
-list_dirs $HOME/.cache/roc/toolchains
-path_roc
-read_files $HOME/.cache/roc/talon/path-roc.json
-tty
-clock
-platform
-read_files $HOME/.config/talon/config.toml
-list_dirs $HOME/.cache/roc/toolchains
-list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
-read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
-db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
-ask "nightly-2026-10-12-2664a27 (roc +nightly-2026-10-12-2664a27) is not installed. Download 1 compiler, 73.6 MB? [Y/n] "
 args
 env_all
 clock
@@ -318,7 +301,6 @@ list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
-ask "nightly-2026-10-18-5349569 (the compiler range) is not installed. Download 1 compiler, 73.0 MB? [Y/n] "
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

@@ -68,7 +68,14 @@ exit 0
 == cwd:i10 env:HOME={w}/home10 init lib
 exit 2
 == cwd:i11 env:HOME={w}/home11 init
-exit 13
+check: passed
+build: passed
+$PROJECT/i11/main.roc
+  + roc: nightly-2026-10-12-2a2a2a2
+resolved at 2026-10-15T12:00:00Z, 4 probes
+created main.roc
+created .github/workflows/ci.yml
+exit 0
 == cwd:i12 env:HOME={w}/home12 init
 check: passed
 build: passed

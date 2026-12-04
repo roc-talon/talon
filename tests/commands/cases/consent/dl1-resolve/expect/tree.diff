@@ -81,7 +81,7 @@
 --- home/.cache/roc/talon/projects.json
 +++ home/.cache/roc/talon/projects.json
 @@ -0,0 +1 @@
-+{"format":1,"projects":[{"path":"$PROJECT/f1/main.roc","last_use":1792670400},{"path":"$PROJECT/r14/main.roc","last_use":1792670400},{"path":"$PROJECT/r5/main.roc","last_use":1792670400},{"path":"$PROJECT/u1/main.roc","last_use":1792670400},{"path":"$PROJECT/u11/main.roc","last_use":1792670400},{"path":"$PROJECT/u12/main.roc","last_use":1792670400},{"path":"$PROJECT/u13/main.roc","last_use":1792670400},{"path":"$PROJECT/u15/main.roc","last_use":1792670400},{"path":"$PROJECT/u16/main.roc","last_use":1792670400},{"path":"$PROJECT/u17/main.roc","last_use":1792670400},{"path":"$PROJECT/u18/main.roc","last_use":1792670400},{"path":"$PROJECT/u2/main.roc","last_use":1792670400},{"path":"$PROJECT/u3/main.roc","last_use":1792670400},{"path":"$PROJECT/u4/main.roc","last_use":1792670400},{"path":"$PROJECT/u6/main.roc","last_use":1792670400},{"path":"$PROJECT/u7/main.roc","last_use":1792670400},{"path":"$PROJECT/u8/main.roc","last_use":1792670400}]}
++{"format":1,"projects":[{"path":"$PROJECT/f1/main.roc","last_use":1792670400},{"path":"$PROJECT/r14/main.roc","last_use":1792670400},{"path":"$PROJECT/r5/main.roc","last_use":1792670400},{"path":"$PROJECT/u1/main.roc","last_use":1792670400},{"path":"$PROJECT/u11/main.roc","last_use":1792670400},{"path":"$PROJECT/u12/main.roc","last_use":1792670400},{"path":"$PROJECT/u13/main.roc","last_use":1792670400},{"path":"$PROJECT/u15/main.roc","last_use":1792670400},{"path":"$PROJECT/u16/main.roc","last_use":1792670400},{"path":"$PROJECT/u17/main.roc","last_use":1792670400},{"path":"$PROJECT/u18/main.roc","last_use":1792670400},{"path":"$PROJECT/u3/main.roc","last_use":1792670400},{"path":"$PROJECT/u4/main.roc","last_use":1792670400},{"path":"$PROJECT/u6/main.roc","last_use":1792670400},{"path":"$PROJECT/u7/main.roc","last_use":1792670400},{"path":"$PROJECT/u8/main.roc","last_use":1792670400}]}
 --- home/.cache/roc/toolchains/nightly-2026-10-07-3f4e5d6/.last-use
 +++ home/.cache/roc/toolchains/nightly-2026-10-07-3f4e5d6/.last-use
 @@ -0,0 +1 @@
@@ -439,6 +439,16 @@
 @@ -1 +1,2 @@
  [dependencies]
 +json = "^2.1"
+--- project/u2/main.roc
++++ project/u2/main.roc
+@@ -1,6 +1,6 @@
+ app [main!] {
+ 	pf: platform "https://github.com/acme/pf/releases/download/0.1.0/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst",
+-	json: "https://github.com/acme/json/releases/download/2.0.0/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21.tar.zst",
++	json: "https://github.com/acme/json/releases/download/2.2.0/3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA.tar.zst",
+ 	parser: "https://github.com/acme/parser/releases/download/1.0.0/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc.tar.zst",
+ 	roc: "nightly-2026-10-12-2664a27",
+ }
 --- project/u4/main.roc
 +++ project/u4/main.roc
 @@ -1,6 +1,6 @@

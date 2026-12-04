@@ -1,3 +1,4 @@
+# Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.
 # R-CS2, R-CC6: no config.toml: it is made, one line
 roc default nightly-2026-10-09-258ab27
 # R-CS2, R-CC6: the value is replaced (comments and order: L0 `default_set`, L3 `mg1-manage`)
@@ -13,9 +14,9 @@ roc default
 roc default link-dev copy-fix-1
 # R-R5, R-J3: a link, chosen by name. --json has the envelope only.
 roc default link-dev --json
-# R-DL3, R-NI6, R-CC4: a compiler that is not installed is the download of roc install (the prompt, Enter is yes). Then it is the default.
+# R-DL3, R-NI6, R-CC4: a compiler that is not installed is the download of roc install. Slice 293 (Design Q694): no prompt, the answer line on stderr. Then it is the default.
 roc default nightly-2026-10-17-601b54c
-# R-DL3: a declined prompt: exit 13, the default stays
+# R-DL3, R-NI6 (slice 293, Design Q694): a person is there and is not asked (this run was the answer n, exit 13): the answer line, the download, and the compiler is the default.
 roc default nightly-2026-10-12-2664a27
 # R-DI12: --offline and the compiler is not installed (the list is cached now): exit 15, the default stays
 roc default nightly-2026-10-13-91fa0c2 --offline

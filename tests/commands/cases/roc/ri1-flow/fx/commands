@@ -1,3 +1,4 @@
+# Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.
 roc install nightly-2026-10-09-258ab27
 roc i nightly-2026-10-09-258ab27
 roc install nightly-2026-10-10-abcdef0 --offline

@@ -1,6 +1,6 @@
 # Tests for install.ps1 (slice 276, Design Q656). Plain PowerShell asserts, no Pester. Output as install/test.sh: "ok   text", "FAIL text".
 # Rules: R-IS14 (new: a cut install.ps1 runs nothing), R-IS11 R-IS12 R-IS13 (also for install.ps1), R-IS1 (also PowerShell 7), R-S7 (CI runs this file),
-#        R-S3 R-S4 R-EV10 R-NI15 R-IS2 R-IS3 R-IS4 R-IS5 R-IS6 R-IS7 (DESIGN-CLI.md 6.5), R-IS6 read check (slice 287, Q681, Q687; not run by its test agent: no PowerShell).
+#        R-S3 R-S4 R-EV10 R-NI15 (removed by Design Q694, slice 293) R-IS2 R-IS3 R-IS4 R-IS5 R-IS6 R-IS7 (DESIGN-CLI.md 6.5), R-IS6 read check (slice 287, Q681, Q687; not run by its test agent: no PowerShell).
 # Usage: powershell -NoProfile -File install/test.ps1            all cases (Windows PowerShell 5.1 or PowerShell 7 on Windows)
 #        pwsh -NoProfile -File install/test.ps1 -Only Parse      the cases that need no Windows (Linux, macOS, Windows)
 # The release is fake and local: a Python HTTP server on 127.0.0.1 (not file://: pwsh 7 does not read it). The fake tln.exe is built with csc.exe (.NET Framework 4).
@@ -348,10 +348,11 @@ foreach ($m in 'cl', 'chunk', 'close') {
     Assert-That ($r.Exit -eq 16 -and $r.Out -match 'sha256 mismatch') 'R-IS3 R-IS7 sha256 mismatch: exit 16' "exit $($r.Exit)`n$($r.Out)"
     Assert-That ([IO.File]::ReadAllText((Join-Path $bin 'tln.exe')) -eq 'old' -and (Temp-Files $bin) -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $bin 'setup.log'))) 'R-IS5 R-IS3 sha256 mismatch: the old tln.exe is kept, no temp file, setup did not run'
 
-    # R-IS4 R-NI15: no terminal: no prompt, and the text says so. With TALON_YES (or -Yes): no prompt and no such text.
+    # R-IS4 (slice 293, Design Q694 D3: R-NI15 is removed; NOT RUN by its test agent: no PowerShell): the script asks no question in any mode, so it prints no "Non-interactive mode" line (a proposal, TW24).
+    # With TALON_YES (or -Yes): no prompt and no such text, as before.
     $work = New-Case
     $r = Run-File (New-Env $work $DeadBase) @()
-    Assert-That ($r.Out -match 'Non-interactive mode: no prompt' -and $r.Out -notmatch 'Proceed\?') 'R-IS4 R-NI15 CI=true: "Non-interactive mode: no prompt", no "Proceed?"' $r.Out
+    Assert-That ($r.Out -notmatch 'Non-interactive mode' -and $r.Out -notmatch 'Proceed\?') 'R-IS4 (slice 293) CI=true: no "Non-interactive mode" line, no "Proceed?"' $r.Out
     # R-ST20 (slice 291, Design Q692 D9, Q693; not run by its test agent: no PowerShell): user output names no section of the design files (the banner said "DESIGN-CLI.md 6.7").
     Assert-That ($r.Out -notmatch 'DESIGN') 'R-ST20 the output names no design file' $r.Out
     $r = Run-File (New-Env $work $DeadBase @{ TALON_YES = '1' }) @()
@@ -376,7 +377,7 @@ foreach ($m in 'cl', 'chunk', 'close') {
         Assert-That ((Test-Path -LiteralPath "$bin\tln.exe") -and (Get-Sha "$bin\tln.exe") -eq (Get-Sha $Exe040)) 'R-IS1 tln.exe in the bin dir is the 0.4.0 exe'
         Assert-That ((Setup-Log $bin) -eq 'setup --no-modify-path') 'R-IS6 setup gets --no-modify-path' "setup.log: $(Setup-Log $bin)"
         Assert-That ((Temp-Files $bin) -eq 0) 'R-IS5 no temp file in the bin dir'
-        Assert-That ($r.Out -match 'Non-interactive mode') 'R-NI15 the run says it asks nothing'
+        Assert-That ($r.Out -notmatch 'Non-interactive mode' -and $r.Out -notmatch 'Proceed\?') 'R-IS4 (slice 293, not run: no PowerShell) the script asks nothing and prints no "Non-interactive mode" line'
     }
 
     if (Want 'R-S4 R-EV10 R-NI15 exact version, -Yes, TALON_VERSION, TALON_YES' $true) {

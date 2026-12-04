@@ -7,8 +7,6 @@ exit 0
 == 0.16.2 yes env:LOCALAPPDATA=C:/AppData/Local env:APPDATA=C:/AppData/Roaming
 zig 0.16.2 installed C:/AppData/Local\roc/toolchains/zig-0.16.2/zig.exe
 exit 0
-== 0.15.1
-exit 13
 == 0.14.1 yes
 zig 0.14.1 present $HOME/.cache/roc/toolchains/zig-0.14.1/zig
 exit 0

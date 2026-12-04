@@ -1,0 +1,18 @@
+# R-NI14 R-ST2 R-ST4 R-ST18 R-NI16 R-SH11 R-HF1 (slice 293, Design Q694 D2, D4, D6): HOME is home. A person (tty, CI=false), the bin dir is not on PATH, and the roc in the bin dir is not from Talon: 2 items. One prompt lists both items (the profile lines first, then the move of roc), default Yes. The answer Enter: roc goes to roc.old and the launcher is made, the line is added to .profile and .bashrc. Then the share question (R-NI16, the default registry), the answer y: share = true and share.json. One tty call for the run.
+setup
+# R-NI14 R-ST2 R-ST4 R-NI16 (slice 293): HOME is home2, the same 2 items. The answer n is the answer for both items: each declined item prints its manual line (the note with tln setup --replace-roc, and the PATH line with the files). Then the share question, the answer n: share = false.
+env:HOME={w}/home2 setup
+# R-NI14 R-FL12 R-NM6 R-SH11 (slice 293): HOME is home3, --no-modify-path takes out the profile item: its answer line and its manual line are printed, and the prompt lists the roc item only. The answer Enter moves roc. share is false in config.toml already: no share question.
+env:HOME={w}/home3 setup --no-modify-path
+# R-NI14 R-FL12 R-NM6 R-SH2 (slice 293): HOME is home4, --replace-roc answers the roc item (its answer line), and the prompt lists the profile item only. The answer Enter adds the line. The registry is direct (condition 2 of R-SH2): no share question.
+env:HOME={w}/home4 env:TALON_REGISTRY=direct setup --replace-roc
+# R-NI14 R-ST2 R-NM6 R-SH11 (slice 293): HOME is home5, no person (CI): no prompt and no tty call. Talon adds the profile lines and keeps the foreign roc (the answer lines of each item), and does not ask the share question (R-SH11: setup with no terminal).
+env:HOME={w}/home5 env:CI=true setup
+# R-NI14 R-NI16 R-NM12 (slice 293): HOME is home6, a person, the bin dir is on PATH and has no roc: no item, so no setup prompt. The share question is asked; no answer is left (the end of input): nothing is written, share stays not set.
+env:HOME={w}/home6 env:PATH={w}/home6/.local/bin:/usr/bin setup
+# R-NI14 R-NM6 R-NM8 R-DL5 (slice 293): HOME is home7, the same 2 items, --yes and no person (CI): --yes answers all items with no prompt. roc goes to roc.old (the answer line `moving ...`), the profile lines are added (the answer line `adding ...`). No share question (no terminal; --yes does not answer R-NI16 anyway, R-NM12).
+env:HOME={w}/home7 env:CI=true setup --yes
+# R-SH11 R-NI16 R-NM10 R-NM12 R-NI14 (slice 293, Design Q696 Q1): HOME is home8, the same 2 items, --yes with a person (a terminal, CI=false): --yes answers all items with no prompt (the answer lines). setup --yes does not ask the share question, also with a terminal: no ask call and no tty call.
+env:HOME={w}/home8 setup --yes
+# R-SH11 R-NI16 (Design Q696 Q1): share is still not set, so the next normal interactive command (cache dir) asks the share question (first-run step). No answer is left: the end of input, nothing is written.
+env:HOME={w}/home8 cache dir

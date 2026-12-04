@@ -1,9 +1,7 @@
-# R-PX4 R-DL8 R-NI5 R-DL3 R-SO24 R-SO15: the pin is not installed, a person is there (tty), the answer is Enter (the default is Yes). One prompt, then the install under the lock, .last-use, and the run. The rank 3 pin gives the compiler, and the install sets the default because none is set (R-SO24). stdout stays empty.
+# R-PX4 R-DL8 R-NI5 R-DL3 R-SO24 R-SO15: the pin is not installed, a person is there (tty). Slice 293 (Design Q694, R-DL8, R-NI5): no prompt (no ask call), the answer line on stderr, then the install under the lock, .last-use, and the run. The rank 3 pin gives the compiler, and the install sets the default because none is set (R-SO24). stdout stays empty.
 @roc check p1/main.roc
 # R-CC4 step 1: now it is installed. No list, no tty, no prompt, no lock.
 @roc check p1/main.roc
-# R-NI5 R-CC4 step 2: the answer is n. Exit 13, nothing is installed, no lock, the compiler does not run.
-@roc +nightly-2026-10-12-2664a27 version
 # R-DL9: TALON_AUTO_INSTALL=yes in a non-interactive run (CI): no prompt, no tty call. The answer line is on stderr (R-NM6). No default is written (R-SO15).
 @roc +nightly-2026-10-14-38a3029 version env:TALON_AUTO_INSTALL=yes env:CI=true
 # R-DL8: ask (the default) in a non-interactive run: no prompt, no request, exit 13 with the text that names TALON_AUTO_INSTALL=yes and tln roc install
@@ -20,7 +18,7 @@
 @roc +nightly-2026-10 version env:TALON_AUTO_INSTALL=yes
 # Q1: another value of TALON_AUTO_INSTALL counts as not set (ask). No person (CI): the refusal of run 5, exit 13, no tty call
 @roc +nightly-2026-10-12-2664a27 version env:TALON_AUTO_INSTALL=true env:CI=true
-# R-SO13 R-DL1 R-DL3 R-DL8 R-NI5 (slice 025b): rank 4. p2 has no pin and the range >=nightly-2026-10-17: no installed compiler is in it (the installed ones are older, or failed). A person is there and the answer is Enter (the default is Yes for the proxy): the list, one prompt that names the newest release in the range (2026-10-18) with the size, the install under the lock, and the run.
+# R-SO13 R-DL1 R-DL3 R-DL8 R-NI5 (slice 025b): rank 4. p2 has no pin and the range >=nightly-2026-10-17: no installed compiler is in it (the installed ones are older, or failed). A person is there. Slice 293 (Design Q694, R-DL8): no prompt; the list, the answer line that names the newest release in the range (2026-10-18) with the size, the install under the lock, and the run.
 @roc check p2/main.roc
 # R-DL10 R-SO13: TALON_AUTO_INSTALL=no refuses a download before any request, with the text of Compiler.failure(NoneInRange): the range p3 (>=nightly-2026-10-19) is above the installed compilers. No tty call, no list.
 @roc check p3/main.roc env:TALON_AUTO_INSTALL=no

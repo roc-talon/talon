@@ -208,7 +208,6 @@ list_dirs $WORK/h4/.cache/roc/toolchains
 list_dirs $WORK/h4/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $WORK/h4/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $WORK/h4/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $WORK/h4/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
-ask "nightly-2026-10-19-0badf00 (no compiler is selected) is not installed. Download 1 compiler, 73.0 MB? [Y/n] "
 lock $WORK/h4/.cache/roc/toolchains/nightly-2026-10-19-0badf00 nowait: held
 list_dirs $WORK/h4/.cache/roc/toolchains
 random

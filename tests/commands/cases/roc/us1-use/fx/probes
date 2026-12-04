@@ -40,6 +40,10 @@
 0	../fixtures/check/out/pass.stdout	../fixtures/check/out/pass.stderr
 0	../fixtures/check/out/pass.stdout	../fixtures/check/out/pass.stderr
 0	../fixtures/check/out/build-pass.stdout	../fixtures/check/out/build-pass.stderr
+# run 19 (slice 293, Design Q694): the person is not asked, the baseline O is downloaded: the baseline, the candidate check and the build pass
+0	../fixtures/check/out/pass.stdout	../fixtures/check/out/pass.stderr
+0	../fixtures/check/out/pass.stdout	../fixtures/check/out/pass.stderr
+0	../fixtures/check/out/build-pass.stdout	../fixtures/check/out/build-pass.stderr
 # run 20: the baseline check crashes with SIGSEGV on its own compiler
 signal:11	-	-
 0	../fixtures/check/out/pass.stdout	../fixtures/check/out/pass.stderr

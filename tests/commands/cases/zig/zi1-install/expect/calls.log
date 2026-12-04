@@ -4,8 +4,6 @@ programs zig
 list_dirs $HOME/.cache/roc/toolchains
 clock
 http_get https://ziglang.org/download/index.json
-tty
-ask "Install zig 0.17.0 (54.2 MB) for Talon builds? [Y/n] "
 lock $HOME/.cache/roc/toolchains/zig-0.17.0 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 delete $HOME/.cache/roc/toolchains/zig-0.17.0.00000000000000aa.tmp
@@ -47,14 +45,6 @@ delete C:/AppData/Local\roc/toolchains/zig-0.16.2.0123456789abcdef.tmp/zig-x86_6
 write_atomic C:/AppData/Local\roc/toolchains/zig-0.16.2.0123456789abcdef.tmp/.talon.json
 rename C:/AppData/Local\roc/toolchains/zig-0.16.2.0123456789abcdef.tmp C:/AppData/Local\roc/toolchains/zig-0.16.2
 unlock C:/AppData/Local\roc/toolchains/zig-0.16.2
-env_all
-platform
-programs zig
-list_dirs $HOME/.cache/roc/toolchains
-clock
-http_get https://ziglang.org/download/index.json
-tty
-ask "Install zig 0.15.1 (54.2 MB) for Talon builds? [Y/n] "
 env_all
 platform
 programs zig

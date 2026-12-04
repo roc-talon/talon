@@ -60,20 +60,6 @@ function Install-Talon {
         }
     }
 
-    # Same rules as tln (DESIGN-CLI.md 4)
-    function Test-Interactive {
-        switch ($env:TALON_INTERACTIVE) {
-            '0' { return $false }
-            '1' { }
-            default {
-                if ("$env:CI" -match '^(true|1)$') { return $false }
-                if ($env:DEBIAN_FRONTEND -eq 'noninteractive') { return $false }
-                if ("$env:NONINTERACTIVE" -match '^(1|true)$') { return $false }
-            }
-        }
-        return [Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not [Console]::IsErrorRedirected
-    }
-
     $Target = Get-Target
     $Asset = "tln-$Target.exe"
     $Version = "$Version".TrimStart('v')
@@ -86,13 +72,7 @@ function Install-Talon {
     Write-Host "  - tln.exe goes in $Bin"
     Write-Host "  - tln setup then adds tln, the roc launcher and completions to $(Join-Path $HOME '.local\bin'),"
     Write-Host "    and that directory to your user PATH"
-    if (-not $Yes) {
-        if (Test-Interactive) {
-            $reply = Read-Host 'Proceed? [Y/n]'
-            if ($reply -match '^(n|no)$') { Fail 'cancelled' }
-        }
-        else { Write-Host 'Non-interactive mode: no prompt (the command names the install).' }
-    }
+    # The script asks no question of its own (R-IS4, Design Q694): the prompts are those of tln setup.
 
     # A tln of another origin earlier on PATH runs before the new one (R-IS13). Only a note.
     $other = Get-Command tln.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1

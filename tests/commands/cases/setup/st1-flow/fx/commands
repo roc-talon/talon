@@ -7,9 +7,9 @@ setup --replace-roc --json
 setup
 # R-J3, R-OUT4: --json again: the data of a run with a skipped entry (foo, bar), a kept one, the PATH step done by the current PATH (on-path), and the human lines on stderr.
 setup --json
-# R-ST4, R-ST18, R-NI14, R-LY9 (slice 275): the bin dir is not on PATH. One read_files of all profile files. bash with no .bash_profile: the files are .profile and .bashrc, one prompt for both. The answer n: nothing is written, the line and both files are printed.
+# R-ST4, R-ST18, R-NI14, R-LY9 (slice 275): the bin dir is not on PATH. One read_files of all profile files. bash with no .bash_profile: the files are .profile and .bashrc. Slice 293 (Design Q694): the setup prompt lists one item (the profile lines of both files). The answer n: nothing is written, the line and both files are printed. Then the share question (R-NI16, R-SH11: setup with a terminal asks it after the setup prompt), the answer n: share = false in config.toml.
 setup env:PATH=/usr/bin env:CI=false
-# R-ST4, R-ST18, R-ST19, R-NI14: the answer Enter is the default Yes. One write_atomic of .profile (a new file) and .bashrc (the line at the end, after a line end: the old text has none). No .bash_profile is made.
+# R-ST4, R-ST18, R-ST19, R-NI14: the setup prompt (one item), the answer Enter is the default Yes. share is set now (run 5): no share question. One write_atomic of .profile (a new file) and .bashrc (the line at the end, after a line end: the old text has none). No .bash_profile is made.
 setup env:PATH=/usr/bin env:CI=false
 # R-ST4, R-ST12, R-ST17: the marker line is in .profile and in .bashrc: no prompt, nothing to do (the current shell has not read the profiles).
 setup env:PATH=/usr/bin

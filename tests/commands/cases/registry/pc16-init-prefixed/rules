@@ -3,3 +3,4 @@ The world is in1 with the platform repo `acme/pfx` (its releases 0.24.0, 0.25.0 
 (R-IN1, Q560): the guard `GET /repos/acme/pfx`, then R-AP1 of the REPO (`GET /v1/packages/acme/pfx/releases`, never `acme/pfx/engine`). The named release 0.24.0 is in the list, so the start header has its URL with the prefix, and the written `pf` entry is
 `.../0.24.0/engine-<hash>.tar.zst`. The closure query and the ladder are as in1 (the platform is held, the hash of the named release).
 Red before 279c: `Init.start_url!` refuses the name (`is not a platform name`, exit 2).
+Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.

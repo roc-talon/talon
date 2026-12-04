@@ -192,7 +192,8 @@ expect {
 		("ask, non-interactive", Proxy.want({ id: x_safe, auto: Ask, mode: NonInteractive }), Refuse),
 		("no, interactive", Proxy.want({ id: x_safe, auto: No, mode: Interactive }), Refuse),
 		("yes, non-interactive", Proxy.want({ id: x_safe, auto: Yes, mode: NonInteractive }), Install),
-		("ask, interactive", Proxy.want({ id: x_safe, auto: Ask, mode: Interactive }), Ask),
+		# Slice 293 (Design Q694, R-DL8, R-NI5): `ask` with a person installs with no prompt, as for any nightly.
+		("ask, interactive: no prompt (slice 293)", Proxy.want({ id: x_safe, auto: Ask, mode: Interactive }), Install),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

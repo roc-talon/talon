@@ -43,7 +43,6 @@ http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
   User-Agent: tln/0.0.2
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
-ask "0.1.1 (the compiler range) is not installed. Download 1 compiler, 95.1 MB? [Y/n] "
 lock $HOME/.cache/roc/toolchains/0.1.1 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

@@ -34,7 +34,6 @@ list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
-ask "nightly-2026-10-18-5349569 (the compiler range) is not installed. Download 1 compiler, 73.0 MB? [Y/n] "
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

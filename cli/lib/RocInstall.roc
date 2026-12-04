@@ -690,11 +690,11 @@ RocInstall :: [].{
 		Ok(read.config)
 	}
 
-	## Step 7, R-NI6: the person (or the flags) agrees to the download. It runs before the lock (R-CC3 point 5).
+	## Step 7, R-NI6: the download that the command names. No prompt in any mode (Design Q694): the answer line of R-NM6 on stderr (not with `--quiet`), so no `tty!` call. It runs before the lock (R-CC3 point 5).
 	ask_download! : Fx, Args, List((Str, Str)), { id : Str, size : U64 } => Try({}, Fail)
 	ask_download! = |fx, args, env, facts| {
 		mode = Mode.from_env({ env: Dict.from_list(env), json: args.json })
-		asked = Prompt.ask!(fx, Consent.roc_install(facts), { mode, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })?
+		asked = Prompt.ask!(fx, Consent.roc_install(facts), { mode, yes: args.yes, quiet: args.quiet, flag: Ok(Yes) })?
 		if (asked.answer == Yes) Ok({}) else Err(Consent.roc_install_declined(facts.id))
 	}
 

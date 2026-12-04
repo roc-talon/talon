@@ -22,6 +22,11 @@
 +++ home/.config/fish/conf.d/talon.fish
 @@ -0,0 +1 @@
 +fish_add_path "$HOME/.local/bin" # talon: added by tln setup
+--- home/.config/talon/config.toml
++++ home/.config/talon/config.toml
+@@ -1 +1,2 @@
+ default-roc = "nightly-2026-10-14-38a3029"
++share = false
 --- home/.local/bin/baz
 +++ home/.local/bin/baz
 @@ -0,0 +1 @@

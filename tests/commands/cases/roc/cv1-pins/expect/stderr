@@ -19,7 +19,7 @@ tln: error[integrity]: the sha256 of nightly-2026-10-13-91fa0c2 for linux_x86_64
 warning: the sha256 of nightly-2026-10-13-91fa0c2 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 warning: the sha256 of nightly-2026-10-16-1df370f for linux_x86_64 changed: first seen bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 warning: the sha256 of nightly-2026-10-18-5349569 for linux_x86_64 changed: first seen aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
-tln: error[consent]: nightly-2026-10-17-601b54c is not installed. Nothing was downloaded. Run: tln roc install nightly-2026-10-17-601b54c, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+tln: error[consent]: 1 compiler download (73.1 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
 warning: compat.db is busy: the facts of this command are not saved
 warning: the sha256 of nightly-2026-10-13-91fa0c2 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 downloading nightly-2026-10-09-258ab27 (73.9 MB)

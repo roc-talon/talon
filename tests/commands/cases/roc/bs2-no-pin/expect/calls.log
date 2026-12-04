@@ -53,7 +53,6 @@ write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOM
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
-ask "Download 1 compiler, 73.2 MB: nightly-2026-10-16-1df370f? [Y/n] "
 lock $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f nowait: held
 list_dirs $HOME2/.cache/roc/toolchains
 random
@@ -136,7 +135,6 @@ write_atomic $HOME3/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOM
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
-ask "Download 1 compiler, 73.3 MB: nightly-2026-10-15-38e6c42? [Y/n] "
 lock $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42 nowait: held
 list_dirs $HOME3/.cache/roc/toolchains
 random

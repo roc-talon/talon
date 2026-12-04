@@ -19,3 +19,4 @@ Run 16 (gap A7, project `pu` with no `roc:` entry, bare `upgrade`, n10 to n12 in
 Run 17 (gap A8, `--json`, CI, only H installed, `upgrade roc`): N is downloaded by the plan, so `data.downloads` is 1 (the plan's downloads count, not only the ladder's) and `data.pinned` is n12.
 
 Slice 269c2 (Q269c2-3, D3): run 9 (`TALON_NIGHTLY=0`, a nightly pin) changed. The switch is set by the environment (a global setting), so `upgrade roc` keeps the pin: the note names `tln roc use <release>`, `nothing to change`, exit 0, no list read (before: exit 10).
+Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.

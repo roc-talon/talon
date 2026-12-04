@@ -17,3 +17,4 @@ Run 13 (`probe.max = 2`, `--probe-downloads`): the 2 probes of the round on n12 
 Run 14 (`--probe-downloads`, jc passes on N): no optional compiler is needed, so none is downloaded and no line is printed (R-DL2). The pin moves to N.
 Run 15 (CI, no opt-in, jc passes on N): the same with no line (the line shows only when the search needs a compiler that it cannot use).
 Run 16 (`--probe-downloads`, jb): n11 is downloaded and fails, then n10 is downloaded and passes. 2 downloads, the pin moves to n10 (the newest compiler on which all held hashes pass).
+Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.

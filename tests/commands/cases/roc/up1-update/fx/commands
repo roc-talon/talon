@@ -16,7 +16,7 @@ env:CI=true env:HOME={w}/home5 env:TALON_NIGHTLY=0 roc update
 env:CI=true env:HOME={w}/home6 roc update --offline
 # R-CM15 R-CM19 R-CH15 R-CH3 (slice 243): roc update takes at most one channel name; a compiler id is no name: exit 2, no Fx call.
 roc update nightly-2026-10-18-5349569
-# R-DL3 R-NI6: a person answers n: exit 13, the text says nothing was downloaded. The default and the store do not change.
+# R-DL3 R-NI6 (slice 293, Design Q694): a person is there and is not asked (this run was the answer n, exit 13): the answer line, the download, and the default moves.
 env:HOME={w}/home7 roc update
 # R-CS3 R-RU1 R-RU2 (answer Q1): HOME is home8. The newest allowed release is installed already and the default is an older nightly. Nothing is downloaded, and the default moves to the newest (the line `is the newest`, then the move line). changed is true.
 env:CI=true env:HOME={w}/home8 roc update

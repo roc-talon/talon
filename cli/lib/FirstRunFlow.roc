@@ -44,6 +44,18 @@ FirstRunFlow :: [].{
 			}
 		}
 	}
+
+	## Slice 293 (R-SH11, R-NI16, R-IS6, Design Q694, Q696): `tln setup` asks the share question itself, after its setup prompt (R-NI14) and before its writes. `FirstRun.of_command` still skips `setup`, so `before!` makes no call for it.
+	## `SetupFlow` calls `wanted` first (pure: no `--yes`, and `FirstRun.gate` gives `NeedTty`), so that it asks the terminal (one `tty!` call) only when a person may be asked. Then, with the mode `Interactive`, it calls `setup_ask!`: the steps 3 to 6 of `before!`.
+	## `setup --yes` never asks (Q696: `--yes` does not answer R-NI16, R-NM12, so the first later interactive command asks it).
+	wanted : Args, List((Str, Str)) -> Bool
+	wanted = |args, env| !args.yes and FirstRun.gate({ env, json: args.json }) == NeedTty
+
+	setup_ask! : Fx, Args, List((Str, Str)) => Try({}, Fail)
+	setup_ask! = |fx, args, env| {
+		_ = ask_once!(fx, args, env)?
+		Ok({})
+	}
 }
 
 # Slice 213b (R-EV29): the `Fx` whose env and children have `TALON_SHARE_ASKED=1`, so a `tln` of this process tree does not ask again.

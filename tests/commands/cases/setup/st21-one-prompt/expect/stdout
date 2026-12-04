@@ -1,0 +1,53 @@
+== setup
+made $HOME/.local/bin/tln (hard link)
+made $HOME/.local/bin/roc (hard link)
+moved $HOME/.local/bin/roc to $HOME/.local/bin/roc.old, linked as link-system
+PATH: added $HOME/.local/bin to $HOME/.profile, $HOME/.bashrc
+completions: $HOME/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home2 setup
+made $HOME2/.local/bin/tln (hard link)
+PATH: not changed. To add $HOME2/.local/bin, put this line in $HOME2/.profile, $HOME2/.bashrc: case ":$PATH:" in *":$HOME2/.local/bin:"*) ;; *) export PATH="$HOME2/.local/bin:$PATH" ;; esac # talon: added by tln setup
+completions: $HOME2/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home3 setup --no-modify-path
+made $HOME3/.local/bin/tln (hard link)
+made $HOME3/.local/bin/roc (hard link)
+moved $HOME3/.local/bin/roc to $HOME3/.local/bin/roc.old, linked as link-system
+PATH: not changed. To add $HOME3/.local/bin, put this line in $HOME3/.profile, $HOME3/.bashrc: case ":$PATH:" in *":$HOME3/.local/bin:"*) ;; *) export PATH="$HOME3/.local/bin:$PATH" ;; esac # talon: added by tln setup
+completions: $HOME3/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home4 env:TALON_REGISTRY=direct setup --replace-roc
+made $HOME4/.local/bin/tln (hard link)
+made $HOME4/.local/bin/roc (hard link)
+moved $HOME4/.local/bin/roc to $HOME4/.local/bin/roc.old, linked as link-system
+PATH: added $HOME4/.local/bin to $HOME4/.profile, $HOME4/.bashrc
+completions: $HOME4/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home5 env:CI=true setup
+made $HOME5/.local/bin/tln (hard link)
+PATH: added $HOME5/.local/bin to $HOME5/.profile, $HOME5/.bashrc
+completions: $HOME5/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home6 env:PATH={w}/home6/.local/bin:/usr/bin setup
+made $HOME6/.local/bin/tln (hard link)
+made $HOME6/.local/bin/roc (hard link)
+completions: $HOME6/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home7 env:CI=true setup --yes
+made $HOME7/.local/bin/tln (hard link)
+made $HOME7/.local/bin/roc (hard link)
+moved $HOME7/.local/bin/roc to $HOME7/.local/bin/roc.old, linked as link-system
+PATH: added $HOME7/.local/bin to $HOME7/.profile, $HOME7/.bashrc
+completions: $HOME7/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home8 setup --yes
+made $HOME8/.local/bin/tln (hard link)
+made $HOME8/.local/bin/roc (hard link)
+moved $HOME8/.local/bin/roc to $HOME8/.local/bin/roc.old, linked as link-system
+PATH: added $HOME8/.local/bin to $HOME8/.profile, $HOME8/.bashrc
+completions: $HOME8/.local/share/bash-completion/completions/tln
+exit 0
+== env:HOME={w}/home8 cache dir
+$HOME8/.cache/roc
+exit 0

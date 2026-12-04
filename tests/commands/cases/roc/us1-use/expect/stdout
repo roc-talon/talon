@@ -83,7 +83,12 @@ the roc pin is now nightly-2026-10-14-38a3029
 note: ROC_TOOLCHAIN is nightly-2026-10-14-38a3029. It has a higher priority than the new pin nightly-2026-10-14-38a3029, so it still selects the compiler. The pin is used when ROC_TOOLCHAIN is not set.
 exit 0
 == env:HOME={w}/home8 roc use nightly-2026-10-14-38a3029 --file p20/main.roc
-exit 13
+check: passed
+build: passed
+$PROJECT/p20/main.roc
+  ~ roc: nightly-2026-10-09-258ab27 -> nightly-2026-10-14-38a3029
+the roc pin is now nightly-2026-10-14-38a3029
+exit 0
 == roc use nightly-2026-10-14-38a3029 --file p21/main.roc
 exit 1
 == env:HOME={w}/home11 roc use nightly-2026-10-14-38a3029 --file p22/main.roc

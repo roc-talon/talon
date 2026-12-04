@@ -27,7 +27,7 @@ import Zig
 ## | 5 | `Clock.now!(fx, env)` (one `clock!` call, `TALON_NOW`: R-EV22). | R-EV22 |
 ## | 6 | One `http_get!({ url: Zig.index_url(env), headers: [] })`. A transport error, a timeout or a status other than 200 is a failure of kind `Network` (exit 15): `cannot read the Zig index <url>: HTTP <status>`, `... : no answer in 20 s`, `... : <text>`. | R-D2, R-EV16, R-EV21 |
 ## | 7 | `Zig.pick({ index: <body>, need, host })`. A failure is the failure of the run. | R-D2 |
-## | 8 | `Prompt.ask!(Consent.zig_install({ version, size }))` with the mode of `Mode.from_env`, `facts.yes`, `facts.quiet` and no answer flag. `No`: `Consent.zig_install_declined`. Before the lock (R-CC3 point 5). | R-NI6, R-DL1, R-DL3, R-DL4, R-CC4 step 2 |
+## | 8 | `Prompt.ask!(Consent.zig_install({ version, size }))` with the mode of `Mode.from_env`, `facts.yes`, `facts.quiet` and the answer `Ok(Yes)`: no prompt in any mode, the answer line of R-NM6 (Design Q694). `No` (not reached): `Consent.zig_install_declined`. Before the lock (R-CC3 point 5). | R-NI6, R-DL1, R-DL3, R-DL4, R-CC4 step 2 |
 ## | 9 | `Fx.locked!` on `Roots.item(Zig(version))` (the line `waiting for another tln: ...` comes from `with_lock!`). Steps 10 to 12 run inside. | R-CC3, R-CC4 step 3, R-CC5 |
 ## | 10 | One `list_dirs!` of `<cache>/toolchains`. The dir `zig-<version>` is there now: `Present`, no more calls. Else `Temp.of_item` gives the stale temps, and one `delete!` removes them (no call when there are none). | R-CC4 steps 4, 5 |
 ## | 11 | One `random!`, `Zig.plan`. One `programs!(["curl", "wget", "xz"])` and `Download.choose` (a failure is kind `Environment`). `Zig.needs_xz` and no `xz`: kind `Environment` (exit 18), `xz is not on PATH: tar needs it to extract <archive name>` (R-EC18). `make_dirs!([temp])`. One `spawn_all!` (limit 8): `Download.command` with `dest: archive`. A failure: `Toolchain.download_failed` with the id `zig-<version>`. | R-DA2, R-DA3, R-DA4, R-HF4 |
@@ -105,7 +105,8 @@ ZigInstall :: [].{
 		now = Clock.now!(fx, facts.env)?
 		entry = Zig.pick({ index: ZigInstall.read_index!(fx, Zig.index_url(facts.env))?, need: facts.need, host: run.host })?
 		mode = Mode.from_env({ env: Dict.from_list(facts.env), json: facts.json })
-		asked = Prompt.ask!(fx, Consent.zig_install({ version: entry.version, size: entry.size }), { mode, yes: facts.yes, quiet: facts.quiet, flag: Err(NoFlag) })?
+		# R-NI6 (Design Q694): Zig is the obvious need of a source build, so no prompt in any mode: the answer line of R-NM6, no `tty!` call.
+		asked = Prompt.ask!(fx, Consent.zig_install({ version: entry.version, size: entry.size }), { mode, yes: facts.yes, quiet: facts.quiet, flag: Ok(Yes) })?
 		match asked.answer {
 			Yes => {}
 			_ => return Err(Consent.zig_install_declined(entry.version))

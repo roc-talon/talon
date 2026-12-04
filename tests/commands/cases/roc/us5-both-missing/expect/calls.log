@@ -51,7 +51,6 @@ list_dirs $WORK/h1/.cache/roc/toolchains
 list_dirs $WORK/h1/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $WORK/h1/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $WORK/h1/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $WORK/h1/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
-ask "Download 2 compilers, 146.0 MB: nightly-2026-10-19-0badf00, nightly-2026-10-14-38a3029? [Y/n] "
 lock $WORK/h1/.cache/roc/toolchains/nightly-2026-10-19-0badf00 nowait: held
 list_dirs $WORK/h1/.cache/roc/toolchains
 random

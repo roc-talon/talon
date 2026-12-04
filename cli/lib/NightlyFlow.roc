@@ -206,7 +206,7 @@ offers! = |fx, request, ids| {
 no_offers : List(RocInstall.Offer)
 no_offers = []
 
-# Step 4: the prompt of the table in the doc of `NightlyFlow`. With no baseline to download, the compiler that the command names is asked alone (`Consent.roc_install`, no flag: R-DL4).
+# Step 4: the prompt of the table in the doc of `NightlyFlow`. With no baseline to download, the compiler that the command names is downloaded with no prompt in any mode (`Consent.roc_install` with the answer `Ok(Yes)`: the answer line of R-NM6; R-NI6, R-NI12, Design Q694).
 asked! : Fx, ResolveBase.Request, { new : List(RocInstall.Offer), base : List(RocInstall.Offer), held : Str, picked : Bool } => Try({}, Fail)
 asked! = |fx, request, run| {
 	ctx = { auto: request.downloads.auto, mode: request.prompt.mode, yes: request.prompt.yes, quiet: request.prompt.quiet, flag: request.downloads.allow }
@@ -218,7 +218,7 @@ asked! = |fx, request, run| {
 				size = DownloadAsk.totals(run.new).size
 				# Q-E2: the compiler that the command names is also the pick. The question says that it becomes the default.
 				question = if (run.picked and Pin.same_id(id, run.held)) Consent.roc_install_default({ id, size }) else Consent.roc_install({ id, size })
-				asked = Prompt.ask!(fx, question, { mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: Err(NoFlag) })?
+				asked = Prompt.ask!(fx, question, { mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: Ok(Yes) })?
 				if (asked.answer == Yes) Ok({}) else Err(Consent.roc_install_declined(id))
 			}
 			_ => Ok({})

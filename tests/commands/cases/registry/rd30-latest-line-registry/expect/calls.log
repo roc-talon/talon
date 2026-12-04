@@ -22,7 +22,6 @@ http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
   User-Agent: tln/0.0.2
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
-ask "Download 1 compiler, 95.1 MB: 0.1.1? [Y/n] "
 lock $HOME/.cache/roc/toolchains/0.1.1 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random
@@ -72,7 +71,6 @@ http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/50
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/50
   User-Agent: tln/0.0.2
 write_atomic $HOME2/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/50 $HOME2/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/50 $HOME2/.local/share/talon/log/http_127.0.0.1_9/checkpoint
-ask "Download 1 compiler, 73.6 MB: nightly-2026-12-06-bbbbbbb? [Y/n] "
 lock $HOME2/.cache/roc/toolchains/nightly-2026-12-06-bbbbbbb nowait: held
 list_dirs $HOME2/.cache/roc/toolchains
 random

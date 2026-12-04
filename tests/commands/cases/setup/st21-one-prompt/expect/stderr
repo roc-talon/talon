@@ -1,0 +1,40 @@
+To use tln in this terminal, run:
+  export PATH="$HOME/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+note: $HOME2/.local/bin/roc is not a Talon file, so no roc launcher was installed. To replace it, run: tln setup --replace-roc
+To use tln in this terminal, run:
+  export PATH="$HOME2/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+not adding $HOME3/.local/bin to PATH
+To use tln in this terminal, run:
+  export PATH="$HOME3/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+moving $HOME4/.local/bin/roc to $HOME4/.local/bin/roc.old
+To use tln in this terminal, run:
+  export PATH="$HOME4/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+keeping $HOME5/.local/bin/roc
+note: $HOME5/.local/bin/roc is not a Talon file, so no roc launcher was installed. To replace it, run: tln setup --replace-roc
+adding $HOME5/.local/bin to PATH in $HOME5/.profile, $HOME5/.bashrc
+To use tln in this terminal, run:
+  export PATH="$HOME5/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+To start a project, run:
+  tln init my-app
+moving $HOME7/.local/bin/roc to $HOME7/.local/bin/roc.old
+adding $HOME7/.local/bin to PATH in $HOME7/.profile, $HOME7/.bashrc
+To use tln in this terminal, run:
+  export PATH="$HOME7/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app
+moving $HOME8/.local/bin/roc to $HOME8/.local/bin/roc.old
+adding $HOME8/.local/bin to PATH in $HOME8/.profile, $HOME8/.bashrc
+To use tln in this terminal, run:
+  export PATH="$HOME8/.local/bin:$PATH"
+or open a new terminal. Then:
+  tln init my-app

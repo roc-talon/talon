@@ -6,11 +6,11 @@ roc use nightly-2026-10-14-38a3029 --file p3/main.roc --json
 roc use nightly-2026-10-14-38a3029 --file p4/main.roc
 # R-U6: ROC_TOOLCHAIN is set (rank 2, above the pin). The command still pins N after the check and prints the note that ROC_TOOLCHAIN has a higher priority. The baseline is the pin of p5, as for the other runs.
 env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27 roc use nightly-2026-10-14-38a3029 --file p5/main.roc
-# R-U2 R-NI6 R-DL3 R-DL4 R-CC4: HOME is home2, which has O only. The new compiler N is the one download, and the command names it, so the prompt is the one of roc install (a person: the default is yes, the answer is Enter). The list, the prompt, the install, then the probes.
+# R-U2 R-NI6 R-DL3 R-DL4 R-CC4: HOME is home2, which has O only. The new compiler N is the one download, and the command names it, so it is the download of roc install. Slice 293 (Design Q694): a person is not asked: the list, the answer line, the install, then the probes.
 env:HOME={w}/home2 roc use nightly-2026-10-14-38a3029 --file p6/main.roc
 # R-U2 R-U3 R-DL1 R-DL5 R-NI5 (question Q4): HOME is home4, which has no compiler. N (new) and O (baseline) are both missing. No person (CI) and --allow-downloads: no prompt, one answer line that names the count and the total size, 2 installs, the probes.
 env:CI=true env:HOME={w}/home4 roc use nightly-2026-10-14-38a3029 --file p7/main.roc --allow-downloads
-# R-U3 R-NI5 R-DL1 R-DL3 (question Q4): HOME is home5, which has N only. The baseline O is the one download. The command does not name it, so the prompt is the one of `roc use` (the default is Yes) and the answer is Enter (the default is Yes, review of slice 026b).
+# R-U3 R-NI5 R-DL1 R-DL3 (question Q4): HOME is home5, which has N only. The baseline O is the one download. The command does not name it. Slice 293 (Design Q694, R-NI5): a person is not asked: the answer line of `roc use`, then the download.
 env:HOME={w}/home5 roc use nightly-2026-10-14-38a3029 --file p8/main.roc
 # R-U3 R-NI5 R-DL1 R-DL4 R-EC13 (question Q4): HOME is home3, which has no compiler, no person, no flag. The 2 downloads are in one stop with the count and the size: exit 13. Nothing is downloaded, nothing is written.
 env:CI=true env:HOME={w}/home3 roc use nightly-2026-10-14-38a3029 --file p9/main.roc
@@ -32,19 +32,19 @@ roc use nightly-2026-10-14-38a3029 --file p15/main.roc
 env:TALON_AUTO_INSTALL=no env:HOME={w}/home9 roc use nightly-2026-10-14-38a3029 --file p17/main.roc
 # R-J3 R-OUT4 R-U3 R-DL5 R-NI5: a package member (p18, the pin O) with --json. HOME is home7, which has N only. The baseline O is the one download (CI and --allow-downloads: no prompt). data.downloads is 1, data.build is null (no member is an app), 2 probes.
 env:CI=true env:HOME={w}/home7 roc use nightly-2026-10-14-38a3029 --file p18/main.roc --allow-downloads --json
-# R-SO2 R-BL1 R-DL1 R-NI6 R-U6: ROC_TOOLCHAIN is N, the new compiler, and N is missing (HOME is home10, which has O only). p19 has no pin, so its baseline is N too. N is one download (the prompt of roc install, Enter): the list has one entry, not 2.
+# R-SO2 R-BL1 R-DL1 R-NI6 R-U6: ROC_TOOLCHAIN is N, the new compiler, and N is missing (HOME is home10, which has O only). p19 has no pin, so its baseline is N too. N is one download (slice 293: no prompt, the answer line of roc install): the list has one entry, not 2.
 env:HOME={w}/home10 env:ROC_TOOLCHAIN=nightly-2026-10-14-38a3029 roc use nightly-2026-10-14-38a3029 --file p19/main.roc
-# R-U3 R-NI5 R-DL3 (question Q4): HOME is home8, which has N only. The baseline O is missing, the person answers n: exit 13, nothing is downloaded, nothing is written.
+# R-U3 R-NI5 R-DL3 (slice 293, Design Q694): HOME is home8, which has N only. The baseline O is missing and a person is there. It was the answer n (exit 13); now there is no prompt: the answer line, the download of O, the probes, the pin is written.
 env:HOME={w}/home8 roc use nightly-2026-10-14-38a3029 --file p20/main.roc
 # R-BL1 R-U3 (R-RC4): the baseline check crashes (SIGSEGV) on its own compiler O. The command stops and names O, not N (the compiler of the baseline is not the new one). Nothing is written.
 roc use nightly-2026-10-14-38a3029 --file p21/main.roc
-# R-U3 R-NI5 R-DL1 R-DL3 (question Q4): HOME is home11, which has no compiler. N (new) and O (baseline) are both missing and a person is asked: one prompt for both, the default is Yes (the command names its download, review of slice 026b), the answer is Enter.
+# R-U3 R-NI5 R-DL1 R-DL3 (question Q4): HOME is home11, which has no compiler. N (new) and O (baseline) are both missing and a person is there. Slice 293 (Design Q694): no prompt, one answer line for both (count and size), then the 2 downloads.
 env:HOME={w}/home11 roc use nightly-2026-10-14-38a3029 --file p22/main.roc
 # R-H1 (question Q7, a proposal): the only member has the new pin already, in the other tag form. No download, no probe, no write. The one line says so. Exit 0.
 roc use nightly-2026-10-14-38a3029 --file p23/main.roc
 # R-U5 R-NS1 R-NS7 (review of slice 026b): talon.toml has [toolchain] roc = ">=nightly-2026-10-14-ffffff0". N and the bound are two nightlies of one day. By the tag text N is below the bound, by `published_at` (HOME is home12: the bound at 10:00, N at 15:00) N is in the range. The order of time wins: the pin is written.
 env:HOME={w}/home12 roc use nightly-2026-10-14-38a3029 --file p24/main.roc
-# R-U5 R-NS1 R-NS2 (review of slice 026b): the same range, but N is missing (HOME is home13). The time of N comes from the list (2026-10-14 15:00), the bound is installed (10:00). N is in the range, so the one download (the prompt of roc install, Enter) and the pin follow.
+# R-U5 R-NS1 R-NS2 (review of slice 026b): the same range, but N is missing (HOME is home13). The time of N comes from the list (2026-10-14 15:00), the bound is installed (10:00). N is in the range, so the one download (slice 293: no prompt, the answer line of roc install) and the pin follow.
 env:HOME={w}/home13 roc use nightly-2026-10-14-38a3029 --file p25/main.roc
 # R-CV1 R-U6 R-J3 (gap rows of the test agent): ROC_TOOLCHAIN is the other tag form of N. p26 has no pin, so its baseline is that form: it is the new compiler, so it is not started again (no second Start). The pin is written, the note is in data.notes (the last text) with --json.
 env:ROC_TOOLCHAIN=nightly-2026-October-14-38a3029 roc use nightly-2026-10-14-38a3029 --file p26/main.roc --json

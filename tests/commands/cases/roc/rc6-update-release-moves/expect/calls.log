@@ -20,7 +20,6 @@ http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
-ask "Download 1 compiler, 95.0 MB: 0.1.1? [Y/n] "
 lock $HOME/.cache/roc/toolchains/0.1.1 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random
@@ -76,7 +75,6 @@ http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
 write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.json $HOME2/.cache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
-ask "Download 1 compiler, 95.0 MB: 0.1.1? [Y/n] "
 lock $HOME2/.cache/roc/toolchains/0.1.1 nowait: held
 list_dirs $HOME2/.cache/roc/toolchains
 random

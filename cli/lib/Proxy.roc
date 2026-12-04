@@ -138,7 +138,7 @@ Proxy :: [].{
 	## | `auto` is `No` | `Refuse`, in each mode (R-DL10) |
 	## | `auto` is `Yes` | `Install`, in each mode (R-DL9): the answer is Yes with no prompt |
 	## | `auto` is `Ask`, `mode` is `NonInteractive` | `Refuse` (R-DL8: the proxy never prompts in non-interactive mode, R-DL4) |
-	## | `auto` is `Ask`, `mode` is `Interactive` | `Ask`: the prompt R-NI5 (default Yes for the proxy, R-DL3) |
+	## | `auto` is `Ask`, `mode` is `Interactive` | `Install` with no prompt (R-DL8, R-NI5, Design Q694): the answer line of R-NM6, then the download. `Ask` is not given any more |
 	## | `auto` is `Ask`, `mode` is `NeedsTty` | `NeedTty`: the caller asks the terminal (R-HF1), then calls again with `Mode.with_tty` |
 	##
 	## `auto` `Yes` with `NeedsTty` never gives `NeedTty`: the answer needs no person, so the run makes no `tty!` call.
@@ -150,7 +150,7 @@ Proxy :: [].{
 			Install
 		} else {
 			match run.mode {
-				Interactive => Ask
+				Interactive => Install
 				NeedsTty => NeedTty
 				NonInteractive => Refuse
 			}

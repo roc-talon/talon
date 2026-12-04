@@ -1,9 +1,9 @@
 # R-NM8 R-DL5: --offline reaches the offer (this run is the first, so the cache of the list is empty): exit 15 with the offline text, even with --allow-downloads (`remove` needs no index, so the run reaches the ladder). No lock, no download.
 env:CI=true remove json --file u13/main.roc --offline --allow-downloads
-# R-DL1 R-DL3 R-NI5 R-SO22 R-BL3 R-SO15 R-CC4: the pin of u1 is not installed. A person is there (the fake tty): one prompt, the answer is y (the default is No for a command that does not name the download). The list, the prompt, the install under the lock (R-SO24, R-SO15: no default is set, so the install writes `default-roc` under the lock of `config.toml` before the rename; the later runs of this case find it and keep it), then the probes run the new compiler.
+# R-DL1 R-DL3 R-NI5 R-SO22 R-BL3 R-SO15 R-CC4: the pin of u1 is not installed. A person is there (the fake tty). Slice 293 (Design Q694): no prompt (no ask call), the download starts with the answer line of R-NM6. The list, the install under the lock (R-SO24, R-SO15: no default is set, so the install writes `default-roc` under the lock of `config.toml` before the rename; the later runs of this case find it and keep it), then the probes run the new compiler.
 update json --file u1/main.roc
-# R-DL3 R-NM8: the same, and the answer is Enter: the default is No. Exit 13, nothing is downloaded, no lock, no write.
-update json --file u2/main.roc
+# R-NI5 R-DL3 (slice 293, Design Q694): the same, in HOME home2 (a copy of home, so the later runs still find the compiler missing). A person is there and is not asked (the old prompt had the default No): no ask call, the answer line on stderr, the install, the probes.
+env:HOME={w}/home2 update json --file u2/main.roc
 # R-DL4 R-NI5: no person (CI) and no flag: exit 13 before any request. The text names --allow-downloads and TALON_AUTO_INSTALL=yes. No tty call, no prompt.
 env:CI=true update json --file u3/main.roc
 # R-DL5 R-FL12: --allow-downloads is the answer of the prompt: no prompt, the answer line on stderr, the install and the probes.

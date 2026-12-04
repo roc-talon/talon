@@ -89,11 +89,11 @@ ToolUpdate :: [].{
 	)
 
 	## R-T25, R-DL1 to R-DL5, R-NM5, R-NM9, R-HF1: what the command does for `ids` (not empty: `downloads`). One decision for the whole command: the first row that holds wins. `auto` is `TALON_AUTO_INSTALL`, `yes` is `--yes` or `--allow-downloads` (Design Q679: both answer R-NI17, and both win over `TALON_AUTO_INSTALL=no`), `mode` is the mode of the run (`Mode.from_env`, then `Mode.with_tty` for `NeedTty`).
-	## Each id is judged by `Consent.required_want` (the flow gives `--allow-downloads` in `yes`, so `flag` stays `NoFlag`).
+	## Each id is judged by `Consent.tool_want` (the flow gives `--allow-downloads` in `yes`, so `flag` stays `NoFlag`).
 	##
 	## | # | Case | Result |
 	## | --- | --- | --- |
-	## | 1 | An id is not a nightly tag (`Consent.required_want` is `Refuse`: a `git-` or `link-` compiler cannot be downloaded) | `Stop`: `the compiler <id> is not installed. Run: tln roc install <id>.` (kind `Consent`, exit 13) |
+	## | 1 | An id is not a nightly tag (`Consent.tool_want` is `Refuse`: a `git-` or `link-` compiler cannot be downloaded) | `Stop`: `the compiler <id> is not installed. Run: tln roc install <id>.` (kind `Consent`, exit 13) |
 	## | 2 | `auto` is `No` and `yes` is false (`AutoNo`) | `Stop(ToolUpdate.refused(<first id>))` |
 	## | 3 | `yes` or `auto` is `Yes` (`Install`) | `Download`: the downloads start, no prompt |
 	## | 4 | The mode is interactive (`Ask`) | `Ask`: one prompt for all ids (`prompt`) |
@@ -101,7 +101,7 @@ ToolUpdate :: [].{
 	## | 6 | No person and no answer (`NeedsConsent`) | `Stop(consent_stop(ids))` (exit 13) |
 	want : { ids : List(Str), auto : [Ask, Yes, No], yes : Bool, mode : Mode } -> [Download, Ask, NeedTty, Stop(Fail)]
 	want = |run| {
-		judge = |id| Consent.required_want({ id, auto: run.auto, mode: run.mode, yes: run.yes, flag: Err(NoFlag) })
+		judge = |id| Consent.tool_want({ id, auto: run.auto, mode: run.mode, yes: run.yes, flag: Err(NoFlag) })
 		match run.ids.find_first(|id| judge(id) == Refuse) {
 			Ok(id) => Stop(Fail.new(Consent, "the compiler ${id} is not installed. Run: tln roc install ${id}."))
 			Err(_) => match run.ids {
