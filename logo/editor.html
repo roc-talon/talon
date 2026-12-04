@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talon logo editor (concept)</title>
+<style>
+  :root { --bg:#f4f2fb; --ink:#2b2140; --line:#d8d0ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; color:var(--ink); background:var(--bg);
+         display:flex; height:100vh; overflow:hidden; }
+  #stage { flex:1; min-width:0; position:relative; }
+  #canvas { width:100%; height:100%; display:block; touch-action:none; user-select:none; }
+  #side { width:270px; padding:12px; border-left:1px solid var(--line); background:#fff; overflow:auto; }
+  h1 { font-size:15px; margin:0 0 8px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:#7a6f96; margin:14px 0 6px; }
+  button { font:inherit; padding:4px 9px; border:1px solid #c9bfe6; background:#f7f4ff; border-radius:5px; cursor:pointer; }
+  button:hover { background:#ece5ff; }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  label.t { display:flex; gap:6px; align-items:center; margin:3px 0; }
+  .tri { display:flex; align-items:center; gap:6px; padding:3px 4px; border-radius:5px; }
+  .tri.sel { background:#efe8ff; outline:1px solid #b9a5f2; }
+  .tri .name { flex:1; cursor:pointer; }
+  .tri .warn { color:#c0392b; font-size:11px; }
+  .tri button { padding:0 5px; }
+  input[type=color] { width:28px; height:22px; padding:0; border:1px solid #c9bfe6; background:none; }
+  #preview { display:flex; gap:10px; align-items:flex-end; }
+  #preview svg { background:var(--bg); border:1px solid var(--line); }
+  #status { font-size:11px; color:#7a6f96; margin-top:10px; word-break:break-all; }
+  .vdot { cursor:grab; }
+  .vdot:active { cursor:grabbing; }
+  .poly { cursor:pointer; }
+  #test { white-space:pre-wrap; font:11px monospace; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 832">
+    <image id="underlay" href="logo-concept.png" x="0" y="0" width="924" height="832" opacity="0.3"/>
+    <g id="polys"></g>
+    <g id="helper" pointer-events="none"></g>
+    <g id="xdots" pointer-events="none"></g>
+    <g id="vdots"></g>
+  </svg>
+</div>
+<div id="side">
+  <h1>Talon logo editor</h1>
+  <div class="row">
+    <button id="export">Export SVG</button>
+    <button id="undo" disabled>Undo</button>
+    <button id="reset">Reset</button>
+  </div>
+  <h2>Show</h2>
+  <label class="t"><input type="checkbox" id="showLines" checked> red helper lines</label>
+  <label class="t"><input type="checkbox" id="showDots" checked> vertex dots</label>
+  <label class="t"><input type="checkbox" id="showUnder" checked> logo-concept.png underlay</label>
+  <label class="t"><input type="checkbox" id="snap"> snap vertices to whole pixels</label>
+  <h2>Triangles (top of list is drawn on top)</h2>
+  <div id="tris"></div>
+  <h2>Preview</h2>
+  <div id="preview"></div>
+  <div id="status"></div>
+  <div id="test"></div>
+</div>
+<script>
+"use strict";
+// ---- Model (traced from logo/logo-concept.png by logo/src/concept_fit.py) ----
+// vertices: points. A vertex listed in sliders is not free: it slides on the
+// segment between 2 vertices and is stored as t, P = T + t*(Q - T); its x, y in
+// vertices is derived from t (applySliders). lines: vertex-id pairs. triangles: corners are
+// {v: vertexId} or {x: [lineId, lineId]} (intersection of 2 lines).
+// triangles are listed bottom first (z-order).
+const DEFAULT_MODEL = {
+  vertices: {
+    T:[246.5,122.5], L:[40.4,325.6], P:[412.954,456.773], Q:[478.3,588.0], B:[230.3,716.8],
+    C:[287.4,779.5], A1:[695.0,198.0], A2:[834.0,302.0], A3:[780.3,520.0]
+  },
+  // P lies on T-Q (fit: 0.01 px off). Default t is the projection of the fitted P.
+  sliders: { P: { on:["T","Q"], t:0.718094 } },
+  lines: {
+    TL:["T","L"], TP:["T","P"], PQ:["P","Q"], LQ:["L","Q"], PA1:["P","A1"], PA2:["P","A2"],
+    PA3:["P","A3"], QA3:["Q","A3"], A1Q:["A1","Q"], A2B:["A2","B"], PB:["P","B"], PC:["P","C"],
+    BQ:["B","Q"], BC:["B","C"]
+  },
+  triangles: [
+    { id:"claw", name:"back claw",  fill:"#9a66f7", corners:[{v:"B"},{v:"C"},{x:["PC","BQ"]}] },
+    { id:"back", name:"back toe",   fill:"#4a1aa8", corners:[{v:"B"},{x:["PB","LQ"]},{v:"Q"}] },
+    // P always lies on side T-Q, so the leg is the strict triangle T-L-Q.
+    { id:"leg",  name:"leg",        fill:"#7c38f5", corners:[{v:"T"},{v:"L"},{v:"Q"}] },
+    { id:"toe3", name:"lower toe",  fill:"#a273f8", corners:[{v:"P"},{v:"A3"},{v:"Q"}] },
+    { id:"toe2", name:"middle toe", fill:"#5b23d0", corners:[{v:"P"},{v:"A2"},{x:["A2B","PA3"]}] },
+    { id:"toe1", name:"upper toe",  fill:"#b994fa", corners:[{v:"P"},{v:"A1"},{x:["A1Q","PA2"]}] }
+  ]
+};
+const STORE_KEY = "talon-logo-editor-concept";
+const OLD_STORE_KEY = "talon-logo-editor-" + "trace" + "3"; // read once as a fallback, so saved edits are kept
+const TEST = new URLSearchParams(location.search).has("test");
+const SEAM = 0.5;          // same-colour stroke that hides anti-alias seams
+const FAR = 1e5;           // an intersection farther than this counts as "at infinity"
+const T_MARGIN = 0.02;     // a sliding vertex stays in [T_MARGIN, 1 - T_MARGIN] of its segment
+
+const clone = o => JSON.parse(JSON.stringify(o));
+let model = clone(DEFAULT_MODEL);
+if (!TEST) {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem(OLD_STORE_KEY));
+    if (s && s.vertices && s.triangles) model = migrate(s);
+  } catch (e) { /* ignore bad storage */ }
+}
+applySliders();
+let selected = null;
+const undoStack = [];
+
+// ---- Sliding vertices ----
+const clampT = t => Math.min(1 - T_MARGIN, Math.max(T_MARGIN, isFinite(t) ? t : 0.5));
+// t of the projection of point p onto the line a-b (unclamped).
+function projectT(p, a, b) {
+  const dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy;
+  return L2 ? ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / L2 : 0.5;
+}
+function applySliders() {
+  for (const id in (model.sliders || {})) {
+    const sl = model.sliders[id], a = model.vertices[sl.on[0]], b = model.vertices[sl.on[1]];
+    model.vertices[id] = [a[0] + sl.t*(b[0]-a[0]), a[1] + sl.t*(b[1]-a[1])];
+  }
+}
+// Older saved states have a free P and a 4-corner leg: project P onto T-Q and make the leg T-L-Q.
+function migrate(s) {
+  if (!s.sliders) {
+    s.sliders = clone(DEFAULT_MODEL.sliders);
+    for (const id in s.sliders) {
+      const sl = s.sliders[id], p = s.vertices[id], a = s.vertices[sl.on[0]], b = s.vertices[sl.on[1]];
+      if (p && a && b) sl.t = clampT(projectT(p, a, b));
+    }
+  }
+  const leg = s.triangles.find(t => t.id === "leg");
+  if (leg) leg.corners = leg.corners.filter(c => c.v !== "P");
+  return s;
+}
+
+// ---- Geometry ----
+function intersect(l1, l2) {
+  const a = model.vertices[model.lines[l1][0]], b = model.vertices[model.lines[l1][1]];
+  const c = model.vertices[model.lines[l2][0]], d = model.vertices[model.lines[l2][1]];
+  const rx = b[0]-a[0], ry = b[1]-a[1], sx = d[0]-c[0], sy = d[1]-c[1];
+  const den = rx*sy - ry*sx;
+  const scale = Math.hypot(rx, ry) * Math.hypot(sx, sy);
+  if (!scale || Math.abs(den) < 1e-9 * scale) return null;      // parallel or zero-length line
+  const t = ((c[0]-a[0])*sy - (c[1]-a[1])*sx) / den;
+  const p = [a[0] + t*rx, a[1] + t*ry];
+  if (!isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[0]) > FAR || Math.abs(p[1]) > FAR) return null;
+  return p;
+}
+function cornerPoint(c) { return c.v !== undefined ? model.vertices[c.v].slice() : intersect(c.x[0], c.x[1]); }
+// Returns [{tri, pts}] with pts null when a corner is at infinity.
+function polygons() {
+  return model.triangles.map(tri => {
+    const pts = tri.corners.map(cornerPoint);
+    return { tri, pts: pts.some(p => !p) ? null : pts };
+  });
+}
+const fmt = v => (Math.round(v*10)/10).toString();
+const ptsAttr = pts => pts.map(p => fmt(p[0]) + "," + fmt(p[1])).join(" ");
+
+// ---- Export ----
+function exportSVG() {
+  const polys = polygons().filter(p => p.pts);
+  if (!polys.length) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>\n';
+  let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
+  for (const p of polys) for (const [x,y] of p.pts) { x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
+  x0 = Math.floor(x0-1); y0 = Math.floor(y0-1); x1 = Math.ceil(x1+1); y1 = Math.ceil(y1+1);
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}">`];
+  for (const p of polys) {
+    const f = p.tri.fill;
+    out.push(`  <polygon points="${ptsAttr(p.pts)}" fill="${f}" stroke="${f}" stroke-width="${SEAM}" stroke-linejoin="round"/>`);
+  }
+  out.push("</svg>");
+  return out.join("\n") + "\n";
+}
+function download() {
+  const blob = new Blob([exportSVG()], { type: "image/svg+xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "talon-logo.svg";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---- Rendering ----
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function render() {
+  const polys = polygons();
+  const gp = $("polys"); gp.textContent = "";
+  for (const p of polys) {
+    if (!p.pts) continue;
+    const e = el("polygon", { points: ptsAttr(p.pts), fill: p.tri.fill, stroke: p.tri.fill,
+      "stroke-width": SEAM, "stroke-linejoin": "round", class: "poly", "data-id": p.tri.id }, gp);
+    e.addEventListener("click", () => select(p.tri.id, true));
+  }
+  if (selected) {
+    const p = polys.find(q => q.tri.id === selected);
+    if (p && p.pts) el("polygon", { points: ptsAttr(p.pts), fill: "none", stroke: "#ffd23f",
+      "stroke-width": 2, "stroke-dasharray": "6 4", "pointer-events": "none" }, gp);
+  }
+  const gh = $("helper"); gh.textContent = "";
+  if ($("showLines").checked) {
+    for (const id in model.lines) {
+      const [a, b] = model.lines[id].map(v => model.vertices[v]);
+      el("line", { x1:a[0], y1:a[1], x2:b[0], y2:b[1], stroke:"#e01b24", "stroke-width":1.2, opacity:0.85 }, gh);
+    }
+  }
+  if (drag && model.sliders && model.sliders[drag.id]) {          // faint guide while a sliding vertex is dragged
+    const [a, b] = model.sliders[drag.id].on.map(v => model.vertices[v]);
+    el("line", { x1:a[0], y1:a[1], x2:b[0], y2:b[1], stroke:"#111", "stroke-width":1, "stroke-dasharray":"5 4", opacity:0.45 }, gh);
+  }
+  const gx = $("xdots"); gx.textContent = "";
+  const gv = $("vdots"); gv.textContent = "";
+  if ($("showDots").checked) {
+    const seen = new Set();
+    for (const t of model.triangles) for (const c of t.corners) {
+      if (!c.x) continue;
+      const key = c.x.slice().sort().join("|"); if (seen.has(key)) continue; seen.add(key);
+      const p = intersect(c.x[0], c.x[1]);
+      if (p) el("circle", { cx:p[0], cy:p[1], r:4, fill:"none", stroke:"#e01b24", "stroke-width":1.5 }, gx);
+    }
+  }
+  for (const id in model.vertices) {
+    const [x, y] = model.vertices[id];
+    const g = el("g", { class: "vdot", "data-v": id }, gv);
+    el("circle", { cx:x, cy:y, r:14, fill:"transparent" }, g);          // large touch target
+    const sliding = model.sliders && model.sliders[id];
+    if ($("showDots").checked) {
+      if (sliding) el("circle", { cx:x, cy:y, r:5.5, fill:"#fff", stroke:"#111", "stroke-width":2.5 }, g);   // hollow ring: slides on a line
+      else el("circle", { cx:x, cy:y, r:5, fill:"#111", stroke:"#fff", "stroke-width":1.5 }, g);
+      const t = el("text", { x:x+8, y:y-8, "font-size":13, fill:"#111", "pointer-events":"none" }, g);
+      t.textContent = id;
+    }
+    g.addEventListener("pointerdown", ev => startDrag(ev, id));
+  }
+  $("underlay").style.display = $("showUnder").checked ? "" : "none";
+  renderSide(polys);
+  renderPreview();
+  $("undo").disabled = !undoStack.length;
+}
+function renderSide(polys) {
+  const box = $("tris");
+  // keep the color inputs if the list is unchanged, so an open picker is not destroyed
+  const sig = model.triangles.map(t => t.id).join(",") + "|" + selected;
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig; box.textContent = "";
+    const list = model.triangles.slice().reverse();               // top first
+    for (const t of list) {
+      const row = document.createElement("div");
+      row.className = "tri" + (t.id === selected ? " sel" : ""); row.dataset.id = t.id;
+      row.innerHTML = `<input type="color"><span class="name"></span><span class="warn"></span>
+        <button title="up (draw later)">&#9650;</button><button title="down (draw earlier)">&#9660;</button>`;
+      const [col, name, , up, down] = row.children;
+      col.value = t.fill; name.textContent = t.name;
+      col.addEventListener("input", () => { pushUndo(); t.fill = col.value; changed(); });
+      name.addEventListener("click", () => select(t.id, false));
+      up.addEventListener("click", () => move(t.id, +1));
+      down.addEventListener("click", () => move(t.id, -1));
+      box.appendChild(row);
+    }
+  }
+  for (const p of polys) {
+    const row = box.querySelector(`[data-id="${p.tri.id}"]`);
+    if (!row) continue;
+    row.querySelector(".warn").textContent = p.pts ? "" : "at infinity";
+    const c = row.querySelector("input"); if (c.value !== p.tri.fill) c.value = p.tri.fill;
+  }
+}
+function renderPreview() {
+  const svg = exportSVG();
+  const box = $("preview");
+  box.innerHTML = `<div>${svg.replace("<svg ", '<svg width="32" height="32" ')}<br>32 px</div>` +
+                  `<div>${svg.replace("<svg ", '<svg width="96" height="96" ')}<br>96 px</div>`;
+}
+
+// ---- Interaction ----
+function select(id, openPicker) {
+  selected = id; render();
+  if (openPicker) {
+    const c = document.querySelector(`#tris [data-id="${id}"] input`);
+    if (c) c.click();
+  }
+}
+function move(id, dir) {
+  const i = model.triangles.findIndex(t => t.id === id), j = i + dir;
+  if (j < 0 || j >= model.triangles.length) return;
+  pushUndo();
+  const t = model.triangles; [t[i], t[j]] = [t[j], t[i]];
+  changed();
+}
+function pushUndo() { undoStack.push(clone(model)); if (undoStack.length > 200) undoStack.shift(); }
+function changed() {
+  if (!TEST) { try { localStorage.setItem(STORE_KEY, JSON.stringify(model)); } catch (e) {} }
+  render();
+}
+function svgPoint(ev) {
+  const svg = $("canvas"), m = svg.getScreenCTM().inverse();
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m);
+  return [p.x, p.y];
+}
+function moveVertex(id, x, y) {
+  if ($("snap").checked) { x = Math.round(x); y = Math.round(y); }
+  const sl = model.sliders && model.sliders[id];
+  if (sl) sl.t = clampT(projectT([x, y], model.vertices[sl.on[0]], model.vertices[sl.on[1]]));
+  else model.vertices[id] = [Math.round(x*100)/100, Math.round(y*100)/100];
+  applySliders();
+}
+let drag = null;
+function startDrag(ev, id) {
+  ev.preventDefault();
+  pushUndo();
+  const [px, py] = svgPoint(ev), [vx, vy] = model.vertices[id];
+  drag = { id, dx: vx - px, dy: vy - py, pointer: ev.pointerId };
+  try { $("canvas").setPointerCapture(ev.pointerId); } catch (e) { /* synthetic events have no live pointer */ }
+}
+$("canvas").addEventListener("pointermove", ev => {
+  if (!drag || ev.pointerId !== drag.pointer) return;
+  const [px, py] = svgPoint(ev);
+  moveVertex(drag.id, px + drag.dx, py + drag.dy);
+  render();
+});
+function endDrag(ev) {
+  if (!drag || ev.pointerId !== drag.pointer) return;
+  drag = null; changed();
+}
+$("canvas").addEventListener("pointerup", endDrag);
+$("canvas").addEventListener("pointercancel", endDrag);
+$("export").addEventListener("click", download);
+$("undo").addEventListener("click", () => { if (undoStack.length) { model = undoStack.pop(); applySliders(); changed(); } });
+$("reset").addEventListener("click", () => { pushUndo(); model = clone(DEFAULT_MODEL); applySliders(); selected = null; changed(); });
+for (const id of ["showLines", "showDots", "showUnder", "snap"]) $(id).addEventListener("change", render);
+document.addEventListener("keydown", ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "z") { ev.preventDefault(); $("undo").click(); }
+});
+
+// Hook for tests and the console.
+window.talon = { get model() { return model; }, polygons, intersect, exportSVG, moveVertex, render, DEFAULT_MODEL };
+render();
+
+// ---- Self test: open editor.html?test ----
+if (TEST) {
+  const log = [], ok = (c, msg) => { log.push((c ? "PASS " : "FAIL ") + msg); return c; };
+  const ptsOf = id => JSON.stringify(polygons().find(p => p.tri.id === id).pts);
+  let all = true;
+  // 1. A drag through real pointer events moves A1; toe1 (corner X = A1Q x PA2) changes; toe3 does not.
+  const before1 = ptsOf("toe1"), before3 = ptsOf("toe3"), beforeLegDom = $("polys").innerHTML;
+  const dot = document.querySelector('[data-v="A1"] circle');
+  const r = dot.getBoundingClientRect(), cx = r.x + r.width/2, cy = r.y + r.height/2;
+  const opt = (x, y) => ({ bubbles:true, clientX:x, clientY:y, pointerId:1, isPrimary:true, pointerType:"mouse" });
+  dot.dispatchEvent(new PointerEvent("pointerdown", opt(cx, cy)));
+  $("canvas").dispatchEvent(new PointerEvent("pointermove", opt(cx - 40, cy + 30)));
+  $("canvas").dispatchEvent(new PointerEvent("pointerup", opt(cx - 40, cy + 30)));
+  const a1 = model.vertices.A1;
+  all &= ok(Math.abs(a1[0] - DEFAULT_MODEL.vertices.A1[0]) > 5, `pointer drag moved A1 to ${a1}`);
+  all &= ok(ptsOf("toe1") !== before1, "toe1 changed after the drag: " + ptsOf("toe1"));
+  all &= ok(ptsOf("toe3") === before3, "toe3 did not change");
+  all &= ok($("polys").innerHTML !== beforeLegDom, "the SVG on screen changed");
+  // 2. Programmatic move of P: all 6 triangles and the intersections follow.
+  const beforeAll = polygons().map(p => JSON.stringify(p.pts));
+  moveVertex("P", 430, 440); render();
+  const afterAll = polygons().map(p => JSON.stringify(p.pts));
+  const legI = model.triangles.findIndex(t => t.id === "leg");
+  all &= ok(afterAll.every((s, i) => (i === legI) === (s === beforeAll[i])), "moving P changes the 5 triangles at P; the leg T-L-Q stays");
+  // 3. Near-parallel lines: make A1Q parallel to PA2, then nearly parallel. No crash, no NaN.
+  const P = model.vertices.P, A2 = model.vertices.A2, Q = model.vertices.Q;
+  moveVertex("A1", Q[0] + (A2[0]-P[0]), Q[1] + (A2[1]-P[1])); render();
+  all &= ok(intersect("A1Q", "PA2") === null, "parallel lines give no intersection");
+  all &= ok(polygons().find(p => p.tri.id === "toe1").pts === null, "toe1 is skipped while at infinity");
+  moveVertex("A1", Q[0] + (A2[0]-P[0]) + 1e-7, Q[1] + (A2[1]-P[1])); render();
+  all &= ok(!/NaN|Infinity/.test(exportSVG() + $("canvas").innerHTML), "nearly parallel: no NaN or Infinity in the SVG");
+  // 4. Export from the default model is valid SVG with 6 polygons and nothing else.
+  // 5. P slides on T-Q.
+  model = clone(DEFAULT_MODEL); applySliders(); render();
+  const onTQ = () => {          // distance of P from line T-Q, relative to |TQ|
+    const [T, Q, P] = ["T","Q","P"].map(k => model.vertices[k]);
+    const dx = Q[0]-T[0], dy = Q[1]-T[1], L = Math.hypot(dx, dy);
+    return Math.abs((P[0]-T[0])*dy - (P[1]-T[1])*dx) / L / L;
+  };
+  all &= ok(onTQ() < 1e-6, "default P is on T-Q");
+  {
+    const pd = document.querySelector('[data-v="P"] circle').getBoundingClientRect();
+    const px = pd.x + pd.width/2, py = pd.y + pd.height/2;
+    document.querySelector('[data-v="P"] circle').dispatchEvent(new PointerEvent("pointerdown", opt(px, py)));
+    $("canvas").dispatchEvent(new PointerEvent("pointermove", opt(px - 80, py - 40)));   // pull P off the line
+    all &= ok(onTQ() < 1e-6, `pointer drag of P off the line: P stays on T-Q (rel ${onTQ().toExponential(1)})`);
+    all &= ok(Math.abs(model.sliders.P.t - DEFAULT_MODEL.sliders.P.t) > 0.01, `the drag changed t to ${model.sliders.P.t.toFixed(4)}`);
+    all &= ok(/stroke-dasharray="5 4"/.test($("helper").innerHTML), "a guide along T-Q shows while P is dragged");
+    $("canvas").dispatchEvent(new PointerEvent("pointerup", opt(px - 80, py - 40)));
+  }
+  const t0 = model.sliders.P.t;
+  moveVertex("T", 200, 160); render();
+  all &= ok(onTQ() < 1e-6 && model.sliders.P.t === t0, "moving T: P stays on T-Q with the same t");
+  moveVertex("Q", 520, 610); render();
+  all &= ok(onTQ() < 1e-6 && model.sliders.P.t === t0, "moving Q: P stays on T-Q with the same t");
+  moveVertex("P", -5000, -5000);
+  all &= ok(model.sliders.P.t === T_MARGIN, "t is clamped at the T end: " + model.sliders.P.t);
+  moveVertex("P", 5000, 9000);
+  all &= ok(model.sliders.P.t === 1 - T_MARGIN, "t is clamped at the Q end: " + model.sliders.P.t);
+  const old = clone(DEFAULT_MODEL); delete old.sliders; old.vertices.P = [420, 450];
+  old.triangles.find(t => t.id === "leg").corners.push({v:"P"});
+  const mig = migrate(old);
+  all &= ok(mig.sliders && Math.abs(mig.sliders.P.t - projectT([420,450], old.vertices.T, old.vertices.Q)) < 1e-12
+            && mig.triangles.find(t => t.id === "leg").corners.length === 3, "an old saved state with a free P migrates (t " + mig.sliders.P.t.toFixed(4) + ")");
+  // 4. Export from the default model is valid SVG with 6 polygons and nothing else.
+  model = clone(DEFAULT_MODEL); applySliders(); render();
+  const svgText = exportSVG();
+  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  all &= ok(!doc.querySelector("parsererror"), "export parses as XML");
+  all &= ok(doc.documentElement.localName === "svg" && doc.documentElement.namespaceURI === NS, "root is svg in the SVG namespace");
+  all &= ok(doc.querySelectorAll("polygon").length === 6 && doc.documentElement.children.length === 6, "export has exactly 6 polygons");
+  all &= ok(!/<(image|line|circle|text|g)\b/.test(svgText), "export has no helper lines, dots or underlay");
+  const vb = doc.documentElement.getAttribute("viewBox").split(" ").map(Number);
+  const want = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="39 121 796 660">
+  <polygon points="230.3,716.8 287.4,779.5 332.4,663.8" fill="#9a66f7" stroke="#9a66f7" stroke-width="0.5" stroke-linejoin="round"/>
+  <polygon points="230.3,716.8 367.4,521.6 478.3,588" fill="#4a1aa8" stroke="#4a1aa8" stroke-width="0.5" stroke-linejoin="round"/>
+  <polygon points="246.5,122.5 40.4,325.6 478.3,588" fill="#7c38f5" stroke="#7c38f5" stroke-width="0.5" stroke-linejoin="round"/>
+  <polygon points="413,456.8 780.3,520 478.3,588" fill="#a273f8" stroke="#a273f8" stroke-width="0.5" stroke-linejoin="round"/>
+  <polygon points="413,456.8 834,302 569.5,483.7" fill="#5b23d0" stroke="#5b23d0" stroke-width="0.5" stroke-linejoin="round"/>
+  <polygon points="413,456.8 695,198 586.7,392.9" fill="#b994fa" stroke="#b994fa" stroke-width="0.5" stroke-linejoin="round"/>
+</svg>
+`;
+  all &= ok(svgText === want, "default export equals default model export (without comments)");
+  all &= ok(vb[0] === 39 && vb[1] === 121 && vb[2] === 796 && vb[3] === 660, "tight viewBox " + vb.join(" "));
+  // leave a moved state on screen for the screenshot
+  moveVertex("A1", 640, 240); moveVertex("C", 330, 800); moveVertex("P", 380, 400); selected = "toe1"; render();
+  log.push("", "export:", svgText);
+  $("test").textContent = (all ? "ALL PASS" : "SOME FAIL") + "\n" + log.join("\n");
+  document.title = all ? "TEST PASS" : "TEST FAIL";
+}
+</script>
+</body>
+</html>

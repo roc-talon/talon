@@ -1,9 +1,13 @@
-# Talon
+<p align="center"><img src="logo/talon-logo.svg" alt="Talon logo" width="160"></p>
+
+<h1 align="center">Talon</h1>
+
+<p align="center"><code>tln</code>: community package and compiler manager for Roc</p>
 
 [![ci](https://github.com/roc-talon/talon/actions/workflows/ci.yml/badge.svg)](https://github.com/roc-talon/talon/actions/workflows/ci.yml)
 [![License: UPL-1.0](https://img.shields.io/badge/license-UPL--1.0-blue.svg)](LICENSE)
 
-**Talon is a package manager and compiler manager for [Roc](https://www.roc-lang.org).** Its command is `tln`.
+**Talon is a community package manager and compiler manager for [Roc](https://www.roc-lang.org).** Its command is `tln`. Talon is not affiliated with or endorsed by the Roc core team.
 
 Roc pins packages by URL and hash in the app header, and it changes fast between compiler builds. Talon takes care of the hard part: it finds a compiler, a platform and a set of packages that work together, writes them into your header, and makes sure that every machine builds with exactly that compiler. It also installs and switches Roc compilers (releases and nightlies), and installs Roc apps as command-line tools.
 
