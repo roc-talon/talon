@@ -75,7 +75,7 @@ R-FL12: Command flags. A flag on a command that this table does not name for it 
 | --- | --- | --- |
 | `--as <alias>` | `install`, `add` with one name (2 or more names: exit code 2), `tool install` (the binary name) | section 2, 6.4 |
 | `--no-pin` | `install`, `add`, `update` with an exact version | section 2 |
-| `--platform` | `install`, `add` (the ref is the platform), `init` (the platform of the template, with an optional exact version: R-IN9) | sections 2, 5 |
+| `--platform` | `install`, `add` (the ref is the platform; `--platform=<ref>` also, R-AD29), `init` (the platform of the template, with an optional exact version: R-IN9) | sections 2, 5 |
 | `--ci github\|none` | `init` | section 5 |
 | `--git` | `tool install`, `x`, `roc install`, `roc default` | section 2 |
 | `--path <dir>` | `tool install`, `x`, with a git ref | 6.4 |
@@ -754,7 +754,7 @@ R-AD28: An exact version is a hard pin by default. This keeps Resolution 1 consi
 
 ### `tln add --platform`
 
-R-AD29: `tln add --platform owner/repo[@sel]` sets the platform. A header has one platform (R-C3).
+R-AD29: `tln add --platform owner/repo[@sel]` sets the platform. A header has one platform (R-C3). `--platform=owner/repo[@sel]` is the same as `--platform owner/repo[@sel]` (Design Q678): the value is the platform ref. Without `=`, `--platform` takes no value and marks the operand.
 
 | # | Case | Talon does |
 | --- | --- | --- |
@@ -1500,6 +1500,7 @@ The release is made by one workflow, `.github/workflows/release.yml`:
 | # | Rule |
 | --- | --- |
 | R-S7 | The workflow runs on a push of a tag `v<X.Y.Z>` only: no branch, no pull request, no schedule, no manual run. The top-level permission is `contents: read`. Job `build`: a matrix of 5 entries (`x64musl` and `arm64musl` on a Linux runner, `x64mac` and `arm64mac` on a macOS runner, `x64win` on a Windows runner: the other systems cannot link, `research/release-targets/`). A guard step fails the job when the tag is not `v` and `Help.version`, the constant in `cli/lib/Help.roc`: a release is a commit that sets it, then the tag. Each job gets the compiler as `ci.yml` does, and runs `roc build cli/main.roc --opt=speed --target=<target>`. Job `publish` (needs `build`, the only job with write rights: `contents: write`, `id-token: write`, `attestations: write`): it runs `install/test.sh` and `install/test.ps1 -Only Parse`, makes `sha256sums.txt`, attests the binaries (`actions/attest-build-provenance`), and runs `gh release create --verify-tag` with the 5 binaries (R-IS2), `sha256sums.txt`, `install.sh` and `install.ps1`. Each action has a pinned version. `ci.yml` runs the install tests on each push and pull request: `install/test.sh` on Linux and macOS, `install/test.ps1` on Windows PowerShell 5.1 and PowerShell 7. (Design Q656) |
+| R-S8 | The self-update and uninstall contract is fixed for all releases, as R-CC2 is for temp names: each released `tln` depends on it (Design Q682). Its items: the repository `roc-talon/talon`; release tags `v<X.Y.Z>` that are not drafts or prereleases; the asset names `tln-<target>` (with `.exe` on Windows); `sha256sums.txt` with `<hex> <name>` lines; the attestation that `gh attestation verify --repo roc-talon/talon` reads; a new binary that exits 0 on `--version`; the install path `<data>/bin/tln`; and the profile marker `# talon: added by tln setup` (R-ST4, R-RM8). A release can add an item, and never changes or removes one: for example it keeps publishing `tln-<target>` beside a new asset name, and recognizes the old marker forever. A move of the repository needs GitHub redirects or a last bridge release that still has the old items. |
 
 The install scripts follow these rules:
 
