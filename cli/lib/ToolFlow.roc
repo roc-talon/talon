@@ -1,4 +1,5 @@
 import Args
+import Bird
 import BuildSkip
 import BuildTarget
 import Clock
@@ -500,5 +501,9 @@ print! = |fx, args, done| {
 	shown.out!(ToolInstall.report({ how: done.how, key: done.key, name: done.name, version: done.version }))
 	if args.json {
 		fx.out!(Out.json_ok({ command: args.typed, data: ToolInstall.data(done) }))
+	}
+	# Slice 289 (R-SY1, R-SY29, R-SY31): `tool snatch` (and `twig snatch`) names the tool and its version when it installed or replaced it.
+	if args.command == ["tool", "install"] and done.how != Present and Bird.themed(args) {
+		fx.out!(Bird.lines([Snatched(done.key, done.version)]))
 	}
 }

@@ -1,5 +1,6 @@
 import Add
 import Args
+import Bird
 import CacheClean
 import CacheGc
 import CacheShow
@@ -76,7 +77,9 @@ Run :: [].{
 		words = fx.args!()
 		# Slice 262a (R-CM26, R-CM27, Q262-7): `--help`, `-h` and `help <command>` print the text of the command; an unknown word is exit 2 with the hint.
 		asked = Help.topic(words)
-		route = if (asked == NoHelp) Help.route(words) else Help
+		# Slice 289 (R-SY26): `tln call --help` is the command `call` (it prints the menu). `tln help call` prints the menu too.
+		help_first = words.first() == Ok("help")
+		route = if (asked == Key("call") and !help_first) Command else if (asked == NoHelp) Help.route(words) else Help
 		match route {
 			Help => match asked {
 				Unknown(typed) => {
@@ -84,7 +87,7 @@ Run :: [].{
 					fail!(fx, { command: stop.typed, json: stop.json, fail: stop.fail })
 				}
 				Key(key) => {
-					fx.out!(Help.command(key) ?? Help.usage)
+					fx.out!(if (key == "call") Bird.menu else Help.command(key) ?? Help.usage)
 					0
 				}
 				_ => {
@@ -97,11 +100,18 @@ Run :: [].{
 				0
 			}
 			Command => match Args.parse(words) {
+				# Slice 289 (R-CM26, R-SY26): `--help` wins over a bad flag, so `tln call --bogus --help` prints the menu.
+				Err(_) if asked == Key("call") => {
+					fx.out!(Bird.menu)
+					0
+				}
 				Err(stop) => fail!(fx, { command: stop.typed, json: stop.json, fail: stop.fail })
 				Ok(args) => if args.command.is_empty() {
 					fx.err!(Help.usage)
 					fx.err!("${Fail.new(Usage, "no command").line()}\n")
 					Kind.code(Usage)
+				} else if args.command == ["call"] {
+					call!(fx, args)
 				} else {
 					match check_refs(args) {
 						Err(failure) => fail!(fx, { command: args.typed, json: args.json, fail: failure })
@@ -209,6 +219,30 @@ dispatch! = |fx, args| if args.options.any(|(name, _)| name == "--tool") {
 	ToolUpdateFlow.rebuild!(fx, args)
 } else {
 	fail!(fx, { command: args.typed, json: args.json, fail: Fail.new(Internal, "command '${args.typed}' is not built yet") })
+}
+
+# Slice 289 (R-CM28, R-SY25 to R-SY28): `tln call [<word>]`. No word: the menu. One word: the help of that word, as `tln help <word>`. More: exit 2.
+call! : Fx, Args => I32
+call! = |fx, args| match args.operands {
+	[] => {
+		fx.out!(Bird.menu)
+		0
+	}
+	[word] => match Help.topic(["help", word]) {
+		Key(key) => {
+			fx.out!(if (key == "call") Bird.menu else Help.command(key) ?? Help.usage)
+			0
+		}
+		Unknown(typed) => {
+			stop = Args.unknown_stop(typed.split_on(" "), [])
+			fail!(fx, { command: args.typed, json: args.json, fail: stop.fail })
+		}
+		_ => {
+			fx.out!(Help.usage)
+			0
+		}
+	}
+	many => fail!(fx, { command: args.typed, json: args.json, fail: Fail.new(Usage, "tln call takes one word at most, got ${many.len().to_str()}") })
 }
 
 # W1 to W4: the checks of the operands that need no file and no index (R-SL13). `probe` is not here (R-SC1:

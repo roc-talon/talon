@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Clock
 import Common
 import Download
@@ -316,5 +317,9 @@ print! = |fx, args, done| {
 	}
 	if args.json {
 		fx.out!(Out.json_ok({ command: args.typed, data: Toolchain.data({ id: done.id, item: done.item, how: done.how, default: done.default }) }))
+	}
+	# Slice 289 (R-SY1, R-SY29, R-SY31): `roc snatch` names the compiler id when it installed one (no line for a compiler that was there).
+	if done.how == Installed and Bird.themed(args) {
+		fx.out!(Bird.lines([Snatched(done.id, "")]))
 	}
 }

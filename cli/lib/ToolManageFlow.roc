@@ -1,4 +1,5 @@
 import Args
+import Bird
 import BinRecord
 import BuildSkip
 import Clock
@@ -236,5 +237,9 @@ print! = |fx, args, done| {
 	shown.out!(ToolManage.remove_report(done.tool))
 	if args.json {
 		fx.out!(Out.json_ok({ command: args.typed, data: ToolManage.remove_data(done) }))
+	}
+	# Slice 289 (R-SY6, R-SY29, R-SY31): `tool drop` (and `twig drop`) names the tool.
+	if Bird.themed(args) {
+		fx.out!(Bird.lines([Dropped(done.tool.key)]))
 	}
 }

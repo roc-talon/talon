@@ -15,6 +15,7 @@ package
 		AuditTypes,
 		Base,
 		BinRecord,
+		Bird,
 		BuildFlow,
 		BuildSkip,
 		BuildTarget,

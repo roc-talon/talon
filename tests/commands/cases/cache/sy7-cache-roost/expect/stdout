@@ -1,0 +1,9 @@
+== cache roost
+$HOME/.cache/roc/talon/index (11 B)
+$HOME/.cache/roc/compat-old (10 B)
+$HOME/.cache/roc/files-v2 (500 B)
+total 521 B
+exit 0
+== cache roost --json
+{"schema":1,"command":"cache roost","ok":true,"data":{"items":[{"path":"$HOME/.cache/roc/talon/index","bytes":11},{"path":"$HOME/.cache/roc/compat-old","bytes":10},{"path":"$HOME/.cache/roc/files-v2","bytes":500}],"total":521},"error":null}
+exit 0

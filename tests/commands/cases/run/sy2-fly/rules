@@ -1,0 +1,1 @@
+R-SY2 R-SY12 R-SY15 R-SY16 R-CM19 (slice 289, Design Q676; the world p1 of run/rn5-ok-exit): `fly` is `run`. The program prints, so there is no themed line (R-SY2, R-SY15). The list of scripts, the exit code of a script and `--json` (with `command` as typed, R-SY16) are as for `run`.

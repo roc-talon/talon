@@ -1,0 +1,11 @@
+== swoop acme/foo -- a b
+exit 3
+== swoop acme/foo
+exit 0
+== swoop acme/foo --json
+{"schema":1,"command":"swoop","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"flag '--json' is not for 'x'"}}
+exit 2
+== swoop nope
+exit 2
+== swoop acme/baz -- boom
+exit 18

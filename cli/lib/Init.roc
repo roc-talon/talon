@@ -1,5 +1,6 @@
 import Age
 import Args
+import Bird
 import Clock
 import Common
 import Consent
@@ -314,6 +315,11 @@ after_first! = |fx, args, plan, here| {
 		Written => shown.out!("created .github/workflows/ci.yml\n")
 		Exists => shown.out!("note: .github/workflows/ci.yml exists, not written\n")
 		Skipped => {}
+	}
+	# Slice 289 (R-SY4, R-SY30, Design Q690): `hatch` names the template and the name of the new project (the name of its directory).
+	if Bird.themed(args) {
+		kind = if (plan.template == Package) "package" else "app"
+		fx.out!(Bird.lines([Hatched(kind, Bird.dir_name(here.cwd))]))
 	}
 	# Slice 206i (R-SH4 detail 11, Q541): `init` with a platform sent a closure query, so it sends the queue after its output (the smoke build runs first, R-SM3).
 	ShareHook.send!(fx, done.ran, 0)

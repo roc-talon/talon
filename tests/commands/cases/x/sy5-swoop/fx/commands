@@ -1,0 +1,5 @@
+swoop acme/foo -- a b
+swoop acme/foo
+swoop acme/foo --json
+swoop nope
+swoop acme/baz -- boom

@@ -1,0 +1,28 @@
+== tool roost
+TOOL  NAME      SOURCE                      COMPILER                    TARGET   INSTALLED   LIBS
+foo   acme/foo  1.1.0                       nightly-2026-10-14-38a3029  x64musl  2026-10-01  libm.so.6
+g     acme/g    git main@aaaaaaaa apps/cli  nightly-2026-10-11-1a2b3c4  x64musl  2026-09-02  -
+z     acme/z    2.0.0                       nightly-2026-10-14-38a3029  x64musl  2026-09-03  -
+exit 0
+== tool roost --json
+{"schema":1,"command":"tool roost","ok":true,"data":{"tools":[{"tool":"foo","name":"acme/foo","source":{"kind":"release","version":"1.1.0","url":"https://github.com/acme/foo/releases/download/1.1.0/AL3LZTP3UWR21xDHSrJudR7Cb5ofsXBNqdwip4kv6fVY.tar.zst"},"nightly":"nightly-2026-10-14-38a3029","target":"x64musl","sha256":"0000000000000000000000000000000000000000000000000000000000000000","libs":["libm.so.6"],"installed_at":"2026-10-01T10:00:00Z"},{"tool":"g","name":"acme/g","source":{"kind":"git","commit":"aaaaaaaa5e8a2f4b6c0d9e1a7f3b5c8d2e4f6a1b","ref":"main","path":"apps/cli"},"nightly":"nightly-2026-10-11-1a2b3c4","target":"x64musl","sha256":"0000000000000000000000000000000000000000000000000000000000000000","libs":[],"installed_at":"2026-09-02T08:00:00Z"},{"tool":"z","name":"acme/z","source":{"kind":"release","version":"2.0.0","url":"https://github.com/acme/z/releases/download/2.0.0/BqqXzLarZCK7BStmPqJBFA5mSKhYxcVMmo2CepVZJtEp.tar.zst"},"nightly":"nightly-2026-10-14-38a3029","target":"x64musl","sha256":"0000000000000000000000000000000000000000000000000000000000000000","libs":[],"installed_at":"2026-09-03T08:00:00Z"}]},"error":null}
+exit 0
+== tool drop nope
+exit 2
+== tool drop acme/zzz --json
+{"schema":1,"command":"tool drop","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"'acme/zzz' is not an installed tool. tln tool list shows the installed tools."}}
+exit 2
+== tool drop g --json
+{"schema":1,"command":"tool drop","ok":true,"data":{"tool":"g","name":"acme/g","source":"git","version":null,"removed":["$HOME/.local/share/talon/bin/g"],"kept":["$HOME/.local/bin/g"]},"error":null}
+exit 0
+== tool drop foo
+removed foo 1.1.0 (acme/foo)
+dropped foo
+exit 0
+== tool drop acme/z
+removed z 2.0.0 (acme/z)
+dropped z
+exit 0
+== tool roost
+no tool is installed. Run: tln tool install owner/app
+exit 0

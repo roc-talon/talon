@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Common
 import Download
 import Fail
@@ -180,5 +181,9 @@ print! = |fx, args, plan, run| {
 		}
 		data = ToolGit.data({ how: done.how, key: done.key, name: done.name, ref: plan.source.ref, commit: run.commit, path: plan.path, bin: done.bin, built })
 		fx.out!(Out.json_ok({ command: args.typed, data }))
+	}
+	# Slice 289 (R-SY1, R-SY29, R-SY31): `tool snatch` (and `twig snatch`) names the tool and its version when it installed or replaced it.
+	if args.command == ["tool", "install"] and done.how != Present and Bird.themed(args) {
+		fx.out!(Bird.lines([Snatched(done.key, done.version)]))
 	}
 }

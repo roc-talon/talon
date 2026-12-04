@@ -1,0 +1,4 @@
+roc roost
+roc roost --json
+roc roost env:HOME={w}/home2
+roc roost env:HOME={w}/home3

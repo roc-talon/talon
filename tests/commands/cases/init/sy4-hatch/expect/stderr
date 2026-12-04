@@ -1,0 +1,9 @@
+tln: error[usage]: main.roc is in $PROJECT/i7 already. tln init never overwrites a file.
+downloading nightly-2026-10-12-2a2a2a2 (74.2 MB)
+check: passed
+build: passed
+$PROJECT/i9/main.roc
+  + roc: nightly-2026-10-12-2a2a2a2
+resolved at 2026-10-15T12:00:00Z, 4 probes
+created main.roc
+created .github/workflows/ci.yml

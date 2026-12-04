@@ -1,0 +1,21 @@
+--help
+snatch --help
+help molt
+drop -h
+roost --help
+fly --help
+hatch -h
+swoop --help
+land -h
+tool snatch -h
+tool drop --help
+roc molt -h
+roc roost --help
+cache roost -h
+roc link --help
+upgrade --help
+roc --help
+tool --help
+cache --help
+twig --help
+twig snatch -h

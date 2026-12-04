@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Base
 import Channel
 import ClosureRequest
@@ -932,6 +933,10 @@ print! = |fx, shown, args, done| {
 	if args.json {
 		data = Toolchain.data({ id: done.id, item: done.item, how: done.how, default: done.default })
 		fx.out!(Out.json_ok({ command: args.typed, data: if (done.github) with_compiler(data) else data }))
+	}
+	# Slice 289 (R-SY1, R-SY29, R-SY31): `roc snatch` names the compiler id when it installed one (no line for a compiler that was there).
+	if done.how == Installed and Bird.themed(args) {
+		fx.out!(Bird.lines([Snatched(done.id, "")]))
 	}
 }
 

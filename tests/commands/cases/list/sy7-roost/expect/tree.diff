@@ -1,0 +1,12 @@
+--- home/.cache/roc/packages/HEG5xNs69thgVmqan8u7odZNyn1r8hiuGuYjNo7emYHm/main.roc
++++ home/.cache/roc/packages/HEG5xNs69thgVmqan8u7odZNyn1r8hiuGuYjNo7emYHm/main.roc
+@@ -0,0 +1,5 @@
++package
++	[Lib]
++	{
++		core: "https://github.com/acme/core/releases/download/1.1.0/GFxDoMVtm3uCVP4qTSN11k2YKtzwLWibi2UNecy1KX6a.tar.zst",
++	}
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p2/main.roc","last_use":1792065600}]}

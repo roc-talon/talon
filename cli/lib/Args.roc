@@ -64,6 +64,19 @@ Args := {
 	## `[w]` at the top level, `[group, w]`, or `["roc", "channel", w]`. The answer is the long form with no `tln`.
 	hint_for : List(Str) -> Try(Str, [NoHint])
 	hint_for = |typed| suggest(typed)
+
+	## Slice 289 (R-SY1 to R-SY9, R-SY14): the synonyms of a long form at a level, in the order of the table. The level is `""` (the top level),
+	## `tool`, `roc`, `cache` or `roc channel`: `synonyms("roc", "remove")` is `["drop"]`. `twig` (the synonym of `tool`) is not in it.
+	synonyms : Str, Str -> List(Str)
+	synonyms = |level, long| birds.keep_if(|(_, to, levels)| to == long and levels.contains(level)).map(|(word, _, _)| word)
+
+	## Slice 289 (R-SY15, R-SY29): is the last command word as typed a synonym (`snatch`, `molt`, `drop`, `roost`, `fly`, `hatch`, `swoop`, `land`)?
+	## `twig` alone is not: `tln twig rm foo` is plain. For `roc channel`, the word is the first operand.
+	bird_typed : Args -> Bool
+	bird_typed = |args| {
+		last = if (args.command == ["roc", "channel"]) args.operands.first() ?? "" else args.typed.split_on(" ").last() ?? ""
+		birds.any(|(word, _, _)| word == last)
+	}
 }
 
 run : List(Str) -> Try(Args, Stop)
@@ -137,7 +150,7 @@ word_step = |state, word| match state.cmd {
 		Err(NotCommand) => Err(unknown(state.typed.append(word)))
 	}
 	[first] if !sub_words(first).is_empty() => {
-		sub = long_form(word)
+		sub = level_form(first, word)
 		if sub_words(first).contains(sub) {
 			Ok({ ..state, cmd: [first, sub], typed: state.typed.append(word) })
 		} else {
@@ -210,7 +223,8 @@ suggest : List(Str) -> Try(Str, [NoHint])
 suggest = |typed| match typed.last() {
 	Err(_) => Err(NoHint)
 	Ok(word) => {
-		prefix = typed.drop_last(1)
+		# Slice 289: after `twig` the candidates and the hint are those of `tool` (the hint names the long form, R-SY15).
+		prefix = typed.drop_last(1).map(|w| if (w == "twig") "tool" else w)
 		level = candidates(prefix)
 		path = |long| if (prefix.is_empty()) long else "${Str.join_with(prefix, " ")} ${long}"
 		if prefix.is_empty() and word == "self" {
@@ -305,7 +319,7 @@ command_walk = |cmd, typed, words| match words {
 				}
 			}
 			[first] if !sub_words(first).is_empty() => {
-				sub = long_form(word)
+				sub = level_form(first, word)
 				if sub_words(first).contains(sub) {
 					command_walk([first, sub], typed.append(word), rest)
 				} else {
@@ -357,8 +371,15 @@ apply = |state, name, value| {
 
 # At the end: the command is complete and each flag is allowed for it (A8, R-FL12).
 finish : State -> Try(Args, Stop)
-finish = |state| {
-	key = Str.join_with(state.cmd, " ")
+finish = |raw| {
+	key = Str.join_with(raw.cmd, " ")
+	# Slice 289 (R-SY26): `tln call --help` prints the menu, so `--help` and `-h` are no flags of `call`.
+	is_help = |flag| flag == "--help" or flag == "-h"
+	state = if key == "call" {
+		{ ..raw, checks: raw.checks.drop_if(is_help), options: raw.options.drop_if(|(flag, _)| is_help(flag)) }
+	} else {
+		raw
+	}
 	if state.cmd.len() == 1 and needs_sub(state.cmd.first() ?? "") {
 		Err(usage_stop(state.typed, "command '${key}' needs a subcommand"))
 	} else {
@@ -399,6 +420,26 @@ repeated = |checks| {
 	found.1
 }
 
+# Slice 289 (R-SY1 to R-SY9): the synonym, its long form, and the levels where it is a command word (`""` is the top level).
+birds : List((Str, Str, List(Str)))
+birds = [
+	("snatch", "install", ["", "tool", "roc"]),
+	("fly", "run", [""]),
+	("molt", "update", ["", "tool", "roc"]),
+	("hatch", "init", [""]),
+	("swoop", "x", [""]),
+	("drop", "remove", ["", "tool", "roc", "roc channel"]),
+	("roost", "list", ["", "tool", "roc", "cache", "roc channel"]),
+	("land", "publish", [""]),
+]
+
+# The long form of a word at a level: a synonym of that level (R-SY9), else an alias (R-CM19), else the word.
+level_form : Str, Str -> Str
+level_form = |level, word| match birds.find_first(|(w, _, levels)| w == word and levels.contains(level)) {
+	Ok((_, long, _)) => long
+	Err(_) => long_form(word)
+}
+
 # The verb aliases (R-CM19).
 long_form : Str -> Str
 long_form = |word| match word {
@@ -412,8 +453,12 @@ long_form = |word| match word {
 # The top-level commands of CLI 1, as the long form (slice 055: `path`, R-CM25).
 top_level : Str -> Try(Str, [NotCommand])
 top_level = |word| {
-	long = long_form(word)
-	known = ["init", "install", "remove", "update", "upgrade", "outdated", "why", "probe", "list", "patch", "verify", "path", "run", "x", "publish", "audit", "roc", "tool", "cache", "setup", "yank", "move", "share"]
+	long = match word {
+		"twig" => "tool"
+		_ => level_form("", word)
+	}
+	# Slice 289 (R-CM28): `call` is a command. It is not in the hints (`candidates`, R-SY26).
+	known = ["call", "init", "install", "remove", "update", "upgrade", "outdated", "why", "probe", "list", "patch", "verify", "path", "run", "x", "publish", "audit", "roc", "tool", "cache", "setup", "yank", "move", "share"]
 	if (known.contains(long)) Ok(long) else Err(NotCommand)
 }
 
@@ -447,7 +492,7 @@ allows = |cmd, flag| {
 	one_of = |cmds| cmds.contains(cmd)
 	resolving = one_of(["install", "remove", "update", "upgrade", "verify"])
 	match flag {
-		"--json" => cmd != "x"
+		"--json" => cmd != "x" and cmd != "call"
 		"--yes" | "--offline" | "--quiet" | "--registry" => Bool.True
 		"--file" => one_of(["install", "remove", "update", "upgrade", "outdated", "why", "list", "patch", "probe", "verify", "audit", "publish", "roc use", "path"])
 		"--frozen" | "--no-probe" | "--no-check" | "--snapshot" | "--strategy" => resolving

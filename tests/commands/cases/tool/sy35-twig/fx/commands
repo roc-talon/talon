@@ -1,0 +1,8 @@
+twig roost
+twig roost --json
+twig drop nope
+twig drop acme/zzz --json
+twig drop g --json
+twig drop foo
+twig drop acme/z
+twig roost

@@ -36,7 +36,7 @@ Flags for every command:
 same text
 same text for -h
 Usage: tln roc update [nightly|stable|<channel>]
-Also: tln roc up
+Also: tln roc up, tln roc molt
 
 Install the newest compiler release, and move the global default to it.
 

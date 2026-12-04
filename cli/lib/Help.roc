@@ -318,12 +318,35 @@ arg_text = |key, label| match label {
 }
 
 # The other forms of a command word (R-CM19).
-aliases : Str -> List(Str)
-aliases = |word| match word {
+plain_aliases : Str -> List(Str)
+plain_aliases = |word| match word {
 	"install" => ["add", "i"]
 	"remove" => ["rm"]
 	"list" => ["ls"]
 	"update" => ["up"]
+	_ => []
+}
+
+# The other forms of a command key (R-CM19), then its synonyms at that level (R-SY14, slice 289): `roc list` gives `["ls", "roost"]`.
+aliases : Str -> List(Str)
+aliases = |key| {
+	words = key.split_on(" ")
+	last = words.last() ?? ""
+	level = Str.join_with(words.drop_last(1), " ")
+	plain_aliases(last).concat(Args.synonyms(level, last))
+}
+
+# Slice 289 (R-SY14, Design Q690): the `Also:` line of a group text (`tool` has `twig`), and of `roc channel` (the forms of its words).
+extra_also : Str -> List(Str)
+extra_also = |key| match key {
+	"tool" => ["Also: tln twig"]
+	"roc channel" => {
+		forms = |long| {
+			others = plain_aliases(long).concat(Args.synonyms(key, long)).map(|a| "tln ${key} ${a}")
+			"${Str.join_with(others, ", ")} (for ${long})"
+		}
+		["Also: ${forms("remove")}; ${forms("list")}"]
+	}
 	_ => []
 }
 
@@ -361,15 +384,14 @@ sub_line = |key| {
 		}
 		Err(_) => ""
 	}
-	last = key.split_on(" ").last() ?? ""
-	if (aliases(last).is_empty()) desc else "${desc} (also: ${Str.join_with(aliases(last), ", ")})"
+	if (aliases(key).is_empty()) desc else "${desc} (also: ${Str.join_with(aliases(key), ", ")})"
 }
 
 group_text : Str, Str -> Str
 group_text = |key, desc| {
 	subs = Args.subs(key)
 	lines = [
-		["Usage: tln ${key} <command> [words]", "", "${desc}.", "", "Commands:"],
+		["Usage: tln ${key} <command> [words]"].concat(extra_also(key)).concat(["", "${desc}.", "", "Commands:"]),
 		rows_block(subs.map(|sub| (sub, sub_line("${key} ${sub}")))),
 		["", "Run tln ${key} <command> --help for the usage of one command.", global_line(key)],
 	]
@@ -395,13 +417,11 @@ command_text = |key, one| {
 			"${head}tln ${key}${spaced}"
 		},
 	)
-	words = key.split_on(" ")
-	last = words.last() ?? ""
-	also = if aliases(last).is_empty() {
-		[]
+	front = Str.join_with(key.split_on(" ").drop_last(1), " ")
+	also = if aliases(key).is_empty() {
+		extra_also(key)
 	} else {
-		front = Str.join_with(words.drop_last(1), " ")
-		forms = aliases(last).map(|a| if (front == "") "tln ${a}" else "tln ${front} ${a}")
+		forms = aliases(key).map(|a| if (front == "") "tln ${a}" else "tln ${front} ${a}")
 		["Also: ${Str.join_with(forms, ", ")}"]
 	}
 	arg_block = if one.args.is_empty() {

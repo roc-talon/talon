@@ -1,0 +1,38 @@
+== snatc
+exit 2
+== dro
+exit 2
+== fli
+exit 2
+== mol
+exit 2
+== lan
+exit 2
+== roos
+exit 2
+== scou
+exit 2
+== scout
+exit 2
+== --json scout
+{"schema":1,"command":"scout","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"unknown command 'scout'"}}
+exit 2
+== cache snatch
+exit 2
+== cache drop
+exit 2
+== tool fly
+exit 2
+== tool land --json
+{"schema":1,"command":"tool land","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"unknown command 'tool land'"}}
+exit 2
+== roc hatch
+exit 2
+== roc swoop
+exit 2
+== tool dro
+exit 2
+== roc roos
+exit 2
+== instal
+exit 2

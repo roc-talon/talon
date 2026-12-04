@@ -50,7 +50,7 @@ install_lines = [
 	"Usage: tln install [<name>[@<sel>]...] [flags]",
 	"       tln install --platform <name>[@<sel>] [flags]",
 	"       tln install --tool <owner/app>[@<sel>] [flags]",
-	"Also: tln add, tln i",
+	"Also: tln add, tln i, tln snatch",
 	"",
 	"Add packages, or fetch the closure of the header.",
 	"",
@@ -80,7 +80,7 @@ install_lines = [
 
 roc_update_lines = [
 	"Usage: tln roc update [nightly|stable|<channel>]",
-	"Also: tln roc up",
+	"Also: tln roc up, tln roc molt",
 	"",
 	"Install the newest compiler release, and move the global default to it.",
 	"",
@@ -97,13 +97,13 @@ roc_lines = [
 	"Manage compilers.",
 	"",
 	"Commands:",
-	"  install  Install a compiler: a nightly, a release or a git ref (also: add, i)",
+	"  install  Install a compiler: a nightly, a release or a git ref (also: add, i, snatch)",
 	"  link     Use a local roc build under a name",
 	"  use      Check the project on a compiler and write the roc: pin of the header",
-	"  list     Show the installed compilers (also: ls)",
-	"  remove   Remove one compiler (also: rm)",
+	"  list     Show the installed compilers (also: ls, roost)",
+	"  remove   Remove one compiler (also: rm, drop)",
 	"  default  Set the global default compiler",
-	"  update   Install the newest compiler and move the global default (also: up)",
+	"  update   Install the newest compiler and move the global default (also: up, molt)",
 	"  channel  Add, remove or list compiler channels",
 	"",
 	"Run tln roc <command> --help for the usage of one command.",
@@ -367,4 +367,183 @@ expect {
 	got = ["cache gc", "cache clean"].keep_if(|k| (Help.command(k) ?? "").contains("tln tool remove talon only"))
 	dbg got
 	got == []
+}
+
+# ---- Slice 289 (Design Q676, R-SY1 to R-SY24): the bird synonyms in the help ----
+
+synonyms = ["snatch", "fly", "molt", "hatch", "swoop", "drop", "roost", "land"]
+
+# R-SY13 R-CM26: the general text shows no synonym and no line that points to them. It has the other forms of R-CM19 (`add, i`, `rm`, `up`, `ls`) as before.
+# The text is cut into words at spaces and marks, so `landing` or `island` would not count as `land`.
+expect {
+	cut = [",", ":", "(", ")", ".", "<", ">", "|", "-", "\n", "[", "]", "@", "/", "=", "'"]
+	spaced = cut.fold(Help.usage, |text, mark| text.replace_each(mark, " "))
+	words = spaced.split_on(" ")
+	found = synonyms.keep_if(|s| words.contains(s)).concat(if (words.contains("scout")) ["scout"] else [])
+	dbg found
+	found == [] and Help.usage == text_of(general_lines)
+}
+
+# R-SY14 R-CM26 (TW24 proposal for the order): the `Also:` line of a command lists the other forms of R-CM19 first, then the synonyms, as the design example
+# `(also: add, i, snatch)`. The words that have no synonym (R-SY23: `upgrade`, `outdated`, `why`, `verify`, `probe`, `path`, `audit`, `patch`, `setup`, `yank`, `move`,
+# `share`, `roc use`, `roc default`, `roc link`, `tool rebuild`, `cache gc`, `cache clean`, `cache dir`) have none. `roc channel` is left out (question Q289-3).
+expect {
+	table = [
+		("init", "Also: tln hatch"),
+		("install", "Also: tln add, tln i, tln snatch"),
+		("remove", "Also: tln rm, tln drop"),
+		("update", "Also: tln up, tln molt"),
+		("list", "Also: tln ls, tln roost"),
+		("run", "Also: tln fly"),
+		("x", "Also: tln swoop"),
+		("publish", "Also: tln land"),
+		("roc install", "Also: tln roc add, tln roc i, tln roc snatch"),
+		("roc list", "Also: tln roc ls, tln roc roost"),
+		("roc remove", "Also: tln roc rm, tln roc drop"),
+		("roc update", "Also: tln roc up, tln roc molt"),
+		("tool install", "Also: tln tool add, tln tool i, tln tool snatch"),
+		("tool list", "Also: tln tool ls, tln tool roost"),
+		("tool remove", "Also: tln tool rm, tln tool drop"),
+		("tool update", "Also: tln tool up, tln tool molt"),
+		("cache list", "Also: tln cache ls, tln cache roost"),
+	]
+	also_of = |key| (Help.command(key) ?? "").split_on("\n").keep_if(|l| l.starts_with("Also: "))
+	want_of = |key| match table.find_first(|(k, _)| k == key) {
+		Ok((_, line)) => [line]
+		Err(_) => []
+	}
+	bad = keys.keep_if(|k| k != "roc channel").keep_if(|k| also_of(k) != want_of(k)).map(|k| (k, want_of(k), also_of(k)))
+	dbg bad
+	bad == []
+}
+
+# R-SY14 R-CM26: a group text (`roc`, `tool`, `cache`) puts the synonyms after the other forms in the `(also: ...)` note of a sub word, and only for the sub words of the table.
+expect {
+	rows = [
+		("roc", "install", " (also: add, i, snatch)"),
+		("roc", "list", " (also: ls, roost)"),
+		("roc", "remove", " (also: rm, drop)"),
+		("roc", "update", " (also: up, molt)"),
+		("roc", "link", ""),
+		("roc", "use", ""),
+		("roc", "default", ""),
+		("roc", "channel", ""),
+		("tool", "install", " (also: add, i, snatch)"),
+		("tool", "list", " (also: ls, roost)"),
+		("tool", "update", " (also: up, molt)"),
+		("tool", "rebuild", ""),
+		("tool", "remove", " (also: rm, drop)"),
+		("cache", "gc", ""),
+		("cache", "clean", ""),
+		("cache", "list", " (also: ls, roost)"),
+		("cache", "dir", ""),
+	]
+	note_of = |group, sub| {
+		lines = (Help.command(group) ?? "").split_on("\n").keep_if(|l| l.starts_with("  ${sub} "))
+		match lines {
+			[line] => match line.split_first(" (also:") {
+				Ok({ before: _, after }) => " (also:${after}"
+				Err(_) => ""
+			}
+			_ => "no line"
+		}
+	}
+	bad = rows.keep_if(|(g, s, want)| note_of(g, s) != want).map(|(g, s, want)| (g, s, want, note_of(g, s)))
+	dbg bad
+	bad == []
+}
+
+# R-SY14 R-CM26: `tln snatch --help` prints the help of `install`: the key is the long form. A synonym is not a key of `command`, as an alias is not (R-CM19).
+# R-SY9: at a level where the synonym does not exist the word is unknown. `scout` is reserved and unknown (R-SY22).
+expect {
+	rows = [
+		(["snatch", "--help"], Key("install")),
+		(["help", "snatch"], Key("install")),
+		(["molt", "-h"], Key("update")),
+		(["drop", "--help"], Key("remove")),
+		(["roost", "-h"], Key("list")),
+		(["fly", "--help"], Key("run")),
+		(["hatch", "-h"], Key("init")),
+		(["swoop", "--help"], Key("x")),
+		(["land", "-h"], Key("publish")),
+		(["tool", "snatch", "-h"], Key("tool install")),
+		(["tool", "molt", "--help"], Key("tool update")),
+		(["tool", "drop", "-h"], Key("tool remove")),
+		(["help", "tool", "roost"], Key("tool list")),
+		(["roc", "snatch", "--help"], Key("roc install")),
+		(["roc", "molt", "-h"], Key("roc update")),
+		(["roc", "drop", "-h"], Key("roc remove")),
+		(["roc", "roost", "-h"], Key("roc list")),
+		(["cache", "roost", "--help"], Key("cache list")),
+		(["--json", "snatch", "json", "--as", "j", "--help"], Key("install")),
+		(["snatch", "--bogus", "--help"], Key("install")),
+		(["cache", "snatch", "-h"], Unknown("cache snatch")),
+		(["cache", "drop", "-h"], Unknown("cache drop")),
+		(["tool", "fly", "-h"], Unknown("tool fly")),
+		(["tool", "land", "-h"], Unknown("tool land")),
+		(["roc", "hatch", "-h"], Unknown("roc hatch")),
+		(["scout", "--help"], Unknown("scout")),
+		(["help", "scout"], Unknown("scout")),
+		(["snatch"], NoHelp),
+	]
+	bad = rows.keep_if(|(words, want)| Help.topic(words) != want).map(|(words, want)| (words, want, Help.topic(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY14 R-CM19: `command` takes the long form key only.
+expect {
+	got = synonyms.map(|s| Help.command(s))
+	dbg got
+	got.all(|r| r == Err(Unknown))
+}
+
+# R-SY13 R-SY26 R-CM28: the general text does not show `tln call`. `Help.command` has no key `call`: the menu is its own text (R-SY25).
+expect {
+	cut = [",", ":", "(", ")", ".", "<", ">", "|", "-", "\n", "[", "]", "@", "/", "=", "'"]
+	words = cut.fold(Help.usage, |text, mark| text.replace_each(mark, " ")).split_on(" ")
+	dbg words
+	!words.contains("call") and Help.command("call") == Err(Unknown)
+}
+
+# R-SY14 R-CM26 (Design Q690, a proposal for the text, TW24): the help of `roc channel` names the forms of `remove` and `list` with their synonyms, in one line after the usage lines:
+# the other form first, then the synonym, as in the other `Also:` lines.
+expect {
+	line = "Also: tln roc channel rm, tln roc channel drop (for remove); tln roc channel ls, tln roc channel roost (for list)"
+	lines = (Help.command("roc channel") ?? "").split_on("\n")
+	dbg lines
+	lines.contains(line) and lines.keep_if(|l| l.starts_with("Also:")).len() == 1
+}
+
+# ---- Slice 289 (user decision 2026-12-04): `twig`, a synonym of the `tool` group ----
+
+# R-SY13 R-SY14 R-SY9 (a proposal for the text, TW24): the general text does not show `twig`. The group help of `tool` has the line `Also: tln twig` after its usage line (the form of the `Also:` line of a command).
+# No other group text has it. `twig` is no key of `command`.
+expect {
+	cut = [",", ":", "(", ")", ".", "<", ">", "|", "-", "\n", "[", "]", "@", "/", "=", "'"]
+	words = cut.fold(Help.usage, |text, mark| text.replace_each(mark, " ")).split_on(" ")
+	has_also = |key| (Help.command(key) ?? "").split_on("\n").keep_if(|l| l.starts_with("Also:"))
+	tool_lines = (Help.command("tool") ?? "").split_on("\n")
+	dbg (has_also("tool"), has_also("roc"), has_also("cache"))
+	!words.contains("twig") and has_also("tool") == ["Also: tln twig"] and has_also("roc") == [] and has_also("cache") == []
+		and tool_lines.take_first(2) == ["Usage: tln tool <command> [words]", "Also: tln twig"] and Help.command("twig") == Err(Unknown)
+}
+
+# R-SY14 R-SY9 R-CM26: the words that ask for help through `twig`: the key is the long form. `twig` is unknown at other levels.
+expect {
+	rows = [
+		(["twig", "--help"], Key("tool")),
+		(["help", "twig"], Key("tool")),
+		(["twig", "-h"], Key("tool")),
+		(["twig", "snatch", "-h"], Key("tool install")),
+		(["twig", "roost", "--help"], Key("tool list")),
+		(["help", "twig", "drop"], Key("tool remove")),
+		(["twig", "molt", "-h"], Key("tool update")),
+		(["roc", "twig", "-h"], Unknown("roc twig")),
+		(["cache", "twig", "--help"], Unknown("cache twig")),
+		(["twig", "fly", "-h"], Unknown("twig fly")),
+	]
+	bad = rows.keep_if(|(words, want)| Help.topic(words) != want).map(|(words, want)| (words, want, Help.topic(words)))
+	dbg bad
+	bad == []
 }

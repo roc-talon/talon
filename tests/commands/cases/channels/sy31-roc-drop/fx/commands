@@ -1,0 +1,3 @@
+roc drop reify-2026-11-10-abc1234
+env:HOME={w}/home2 roc drop nightly-2026-10-14-38a3029
+env:HOME={w}/home3 roc rm nightly-2026-10-14-38a3029

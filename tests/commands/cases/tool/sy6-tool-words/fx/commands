@@ -1,0 +1,8 @@
+tool roost
+tool roost --json
+tool drop nope
+tool drop acme/zzz --json
+tool drop g --json
+tool drop foo
+tool drop acme/z
+tool roost

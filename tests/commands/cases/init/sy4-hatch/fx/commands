@@ -1,0 +1,5 @@
+cwd:i1 hatch
+cwd:i6 env:HOME={w}/home6 hatch package
+cwd:i7 env:HOME={w}/home7 hatch
+cwd:i3 env:HOME={w}/home3 hatch app --yes --quiet
+cwd:i9 env:HOME={w}/home9 hatch --json

@@ -1,0 +1,8 @@
+roc channel drop reify
+roc channel drop mine --json
+roc channel roost
+roc channel roost --json
+roc channel snatch mine
+roc channel molt
+roc channel scout
+roc channel snatch --json

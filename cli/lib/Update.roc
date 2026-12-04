@@ -1,5 +1,6 @@
 import AuditResolve
 import Args
+import Bird
 import Common
 import Compiler
 import Consent
@@ -126,6 +127,12 @@ Update :: [].{
 		}
 		if args.json {
 			fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.data(outcome), rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell) }))
+		}
+		# Slice 289 (R-SY3, R-SY29, R-SY30): `molt` names each moved entry by its alias, with the old and the new version, as the last lines.
+		# `init` (`hatch`) and `upgrade` print with this function too: only `update` gets the line.
+		if args.command == ["update"] and Bird.themed(args) {
+			text = Bird.lines(outcome.moved.map(|m| Molted(m.alias, m.from.version, m.to.version)))
+			if (!text.is_empty()) fx.out!(text)
 		}
 	}
 }

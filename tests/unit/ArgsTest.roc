@@ -375,3 +375,334 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# ---- Slice 289 (Design Q676, R-SY1 to R-SY24): the bird synonyms ----
+
+# R-SY1 R-SY2 R-SY3 R-SY4 R-SY5 R-SY6 R-SY7 R-SY8 R-SY9 R-SY16: each synonym is the long form at each level of the table. `command` has the long form,
+# `typed` has the words as typed (R-SY16: `--json` names the command as typed, Q262-8).
+expect {
+	rows = [
+		(["snatch", "json"], Ok((["install"], "snatch", ["json"]))),
+		(["fly", "build"], Ok((["run"], "fly", ["build"]))),
+		(["molt", "json"], Ok((["update"], "molt", ["json"]))),
+		(["hatch", "app"], Ok((["init"], "hatch", ["app"]))),
+		(["swoop", "owner/app"], Ok((["x"], "swoop", ["owner/app"]))),
+		(["drop", "json"], Ok((["remove"], "drop", ["json"]))),
+		(["roost"], Ok((["list"], "roost", []))),
+		(["land"], Ok((["publish"], "land", []))),
+		(["tool", "snatch", "owner/app"], Ok((["tool", "install"], "tool snatch", ["owner/app"]))),
+		(["tool", "molt", "app"], Ok((["tool", "update"], "tool molt", ["app"]))),
+		(["tool", "drop", "app"], Ok((["tool", "remove"], "tool drop", ["app"]))),
+		(["tool", "roost"], Ok((["tool", "list"], "tool roost", []))),
+		(["roc", "snatch", "ref"], Ok((["roc", "install"], "roc snatch", ["ref"]))),
+		(["roc", "molt"], Ok((["roc", "update"], "roc molt", []))),
+		(["roc", "drop", "id"], Ok((["roc", "remove"], "roc drop", ["id"]))),
+		(["roc", "roost"], Ok((["roc", "list"], "roc roost", []))),
+		(["cache", "roost"], Ok((["cache", "list"], "cache roost", []))),
+	]
+	bad = rows.keep_if(|(words, want)| shape(words) != want).map(|(words, want)| (words, want, shape(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY9 R-SY22 R-CM27: a synonym is unknown at a level where its long form does not exist, and at a level that the table does not name.
+# `scout` is reserved and no command (R-SY22). `tln roc channel snatch` is in `ChannelCmd` (L2 case `channels/sy9-channel-words`).
+expect {
+	usage = |json, typed| Err("Usage json=${Str.inspect(json)} typed=${typed}")
+	rows = [
+		(["cache", "snatch"], usage(Bool.False, "cache snatch")),
+		(["cache", "molt"], usage(Bool.False, "cache molt")),
+		(["cache", "drop"], usage(Bool.False, "cache drop")),
+		(["tool", "fly"], usage(Bool.False, "tool fly")),
+		(["tool", "hatch"], usage(Bool.False, "tool hatch")),
+		(["tool", "swoop"], usage(Bool.False, "tool swoop")),
+		(["tool", "land"], usage(Bool.False, "tool land")),
+		(["roc", "fly"], usage(Bool.False, "roc fly")),
+		(["roc", "hatch"], usage(Bool.False, "roc hatch")),
+		(["roc", "swoop"], usage(Bool.False, "roc swoop")),
+		(["roc", "land"], usage(Bool.False, "roc land")),
+		(["scout"], usage(Bool.False, "scout")),
+		(["--json", "scout"], usage(Bool.True, "scout")),
+		(["scout", "json"], usage(Bool.False, "scout")),
+		(["tool", "scout"], usage(Bool.False, "tool scout")),
+		(["roc", "scout"], usage(Bool.False, "roc scout")),
+		(["cache", "scout"], usage(Bool.False, "cache scout")),
+	]
+	only_kind = |words| match view(words) {
+		Ok(_) => Ok({})
+		Err(text) => Err(text)
+	}
+	bad = rows.keep_if(|(words, want)| only_kind(words) != want).map(|(words, want)| (words, want, only_kind(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY10: a synonym is a command word only. As an operand, a flag value or a package name it is only text.
+expect {
+	rows = [
+		(["install", "snatch"], Ok((["install"], "install", ["snatch"]))),
+		(["snatch", "snatch"], Ok((["install"], "snatch", ["snatch"]))),
+		(["remove", "drop"], Ok((["remove"], "remove", ["drop"]))),
+		(["why", "molt"], Ok((["why"], "why", ["molt"]))),
+		(["x", "roost"], Ok((["x"], "x", ["roost"]))),
+	]
+	opts = match view(["install", "json", "--as", "snatch"]) {
+		Ok(a) => Ok((a.command, a.operands, a.options))
+		Err(e) => Err(e)
+	}
+	bad = rows.keep_if(|(words, want)| shape(words) != want).map(|(words, want)| (words, want, shape(words)))
+	dbg (bad, opts)
+	bad == [] and opts == Ok((["install"], ["json"], [("--as", Ok("snatch"))]))
+}
+
+# R-SY11 R-CM19: aliases only. Each long form and each other form stays the same as before the slice.
+expect {
+	rows = [
+		(["install", "json"], Ok((["install"], "install", ["json"]))),
+		(["add", "json"], Ok((["install"], "add", ["json"]))),
+		(["i", "json"], Ok((["install"], "i", ["json"]))),
+		(["rm", "json"], Ok((["remove"], "rm", ["json"]))),
+		(["ls"], Ok((["list"], "ls", []))),
+		(["up"], Ok((["update"], "up", []))),
+		(["run", "build"], Ok((["run"], "run", ["build"]))),
+		(["init"], Ok((["init"], "init", []))),
+		(["x", "owner/app"], Ok((["x"], "x", ["owner/app"]))),
+		(["publish"], Ok((["publish"], "publish", []))),
+		(["tool", "rm", "app"], Ok((["tool", "remove"], "tool rm", ["app"]))),
+	]
+	bad = rows.keep_if(|(words, want)| shape(words) != want).map(|(words, want)| (words, want, shape(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY12: a synonym and its long form take the same flags and operands and give the same result (the same `Args`, the same failures), at each level.
+# The only difference is `typed`. A flag that the long form refuses is refused for the synonym, and the message names the long form (R-SY15, R-CM19).
+expect {
+	pairs = [
+		("snatch", "install", ["json", "--as", "j", "--no-pin", "--dry-run", "--json"]),
+		("snatch", "install", ["--platform", "pf", "--allow-downloads", "--slots", "2"]),
+		("snatch", "install", ["json", "--copy"]),
+		("molt", "update", ["json", "-i", "--strategy", "lowest"]),
+		("molt", "update", ["--tool", "--yes"]),
+		("molt", "update", ["json", "--as", "x"]),
+		("drop", "remove", ["json", "--force", "--file", "a/main.roc"]),
+		("drop", "remove", ["json", "--tool"]),
+		("drop", "remove", ["json", "--as", "x"]),
+		("roost", "list", ["--tree", "--json"]),
+		("roost", "list", ["--frozen"]),
+		("fly", "run", ["build", "--each", "--", "--json"]),
+		("hatch", "init", ["package", "--ci", "none", "--platform", "acme/pf"]),
+		("hatch", "init", ["lib"]),
+		("swoop", "x", ["owner/app", "--", "-i"]),
+		("swoop", "x", ["owner/app", "--json"]),
+		("land", "publish", ["--tag-prefix", "v", "--json"]),
+		("land", "publish", ["--bogus"]),
+	]
+	words_of = |res| match res {
+		Ok(a) => Ok((a.command, a.operands, a.passthrough, a.json, a.yes, a.offline, a.quiet, a.registry, a.file, a.options))
+		Err(e) => Err((e.fail.kind, e.fail.message, e.json))
+	}
+	same = |(syn, long, rest)| words_of(Args.parse([syn].concat(rest))) == words_of(Args.parse([long].concat(rest)))
+	bad = pairs.keep_if(|p| !same(p))
+	dbg bad
+	bad == []
+}
+
+# R-SY12 R-SY15 R-EC2 R-FL12: the failure of a synonym with a flag that the command does not take names the long form, and keeps the words as typed.
+expect {
+	rows = [
+		(["snatch", "json", "--copy"], "flag '--copy' is not for 'install'"),
+		(["drop", "json", "--as", "x"], "flag '--as' is not for 'remove'"),
+		(["molt", "--tree"], "flag '--tree' is not for 'update'"),
+		(["roost", "--force"], "flag '--force' is not for 'list'"),
+		(["tool", "snatch", "--tree"], "flag '--tree' is not for 'tool install'"),
+		(["roc", "drop", "--copy", "id"], "flag '--copy' is not for 'roc remove'"),
+		(["cache", "roost", "--all"], "flag '--all' is not for 'cache list'"),
+		(["swoop", "owner/app", "--json"], "flag '--json' is not for 'x'"),
+		(["hatch", "--bogus"], "flag '--bogus' is not for 'init'"),
+		(["land", "--bogus"], "flag '--bogus' is not for 'publish'"),
+		(["fly", "--bogus"], "flag '--bogus' is not for 'run'"),
+		(["snatch", "json", "--as", "a", "--as", "b"], "flag '--as' is given more than once"),
+	]
+	typed_of = |words| match Args.parse(words) {
+		Ok(_) => "parsed"
+		Err(e) => e.typed
+	}
+	bad = rows.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	typed = [typed_of(["snatch", "json", "--copy"]), typed_of(["tool", "drop", "--tree"]), typed_of(["hatch", "--bogus"])]
+	dbg (bad, typed)
+	bad == [] and typed == ["snatch", "tool drop", "hatch"]
+}
+
+# R-SY18 R-CM27 Q262-1: the typo hints do not use the synonyms as candidates. A word one edit away from a synonym and far from each command and each other form
+# gets no hint (`snatc`, `mol`, `fli`, `roos`, `scou`, `hatc`, `swoo`, `lan`, `dro`). A hint, when there is one, names the long form.
+expect {
+	none = |typed| "unknown command '${typed}'"
+	rows = [
+		(["snatc"], none("snatc")),
+		(["snach"], none("snach")),
+		(["mol"], none("mol")),
+		(["fli"], none("fli")),
+		(["roos"], none("roos")),
+		(["scou"], none("scou")),
+		(["hatc"], none("hatc")),
+		(["swoo"], none("swoo")),
+		(["lan"], none("lan")),
+		(["dro"], none("dro")),
+		(["tool", "snatc"], none("tool snatc")),
+		(["tool", "mol"], none("tool mol")),
+		(["tool", "dro"], none("tool dro")),
+		(["tool", "roos"], none("tool roos")),
+		(["roc", "snatc"], none("roc snatc")),
+		(["roc", "dro"], none("roc dro")),
+		(["cache", "roos"], none("cache roos")),
+		(["scout"], none("scout")),
+	]
+	bad = rows.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY18 R-SY9: the hint of `roc channel` (the word is an operand there, `Args.hint_for` gives the hint) names no synonym and none for a synonym of another level.
+expect {
+	words = [["roc", "channel", "snatch"], ["roc", "channel", "molt"], ["roc", "channel", "roos"], ["roc", "channel", "dro"], ["roc", "channel", "scout"]]
+	got = words.map(|w| Args.hint_for(w))
+	dbg got
+	got.all(|r| r == Err(NoHint))
+}
+
+# R-SY18 R-CM27: the hint of a word that is close to a long form still names the long form, with the synonyms in the list of other forms of a level.
+expect {
+	rows = [
+		(["instal"], "unknown command 'instal' (did you mean 'tln install'?)"),
+		(["lst"], "unknown command 'lst' (did you mean 'tln list'?)"),
+		(["tool", "instal"], "unknown command 'tool instal' (did you mean 'tln tool install'?)"),
+		(["roc", "remov"], "unknown command 'roc remov' (did you mean 'tln roc remove'?)"),
+	]
+	bad = rows.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	dbg bad
+	bad == []
+}
+
+# ---- Slice 289 (Design Q689, R-CM28, R-SY25 to R-SY28): `tln call` ----
+
+# R-CM28 R-SY27: `call` is a command with no sub word. A word after it is an operand (the command code decides: a synonym or a command word prints help, another word is exit 2).
+# R-SY28: the global flags are accepted and change nothing.
+expect {
+	rows = [
+		(["call"], Ok((["call"], "call", []))),
+		(["call", "snatch"], Ok((["call"], "call", ["snatch"]))),
+		(["call", "install"], Ok((["call"], "call", ["install"]))),
+		(["call", "roc"], Ok((["call"], "call", ["roc"]))),
+		(["call", "foo"], Ok((["call"], "call", ["foo"]))),
+		(["call", "a", "b"], Ok((["call"], "call", ["a", "b"]))),
+		(["call", "--yes", "--quiet", "--offline", "--registry", "direct"], Ok((["call"], "call", []))),
+		(["--quiet", "call"], Ok((["call"], "call", []))),
+		(["call", "--help"], Ok((["call"], "call", []))),
+	]
+	bad = rows.keep_if(|(words, want)| shape(words) != want).map(|(words, want)| (words, want, shape(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY28 R-FL12 R-FL1: `tln call` takes no command flag. `--json` is a usage failure (exit 2) before or after the word, with the envelope (json is true).
+# The message follows the one of `x` (a proposal, TW24).
+expect {
+	usage = |json, typed, text| Err("Usage json=${Str.inspect(json)} typed=${typed} ${text}")
+	got = |words| match Args.parse(words) {
+		Ok(_) => Ok({})
+		Err(e) => Err("${Str.inspect(e.fail.kind)} json=${Str.inspect(e.json)} typed=${e.typed} ${e.fail.message}")
+	}
+	rows = [
+		(["call", "--json"], Err("Usage json=True typed=call flag '--json' is not for 'call'")),
+		(["--json", "call"], Err("Usage json=True typed=call flag '--json' is not for 'call'")),
+		(["call", "snatch", "--json"], Err("Usage json=True typed=call flag '--json' is not for 'call'")),
+		(["call", "--as", "x"], Err("Usage json=False typed=call flag '--as' is not for 'call'")),
+		(["call", "--dry-run"], Err("Usage json=False typed=call flag '--dry-run' is not for 'call'")),
+		(["call", "--file", "a/main.roc"], Err("Usage json=False typed=call flag '--file' is not for 'call'")),
+	]
+	_ = usage
+	bad = rows.keep_if(|(words, want)| got(words) != want).map(|(words, want)| (words, want, got(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY26 R-SY18 R-CM27: `call` is not a candidate of a typo hint (a word near it gets no hint), and no hint ever names `tln call`.
+expect {
+	rows = ["cal", "cll", "calll", "ca", "cal l", "clal"]
+	got = rows.map(|w| msg_of([w]))
+	dbg got
+	got == ["unknown command 'cal'", "unknown command 'cll'", "unknown command 'calll'", "unknown command 'ca'", "unknown command 'cal l'", "unknown command 'clal'"]
+}
+
+# ---- Slice 289 (Design Q689 follow-up, user decision 2026-12-04): `twig`, a synonym of the `tool` group ----
+
+# R-SY9 R-SY31 R-SY16 R-CM19: `twig` is `tool` at the top level, with every sub word, alias and synonym of `tool`. `command` has the long form, `typed` has the words as typed.
+expect {
+	rows = [
+		(["twig", "snatch", "foo"], Ok((["tool", "install"], "twig snatch", ["foo"]))),
+		(["twig", "install", "foo"], Ok((["tool", "install"], "twig install", ["foo"]))),
+		(["twig", "add", "foo"], Ok((["tool", "install"], "twig add", ["foo"]))),
+		(["twig", "i", "foo"], Ok((["tool", "install"], "twig i", ["foo"]))),
+		(["twig", "list"], Ok((["tool", "list"], "twig list", []))),
+		(["twig", "ls"], Ok((["tool", "list"], "twig ls", []))),
+		(["twig", "roost"], Ok((["tool", "list"], "twig roost", []))),
+		(["twig", "update", "foo"], Ok((["tool", "update"], "twig update", ["foo"]))),
+		(["twig", "up", "foo"], Ok((["tool", "update"], "twig up", ["foo"]))),
+		(["twig", "molt", "foo"], Ok((["tool", "update"], "twig molt", ["foo"]))),
+		(["twig", "rebuild"], Ok((["tool", "rebuild"], "twig rebuild", []))),
+		(["twig", "remove", "foo"], Ok((["tool", "remove"], "twig remove", ["foo"]))),
+		(["twig", "rm", "foo"], Ok((["tool", "remove"], "twig rm", ["foo"]))),
+		(["twig", "drop", "foo"], Ok((["tool", "remove"], "twig drop", ["foo"]))),
+		(["--yes", "twig", "roost"], Ok((["tool", "list"], "twig roost", []))),
+	]
+	bad = rows.keep_if(|(words, want)| shape(words) != want).map(|(words, want)| (words, want, shape(words)))
+	dbg bad
+	bad == []
+}
+
+# R-SY9: `twig` is unknown at every level but the top, and a word that `tool` does not take is unknown after it. `twig` alone needs a sub word, as `tool` does.
+expect {
+	rows = [
+		(["roc", "twig"], "unknown command 'roc twig'"),
+		(["cache", "twig"], "unknown command 'cache twig'"),
+		(["tool", "twig"], "unknown command 'tool twig'"),
+		(["twig", "twig"], "unknown command 'twig twig'"),
+		(["twig", "frob"], "unknown command 'twig frob'"),
+		(["twig", "fly"], "unknown command 'twig fly'"),
+		(["twig", "land"], "unknown command 'twig land'"),
+		(["twig"], msg_of(["tool"])),
+	]
+	bad = rows.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	dbg bad
+	bad == [] and msg_of(["tool"]) != ""
+}
+
+# R-SY12 R-SY15: `twig <word>` and `tool <word>` take the same flags, and give the same result. The failure message names the long form.
+expect {
+	pairs = [
+		(["snatch", "owner/app", "--as", "x", "--json"], "install"),
+		(["snatch", "owner/app", "--tree"], "install"),
+		(["roost", "--json"], "list"),
+		(["roost", "--all"], "list"),
+		(["molt", "app", "--from-source"], "update"),
+		(["drop", "app", "--remove-tools", "--dry-run"], "remove"),
+		(["drop", "app", "--force"], "remove"),
+		(["rebuild", "--json"], "rebuild"),
+	]
+	words_of = |res| match res {
+		Ok(a) => Ok((a.command, a.operands, a.passthrough, a.json, a.options))
+		Err(e) => Err((e.fail.kind, e.fail.message, e.json))
+	}
+	bad = pairs.keep_if(|(rest, _)| words_of(Args.parse(["twig"].concat(rest))) != words_of(Args.parse(["tool"].concat(rest))))
+	dbg bad
+	bad == [] and msg_of(["twig", "snatch", "owner/app", "--tree"]) == "flag '--tree' is not for 'tool install'"
+}
+
+# R-SY18 R-SY26 (user decision): a typo near `twig` gets no hint: `twig` is not a candidate.
+expect {
+	rows = ["twg", "twi", "tiwg", "twigg"]
+	got = rows.map(|w| msg_of([w]))
+	dbg got
+	got == ["unknown command 'twg'", "unknown command 'twi'", "unknown command 'tiwg'", "unknown command 'twigg'"]
+}

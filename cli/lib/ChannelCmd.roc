@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Channel
 import Compiler
 import ConfigToml
@@ -39,8 +40,11 @@ ChannelCmd :: [].{
 			["add", .. as rest] => finished!(fx, args, as_typed("add"), add_flow!(fx, args, rest))
 			["rm", .. as rest] => finished!(fx, args, as_typed("rm"), rm_flow!(fx, args, rest))
 			["remove", .. as rest] => finished!(fx, args, as_typed("remove"), rm_flow!(fx, args, rest))
+			# Slice 289 (R-SY6, R-SY7, R-SY9): `drop` and `roost` are the synonyms of `remove` and `list` at this level.
+			["drop", .. as rest] => finished!(fx, args, as_typed("drop"), rm_flow!(fx, args, rest))
 			["list", .. as rest] => finished!(fx, args, as_typed("list"), list_flow!(fx, args, rest))
 			["ls", .. as rest] => finished!(fx, args, as_typed("ls"), list_flow!(fx, args, rest))
+			["roost", .. as rest] => finished!(fx, args, as_typed("roost"), list_flow!(fx, args, rest))
 			[word, ..] => {
 				said = "tln roc channel ${word} is not a command: use add, remove or list"
 				message = match Args.hint_for(["roc", "channel", word]) {
@@ -371,6 +375,10 @@ rm_flow! = |fx, args, rest| {
 	changed = write_locked!(fx, cfg.path, |text| Channel.remove_edit({ path: cfg.path, text, name }))?
 	data = JsonDoc.Obj([("name", JsonDoc.Text(name)), ("path", JsonDoc.Text(cfg.path)), ("changed", JsonDoc.Flag(changed))])
 	print!(fx, args, { command: "${args.typed} ${args.operands.first() ?? "remove"}", text: Channel.removed_text({ path: cfg.path, name }), data })
+	# Slice 289 (R-SY6, R-SY29, R-SY31): `roc channel drop` names the channel.
+	if changed and Bird.themed(args) {
+		fx.out!(Bird.lines([Dropped(name)]))
+	}
 	Ok({})
 }
 

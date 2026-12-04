@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Channel
 import Common
 import Compiler
@@ -528,5 +529,9 @@ print_remove! = |fx, args, done| {
 	}
 	if args.json {
 		fx.out!(Out.json_ok({ command: args.typed, data: Manage.remove_data(done) }))
+	}
+	# Slice 289 (R-SY6, R-SY29, R-SY31): `roc drop` names the compiler id.
+	if Bird.themed(args) {
+		fx.out!(Bird.lines([Dropped(done.id)]))
 	}
 }

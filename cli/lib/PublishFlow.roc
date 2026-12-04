@@ -1,6 +1,7 @@
 import records.Index as WireIndex
 import records.Release
 import Args
+import Bird
 import Common
 import Compiler
 import Db
@@ -79,6 +80,11 @@ PublishFlow :: [].{
 							fx.out!(line)
 						}
 					}
+				}
+				# Slice 289 (R-SY8, R-SY29, R-SY30): `land` names each new release by `owner/repo`, after the `published` lines. A release that was published already is no change.
+				if Bird.themed(args) {
+					text = Bird.lines(done.reports.keep_if(|r| r.created).map(|r| Landed("${r.owner}/${r.repo}", r.tag)))
+					if (!text.is_empty()) fx.out!(text)
 				}
 				0
 			}

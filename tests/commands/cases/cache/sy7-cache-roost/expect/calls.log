@@ -1,0 +1,11 @@
+args
+env_all
+tty
+env_all
+list_dirs $HOME/.cache/roc
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/packages $HOME/.cache/roc/compat-old $HOME/.cache/roc/files-v2
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/packages $HOME/.cache/roc/compat-old $HOME/.cache/roc/files-v2

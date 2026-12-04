@@ -1,0 +1,23 @@
+== roc channel drop reify
+removed channel reify from $HOME/.config/talon/config.toml
+dropped reify
+exit 0
+== roc channel drop mine --json
+{"schema":1,"command":"roc channel drop","ok":true,"data":{"name":"mine","path":"$HOME/.config/talon/config.toml","changed":true},"error":null}
+exit 0
+== roc channel roost
+NAME     SHAPE           SOURCE              FROM
+nightly  github-release  roc-lang/nightlies  built-in
+exit 0
+== roc channel roost --json
+{"schema":1,"command":"roc channel roost","ok":true,"data":{"channels":[{"name":"nightly","shape":"github-release","source":"roc-lang/nightlies","tag_prefix":"nightly-","origin":"built-in","added":true}]},"error":null}
+exit 0
+== roc channel snatch mine
+exit 2
+== roc channel molt
+exit 2
+== roc channel scout
+exit 2
+== roc channel snatch --json
+{"schema":1,"command":"roc channel","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"tln roc channel snatch is not a command: use add, remove or list"}}
+exit 2

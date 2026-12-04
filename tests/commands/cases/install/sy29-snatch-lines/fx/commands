@@ -1,0 +1,4 @@
+snatch acme/util acme/lex --file app/main.roc
+snatch acme/util --file app/main.roc
+snatch acme/util --dry-run --file lib/main.roc
+snatch acme/util --quiet --file lib/main.roc

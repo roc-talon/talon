@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Common
 import Compiler
 import Consent
@@ -101,5 +102,10 @@ print! = |fx, shown, args, opts, outcome| {
 	}
 	if args.json {
 		fx.out!(Out.json_ok({ command: args.typed, data: Report.remove_data(outcome) }))
+	}
+	# Slice 289 (R-SY6, R-SY29, R-SY30): `drop` names each removed entry by its alias, as the last lines.
+	if Bird.themed(args) {
+		text = Bird.lines(outcome.removed.map(|r| Dropped(r.alias)))
+		if (!text.is_empty()) fx.out!(text)
 	}
 }

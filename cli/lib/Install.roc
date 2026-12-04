@@ -1,5 +1,6 @@
 import AuditResolve
 import Args
+import Bird
 import Clock
 import Common
 import Compiler
@@ -201,5 +202,12 @@ print! = |fx, shown, args, opts, done| {
 	}
 	if args.json {
 		fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.data(outcome), rows: done.tools }), done.ran), done.fell) }))
+	}
+	# Slice 289 (R-SY1, R-SY29, R-SY30): `snatch` names each new or moved entry by its alias, as the last lines.
+	if Bird.themed(args) {
+		added = outcome.added.map(|e| Snatched(e.alias, e.version))
+		moved = outcome.moved.map(|m| Snatched(m.alias, m.to.version))
+		text = Bird.lines(added.concat(moved))
+		if (!text.is_empty()) fx.out!(text)
 	}
 }

@@ -1,0 +1,4 @@
+fly okb cwd:p1
+fly errb cwd:p1
+fly cwd:p1
+fly --json cwd:p1

@@ -1,0 +1,20 @@
+# R-CM28 R-SY25 R-SY26 R-SY27 R-SY28: tln call
+call
+call --help
+call --yes --quiet --offline --registry direct
+call --bogus --help
+call --help --bogus
+call snatch
+call install
+call roc
+call twig
+call foo
+call a b
+call --json
+--json call
+call --as x
+call snatch --json
+cal
+cll
+calll
+ca

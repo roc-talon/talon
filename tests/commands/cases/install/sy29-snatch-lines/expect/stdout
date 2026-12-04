@@ -1,0 +1,24 @@
+== snatch acme/util acme/lex --file app/main.roc
+check: passed
+build: passed
+$PROJECT/app/main.roc
+  + util: acme/util 1.1.0
+  + lex: acme/lex 1.2.0
+resolved at 2026-10-15T12:00:00Z, 7 probes
+snatched util 1.1.0
+snatched lex 1.2.0
+exit 0
+== snatch acme/util --file app/main.roc
+util: acme/util 1.1.0 is in the header
+Run tln update util to move it.
+exit 0
+== snatch acme/util --dry-run --file lib/main.roc
+check: passed
+$PROJECT/lib/main.roc
+  + util: acme/util 1.1.0
+  + roc: nightly-2026-10-14-38a3029
+resolved at 2026-10-15T12:00:00Z, 2 probes
+dry run: nothing was written
+exit 0
+== snatch acme/util --quiet --file lib/main.roc
+exit 0

@@ -1,0 +1,1 @@
+R-SY7 R-SY12 R-SY15 R-SY16 R-CM19 (slice 289, Design Q676; the world of roc/ls1-list): `roc roost` is `roc list`: plain, and `command` is `roc roost` with `--json` (R-SY16). The 3 other worlds of ls1-list (a missing default, no toolchains dir) run with the word `roost` too: the warning on stderr is plain.

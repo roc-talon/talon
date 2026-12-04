@@ -113,7 +113,7 @@ exit 0
 Usage: tln install [<name>[@<sel>]...] [flags]
        tln install --platform <name>[@<sel>] [flags]
        tln install --tool <owner/app>[@<sel>] [flags]
-Also: tln add, tln i
+Also: tln add, tln i, tln snatch
 
 Add packages, or fetch the closure of the header.
 
@@ -144,7 +144,7 @@ exit 0
 Usage: tln install [<name>[@<sel>]...] [flags]
        tln install --platform <name>[@<sel>] [flags]
        tln install --tool <owner/app>[@<sel>] [flags]
-Also: tln add, tln i
+Also: tln add, tln i, tln snatch
 
 Add packages, or fetch the closure of the header.
 
@@ -175,7 +175,7 @@ exit 0
 Usage: tln install [<name>[@<sel>]...] [flags]
        tln install --platform <name>[@<sel>] [flags]
        tln install --tool <owner/app>[@<sel>] [flags]
-Also: tln add, tln i
+Also: tln add, tln i, tln snatch
 
 Add packages, or fetch the closure of the header.
 
@@ -206,7 +206,7 @@ exit 0
 Usage: tln install [<name>[@<sel>]...] [flags]
        tln install --platform <name>[@<sel>] [flags]
        tln install --tool <owner/app>[@<sel>] [flags]
-Also: tln add, tln i
+Also: tln add, tln i, tln snatch
 
 Add packages, or fetch the closure of the header.
 
@@ -237,7 +237,7 @@ exit 0
 Usage: tln install [<name>[@<sel>]...] [flags]
        tln install --platform <name>[@<sel>] [flags]
        tln install --tool <owner/app>[@<sel>] [flags]
-Also: tln add, tln i
+Also: tln add, tln i, tln snatch
 
 Add packages, or fetch the closure of the header.
 
@@ -266,7 +266,7 @@ Flags for every command: --json --yes --offline --quiet --registry <url|direct> 
 exit 0
 == roc up -h
 Usage: tln roc update [nightly|stable|<channel>]
-Also: tln roc up
+Also: tln roc up, tln roc molt
 
 Install the newest compiler release, and move the global default to it.
 
@@ -277,7 +277,7 @@ Flags for every command: --json --yes --offline --quiet --registry <url|direct> 
 exit 0
 == help roc update
 Usage: tln roc update [nightly|stable|<channel>]
-Also: tln roc up
+Also: tln roc up, tln roc molt
 
 Install the newest compiler release, and move the global default to it.
 
@@ -292,13 +292,13 @@ Usage: tln roc <command> [words]
 Manage compilers.
 
 Commands:
-  install  Install a compiler: a nightly, a release or a git ref (also: add, i)
+  install  Install a compiler: a nightly, a release or a git ref (also: add, i, snatch)
   link     Use a local roc build under a name
   use      Check the project on a compiler and write the roc: pin of the header
-  list     Show the installed compilers (also: ls)
-  remove   Remove one compiler (also: rm)
+  list     Show the installed compilers (also: ls, roost)
+  remove   Remove one compiler (also: rm, drop)
   default  Set the global default compiler
-  update   Install the newest compiler and move the global default (also: up)
+  update   Install the newest compiler and move the global default (also: up, molt)
   channel  Add, remove or list compiler channels
 
 Run tln roc <command> --help for the usage of one command.
@@ -307,6 +307,7 @@ exit 0
 == x --help
 Usage: tln x <owner/app>[@<sel>] [flags] [-- <args>]
        tln x <key> [flags] [-- <args>]
+Also: tln swoop
 
 Build a Roc app and run it once.
 
@@ -325,7 +326,7 @@ exit 0
 == tool install -h
 Usage: tln tool install <owner/app>[@<sel>] [flags]
        tln tool install --git <owner/app@ref> [flags]
-Also: tln tool add, tln tool i
+Also: tln tool add, tln tool i, tln tool snatch
 
 Build a Roc app and put it on PATH.
 

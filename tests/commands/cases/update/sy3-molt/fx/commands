@@ -1,0 +1,7 @@
+molt --dry-run --file u1/main.roc
+molt -i --file u1/main.roc --json
+molt -i --file u1/main.roc
+molt -i --file u1/main.roc
+molt --file u1/main.roc
+molt --file u1/main.roc
+molt -i --file u1/main.roc

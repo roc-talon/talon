@@ -1,0 +1,1 @@
+R-SY5 R-SY12 R-SY15 R-SY16 R-CM19 (slice 289, Design Q676; the world of x/x1-run): `swoop` is `x`. The program prints, so there is no themed line (R-SY5, R-SY15). The exit code of the program and the failure of `--json` (`x` takes no `--json`: the message names `x`, R-SY15; `command` is `swoop`, R-SY16) are as for `x`.

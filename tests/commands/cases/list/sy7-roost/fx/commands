@@ -1,0 +1,2 @@
+roost --file p2/main.roc
+roost --json --file p2/main.roc

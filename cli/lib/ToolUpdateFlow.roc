@@ -1,4 +1,5 @@
 import Args
+import Bird
 import Common
 import Consent
 import DownloadAsk
@@ -65,6 +66,12 @@ ended! = |fx, args, kind| match ToolManage.read(args) {
 		Ok(outcomes) => {
 			if args.json {
 				fx.out!(Out.json_ok({ command: args.typed, data: ToolUpdate.data(outcomes) }))
+			}
+			# Slice 289 (R-SY3, R-SY29, R-SY31): `tool molt` (and `twig molt`) names each tool that moved, with the old and the new version.
+			if kind == Update and Bird.themed(args) {
+				moved = outcomes.keep_if(|o| o.how == Updated).map(|o| Molted(o.tool, o.from ?? "", o.to))
+				text = Bird.lines(moved)
+				if (!text.is_empty()) fx.out!(text)
 			}
 			0
 		}

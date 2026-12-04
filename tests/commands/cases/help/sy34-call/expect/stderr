@@ -1,0 +1,10 @@
+tln: error[usage]: unknown command 'foo'
+tln: error[usage]: tln call takes one word at most, got 2
+tln: error[usage]: flag '--json' is not for 'call'
+tln: error[usage]: flag '--json' is not for 'call'
+tln: error[usage]: flag '--as' is not for 'call'
+tln: error[usage]: flag '--json' is not for 'call'
+tln: error[usage]: unknown command 'cal'
+tln: error[usage]: unknown command 'cll'
+tln: error[usage]: unknown command 'calll'
+tln: error[usage]: unknown command 'ca'

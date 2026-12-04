@@ -1,0 +1,209 @@
+== call
+So you speak bird. Each word below is a tln command in disguise:
+
+  tln snatch <name>...      seize packages and carry them home      (install)
+  tln molt [<name>...]      shed old versions, grow new ones        (update)
+  tln drop <name>...        let go of packages                      (remove)
+  tln roost                 look over the whole flock               (list)
+  tln hatch [app|package]   break a new project out of its egg      (init)
+  tln fly <script>          send a script into the air              (run)
+  tln swoop <owner/app>     dive in, run an app once, and away      (x)
+  tln land                  bring a release down to the registry    (publish)
+  tln twig <word>           tend the tools you gathered             (tool)
+
+snatch, molt, drop and roost also work after tln twig, tln tool and tln roc;
+drop and roost after tln roc channel; roost after tln cache.
+Run tln call <word> for the help of one word.
+The plain names are in tln --help.
+exit 0
+== call --help
+So you speak bird. Each word below is a tln command in disguise:
+
+  tln snatch <name>...      seize packages and carry them home      (install)
+  tln molt [<name>...]      shed old versions, grow new ones        (update)
+  tln drop <name>...        let go of packages                      (remove)
+  tln roost                 look over the whole flock               (list)
+  tln hatch [app|package]   break a new project out of its egg      (init)
+  tln fly <script>          send a script into the air              (run)
+  tln swoop <owner/app>     dive in, run an app once, and away      (x)
+  tln land                  bring a release down to the registry    (publish)
+  tln twig <word>           tend the tools you gathered             (tool)
+
+snatch, molt, drop and roost also work after tln twig, tln tool and tln roc;
+drop and roost after tln roc channel; roost after tln cache.
+Run tln call <word> for the help of one word.
+The plain names are in tln --help.
+exit 0
+== call --yes --quiet --offline --registry direct
+So you speak bird. Each word below is a tln command in disguise:
+
+  tln snatch <name>...      seize packages and carry them home      (install)
+  tln molt [<name>...]      shed old versions, grow new ones        (update)
+  tln drop <name>...        let go of packages                      (remove)
+  tln roost                 look over the whole flock               (list)
+  tln hatch [app|package]   break a new project out of its egg      (init)
+  tln fly <script>          send a script into the air              (run)
+  tln swoop <owner/app>     dive in, run an app once, and away      (x)
+  tln land                  bring a release down to the registry    (publish)
+  tln twig <word>           tend the tools you gathered             (tool)
+
+snatch, molt, drop and roost also work after tln twig, tln tool and tln roc;
+drop and roost after tln roc channel; roost after tln cache.
+Run tln call <word> for the help of one word.
+The plain names are in tln --help.
+exit 0
+== call --bogus --help
+So you speak bird. Each word below is a tln command in disguise:
+
+  tln snatch <name>...      seize packages and carry them home      (install)
+  tln molt [<name>...]      shed old versions, grow new ones        (update)
+  tln drop <name>...        let go of packages                      (remove)
+  tln roost                 look over the whole flock               (list)
+  tln hatch [app|package]   break a new project out of its egg      (init)
+  tln fly <script>          send a script into the air              (run)
+  tln swoop <owner/app>     dive in, run an app once, and away      (x)
+  tln land                  bring a release down to the registry    (publish)
+  tln twig <word>           tend the tools you gathered             (tool)
+
+snatch, molt, drop and roost also work after tln twig, tln tool and tln roc;
+drop and roost after tln roc channel; roost after tln cache.
+Run tln call <word> for the help of one word.
+The plain names are in tln --help.
+exit 0
+== call --help --bogus
+So you speak bird. Each word below is a tln command in disguise:
+
+  tln snatch <name>...      seize packages and carry them home      (install)
+  tln molt [<name>...]      shed old versions, grow new ones        (update)
+  tln drop <name>...        let go of packages                      (remove)
+  tln roost                 look over the whole flock               (list)
+  tln hatch [app|package]   break a new project out of its egg      (init)
+  tln fly <script>          send a script into the air              (run)
+  tln swoop <owner/app>     dive in, run an app once, and away      (x)
+  tln land                  bring a release down to the registry    (publish)
+  tln twig <word>           tend the tools you gathered             (tool)
+
+snatch, molt, drop and roost also work after tln twig, tln tool and tln roc;
+drop and roost after tln roc channel; roost after tln cache.
+Run tln call <word> for the help of one word.
+The plain names are in tln --help.
+exit 0
+== call snatch
+Usage: tln install [<name>[@<sel>]...] [flags]
+       tln install --platform <name>[@<sel>] [flags]
+       tln install --tool <owner/app>[@<sel>] [flags]
+Also: tln add, tln i, tln snatch
+
+Add packages, or fetch the closure of the header.
+
+Arguments:
+  <name>[@<sel>]       A package: an alias, owner/repo, host/path or a short name, with an optional selector (@1.2.3, @^1.2, @latest)
+  <owner/app>[@<sel>]  A Roc app on GitHub, with an optional selector
+
+Flags:
+  --file <path>              The project file
+  --frozen                   Fetch the closure of the header, and change nothing (no names only)
+  --no-probe                 Run no probe: use only known facts
+  --no-check                 Do not check the result
+  --snapshot <log:N|time>    Hide the releases after a registry log size or a time
+  --strategy highest|lowest  Choose the highest or the lowest versions
+  --dry-run                  Show the changes, and write nothing
+  --slots <n>                Run at most <n> probes at the same time
+  --as <alias>               The alias of the new entry (one name only)
+  --no-pin                   With an exact version: start there, with no pin
+  --platform                 The name is the platform of the app
+  --rename-keys              Rename the stale keys of talon.toml with no prompt
+  --allow-moves              Move held entries with no prompt
+  --allow-downloads          Download the compilers that the command needs with no prompt
+  --tool                     Add a project tool to [tools] of talon.toml
+
+Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
+exit 0
+== call install
+Usage: tln install [<name>[@<sel>]...] [flags]
+       tln install --platform <name>[@<sel>] [flags]
+       tln install --tool <owner/app>[@<sel>] [flags]
+Also: tln add, tln i, tln snatch
+
+Add packages, or fetch the closure of the header.
+
+Arguments:
+  <name>[@<sel>]       A package: an alias, owner/repo, host/path or a short name, with an optional selector (@1.2.3, @^1.2, @latest)
+  <owner/app>[@<sel>]  A Roc app on GitHub, with an optional selector
+
+Flags:
+  --file <path>              The project file
+  --frozen                   Fetch the closure of the header, and change nothing (no names only)
+  --no-probe                 Run no probe: use only known facts
+  --no-check                 Do not check the result
+  --snapshot <log:N|time>    Hide the releases after a registry log size or a time
+  --strategy highest|lowest  Choose the highest or the lowest versions
+  --dry-run                  Show the changes, and write nothing
+  --slots <n>                Run at most <n> probes at the same time
+  --as <alias>               The alias of the new entry (one name only)
+  --no-pin                   With an exact version: start there, with no pin
+  --platform                 The name is the platform of the app
+  --rename-keys              Rename the stale keys of talon.toml with no prompt
+  --allow-moves              Move held entries with no prompt
+  --allow-downloads          Download the compilers that the command needs with no prompt
+  --tool                     Add a project tool to [tools] of talon.toml
+
+Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
+exit 0
+== call roc
+Usage: tln roc <command> [words]
+
+Manage compilers.
+
+Commands:
+  install  Install a compiler: a nightly, a release or a git ref (also: add, i, snatch)
+  link     Use a local roc build under a name
+  use      Check the project on a compiler and write the roc: pin of the header
+  list     Show the installed compilers (also: ls, roost)
+  remove   Remove one compiler (also: rm, drop)
+  default  Set the global default compiler
+  update   Install the newest compiler and move the global default (also: up, molt)
+  channel  Add, remove or list compiler channels
+
+Run tln roc <command> --help for the usage of one command.
+Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
+exit 0
+== call twig
+Usage: tln tool <command> [words]
+Also: tln twig
+
+Manage global tools.
+
+Commands:
+  install  Build a Roc app and put it on PATH (also: add, i, snatch)
+  list     Show the global tools (also: ls, roost)
+  update   Move tools to their newest releases, or tln itself (also: up, molt)
+  rebuild  Build tools again on the default compiler
+  remove   Remove a tool, or tln itself (also: rm, drop)
+
+Run tln tool <command> --help for the usage of one command.
+Flags for every command: --json --yes --offline --quiet --registry <url|direct> --help
+exit 0
+== call foo
+exit 2
+== call a b
+exit 2
+== call --json
+{"schema":1,"command":"call","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"flag '--json' is not for 'call'"}}
+exit 2
+== --json call
+{"schema":1,"command":"call","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"flag '--json' is not for 'call'"}}
+exit 2
+== call --as x
+exit 2
+== call snatch --json
+{"schema":1,"command":"call","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"flag '--json' is not for 'call'"}}
+exit 2
+== cal
+exit 2
+== cll
+exit 2
+== calll
+exit 2
+== ca
+exit 2
