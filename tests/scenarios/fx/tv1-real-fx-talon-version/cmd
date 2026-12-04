@@ -1,0 +1,132 @@
+# R-TF7 R-TF2 R-TF1 R-CV6 R-CH13 R-SM4 R-P4 Q680 (slice 286): the columns of Q680 in `compat.db`, with the real Fx and `fxprobe`.
+# `facts` and `smoke` get `talon_version TEXT NOT NULL DEFAULT ''` (the version of the `tln` that wrote the row: `tln --version` without the word `tln`, as `share_queue` has it). `pinned` gets `channel TEXT NOT NULL DEFAULT ''` (R-CH13: only a user-channel build writes it).
+# `user_version` stays 1 (R-TF7). The python3 parts play "another program": a 0.0.2 file, and a 0.0.2 `tln` that inserts with the old column list.
+# Design Q685: `pinned` also gets `channel_source` (the owner/repo; `pinned.source` keeps the R-CV5 word). An old table gets its columns with `ALTER TABLE ... ADD COLUMN` at the first write to that table, in the transaction of the write; a read never changes the file; `duplicate column name` is no error; an insert or a replace writes the version of the running tln, also over an old row.
+FX=$(command -v fxprobe)
+DB=$HOME/.cache/roc/talon/compat.db
+NT=nightly-2026-10-14-38a3029
+VER=$(tln --version | sed -e 's/^tln //')
+mkdir -p t
+# shape <db>: user_version, then the new columns (type, not null, default).
+shape() {
+python3 -I - "$1" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+print("user_version", c.execute("PRAGMA user_version").fetchone()[0])
+for table, name in [("facts", "talon_version"), ("smoke", "talon_version"), ("pinned", "channel"), ("pinned", "channel_source")]:
+    found = [r for r in c.execute("PRAGMA table_info(%s)" % table) if r[1] == name]
+    if found:
+        r = found[0]
+        print("%s.%s %s notnull=%d default=%s" % (table, name, r[2], r[3], r[4]))
+    else:
+        print("%s.%s missing" % (table, name))
+PY
+}
+# versions <db> <version>: the rows with the written version (the running version is shown as VERSION).
+versions() {
+python3 -I - "$1" "$2" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+v = sys.argv[2]
+def w(x):
+    return "VERSION" if x == v else repr(x)
+for table, sql in [
+    ("facts", "SELECT hash, outcome, talon_version FROM facts ORDER BY hash, nightly, target, closure"),
+    ("smoke", "SELECT hash, outcome, talon_version FROM smoke ORDER BY hash, nightly, target"),
+    ("pinned", "SELECT tag, sha256, channel, channel_source FROM pinned ORDER BY tag, sha256"),
+]:
+    try:
+        for r in c.execute(sql):
+            print(table, *([r[0], r[1], w(r[2])] + ([repr(r[3])] if table == "pinned" else [])))
+    except sqlite3.OperationalError as e:
+        print(table, "error", e)
+PY
+}
+
+echo "== 1. R-TF7, Q680: a write to a new file. The 3 tables have the new columns (TEXT NOT NULL DEFAULT ''), and user_version is 1."
+$FX db-write $DB 5000 facts replace HA:$NT:any:pass:: HB:$NT:x64musl:fail:Yaml.roc:c0ffee
+$FX db-write $DB 5000 smoke HS,$NT,x64musl,pass
+$FX db-write $DB 5000 pinned $NT:x64musl:aaa:github-digest $NT:arm64glibc:bbb:registry
+shape $DB
+
+echo "== 2. R-TF7: each row of facts and smoke has the version of the running tln (VERSION). A nightly row of pinned has no channel (R-CH13: a record without it is the built-in nightly)."
+versions $DB "$VER"
+
+echo "== 3. R-CH13, R-CV6: the first-seen row of a user-channel build has its channel name. The key is the id (a tag text of 2 forks can be the same). The first row of a key stays (a second write of the id with another channel changes nothing)."
+$FX db-write $DB 5000 pinned reify-2026-11-20-abc1234:x64musl:ccc:github-digest:reify:Karakatiza666/roc-reify-nightlies
+$FX db-write $DB 5000 pinned reify-2026-11-20-abc1234:x64musl:ddd:github-digest:other:Other/repo
+versions $DB "$VER"
+
+echo "== 4. R-TF7, R-TF2: a file of Talon 0.0.2 (format 1, facts, pinned and smoke with the old columns, no talon_version, no channel) holds rows. A read gives them, as before."
+python3 -I - t/old.db <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute("CREATE TABLE facts (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, modules TEXT NOT NULL, closure TEXT NOT NULL, PRIMARY KEY (hash, nightly, target, closure)) WITHOUT ROWID")
+c.execute("CREATE TABLE pinned (tag TEXT NOT NULL, target TEXT NOT NULL, sha256 TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (tag, target)) WITHOUT ROWID")
+c.execute("CREATE TABLE smoke (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, PRIMARY KEY (hash, nightly, target)) WITHOUT ROWID")
+c.execute("INSERT INTO facts VALUES ('OLD', 'n1', 'any', 'pass', '', '')")
+c.execute("INSERT INTO facts VALUES ('OLD2', 'n1', 'any', 'pass', '', '')")
+c.execute("INSERT INTO pinned VALUES ('n1', 'x64musl', 'old-sha', 'registry')")
+c.execute("INSERT INTO smoke VALUES ('OLD', 'n1', 'x64musl', 'crash')")
+c.execute("PRAGMA user_version = 1")
+c.commit()
+c.close()
+PY
+$FX db-query t/old.db 5000 facts OLD:n1:any
+$FX db-query t/old.db 5000 pinned n1:x64musl
+$FX db-query t/old.db 5000 smoke OLD:n1:x64musl
+
+echo "== 4b. R-TF7, Q685: a read never changes the file: after the 3 reads of step 4 the tables have no new column (the schema is the same)."
+python3 -I - t/old.db <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+for table in ["facts", "pinned", "smoke"]:
+    print(table, [r[1] for r in c.execute("PRAGMA table_info(%s)" % table)])
+PY
+echo "== 5. R-TF7, Q680, Q685: the new Talon writes the old file. Its first write adds the columns (the default is the empty text), the rows that are there stay (talon_version and channel are empty: written before 0.0.3), the key of an old row keeps its first row (Keep, DO NOTHING), the new rows have VERSION, a Replace of an old row writes VERSION (Q685), and user_version stays 1."
+$FX db-write t/old.db 5000 facts keep OLD:n1:any:fail:A.roc: NEW:n1:any:pass::
+$FX db-write t/old.db 5000 facts replace OLD2:n1:any:fail:B.roc:
+$FX db-write t/old.db 5000 smoke OLD,n1,x64musl,pass NEW,n1,x64musl,hang
+$FX db-write t/old.db 5000 pinned n1:x64musl:other-sha:github-digest n1:arm64glibc:new-sha:registry reify-2026-11-20-abc1234:x64musl:ccc:github-digest:reify:Karakatiza666/roc-reify-nightlies
+shape t/old.db
+versions t/old.db "$VER"
+
+echo "== 6. R-TF2: the rows that Talon knew are read as before"
+$FX db-query t/old.db 5000 facts OLD:n1:any OLD2:n1:any NEW:n1:any
+$FX db-query t/old.db 5000 pinned n1:x64musl n1:arm64glibc
+$FX db-query t/old.db 5000 smoke OLD:n1:x64musl NEW:n1:x64musl
+
+echo "== 7. R-TF7: a Talon 0.0.2 (format 1, the old column lists) uses the new file. Its SELECT with the names of 0.0.2 gives the rows, and its INSERT with no new column works: the default is the empty text."
+python3 -I - t/old.db <<'PY' || true
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+print("user_version", c.execute("PRAGMA user_version").fetchone()[0])
+print("facts", c.execute("SELECT hash, nightly, target, outcome, modules, closure FROM facts WHERE hash = 'OLD'").fetchall())
+print("pinned", c.execute("SELECT tag, target, sha256, source FROM pinned WHERE tag = 'n1' ORDER BY target").fetchall())
+print("smoke", c.execute("SELECT hash, nightly, target, outcome FROM smoke WHERE hash = 'OLD'").fetchall())
+c.execute("INSERT INTO facts (hash, nightly, target, outcome, modules, closure) VALUES ('V002', 'n1', 'any', 'pass', '', '') ON CONFLICT DO NOTHING")
+c.execute("INSERT INTO smoke (hash, nightly, target, outcome) VALUES ('V002', 'n1', 'x64musl', 'pass') ON CONFLICT DO NOTHING")
+c.execute("INSERT INTO pinned (tag, target, sha256, source) VALUES ('v002', 'x64musl', 'sha', 'registry') ON CONFLICT DO NOTHING")
+c.commit()
+print("facts talon_version", c.execute("SELECT talon_version FROM facts WHERE hash = 'V002'").fetchall())
+print("smoke talon_version", c.execute("SELECT talon_version FROM smoke WHERE hash = 'V002'").fetchall())
+print("pinned channel", c.execute("SELECT channel FROM pinned WHERE tag = 'v002'").fetchall())
+PY
+
+echo "== 8. R-TF7, Q685: a file where facts has talon_version already (another process added it first) and smoke has not. The writes are ok (a duplicate column is no error), the old row keeps its value (Keep), smoke gets the column, and user_version is 1."
+python3 -I - t/dup.db <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute("CREATE TABLE facts (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, modules TEXT NOT NULL, closure TEXT NOT NULL, talon_version TEXT NOT NULL DEFAULT '', PRIMARY KEY (hash, nightly, target, closure)) WITHOUT ROWID")
+c.execute("CREATE TABLE pinned (tag TEXT NOT NULL, target TEXT NOT NULL, sha256 TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (tag, target)) WITHOUT ROWID")
+c.execute("CREATE TABLE smoke (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, PRIMARY KEY (hash, nightly, target)) WITHOUT ROWID")
+c.execute("INSERT INTO facts VALUES ('DUP', 'n1', 'any', 'pass', '', '', 'other-version')")
+c.execute("PRAGMA user_version = 1")
+c.commit()
+c.close()
+PY
+$FX db-write t/dup.db 5000 facts keep DUP:n1:any:fail:A.roc: DUP2:n1:any:pass::
+$FX db-write t/dup.db 5000 smoke DUP,n1,x64musl,pass
+shape t/dup.db
+versions t/dup.db "$VER"
+rm -rf t

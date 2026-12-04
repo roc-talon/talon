@@ -105,7 +105,7 @@ import RealFx
 ## | `db-query <path> <busy_ms> facts <hash:nightly:target>...` | `db_query!` with `Facts(keys)` | the `Db.fact_line` of each row, sorted by the line (no row: `none`), or `err <the error>` |
 ## | `db-query <path> <busy_ms> pinned <tag:target>...` | `db_query!` with `Pinned(keys)` | the `Db.pinned_line` of each row, sorted, or `none`, or `err <the error>` |
 ## | `db-write <path> <busy_ms> facts <replace or keep> <hash:nightly:target:outcome:modules:closure>...` | `db_write!` with `Facts` (`modules` are split at `,`) | `ok` or `err <the error>` |
-## | `db-write <path> <busy_ms> pinned <tag:target:sha256:source>...` | `db_write!` with `Pinned` (`source` is `github-digest` or `registry`) | `ok` or `err <the error>` |
+## | `db-write <path> <busy_ms> pinned <tag:target:sha256:source>...` | `db_write!` with `Pinned` (`source` is `github-digest` or `registry`). Slice 286 (R-CH13): `<tag:target:sha256:github-digest:<channel>:<owner/repo>>` is a build of a user channel (`GithubChannel`) | `ok` or `err <the error>` |
 ## Slice 215 adds 3 calls (the share queue, R-SH3, R-SH4, R-TF7; slice 213 left the SQL of `QueueCount` and `ClearQueue` with no probe line):
 ##
 ## | Call | Does | Prints |
@@ -509,6 +509,7 @@ probe! = |fx, call, rest| match (call, rest) {
 					Ok(src) => Ok({ tag, target, sha256, source: src })
 					Err(_) => Err(BadSpec)
 				}
+				[tag, target, sha256, "github-digest", name, source] => Ok({ tag, target, sha256, source: GithubChannel({ name, source }) })
 				_ => Err(BadSpec)
 			},
 		)

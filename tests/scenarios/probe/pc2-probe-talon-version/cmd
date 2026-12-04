@@ -1,0 +1,9 @@
+# R-TF7 R-P4 R-PB1 R-PB2 Q680 (slice 286): `tln probe json` writes one fact (the setup of the case pc1). The row of `facts` has `talon_version`, the version of the running `tln` (`tln --version` without the word `tln`).
+VER=$(tln --version | sed -e 's/^tln //')
+tln probe json
+python3 -I - "$HOME/.cache/roc/talon/compat.db" "$VER" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+for r in c.execute("SELECT outcome, talon_version = ?, talon_version FROM facts", (sys.argv[2],)):
+    print("fact", r[0], "has the running version:", bool(r[1]))
+PY

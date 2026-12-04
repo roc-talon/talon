@@ -8,8 +8,11 @@ import Text
 ##
 ## | Table | Columns (all TEXT, NOT NULL) | Primary key | Rule |
 ## | --- | --- | --- | --- |
-## | `facts` | `hash`, `nightly`, `target`, `outcome`, `modules`, `closure` | (`hash`, `nightly`, `target`, `closure`) | R-P4, R-NS12, R-BS2 |
-## | `pinned` | `tag`, `target`, `sha256`, `source` | (`tag`, `target`) | R-CV6 |
+## | `facts` | `hash`, `nightly`, `target`, `outcome`, `modules`, `closure`, `talon_version` | (`hash`, `nightly`, `target`, `closure`) | R-P4, R-NS12, R-BS2, R-TF7 |
+## | `pinned` | `tag`, `target`, `sha256`, `source`, `channel`, `channel_source` | (`tag`, `target`) | R-CV6, R-CH13 |
+##
+## Slice 286 (R-TF7, Design Q680, Q685): `talon_version` (also in `smoke`), `channel` and `channel_source` are `TEXT NOT NULL DEFAULT ''`. The real `Fx` writes `Help.version` in `talon_version` of each inserted or replaced row,
+## and `channel` and `channel_source` only for a `GithubChannel` row. An old table gets the columns with `ALTER TABLE ... ADD COLUMN` at the first write to it, in the same transaction. Reads do not read these columns.
 ##
 ## `facts`: `nightly` is the compiler id, a nightly tag or a release (R-NS12). `target` is `any` for a check (R-P4). `outcome` is `pass`, `fail`, `hang` or `crash`.
 ## `modules` is the set of failing modules of a fail (R-P4), sorted, joined with `,` (the empty text for any other outcome). `closure` is the used-closure digest of a build (R-P4, R-BS2: a pass, a fail, a hang and a crash of a build have it),

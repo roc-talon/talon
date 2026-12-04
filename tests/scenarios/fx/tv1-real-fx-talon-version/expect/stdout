@@ -1,0 +1,78 @@
+== 1. R-TF7, Q680: a write to a new file. The 3 tables have the new columns (TEXT NOT NULL DEFAULT ''), and user_version is 1.
+ok
+ok
+ok
+user_version 1
+facts.talon_version TEXT notnull=1 default=''
+smoke.talon_version TEXT notnull=1 default=''
+pinned.channel TEXT notnull=1 default=''
+pinned.channel_source TEXT notnull=1 default=''
+== 2. R-TF7: each row of facts and smoke has the version of the running tln (VERSION). A nightly row of pinned has no channel (R-CH13: a record without it is the built-in nightly).
+facts HA pass VERSION
+facts HB fail VERSION
+smoke HS pass VERSION
+pinned nightly-2026-10-14-38a3029 aaa '' ''
+pinned nightly-2026-10-14-38a3029 bbb '' ''
+== 3. R-CH13, R-CV6: the first-seen row of a user-channel build has its channel name. The key is the id (a tag text of 2 forks can be the same). The first row of a key stays (a second write of the id with another channel changes nothing).
+ok
+ok
+facts HA pass VERSION
+facts HB fail VERSION
+smoke HS pass VERSION
+pinned nightly-2026-10-14-38a3029 aaa '' ''
+pinned nightly-2026-10-14-38a3029 bbb '' ''
+pinned reify-2026-11-20-abc1234 ccc 'reify' 'Karakatiza666/roc-reify-nightlies'
+== 4. R-TF7, R-TF2: a file of Talon 0.0.2 (format 1, facts, pinned and smoke with the old columns, no talon_version, no channel) holds rows. A read gives them, as before.
+fact	OLD	n1	any	pass		
+pinned	n1	x64musl	old-sha	registry
+OLD	n1	x64musl	crash
+== 4b. R-TF7, Q685: a read never changes the file: after the 3 reads of step 4 the tables have no new column (the schema is the same).
+facts ['hash', 'nightly', 'target', 'outcome', 'modules', 'closure']
+pinned ['tag', 'target', 'sha256', 'source']
+smoke ['hash', 'nightly', 'target', 'outcome']
+== 5. R-TF7, Q680, Q685: the new Talon writes the old file. Its first write adds the columns (the default is the empty text), the rows that are there stay (talon_version and channel are empty: written before 0.0.3), the key of an old row keeps its first row (Keep, DO NOTHING), the new rows have VERSION, a Replace of an old row writes VERSION (Q685), and user_version stays 1.
+ok
+ok
+ok
+ok
+user_version 1
+facts.talon_version TEXT notnull=1 default=''
+smoke.talon_version TEXT notnull=1 default=''
+pinned.channel TEXT notnull=1 default=''
+pinned.channel_source TEXT notnull=1 default=''
+facts NEW pass VERSION
+facts OLD pass ''
+facts OLD2 fail VERSION
+smoke NEW hang VERSION
+smoke OLD crash ''
+pinned n1 new-sha '' ''
+pinned n1 old-sha '' ''
+pinned reify-2026-11-20-abc1234 ccc 'reify' 'Karakatiza666/roc-reify-nightlies'
+== 6. R-TF2: the rows that Talon knew are read as before
+fact	NEW	n1	any	pass		
+fact	OLD	n1	any	pass		
+fact	OLD2	n1	any	fail	B.roc	
+pinned	n1	arm64glibc	new-sha	registry
+pinned	n1	x64musl	old-sha	registry
+NEW	n1	x64musl	hang
+OLD	n1	x64musl	crash
+== 7. R-TF7: a Talon 0.0.2 (format 1, the old column lists) uses the new file. Its SELECT with the names of 0.0.2 gives the rows, and its INSERT with no new column works: the default is the empty text.
+user_version 1
+facts [('OLD', 'n1', 'any', 'pass', '', '')]
+pinned [('n1', 'arm64glibc', 'new-sha', 'registry'), ('n1', 'x64musl', 'old-sha', 'registry')]
+smoke [('OLD', 'n1', 'x64musl', 'crash')]
+facts talon_version [('',)]
+smoke talon_version [('',)]
+pinned channel [('',)]
+== 8. R-TF7, Q685: a file where facts has talon_version already (another process added it first) and smoke has not. The writes are ok (a duplicate column is no error), the old row keeps its value (Keep), smoke gets the column, and user_version is 1.
+ok
+ok
+user_version 1
+facts.talon_version TEXT notnull=1 default=''
+smoke.talon_version TEXT notnull=1 default=''
+pinned.channel missing
+pinned.channel_source missing
+facts DUP pass 'other-version'
+facts DUP2 pass VERSION
+smoke DUP pass VERSION
+pinned error no such column: channel

@@ -52,7 +52,7 @@ c.execute(\"CREATE TABLE pinned (tag TEXT, target TEXT, sha256 TEXT, source TEXT
 c.execute(\"INSERT INTO pinned VALUES (\x27t\x27, \x27x\x27, \x27s\x27, \x27registry\x27)\")
 c.execute(\"PRAGMA user_version = 1\")
 c.commit()" $HOME/.cache/roc/talon/compat.db'
-FACTS_TSV=$'format\t1\nfact\th\tn\tany\tfail\tB.roc,A.roc\t\npinned\tt\tx\ts\tregistry\n'
+FACTS_TSV=$'format\t1\nfact\th\tn\tany\tfail\tB.roc,A.roc\t\t\npinned\tt\tx\ts\tregistry\t\t\n'
 
 s_l3_pass() {
 P=$T/l3-pass

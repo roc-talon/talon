@@ -1,0 +1,7 @@
+format	1
+fact	HA	nightly-2026-10-14-38a3029	any	pass			<tln-version>
+fact	HB	nightly-2026-10-14-38a3029	x64musl	fail	Yaml.roc	c0ffee	<tln-version>
+pinned	nightly-2026-10-14-38a3029	arm64glibc	bbb	registry		
+pinned	nightly-2026-10-14-38a3029	x64musl	aaa	github-digest		
+pinned	reify-2026-11-20-abc1234	x64musl	ccc	github-digest	reify	Karakatiza666/roc-reify-nightlies
+smoke	HS	nightly-2026-10-14-38a3029	x64musl	pass	<tln-version>

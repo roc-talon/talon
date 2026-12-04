@@ -3,6 +3,7 @@ import pf.Path
 import pf.Sqlite
 import pf.Sqlite.Decoder
 import lib.Db
+import lib.Help
 import lib.Text
 
 ## The `compat.db` calls of the real `Fx` on basic-cli `Sqlite` (slice 030, R-CC8, R-TF1 to R-TF3). The SQL is here, the decisions are in `Db` and `Facts` (TW4).
@@ -250,34 +251,38 @@ smoke_row_of = |(hash, (nightly, (target, outcome_text)))| match Db.outcome_of(o
 	Err(BadWord) => Err(BadWord)
 }
 
-# R-SM4, R-TF7, Q551: the table (made when it is missing), then each row with `ON CONFLICT DO NOTHING` (the first row of a key stays), all in one transaction.
+# R-SM4, R-TF7, Q551: the table (made when it is missing), the column of Q680 (an old table), then each row with `ON CONFLICT DO NOTHING` (the first row of a key stays), all in one transaction.
 smoke_insert! : Sqlite.Db, List(Db.SmokeRow) => Try({}, Db.Err)
-smoke_insert! = |db, rows| match exec!(db, "BEGIN IMMEDIATE", []) {
+smoke_insert! = |db, rows| {
+	make = { text: "CREATE TABLE IF NOT EXISTS smoke (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, talon_version TEXT NOT NULL DEFAULT '', PRIMARY KEY (hash, nightly, target)) WITHOUT ROWID", values: [], alter: Bool.False }
+	inserts = rows.map(
+		|row| {
+			text: "INSERT INTO smoke (hash, nightly, target, outcome, talon_version) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+			values: [String(row.hash), String(row.nightly), String(row.target), String(Db.outcome_word(row.outcome)), String(Help.version)],
+			alter: Bool.False,
+		},
+	)
+	steps_in_transaction!(db, [make].concat(add_columns("smoke", ["talon_version"])).concat(inserts))
+}
+
+# R-TF7, Design Q680, Q685: the new columns of an old table, one `ALTER TABLE ... ADD COLUMN` for each, as steps of the transaction of the write. `duplicate column name` (the table has it) is no error.
+add_columns : Str, List(Str) -> List({ text : Str, values : List(Sqlite.Value), alter : Bool })
+add_columns = |table, columns| columns.map(|column| { text: "ALTER TABLE ${table} ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''", values: [], alter: Bool.True })
+
+# One transaction: the steps in order, then `COMMIT`. A failed step rolls the others back. For a step with `alter`, the error `duplicate column name` is no failure (R-TF7, Design Q685).
+steps_in_transaction! : Sqlite.Db, List({ text : Str, values : List(Sqlite.Value), alter : Bool }) => Try({}, Db.Err)
+steps_in_transaction! = |db, steps| match exec!(db, "BEGIN IMMEDIATE", []) {
 	Err(err) => Err(err)
 	Ok(_) => {
 		var $failures = []
-		match exec!(db, "CREATE TABLE IF NOT EXISTS smoke (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, PRIMARY KEY (hash, nightly, target)) WITHOUT ROWID", []) {
-			Ok(_) => {}
-			Err(err) => {
-				$failures = [err]
-			}
-		}
-		for row in rows {
+		for step in steps.append({ text: "COMMIT", values: [], alter: Bool.False }) {
 			if $failures.is_empty() {
-				values = [String(row.hash), String(row.nightly), String(row.target), String(Db.outcome_word(row.outcome))]
-				match exec!(db, "INSERT INTO smoke (hash, nightly, target, outcome) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", values) {
+				match exec!(db, step.text, step.values) {
 					Ok(_) => {}
+					Err(Failed(text)) if step.alter and text.contains("duplicate column name") => {}
 					Err(err) => {
 						$failures = [err]
 					}
-				}
-			}
-		}
-		if $failures.is_empty() {
-			match exec!(db, "COMMIT", []) {
-				Ok(_) => {}
-				Err(err) => {
-					$failures = [err]
 				}
 			}
 		}
@@ -313,8 +318,8 @@ create! = |db, open| {
 		Err(err) => Err(err)
 		Ok(_) => {
 			steps = [
-				"CREATE TABLE IF NOT EXISTS facts (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, modules TEXT NOT NULL, closure TEXT NOT NULL, PRIMARY KEY (hash, nightly, target, closure)) WITHOUT ROWID",
-				"CREATE TABLE IF NOT EXISTS pinned (tag TEXT NOT NULL, target TEXT NOT NULL, sha256 TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (tag, target)) WITHOUT ROWID",
+				"CREATE TABLE IF NOT EXISTS facts (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, modules TEXT NOT NULL, closure TEXT NOT NULL, talon_version TEXT NOT NULL DEFAULT '', PRIMARY KEY (hash, nightly, target, closure)) WITHOUT ROWID",
+				"CREATE TABLE IF NOT EXISTS pinned (tag TEXT NOT NULL, target TEXT NOT NULL, sha256 TEXT NOT NULL, source TEXT NOT NULL, channel TEXT NOT NULL DEFAULT '', channel_source TEXT NOT NULL DEFAULT '', PRIMARY KEY (tag, target)) WITHOUT ROWID",
 				"PRAGMA user_version=${U64.to_str(open.format)}",
 				"COMMIT",
 			]
@@ -343,19 +348,23 @@ create! = |db, open| {
 # R-CC8: one `INSERT` with all rows is one transaction. R-TF2: `Replace` is an upsert of the known columns, never a delete and an insert.
 insert! : Sqlite.Db, Db.Write => Try({}, Db.Err)
 insert! = |db, write| match write {
+	# R-TF7, Design Q680, Q685: the column `talon_version` of an old table first, in the same transaction. Each row has the version of this tln, also a replace of an old row.
 	Facts({ rows, existing }) => {
-		marks = Str.join_with(rows.map(|_| "(?, ?, ?, ?, ?, ?)"), ", ")
+		marks = Str.join_with(rows.map(|_| "(?, ?, ?, ?, ?, ?, ?)"), ", ")
 		conflict = match existing {
-			Replace => "ON CONFLICT(hash, nightly, target, closure) DO UPDATE SET outcome = excluded.outcome, modules = excluded.modules"
+			Replace => "ON CONFLICT(hash, nightly, target, closure) DO UPDATE SET outcome = excluded.outcome, modules = excluded.modules, talon_version = excluded.talon_version"
 			Keep => "ON CONFLICT DO NOTHING"
 		}
 		values = rows.map(fact_values).join()
-		exec!(db, "INSERT INTO facts (hash, nightly, target, outcome, modules, closure) VALUES ${marks} ${conflict}", values)
+		insert = { text: "INSERT INTO facts (hash, nightly, target, outcome, modules, closure, talon_version) VALUES ${marks} ${conflict}", values, alter: Bool.False }
+		steps_in_transaction!(db, add_columns("facts", ["talon_version"]).append(insert))
 	}
+	# R-CV6, R-CH13, Design Q685: a build of a user channel writes `channel` and `channel_source`, another row the empty text. The first row of a key stays.
 	Pinned(rows) => {
-		marks = Str.join_with(rows.map(|_| "(?, ?, ?, ?)"), ", ")
-		values = rows.map(|row| [String(row.tag), String(row.target), String(row.sha256), String(Db.source_word(row.source))]).join()
-		exec!(db, "INSERT INTO pinned (tag, target, sha256, source) VALUES ${marks} ON CONFLICT DO NOTHING", values)
+		marks = Str.join_with(rows.map(|_| "(?, ?, ?, ?, ?, ?)"), ", ")
+		values = rows.map(pinned_values).join()
+		insert = { text: "INSERT INTO pinned (tag, target, sha256, source, channel, channel_source) VALUES ${marks} ON CONFLICT DO NOTHING", values, alter: Bool.False }
+		steps_in_transaction!(db, add_columns("pinned", ["channel", "channel_source"]).append(insert))
 	}
 	# Slice 218 (R-SM4, R-TF7): `CREATE TABLE IF NOT EXISTS smoke`, then the rows.
 	Smoke(rows) => smoke_insert!(db, rows)
@@ -461,4 +470,14 @@ fact_values = |row| [
 	String(Db.outcome_word(row.outcome)),
 	String(Db.modules_text(row.modules)),
 	String(row.closure),
+	String(Help.version),
 ]
+
+pinned_values : Db.Pinned -> List(Sqlite.Value)
+pinned_values = |row| {
+	(channel, channel_source) = match row.source {
+		GithubChannel(c) => (c.name, c.source)
+		_ => ("", "")
+	}
+	[String(row.tag), String(row.target), String(row.sha256), String(Db.source_word(row.source)), String(channel), String(channel_source)]
+}
