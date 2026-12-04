@@ -1213,7 +1213,7 @@ The proxy runs inside build scripts, and `roc` flags go to the compiler. So the 
 
 R-GC9: The GC age is `gc-age` in `config.toml` (6.1). The default is `30d`, the same as the expiry of roc build-cache files (Design 2.2). Last uses are the times that Talon records (R-PD9, R-CC9, R-X2), compared with the clock of Talon (`TALON_NOW`, section 1). The age of a file in a build-cache dir is its modification time, compared with the real clock.
 
-R-GC10: The compat id is a build-time hash that `roc` does not print. Talon learns it at install: it runs one `roc check` on an empty file and records which `compat-<id>/` dir the run touched. It ignores `files-v2/` (Design Q669). Upstream request: print the id in `roc version --verbose`.
+R-GC10: The compat id is a build-time hash that `roc` does not print. Talon learns it at install: it runs one `roc check` on an empty file and records which `compat-<id>/` dir the run touched. It ignores `files-v2/` (Design Q669). When the run does not touch exactly one `compat-<id>/` dir (no dir: roc 0.1.0 and the nightlies that use `files-v2/`; or 2 or more dirs), Talon records the compat id as unknown and prints no warning (Design Q675, from Talon 0.0.3). Upstream request: print the id in `roc version --verbose`.
 
 R-GC11: `tln cache gc --dry-run` prints what it would free. GC can run while builds and other `tln` commands run: the rules are in 7.4 (R-CC10).
 
