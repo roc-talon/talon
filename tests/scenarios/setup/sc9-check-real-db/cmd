@@ -39,14 +39,13 @@ snap > $D/after.snap
 if cmp -s $D/before.snap $D/after.snap; then echo "same files, same bytes"; else echo "CHANGED"; diff $D/before.snap $D/after.snap; fi
 names
 
-echo "== 3: R-IS6 Q688 C3: a readable db in WAL mode (made by another program, closed again): exit 0, the same bytes after the check, and no -wal or -shm file is left."
-rm -f $DB
+echo "== 3: R-IS6 Q688 C3: a readable db in WAL mode (made by another program, closed again): exit 0, and the check changes nothing: the same files with the same bytes before and after, so tln makes no new -wal or -shm file. (The list of files is not printed: the SQLite of some systems, for example Apple's, leaves the -wal and -shm files after the python3 part closes the db, so they can be there before the check.)"
+rm -f $DB $DB-wal $DB-shm
 mkdb $DB 1 wal
 snap > $D/before.snap
 st tln setup --check
 snap > $D/after.snap
 if cmp -s $D/before.snap $D/after.snap; then echo "same files, same bytes"; else echo "CHANGED"; diff $D/before.snap $D/after.snap; fi
-names
 
 echo "== 4: R-IS6 R-TF3 Q681: a db with user_version 2: exit 19 with the text and the hint, and the file is not changed (no WAL switch for a too new file, no -wal or -shm file)."
 rm -f $DB $DB-wal $DB-shm

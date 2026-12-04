@@ -9,12 +9,10 @@ exit 0
 same files, same bytes
 cache: compat.db 
 data: 
-== 3: R-IS6 Q688 C3: a readable db in WAL mode (made by another program, closed again): exit 0, the same bytes after the check, and no -wal or -shm file is left.
+== 3: R-IS6 Q688 C3: a readable db in WAL mode (made by another program, closed again): exit 0, and the check changes nothing: the same files with the same bytes before and after, so tln makes no new -wal or -shm file. (The list of files is not printed: the SQLite of some systems, for example Apple's, leaves the -wal and -shm files after the python3 part closes the db, so they can be there before the check.)
 == tln setup --check
 exit 0
 same files, same bytes
-cache: compat.db 
-data: 
 == 4: R-IS6 R-TF3 Q681: a db with user_version 2: exit 19 with the text and the hint, and the file is not changed (no WAL switch for a too new file, no -wal or -shm file).
 == tln setup --check
 tln: error[input]: $HOME/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon, or move $HOME/.cache/roc/talon/compat.db away to start fresh

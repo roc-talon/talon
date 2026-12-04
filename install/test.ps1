@@ -461,7 +461,7 @@ foreach ($m in 'cl', 'chunk', 'close') {
         $work = New-Case; $bin = Bin-Of $work; New-Item -ItemType Directory -Force -Path $bin | Out-Null
         Copy-Item -LiteralPath $Exe040 -Destination "$bin\tln.exe"
         $r = Run-File (New-Env $work $BaseUrl @{ TALON_YES = '1' }) @('-Version', '0.3.1')
-        $chk = Check-Calls $bin
+        $chk = @(Check-Calls $bin)  # @(): a function returns a 1-item array as a bare string, and then $chk[0] is its first char
         Assert-That ($r.Exit -eq 0 -and (Get-Sha "$bin\tln.exe") -eq (Get-Sha $Exe031) -and (Setup-Log $bin) -eq 'setup --yes') 'R-IS6 readable data files: exit 0, 0.3.1 installed, setup --yes' "exit $($r.Exit)`n$($r.Out)"
         Assert-That ($chk.Count -eq 1 -and $chk[0] -like '*\.tln.*|setup --check') 'R-IS6 setup --check ran once, on the temp file' ((Calls-Of $bin) -join "`n")
     }
@@ -479,14 +479,14 @@ foreach ($m in 'cl', 'chunk', 'close') {
         $work = New-Case; $bin = Bin-Of $work; New-Item -ItemType Directory -Force -Path $bin | Out-Null
         Copy-Item -LiteralPath $Exe040 -Destination "$bin\tln.exe"
         $r = Run-File (New-Env $work $BaseUrl @{ TALON_YES = '1' }) @('-Version', '0.0.4')
-        Assert-That ($r.Exit -eq 0 -and (Get-Sha "$bin\tln.exe") -eq (Get-Sha $ExeChk2) -and (Setup-Log $bin) -eq 'setup --yes' -and (Check-Calls $bin).Count -eq 1) 'R-IS6 Q687 check exit 2: installed, setup --yes, exit 0' "exit $($r.Exit)`n$($r.Out)"
+        Assert-That ($r.Exit -eq 0 -and (Get-Sha "$bin\tln.exe") -eq (Get-Sha $ExeChk2) -and (Setup-Log $bin) -eq 'setup --yes' -and @(Check-Calls $bin).Count -eq 1) 'R-IS6 Q687 check exit 2: installed, setup --yes, exit 0' "exit $($r.Exit)`n$($r.Out)"
     }
     if (Want 'R-IS6 R-IS12 same sha256: no check' $true) {
         $work = New-Case; $bin = Bin-Of $work; $env1 = New-Env $work $BaseUrl @{ TALON_YES = '1' }
         $null = Run-File $env1 @('-Version', '0.3.1')
         Remove-Item -LiteralPath "$bin\calls.log" -Force -ErrorAction SilentlyContinue
         $r = Run-File $env1 @('-Version', '0.3.1')
-        Assert-That ($r.Exit -eq 0 -and $r.Out -match '(?i)skip' -and (Check-Calls $bin).Count -eq 0 -and (Setup-Log $bin) -eq 'setup --yes') 'R-IS6 R-IS12 same sha256: no setup --check, setup runs' "exit $($r.Exit)`n$($r.Out)`n$((Calls-Of $bin) -join "`n")"
+        Assert-That ($r.Exit -eq 0 -and $r.Out -match '(?i)skip' -and @(Check-Calls $bin).Count -eq 0 -and (Setup-Log $bin) -eq 'setup --yes') 'R-IS6 R-IS12 same sha256: no setup --check, setup runs' "exit $($r.Exit)`n$($r.Out)`n$((Calls-Of $bin) -join "`n")"
     }
 
     # ================================================================ 5.1 and 7 facts (slice F) are printed above; the end
