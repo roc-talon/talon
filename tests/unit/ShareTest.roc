@@ -229,18 +229,42 @@ expect {
 	need_ok and written_ok
 }
 
-# R-NI16, R-NM12: the prompt is a Consent prompt with the default No and no answer flag. Its text names what Talon sends, how long the registry keeps it, that reads do not need it, and `tln share off` (proposal, TW24).
+# R-NI16, R-NM12, Design Q692 D7, Q693: the prompt is a Consent prompt with the default No and no answer flag. Its text is plain: it names what Talon sends and that it sends nothing else, `tln share on`, `tln share off` and `tln help share`, and it has no "compat" and no "probe". It names the host of the configured registry (`FirstRun.prompt` gets it, `FirstRun.host_of` makes it from the registry URL). The id, the keep time and "reads do not need it" are not in it (they are in `tln share` and `tln help share`). Proposal, TW24.
 expect {
-	prompt = FirstRun.prompt({})
-	text = "Talon can share the results of its probes with the registry.\nFor a public package it sends the hash of the package, the compiler, the target, the Talon version and the result (pass, fail or crash). It sends no code, no path and no error text.\nThe registry keeps each result with a random id of this machine until you run tln share forget, or until its compiler is 12 months old.\nReading compatibility data does not need sharing.\nYou can turn sharing off at any time with tln share off.\nShare the probe results of public packages? [y/N] "
+	prompt = FirstRun.prompt({ host: "registry.roc-talon.org" })
+	text = "Help other Roc users pick versions that work?\nWhen tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.\nIt sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.\nChange it later with: tln share on | tln share off\nDetails: tln help share\nShare test results? [y/N] "
 	prompt.id == "share"
 		and prompt.kind == Consent
 		and prompt.shape == YesNo
 		and prompt.default == No
-		and prompt.subject == "sharing probe results"
+		and prompt.subject == "sharing test results"
 		and Prompt.text(prompt) == text
+		and !Str.contains(Str.with_ascii_lowercased(text), "compat")
+		and !Str.contains(Str.with_ascii_lowercased(text), "probe")
+		and !Str.contains(text, "12 months")
+		and !Str.contains(text, "random id")
 		and Prompt.decide(prompt, { mode: Interactive, yes: Bool.True, flag: Err(NoFlag) }) == Ask
 		and Prompt.decide(prompt, { mode: NonInteractive, yes: Bool.True, flag: Err(NoFlag) }) == Use(No)
+}
+
+# R-NI16, Design Q693: the prompt names the host of another registry, and `host_of` cuts the scheme, the path and the query from the registry URL (a port stays).
+expect {
+	other = Prompt.text(FirstRun.prompt({ host: "reg.example.com:8787" }))
+	lines = other.split_on("\n")
+	(lines.get(1) ?? "") == "When tln tests a public package with a Roc compiler, it can send the result (works or fails) to reg.example.com:8787."
+		and !other.contains("roc-talon.org")
+		and FirstRun.host_of("https://registry.roc-talon.org") == "registry.roc-talon.org"
+		and FirstRun.host_of("https://reg.example.com:8787/v1/") == "reg.example.com:8787"
+		and FirstRun.host_of("http://localhost:8787") == "localhost:8787"
+		and FirstRun.host_of("ftp://bad") == "bad"
+		and FirstRun.host_of("https://registry.example.org?x=1") == "registry.example.org"
+}
+
+# R-SH8, R-NI16, Design Q693: the fixed policy lines of `tln share` (human text only, never in `--json`). They are the last lines of each `tln share` run, after the account lines and after `run tln share login`. The L2 cases sh3, sh5, sh37, sh38, sh40 and sh41 pin the place. Proposal, TW24.
+expect {
+	lines = Share.policy_lines({})
+	lines == ["The registry keeps each result with the random id of this machine until you run tln share forget, or until its compiler is 12 months old.\n", "Reading the registry does not need sharing.\n"]
+		and Share.status_lines({ state: On, doc: ShareJson.fresh(full_id), queued: 0 }).all(|l| !l.contains("12 months"))
 }
 
 # Q213 (G-C32), R-SH8, R-SH13, R-OUT2, slice 213b: `tln share` when `share.json` does not exist. The `Doc` for it has the id `none` and 3 totals of 0. It is shown as `id: none` and in `--json` `"id":null` (Design Q217).

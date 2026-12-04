@@ -94,7 +94,7 @@ Help :: [].{
 			"  setup     Install the roc proxy and the PATH line",
 			"  yank      Yank a release",
 			"  move      Set the successor of a package name",
-			"  share     Show or change the sharing of probe results: on, off, login, logout, forget",
+			"  share     Show or change the sharing of test results: on, off, login, logout, forget",
 			"  help      Show this text, or the usage of one command",
 			"",
 			"To update tln itself, run: tln tool update talon",
@@ -136,7 +136,7 @@ spec = |key| {
 		"x" => one(["<owner/app>[@<sel>] FLAGS [-- <args>]", "<key> FLAGS [-- <args>]"], "Build a Roc app and run it once", ["<owner/app>[@<sel>]", "<args>", "<key>"])
 		"yank" => one(["<tag> FLAGS"], "Yank a release (in a workflow_dispatch job)", ["<tag>"])
 		"move" => one(["<old-name> FLAGS"], "Set the successor of a package name (in a workflow_dispatch job)", ["<old-name>"])
-		"share" => one(["[on|off|login|logout|forget]"], "Show or change the sharing of probe results", [])
+		"share" => one(["[on|off|login|logout|forget]"], "Show or change the sharing of test results", [])
 		"share on" => one([""], "Turn sharing on", [])
 		"share off" => one([""], "Turn sharing off", [])
 		"share login" => one([""], "Log in with GitHub", [])
@@ -398,6 +398,19 @@ group_text = |key, desc| {
 	"${Str.join_with(lines.join(), "\n")}\n"
 }
 
+# The long body of one command key, after the description and one blank line (each part ends with a blank line). Only `share` has one (Design Q692 D7, Q693).
+long_body : Str -> List(Str)
+long_body = |key| match key {
+	"share" => [
+		"When sharing is on, tln sends the result of a test of a public package to the registry: the package, the compiler version, the target, the tln version and the result (works, fails or crashes). It sends nothing else: no code, no file names, no system details.",
+		"The registry keeps each result with a random id of this machine until you run tln share forget, or until its compiler is 12 months old. Then it keeps only the totals.",
+		"Reading the registry does not need sharing.",
+		"Turn sharing on with tln share on and off with tln share off. tln share shows the state.",
+		"",
+	]
+	_ => []
+}
+
 command_text : Str, Spec -> Str
 command_text = |key, one| {
 	flags = flag_order.keep_if(|flag| Args.allowed(key, flag) and !not_built(key, flag))
@@ -434,6 +447,6 @@ command_text = |key, one| {
 	} else {
 		[]
 	}
-	lines = usage_lines.concat(also).concat(["", "${one.desc}.", ""]).concat(arg_block).concat(flag_block).append(global_line(key))
+	lines = usage_lines.concat(also).concat(["", "${one.desc}.", ""]).concat(long_body(key)).concat(arg_block).concat(flag_block).append(global_line(key))
 	"${Str.join_with(lines, "\n")}\n"
 }

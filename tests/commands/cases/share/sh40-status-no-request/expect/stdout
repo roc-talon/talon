@@ -7,6 +7,8 @@ first: 2
 first sent: 2026-10-01T10:00:00Z
 last sent: 2026-10-02T11:30:00Z
 queued: 4
+The registry keeps each result with the random id of this machine until you run tln share forget, or until its compiler is 12 months old.
+Reading the registry does not need sharing.
 exit 0
 == env:TALON_REGISTRY=direct share
 sharing: off (the registry is direct)
@@ -17,4 +19,6 @@ first: 2
 first sent: 2026-10-01T10:00:00Z
 last sent: 2026-10-02T11:30:00Z
 queued: 4
+The registry keeps each result with the random id of this machine until you run tln share forget, or until its compiler is 12 months old.
+Reading the registry does not need sharing.
 exit 0

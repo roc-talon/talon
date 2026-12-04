@@ -124,6 +124,13 @@ Share :: [].{
 		Ci => "ci"
 	}
 
+	## R-SH8, R-NI16 (Design Q693): the 2 fixed policy lines, each with a line end. `ShareFlow.status!` prints them as the last lines of each human `tln share` run, after the account lines. Never in `--json`.
+	policy_lines : {} -> List(Str)
+	policy_lines = |_none| [
+		"The registry keeps each result with the random id of this machine until you run tln share forget, or until its compiler is 12 months old.\n",
+		"Reading the registry does not need sharing.\n",
+	]
+
 	## R-SH8, R-SH5, R-SH6 (the local part, proposal, TW24): the lines of `tln share`, each with a line end. `sharing: on`, or `sharing: off (<reason_text>)`; `id: <first 8 characters>`;
 	## `sent: <n>`; `counted: <n>`; `first: <n>`; `first sent: <time>` and `last sent: <time>` only when the time is set; `queued: <n>`. The id is never printed whole (R-SH5, R-SE15).
 	status_lines : { state : [On, Off(Share.Reason)], doc : ShareJson.Doc, queued : U64 } -> List(Str)

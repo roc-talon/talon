@@ -303,5 +303,5 @@ status_flow! = |fx, args| {
 		Obj(pairs) => JsonDoc.Obj(pairs.concat(ShareAccount.status_members(account)))
 		other => other
 	}
-	Ok({ lines: Share.status_lines({ state, doc, queued }).concat(extra_lines), data })
+	Ok({ lines: Share.status_lines({ state, doc, queued }).concat(extra_lines).concat(Share.policy_lines({})), data })
 }

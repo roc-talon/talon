@@ -23,7 +23,7 @@ import ShareFlow
 ## | 2 | `fx.tty!()`, once. `Mode.with_tty(Mode.from_env(..), tty)`. Not `Interactive`: return the `fx` of step 6 (no more call). | R-NR1, R-HF1 |
 ## | 3 | `Roots.of_run!`, `RocInstall.read_text!` of `config.toml` (a missing file is the empty text), `Share.setting`, `Net.registry` (the flag `--registry`, `TALON_REGISTRY`, the key `registry`). A failure of the setting stops the command (exit 19, R-TF4). | R-SH1, R-RG1 |
 ## | 4 | `FirstRun.need`. `Skip`: return the `fx` of step 6. | R-SH11 |
-## | 5 | `Prompt.ask!(fx, FirstRun.prompt({}), { mode: Interactive, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })`. `--yes` does not answer it (R-NM12, R-NM10): it is asked. It prints no answer line and no more text, as the other asked prompts. | R-NI16, R-NM12 |
+## | 5 | `Prompt.ask!(fx, FirstRun.prompt({ host: host }), { mode: Interactive, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })`. `--yes` does not answer it (R-NM12, R-NM10): it is asked. It prints no answer line and no more text, as the other asked prompts. | R-NI16, R-NM12 |
 ## | 6 | `FirstRun.written`. `Write(value)`: the steps 2 and 3 of `ShareFlow.on!` (value true) or of `ShareFlow.off!` without the queue (value false): the edit of `config.toml` under its lock, and for true the `share.json` under its lock (the id, `chmod 0600`, R-SH5: the first time that sharing turns on). `Nothing`: no call. A failure of the write stops the command. | R-SH1, R-SH5, R-CC6, R-LY3 |
 ##
 ## The `Fx` that `before!` gives back is `fx` with `tty!` replaced by the answer of step 2 (`{ ..fx, tty!: || tty }`, as `Common.shown_fx` replaces `out!`). So the command code that calls `tty!` later
@@ -78,7 +78,11 @@ ask_once! = |fx, args, env| {
 	match FirstRun.need({ share: config.share, registry }) {
 		Skip(_) => Ok(Bool.False)
 		Ask => {
-			asked = Prompt.ask!(fx, FirstRun.prompt({}), { mode: Interactive, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })?
+			host = match registry {
+				Url(text) => FirstRun.host_of(text)
+				Direct => "direct"
+			}
+			asked = Prompt.ask!(fx, FirstRun.prompt({ host: host }), { mode: Interactive, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })?
 			match FirstRun.written({ answer: asked.answer, mode: asked.mode }) {
 				Write(value) => {
 					ShareFlow.record!(fx, roots, value)?

@@ -2,12 +2,12 @@ args
 env_all
 tty
 read_files $HOME/.config/talon/config.toml
-ask "Talon can share the results of its probes with the registry.
-For a public package it sends the hash of the package, the compiler, the target, the Talon version and the result (pass, fail or crash). It sends no code, no path and no error text.
-The registry keeps each result with a random id of this machine until you run tln share forget, or until its compiler is 12 months old.
-Reading compatibility data does not need sharing.
-You can turn sharing off at any time with tln share off.
-Share the probe results of public packages? [y/N] "
+ask "Help other Roc users pick versions that work?
+When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.example.org.
+It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
+Change it later with: tln share on | tln share off
+Details: tln help share
+Share test results? [y/N] "
 env_all
 clock
 cwd

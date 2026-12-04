@@ -35,7 +35,7 @@ general_lines = [
 	"  setup     Install the roc proxy and the PATH line",
 	"  yank      Yank a release",
 	"  move      Set the successor of a package name",
-	"  share     Show or change the sharing of probe results: on, off, login, logout, forget",
+	"  share     Show or change the sharing of test results: on, off, login, logout, forget",
 	"  help      Show this text, or the usage of one command",
 	"",
 	"To update tln itself, run: tln tool update talon",
@@ -546,4 +546,20 @@ expect {
 	bad = rows.keep_if(|(words, want)| Help.topic(words) != want).map(|(words, want)| (words, want, Help.topic(words)))
 	dbg bad
 	bad == []
+}
+
+# R-CM26 R-NI16 R-SH8, Design Q692 D7, Q693: `tln help share` has a long body after the description: what is sent, the machine id, the keep time, `forget`, and that reads do not need sharing. The words "compatibility" and "probe" are not in the body. The other keys have no such body. Proposal, TW24.
+expect {
+	body = [
+		"When sharing is on, tln sends the result of a test of a public package to the registry: the package, the compiler version, the target, the tln version and the result (works, fails or crashes). It sends nothing else: no code, no file names, no system details.",
+		"The registry keeps each result with a random id of this machine until you run tln share forget, or until its compiler is 12 months old. Then it keeps only the totals.",
+		"Reading the registry does not need sharing.",
+		"Turn sharing on with tln share on and off with tln share off. tln share shows the state.",
+		"",
+	]
+	lines = (Help.command("share") ?? "").split_on("\n")
+	at = lines.map_with_index(|l, i| (l, i)).keep_if(|(l, _)| l == "Show or change the sharing of test results.").map(|(_, i)| i).first() ?? 0
+	lines.drop_first(at + 2).take_first(body.len()) == body
+		and (lines.get(at + 1) ?? "x") == ""
+		and !(Help.command("share on") ?? "").contains("random id")
 }

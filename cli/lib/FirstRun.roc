@@ -82,7 +82,7 @@ FirstRun :: [].{
 		}
 	}
 
-	## R-NI16 (proposal, TW24): the prompt. Kind `Consent`, yes/no, default No, no answer flag.
+	## R-NI16 (proposal, TW24, Design Q692 D7, Q693): the prompt. Kind `Consent`, yes/no, default No, no answer flag. `host` is the host of the configured registry (`FirstRun.host_of`).
 	##
 	## | Field | Value |
 	## | --- | --- |
@@ -90,38 +90,40 @@ FirstRun :: [].{
 	## | `kind` | `Consent` |
 	## | `shape` | `YesNo` |
 	## | `default` | `No` |
-	## | `subject` | `sharing probe results` |
+	## | `subject` | `sharing test results` |
 	## | `question` | the 6 lines below, joined with a line end |
 	## | `answer_line` | `Yes`: `sharing: on`. `No`: `sharing: off`. (A Consent prompt with no flag never shows it: R-NM12.) |
 	##
-	## The text of `Prompt.text` is the question, a space, `[y/N]` and a space. The question lines:
-	##
-	## ```
-	## Talon can share the results of its probes with the registry.
-	## For a public package it sends the hash of the package, the compiler, the target, the Talon version and the result (pass, fail or crash). It sends no code, no path and no error text.
-	## The registry keeps each result with a random id of this machine until you run tln share forget, or until its compiler is 12 months old.
-	## Reading compatibility data does not need sharing.
-	## You can turn sharing off at any time with tln share off.
-	## Share the probe results of public packages?
-	## ```
-	prompt : {} -> Prompt
-	prompt = |_none| {
+	## The text of `Prompt.text` is the question, a space, `[y/N]` and a space. The id, the keep time and "reads do not need sharing" are in `tln share` and `tln help share`, not here.
+	prompt : { host : Str } -> Prompt
+	prompt = |facts| {
 		id: "share",
 		kind: Consent,
 		shape: YesNo,
 		default: No,
 		question: Str.join_with(
 			[
-				"Talon can share the results of its probes with the registry.",
-				"For a public package it sends the hash of the package, the compiler, the target, the Talon version and the result (pass, fail or crash). It sends no code, no path and no error text.",
-				"The registry keeps each result with a random id of this machine until you run tln share forget, or until its compiler is 12 months old.",
-				"Reading compatibility data does not need sharing.",
-				"You can turn sharing off at any time with tln share off.",
-				"Share the probe results of public packages?",
+				"Help other Roc users pick versions that work?",
+				"When tln tests a public package with a Roc compiler, it can send the result (works or fails) to ${facts.host}.",
+				"It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.",
+				"Change it later with: tln share on | tln share off",
+				"Details: tln help share",
+				"Share test results?",
 			],
 			"\n",
 		),
-		subject: "sharing probe results",
+		subject: "sharing test results",
 		answer_line: |answer| if (answer == Yes) "sharing: on" else "sharing: off",
+	}
+
+	## The host of a registry URL: the text without the scheme (up to `://`), and cut at the first `/`, `?` or `#`. A port stays.
+	host_of : Str -> Str
+	host_of = |url| {
+		rest = match Str.split_on(url, "://") {
+			[_scheme, .. as more] => Str.join_with(more, "://")
+			_ => url
+		}
+		cut = |text, mark| Str.split_on(text, mark).first() ?? text
+		cut(cut(cut(rest, "/"), "?"), "#")
 	}
 }
