@@ -50,7 +50,7 @@ expect {
 		("a value that is a number or null: no pair, the other names stay", read(Ok(whole("\"foo\":{\"bin\":{\"a\":5,\"b\":\"${s1}\",\"c\":null}}"))), "b=${s1}"),
 		("a field that Talon does not know stays out of the way", read(Ok("{\"format\":1,\"note\":1,\"tools\":{\"foo\":{\"later\":7,\"bin\":{\"foo\":\"${s1}\"}}}}")), "foo=${s1}"),
 		("a text that does not parse", read(Ok("not json")), "tln: error[input]: ${path}: the content does not parse"),
-		("a newer format", read(Ok("{\"format\":2,\"tools\":{}}")), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		("a newer format", read(Ok("{\"format\":2,\"tools\":{}}")), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 		("tools is not an object", read(Ok("{\"format\":1,\"tools\":5}")), "tln: error[input]: ${path}: tools is not an object"),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
@@ -81,7 +81,7 @@ expect {
 		("a bin that is no object is replaced by an object", set(Ok(whole("\"foo\":{${foo_fields},\"bin\":5}")), "foo", [("foo", s1)]), foo_bin("\"foo\":\"${s1}\"")),
 		("a missing file", set(Err(NotFound), "foo", [("foo", s1)]), ""),
 		("a text that does not parse", set(Ok("not json"), "foo", [("foo", s1)]), "tln: error[input]: ${path}: the content does not parse"),
-		("a newer format", set(Ok("{\"format\":2,\"tools\":{}}"), "foo", [("foo", s1)]), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		("a newer format", set(Ok("{\"format\":2,\"tools\":{}}"), "foo", [("foo", s1)]), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

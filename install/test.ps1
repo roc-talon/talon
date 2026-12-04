@@ -1,6 +1,6 @@
 # Tests for install.ps1 (slice 276, Design Q656). Plain PowerShell asserts, no Pester. Output as install/test.sh: "ok   text", "FAIL text".
 # Rules: R-IS14 (new: a cut install.ps1 runs nothing), R-IS11 R-IS12 R-IS13 (also for install.ps1), R-IS1 (also PowerShell 7), R-S7 (CI runs this file),
-#        R-S3 R-S4 R-EV10 R-NI15 R-IS2 R-IS3 R-IS4 R-IS5 R-IS6 R-IS7 (DESIGN-CLI.md 6.5).
+#        R-S3 R-S4 R-EV10 R-NI15 R-IS2 R-IS3 R-IS4 R-IS5 R-IS6 R-IS7 (DESIGN-CLI.md 6.5), R-IS6 read check (slice 287, Q681, Q687; not run by its test agent: no PowerShell).
 # Usage: powershell -NoProfile -File install/test.ps1            all cases (Windows PowerShell 5.1 or PowerShell 7 on Windows)
 #        pwsh -NoProfile -File install/test.ps1 -Only Parse      the cases that need no Windows (Linux, macOS, Windows)
 # The release is fake and local: a Python HTTP server on 127.0.0.1 (not file://: pwsh 7 does not read it). The fake tln.exe is built with csc.exe (.NET Framework 4).
@@ -159,6 +159,10 @@ class Tln {
         const string Ver = "0.4.0";
 #elif V031
         const string Ver = "0.3.1";
+#elif CHK19
+        const string Ver = "0.3.4";
+#elif CHK2
+        const string Ver = "0.0.4";
 #else
         const string Ver = "bad";
 #endif
@@ -171,30 +175,47 @@ class Tln {
             return 0;
 #endif
         }
+        // R-IS6 (slice 287, Q687): each call other than --version is logged as <file>|<arguments>. `setup --check`: CHK19 says that tools.json is newer (exit 19, the R-TF3 text),
+        // CHK2 is a tln before 0.0.3 (exit 2, the R-FL12 text), the others find the files readable (exit 0). The check writes no setup.log.
+        File.AppendAllText(Path.Combine(dir, "calls.log"), self + "|" + string.Join(" ", a) + "\n");
+        if (a.Length == 2 && a[0] == "setup" && a[1] == "--check") {
+#if CHK19
+            string f = Path.Combine(Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA"), "talon"), "tools.json");
+            Console.Error.WriteLine("tln: error: " + f + ": format 2 is newer than this tln (format 1). Update tln (tln tool update talon), or move " + f + " away to start fresh");
+            return 19;
+#elif CHK2
+            Console.Error.WriteLine("tln: error: flag '--check' is not for 'setup'");
+            return 2;
+#else
+            return 0;
+#endif
+        }
         File.WriteAllText(Path.Combine(dir, "setup.log"), string.Join(" ", a) + "\n");
         return 0;
     }
 }
 '@
     $Exes = Join-Path $Root 'exes'; New-Item -ItemType Directory -Force -Path $Exes | Out-Null
-    $Exe040 = Join-Path $Exes 'tln040.exe'; $Exe031 = Join-Path $Exes 'tln031.exe'; $ExeBad = Join-Path $Exes 'tlnbad.exe'; $ExeFake = Join-Path $Exes 'fake.exe'
+    $Exe040 = Join-Path $Exes 'tln040.exe'; $Exe031 = Join-Path $Exes 'tln031.exe'; $ExeBad = Join-Path $Exes 'tlnbad.exe'; $ExeChk19 = Join-Path $Exes 'tlnchk19.exe'; $ExeChk2 = Join-Path $Exes 'tlnchk2.exe'; $ExeFake = Join-Path $Exes 'fake.exe'
     [IO.File]::WriteAllText($ExeFake, "not an exe, fake bytes`n")
     if ($IsWin -and $Only -ne 'Parse') {
         $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
         if (-not (Test-Path -LiteralPath $csc)) { Bad "csc.exe not found at $csc"; throw 'no csc' }
         $src = Join-Path $Exes 'tln.cs'; [IO.File]::WriteAllText($src, $ExeSrc)
-        foreach ($b in @(@($Exe040, 'V040'), @($Exe031, 'V031'), @($ExeBad, 'BAD'))) {
+        foreach ($b in @(@($Exe040, 'V040'), @($Exe031, 'V031'), @($ExeBad, 'BAD'), @($ExeChk19, 'CHK19'), @($ExeChk2, 'CHK2'))) {
             $r = Invoke-Child $csc @('/nologo', '/target:exe', "/define:$($b[1])", "/out:$($b[0])", $src) @{} 120
             if ($r.Exit -ne 0) { Bad "csc.exe failed for $($b[1])" $r.Out; throw 'csc failed' }
         }
     }
-    else { foreach ($x in $Exe040, $Exe031, $ExeBad) { Copy-Item -LiteralPath $ExeFake -Destination $x } }
+    else { foreach ($x in $Exe040, $Exe031, $ExeBad, $ExeChk19, $ExeChk2) { Copy-Item -LiteralPath $ExeFake -Destination $x } }
 
     Add-Release (Join-Path $Web 'rel/latest/download') $Exe040
     Add-Release (Join-Path $Web 'rel/download/v0.3.1') $Exe031
     Add-Release (Join-Path $Web 'rel/download/v0.0.1') $ExeFake 'noline'
     Add-Release (Join-Path $Web 'rel/download/v0.0.2') $ExeFake 'mismatch'
     Add-Release (Join-Path $Web 'rel/download/v0.0.3') $ExeBad
+    Add-Release (Join-Path $Web 'rel/download/v0.3.4') $ExeChk19
+    Add-Release (Join-Path $Web 'rel/download/v0.0.4') $ExeChk2
     [IO.File]::WriteAllText($ServerLog, '')
 
     # the cut body for the irm cases (F): the script without its last line
@@ -430,6 +451,42 @@ foreach ($m in 'cl', 'chunk', 'close') {
         $work = New-Case; $bin = Bin-Of $work
         $r = Run-File (New-Env $work $BaseUrl @{ TALON_YES = '1'; Path = "$bin$Sep$(Join-Path (Join-Path $work 'home') '.local\bin')$Sep$env:PATH" }) @()
         Assert-That ($r.Exit -eq 0 -and $r.Out -notmatch '(?i)another tln') 'R-IS13 tln.exe only in the bin dir (on PATH): no note' "exit $($r.Exit)`n$($r.Out)"
+    }
+
+    # R-IS6 (slice 287, Design Q681, Q687): the read check `tln setup --check` runs on the temp file after --version and before the R-ST10 rename of the old tln.exe. Only exit 19 stops the script.
+    # NOT RUN by the test agent of slice 287 (no PowerShell on that machine): these cases run on the Windows CI jobs only. The exes do not read real data files: the define of each exe gives the answer.
+    function Calls-Of([string] $Bin) { $p = Join-Path $Bin 'calls.log'; if (Test-Path -LiteralPath $p) { return @(Get-Content -LiteralPath $p) } else { return @() } }
+    function Check-Calls([string] $Bin) { return @(Calls-Of $Bin | Where-Object { $_ -like '*|setup --check' }) }
+    if (Want 'R-IS6 readable data files: setup --check on the temp file, then the rename and setup' $true) {
+        $work = New-Case; $bin = Bin-Of $work; New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        Copy-Item -LiteralPath $Exe040 -Destination "$bin\tln.exe"
+        $r = Run-File (New-Env $work $BaseUrl @{ TALON_YES = '1' }) @('-Version', '0.3.1')
+        $chk = Check-Calls $bin
+        Assert-That ($r.Exit -eq 0 -and (Get-Sha "$bin\tln.exe") -eq (Get-Sha $Exe031) -and (Setup-Log $bin) -eq 'setup --yes') 'R-IS6 readable data files: exit 0, 0.3.1 installed, setup --yes' "exit $($r.Exit)`n$($r.Out)"
+        Assert-That ($chk.Count -eq 1 -and $chk[0] -like '*\.tln.*|setup --check') 'R-IS6 setup --check ran once, on the temp file' ((Calls-Of $bin) -join "`n")
+    }
+    if (Want 'R-IS6 a newer data file: exit 19, the old tln.exe stays' $true) {
+        $work = New-Case; $bin = Bin-Of $work; New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        Copy-Item -LiteralPath $Exe040 -Destination "$bin\tln.exe"
+        $r = Run-File (New-Env $work $BaseUrl @{ TALON_YES = '1' }) @('-Version', '0.3.4')
+        $tf = Join-Path (Join-Path (Join-Path $work 'local') 'talon') 'tools.json'
+        Assert-That ($r.Exit -eq 19) 'R-IS6 R-IS7 the check exits 19: install.ps1 exits 19' "exit $($r.Exit)`n$($r.Out)"
+        Assert-That ((Get-Sha "$bin\tln.exe") -eq (Get-Sha $Exe040) -and (Temp-Files $bin) -eq 0 -and $null -eq (Setup-Log $bin)) 'R-IS6 R-ST10 the old tln.exe is kept (not renamed), no temp file, no setup' ((Calls-Of $bin) -join "`n")
+        $iT = $r.Out.IndexOf("tln: error: $tf"); $i1 = $r.Out.IndexOf('tln 0.3.4 cannot read a data file that a newer tln wrote (the error above names it). The installed tln is kept.'); $i2 = $r.Out.IndexOf('To use tln 0.3.4, move that file away to start fresh, then run install.ps1 again. Or install the newest release: install.ps1 with no -Version.')
+        Assert-That ($iT -ge 0 -and $i1 -gt $iT -and $i2 -gt $i1) 'R-IS6 the stderr of the check (it names tools.json), then the 2 lines of the script (TW24 proposal)' $r.Out
+    }
+    if (Want 'R-IS6 a tln before 0.0.3 answers the check with exit 2: the script goes on' $true) {
+        $work = New-Case; $bin = Bin-Of $work; New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        Copy-Item -LiteralPath $Exe040 -Destination "$bin\tln.exe"
+        $r = Run-File (New-Env $work $BaseUrl @{ TALON_YES = '1' }) @('-Version', '0.0.4')
+        Assert-That ($r.Exit -eq 0 -and (Get-Sha "$bin\tln.exe") -eq (Get-Sha $ExeChk2) -and (Setup-Log $bin) -eq 'setup --yes' -and (Check-Calls $bin).Count -eq 1) 'R-IS6 Q687 check exit 2: installed, setup --yes, exit 0' "exit $($r.Exit)`n$($r.Out)"
+    }
+    if (Want 'R-IS6 R-IS12 same sha256: no check' $true) {
+        $work = New-Case; $bin = Bin-Of $work; $env1 = New-Env $work $BaseUrl @{ TALON_YES = '1' }
+        $null = Run-File $env1 @('-Version', '0.3.1')
+        Remove-Item -LiteralPath "$bin\calls.log" -Force -ErrorAction SilentlyContinue
+        $r = Run-File $env1 @('-Version', '0.3.1')
+        Assert-That ($r.Exit -eq 0 -and $r.Out -match '(?i)skip' -and (Check-Calls $bin).Count -eq 0 -and (Setup-Log $bin) -eq 'setup --yes') 'R-IS6 R-IS12 same sha256: no setup --check, setup runs' "exit $($r.Exit)`n$($r.Out)`n$((Calls-Of $bin) -join "`n")"
     }
 
     # ================================================================ 5.1 and 7 facts (slice F) are printed above; the end

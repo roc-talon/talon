@@ -172,6 +172,16 @@ main() {
         chmod +x "$TMP"
         # A binary that does not start never replaces a working one (R-S3).
         ver=$("$TMP" --version 2>/dev/null) || die "the downloaded tln does not start on this machine"
+        # Read check (R-IS6, Q681, Q687): only the exit 19 (a data file that a newer tln wrote) stops the install.
+        # Any other exit (2 from an older tln, 18, ...) goes on. The stderr of the check comes through.
+        chk=0
+        "$TMP" setup --check >/dev/null || chk=$?
+        if [ "$chk" = 19 ]; then
+            v=${ver#tln }
+            say "install.sh: error: tln $v cannot read a data file that a newer tln wrote (the error above names it). The installed tln is kept."
+            say "To use tln $v, move that file away to start fresh, then run install.sh again. Or install the newest release: install.sh with no --version."
+            exit 19
+        fi
         mv -f "$TMP" "$BIN/tln"
         TMP=""
         say "installed $ver at $BIN/tln"

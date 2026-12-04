@@ -1,0 +1,72 @@
+# R-IS6 R-CM18 R-TF3 R-TF7 R-CC1 (slice 287, Design Q681, Q687, Q688 C3): `tln setup --check` with the real binary and the real Fx (the real SQLite). The check opens `compat.db` read only, reads `PRAGMA user_version` and nothing else:
+# no WAL switch (the bytes of the file stay the same), no `-wal` and no `-shm` file, no file made for a missing db, no lock file, no other write. The python3 parts play "another program" that makes the db files and prints facts.
+# The runner has CI=true: no prompt. A db of format 1 is a db that Talon 0.0.2 made (the schema of `RealDb`, `PRAGMA user_version = 1`).
+export TALON_NOW=2026-12-04T12:00:00Z
+export SHELL=/bin/bash
+D=$TALON_TEST_DIR
+export XDG_DATA_HOME=$D/data
+C=$HOME/.cache/roc/talon
+DB=$C/compat.db
+mkdir -p $C $XDG_DATA_HOME/talon
+st() { echo "== $*"; if "$@" 2>&1; then echo "exit 0"; else echo "exit $?"; fi; }
+# mkdb <file> <user_version> [wal]: a db with the 3 tables of format 1, in the journal mode of SQLite (delete) or WAL.
+mkdb() {
+python3 -I - "$@" <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+if len(sys.argv) > 3:
+    c.execute("PRAGMA journal_mode=WAL")
+c.execute("CREATE TABLE facts (hash TEXT NOT NULL, nightly TEXT NOT NULL, target TEXT NOT NULL, outcome TEXT NOT NULL, modules TEXT NOT NULL, closure TEXT NOT NULL, PRIMARY KEY (hash, nightly, target, closure)) WITHOUT ROWID")
+c.execute("INSERT INTO facts VALUES ('A', 'n1', 'any', 'pass', '', '')")
+c.execute("PRAGMA user_version = %s" % sys.argv[2])
+c.commit()
+c.close()
+PY
+}
+# snap: the files of the cache dir with their sha256, and the data dir listing: a change shows in the diff of two calls. names: the same without the sha256 (the bytes of a db differ by SQLite version, the names do not).
+snap() { (cd $C && ls -A | sort | while read -r f; do echo "$f $(sha256sum < "$f" | cut -c1-16)"; done); echo "data: $(ls -A $XDG_DATA_HOME/talon | sort | tr '\n' ' ')"; }
+names() { echo "cache: $(ls -A $C | sort | tr '\n' ' ')"; echo "data: $(ls -A $XDG_DATA_HOME/talon | sort | tr '\n' ' ')"; }
+
+echo "== 1: R-IS6 Q688 C3: no compat.db, no JSON file: exit 0, and no file is made (the cache dir has no file, the data dir has none)."
+st tln setup --check
+names
+
+echo "== 2: R-IS6 R-TF7 Q688 C3: a readable db (user_version 1, journal mode delete): exit 0. The file has the same bytes after the check (no WAL switch) and no -wal or -shm file is there."
+mkdb $DB 1
+snap > $D/before.snap
+st tln setup --check
+snap > $D/after.snap
+if cmp -s $D/before.snap $D/after.snap; then echo "same files, same bytes"; else echo "CHANGED"; diff $D/before.snap $D/after.snap; fi
+names
+
+echo "== 3: R-IS6 Q688 C3: a readable db in WAL mode (made by another program, closed again): exit 0, the same bytes after the check, and no -wal or -shm file is left."
+rm -f $DB
+mkdb $DB 1 wal
+snap > $D/before.snap
+st tln setup --check
+snap > $D/after.snap
+if cmp -s $D/before.snap $D/after.snap; then echo "same files, same bytes"; else echo "CHANGED"; diff $D/before.snap $D/after.snap; fi
+names
+
+echo "== 4: R-IS6 R-TF3 Q681: a db with user_version 2: exit 19 with the text and the hint, and the file is not changed (no WAL switch for a too new file, no -wal or -shm file)."
+rm -f $DB $DB-wal $DB-shm
+mkdb $DB 2
+snap > $D/before.snap
+st tln setup --check
+snap > $D/after.snap
+if cmp -s $D/before.snap $D/after.snap; then echo "same files, same bytes"; else echo "CHANGED"; diff $D/before.snap $D/after.snap; fi
+names
+
+echo "== 5: R-IS6 Q688 C2: a file that is not a database: exit 18 (cannot read the file), the bytes stay."
+printf 'this is not a database, but it is longer than the 16 bytes of a header\n' > $DB
+snap > $D/before.snap
+st tln setup --check
+snap > $D/after.snap
+if cmp -s $D/before.snap $D/after.snap; then echo "same files, same bytes"; else echo "CHANGED"; diff $D/before.snap $D/after.snap; fi
+names
+
+echo "== 6: R-IS6 R-TF3 Q687: the db and tools.json are newer: both are named (tools.json first), exit 19."
+rm -f $DB
+mkdb $DB 3
+printf '{"format":2,"tools":{}}\n' > $XDG_DATA_HOME/talon/tools.json
+st tln setup --check

@@ -215,7 +215,7 @@ expect {
 		(read(Ok("{\"format\":1,\"tools\":{\"foo\":${libs_doc}}}")), Ok([Str.inspect(("foo", "acme/foo", "1.1.0", Err(None), [], "", "", "", ["libm.so.6"], ""))])),
 		(read(Ok("not json")), input("the content does not parse")),
 		(read(Ok("{\"format\":1,\"tools\":{\"foo\":{\"name\":\"acme/foo\"}}}")), input("tool foo: has no source that tln knows")),
-		(read(Ok("{\"format\":2,\"tools\":{}}")), input("format 2 is newer than this tln (format 1). Run: tln tool update talon")),
+		(read(Ok("{\"format\":2,\"tools\":{}}")), input("format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh")),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad
@@ -238,7 +238,7 @@ expect {
 		(put(Ok("{\"format\":1,\"tools\":{\"g\":{\"name\":\"acme/g\",\"source\":{\"kind\":\"release\",\"version\":\"0.1.0\",\"url\":\"u\"}},\"foo\":${foo_doc}}}"), t_g), whole("\"g\":${g_doc},\"foo\":${foo_doc}")),
 		(put(Ok("{\"format\":1,\"tools\":{\"foo\":${foo_doc}}}"), { ..t_foo, source: Git({ commit: "abc", ref: "main" }), path: Err(None) }), whole("\"foo\":{\"name\":\"acme/foo\",\"source\":{\"kind\":\"git\",\"commit\":\"abc\",\"ref\":\"main\"},\"build\":{\"hashes\":[\"H1\"],\"nightly\":\"nightly-2026-10-14-38a3029\",\"target\":\"x64musl\"},\"sha256\":\"S1\",\"libs\":[],\"installed_at\":\"2026-10-15T12:00:00Z\"}")),
 		(put(Ok("{\"format\":1,\"note\":\"keep\",\"tools\":{\"foo\":{\"later\":7,\"name\":\"old\"}}}"), t_foo), "{\"format\":1,\"note\":\"keep\",\"tools\":{\"foo\":{\"later\":7,\"name\":\"acme/foo\",\"source\":{\"kind\":\"release\",\"version\":\"1.1.0\",\"url\":\"${foo_url}\"},\"build\":{\"hashes\":[\"H1\"],\"nightly\":\"nightly-2026-10-14-38a3029\",\"target\":\"x64musl\"},\"sha256\":\"S1\",\"libs\":[],\"installed_at\":\"2026-10-15T12:00:00Z\"}}}"),
-		(put(Ok("{\"format\":2,\"tools\":{}}"), t_foo), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		(put(Ok("{\"format\":2,\"tools\":{}}"), t_foo), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad
@@ -263,7 +263,7 @@ expect {
 		(drop(Ok("{\"format\":1}"), "foo"), "{\"format\":1}"),
 		(drop(Err(NotFound), "foo"), ""),
 		(drop(Ok("not json"), "foo"), "tln: error[input]: ${path}: the content does not parse"),
-		(drop(Ok("{\"format\":2,\"tools\":{}}"), "foo"), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		(drop(Ok("{\"format\":2,\"tools\":{}}"), "foo"), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad

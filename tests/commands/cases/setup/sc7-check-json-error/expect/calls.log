@@ -1,0 +1,4 @@
+args
+env_all
+read_files $HOME/.local/share/talon/tools.json $HOME/.local/share/talon/share.json $HOME/.cache/roc/talon/projects.json
+db_user_version $HOME/.cache/roc/talon/compat.db

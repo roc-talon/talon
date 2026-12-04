@@ -35,7 +35,7 @@ expect {
 		Ok(doc) => doc == ShareJson.fresh(full_id)
 		Err(_) => Bool.False
 	}
-	newer = ShareJson.read({ path, text: "{\"format\":2,\"id\":\"${full_id}\"}" }) == Err(Fail.new(Input, "${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"))
+	newer = ShareJson.read({ path, text: "{\"format\":2,\"id\":\"${full_id}\"}" }) == Err(Fail.new(Input, "${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"))
 	# One member is wrong in each text.
 	base = |member, value| "{\"format\":1,\"id\":\"${full_id}\",\"sent\":0,\"counted\":0,\"first\":0,\"first_sent_at\":null,\"last_sent_at\":null,\"token\":null,\"token_expires_at\":null,\"account\":null}".replace_each("\"${member}\":${member_value(member)}", "\"${member}\":${value}")
 	bad = [

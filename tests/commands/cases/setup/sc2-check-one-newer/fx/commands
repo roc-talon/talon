@@ -1,0 +1,2 @@
+# R-IS6 R-CM18 R-TF3 R-TF6 R-FL12 (slice 287, Design Q681, Q687, Q688): only tools.json has format 2: exit 19 (input), one stderr line with the R-TF3 text and the hint. The other 3 files are read as well (one read, one db call). No write.
+setup --check

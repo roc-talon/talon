@@ -104,7 +104,7 @@ Link :: [].{
 		})
 	}
 
-	## R-LK4, R-R5 (the proxy and the probes): the program that runs for a `link-*` id. `text` is the result of reading `.talon.json` of the item (`path` is its path, for the messages). The text is read with `TalonFile.open`
+	## R-LK4, R-R5 (the proxy and the probes): the program that runs for a `link-*` id. `text` is the result of reading `.talon.json` of the item (`path` is its path, for the messages). The text is read with `TalonFile.open_plain` (a newer `format` has no `, or move ... away` suffix: Q686)
 	## (`format` 1, `can_recreate` false: R-TF1, R-TF3). The field `path` must be a text that starts with `/` (an absolute path). The result is that path, as it is (no check of the file: a target that was deleted is a failure of the start, R-E1).
 	##
 	## | Case | Failure |
@@ -120,7 +120,7 @@ Link :: [].{
 		Err(Other(text)) => Err(Fail.new(Environment, "cannot read ${facts.path}: ${text}"))
 		Ok(text) => {
 			no_path = Fail.new(Input, "${facts.path}: the link ${facts.id} has no absolute target path")
-			match TalonFile.open({ path: facts.path, text, newest: TalonFile.record_format, can_recreate: Bool.False })? {
+			match TalonFile.open_plain({ path: facts.path, text, newest: TalonFile.record_format, can_recreate: Bool.False })? {
 				Use(file) => match file.fields.find_first(|(key, _)| key == "path") {
 					Ok((_, JsonDoc.Text(link_target))) if link_target.starts_with("/") => Ok(link_target)
 					_ => Err(no_path)

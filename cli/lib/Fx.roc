@@ -48,6 +48,7 @@ import Probe
 ## | `tree_info!` | The newest file time and the size of each file or directory tree (slice 028b, R-GC3, R-GC4, R-GC11: the age rule and the sizes of `cache gc`) |
 ## | `db_query!` | The rows of `compat.db` for some keys (slice 030, R-EF1, R-CC8, R-TF1, R-TF3) |
 ## | `db_write!` | Writes rows to `compat.db` in one transaction (slice 030, R-CC8, R-P4, R-CV6, R-TF2) |
+## | `db_user_version!` | Reads only `PRAGMA user_version` of `compat.db`, read only (slice 287, R-IS6) |
 ## | `exec_in!` | `exec!` in a given working directory (slice 057, R-RUN5, R-RUN8, R-RUN9: the steps of `tln run`) |
 ## | `spawn_detached!` | Starts a child that goes on after `tln` ends (slice 051, R-RM5: the cleanup of `tln tool remove talon` on Windows) |
 ## | `windows!` | Is this machine Windows (slice 050c, R-ST10: the sweep of `.del` files at each start of `tln` runs on Windows only) |
@@ -89,6 +90,7 @@ Fx := {
 	tree_info! : List(Str) => List(Try({ newest : U64, size : U64 }, [NotFound, Denied, Other(Str)])),
 	db_query! : Db.Open, Db.Query => Try(Db.Answer, Db.Err),
 	db_write! : Db.Open, Db.Write => Try({}, Db.Err),
+	db_user_version! : Str => Try(U64, Db.Err),
 	exec_in! : { argv : List(Str), env : List((Str, Str)), cwd : Str } => Try([Exited(I32), Signaled(I32)], [NotStarted(Str)]),
 	spawn_detached! : { argv : List(Str), env : List((Str, Str)) } => Try({}, [NotStarted(Str)]),
 	windows! : () => Bool,
@@ -285,6 +287,12 @@ Fx := {
 	## `Err(Busy)`: the lock stayed held for `open.busy_ms`, and nothing was written. It has no Talon logic (TW4).
 	db_write! : Fx, Db.Open, Db.Write => Try({}, Db.Err)
 	db_write! = |Fx.{ db_write!: f, .. }, open, write| f(open, write)
+
+	## Slice 287, R-IS6 (Design Q688 C3): the `PRAGMA user_version` of the db file `path`, for `tln setup --check`. The real `Fx` opens the file read only (`SQLITE_OPEN_READONLY`) with the busy timeout `Db.busy_ms`,
+	## reads the version and nothing else: no WAL switch, no file made, no lock, no write. A file that does not exist is `Ok(0)` (the call makes no file). A version above `Db.format` is still `Ok`: the caller compares it.
+	## A lock that stays held is `Err(Busy)`, another failure (a file that is not a database) is `Err(Failed(text))`. It has no Talon logic (TW4).
+	db_user_version! : Fx, Str => Try(U64, Db.Err)
+	db_user_version! = |Fx.{ db_user_version!: f, .. }, path| f(path)
 
 	## Slice 057, R-RUN5, R-RUN8, R-RUN9, R-E1: `exec!` in the directory `cwd` (absolute): runs the child `argv` with the stdin, the stdout and the stderr of this process, and waits. `env` are variables that are set for the child in addition to the environment of this process (a name that is in both
 	## takes the value of `env`). The result is `Exited(<exit code>)`, or `Signaled(<signal number>)` when a signal ended it (slice 087). `NotStarted(text)`: the child could not start (the program is not on `PATH`, `cwd` is missing, no permission). The real `Fx` has no Talon logic (TW4): it looks the program up

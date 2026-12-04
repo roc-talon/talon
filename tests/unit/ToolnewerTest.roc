@@ -74,7 +74,7 @@ expect {
 		("a bad entry before an unknown one fails the file", shown_items(whole("\"foo\":{\"name\":\"acme/foo\"},\"zed\":${zed_doc}")), input("tool foo: has no source that tln knows")),
 		("a missing file", ToolsJson.items({ path, text: Err(NotFound) }).map_ok(|items| items.map(|_| "item")).map_err(|fail| fail.line()), Ok([])),
 		("no tools field", shown_items("{\"format\":1}"), Ok([])),
-		("a newer format", shown_items("{\"format\":2,\"tools\":{}}"), input("format 2 is newer than this tln (format 1). Run: tln tool update talon")),
+		("a newer format", shown_items("{\"format\":2,\"tools\":{}}"), input("format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh")),
 		("not json", shown_items("not json"), input("the content does not parse")),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
@@ -241,7 +241,7 @@ expect {
 		(repair(whole("\"talon\":5")), "none"),
 		(repair(whole("\"foo\":${foo_doc}")), "none"),
 		(repair("not json"), "tln: error[input]: ${path}: the content does not parse"),
-		(repair("{\"format\":2,\"tools\":{}}"), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		(repair("{\"format\":2,\"tools\":{}}"), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 		(repair("{\"format\":1,\"tools\":5}"), "tln: error[input]: ${path}: tools is not an object"),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)

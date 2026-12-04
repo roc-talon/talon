@@ -1,0 +1,4 @@
+tln: error[input]: $HOME/.local/share/talon/tools.json: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move $HOME/.local/share/talon/tools.json away to start fresh
+tln: error[input]: $HOME/.local/share/talon/share.json: format 3 is newer than this tln (format 1). Run: tln tool update talon, or move $HOME/.local/share/talon/share.json away to start fresh
+tln: error[input]: $HOME/.cache/roc/talon/projects.json: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move $HOME/.cache/roc/talon/projects.json away to start fresh
+tln: error[input]: $HOME/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon, or move $HOME/.cache/roc/talon/compat.db away to start fresh

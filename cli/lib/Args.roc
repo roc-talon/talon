@@ -470,7 +470,7 @@ allows = |cmd, flag| {
 		"--allow-downloads" => resolving or one_of(["probe", "roc use", "init", "tool update", "tool rebuild"])
 		"--roc" | "--allow-unchecked" | "--resolve" => one_of(["tool install", "x"])
 		"--remove-tools" | "--keep-all" => cmd == "tool remove"
-		"--replace-roc" | "--no-modify-path" => cmd == "setup"
+		"--replace-roc" | "--no-modify-path" | "--check" => cmd == "setup"
 		"--tag-prefix" => cmd == "roc channel"
 		"--reason" => cmd == "yank"
 		"--to" => cmd == "move"

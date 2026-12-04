@@ -1,0 +1,3 @@
+== setup --check --json
+{"schema":1,"command":"setup","ok":true,"data":{"check":true,"files":[{"file":"$HOME/.local/share/talon/tools.json","state":"ok"},{"file":"$HOME/.local/share/talon/share.json","state":"missing"},{"file":"$HOME/.cache/roc/talon/projects.json","state":"missing"},{"file":"$HOME/.cache/roc/talon/compat.db","state":"ok"}]},"error":null}
+exit 0

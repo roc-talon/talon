@@ -19,7 +19,7 @@ BinRecord :: [].{
 
 	## R-ST11 (2): the record of the file. The pairs (name, sha256) of all entries, in the order of the text: the pairs of the first entry that has `bin`, then of the next. A missing file, no `tools` field, an entry with no `bin`, a `bin` that is no object and a value that is no text
 	## give no pair (a bad record is no record: the entry is foreign, R-ST6 keeps it, kind of fail-safe). A text that does not parse and a newer `format` are failures of kind `Input` (exit 19) as `ToolsJson.read`: `<path>: the content does not parse`,
-	## `<path>: format <n> is newer than this tln (format 1). Run: tln tool update talon`, `<path>: tools is not an object`.
+	## `<path>: format <n> is newer than this tln (format 1). Run: tln tool update talon, or move <path> away to start fresh`, `<path>: tools is not an object`.
 	read : { path : Str, text : Try(Str, [NotFound]) } -> Try(List((Str, Str)), Fail)
 	read = |facts| match facts.text {
 		Err(NotFound) => Ok([])

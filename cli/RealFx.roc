@@ -73,6 +73,7 @@ real_fx = |args, token| Fx.{
 	tree_info!: RealFiles.tree_info!,
 	db_query!: RealDb.query!,
 	db_write!: RealDb.write!,
+	db_user_version!: RealDb.user_version!,
 	exec_in!: exec_in!,
 	spawn_detached!: spawn_detached!,
 	windows!: windows!,

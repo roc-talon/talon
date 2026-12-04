@@ -17,6 +17,10 @@ import Text
 ## | Content that does not parse | A JSON that is not an object with an array `projects` of objects that have a text `path` and an integer `last_use` is content that does not parse (R-TF6). `projects.json` cannot be made again (R-TF3): `TalonFile.open` with `can_recreate` false. |
 Projects :: [].{
 
+	## R-TF1, R-TF3: the newest format of `projects.json` that this tln reads (slice 287: `tln setup --check`).
+	format : U64
+	format = newest
+
 	## The new text of the file after a command read the project files `files` (R-PD9, R-PD10, R-PD11).
 	## `path` is the path of `projects.json` (for the messages). `text` is its content, or `Missing`. `cache` is the
 	## cache root. A file under `<cache>/talon/tmp/` or `<cache>/packages/` is never recorded (R-PD11).

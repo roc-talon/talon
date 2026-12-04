@@ -49,6 +49,26 @@ FakeDb :: [].{
 		}
 	}
 
+	## Slice 287 (R-IS6, Design Q688 C3): the read-only read of `PRAGMA user_version` for `tln setup --check`. It makes no file, takes no lock and does not count as a `db_query` or `db_write` call.
+	## The log line is `db_user_version <path>`. The answer is the single line of the file `<w>/fx/db_version`: a number (the version), `busy` (`Err(Busy)`), or `failed <text>` (`Err(Failed(text))`).
+	## With no such file: 1 when the store file of the path exists, else 0 (a missing file is version 0). A version larger than the format of this Talon is still `Ok`: the check compares it.
+	## (The wire-up in `FakeFx.roc` is one line, `db_user_version!: |path| FakeDb.user_version!(w, path),`, and goes in with the new field of `Fx`: the field does not exist yet.)
+	user_version! : Str, Str => Try(U64, Db.Err)
+	user_version! = |w, path| {
+		FakeBase.log!(w, "db_user_version ${path}")
+		rule = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/db_version")).keep_if(|l| !l.starts_with("#")).first() ?? ""
+		if rule == "busy" {
+			Err(Busy)
+		} else if rule.starts_with("failed ") {
+			Err(Failed(rule.drop_prefix("failed ")))
+		} else {
+			match U64.from_str(rule) {
+				Ok(n) => Ok(n)
+				Err(_) => Ok(if (FakeBase.read_or_empty!(FakeDb.store_path(path)).is_empty()) 0 else 1)
+			}
+		}
+	}
+
 	write! : Str, Db.Open, Db.Write => Try({}, Db.Err)
 	write! = |w, open, write| {
 		summary = match write {

@@ -1,0 +1,2 @@
+# R-IS6 R-CM18 R-TF3 R-TF6 R-FL12 (slice 287, Design Q681, Q687, Q688): compat.db does not open (fx/db_version `failed ...`): exit 18 with `cannot read <path>` of the db. The JSON files are fine.
+setup --check

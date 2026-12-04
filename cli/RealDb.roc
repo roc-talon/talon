@@ -55,6 +55,30 @@ RealDb :: [].{
 			}
 		}
 	}
+
+	## Slice 287, R-IS6 (Design Q688 C3): `Fx.db_user_version!`. A missing file is `Ok(0)` and no file is made. Else one read-only connection reads `PRAGMA user_version` and nothing else (no WAL switch).
+	## The connection is `ReadOnly` and opens the URI `file:<path>?immutable=1`: a read-only connection to a WAL-mode file makes the `-wal` and `-shm` files and leaves them after the close
+	## (the L3 case `setup/sc9-check-real-db`, part 3); `immutable` makes SQLite read the file with no lock and no `-shm` file.
+	user_version! : Str => Try(U64, Db.Err)
+	user_version! = |path| match Path.exists!(Path.utf8(path)) {
+		Ok(Bool.False) => Ok(0)
+		Err(PathErr(err, _)) => Err(Failed(Str.inspect(err)))
+		Ok(Bool.True) => match Sqlite.open!(Path.utf8(immutable_uri(path)), { busy_timeout: Duration.millis(Db.busy_ms), mode: ReadOnly }) {
+			Err(err) => Err(err_of(err))
+			Ok(db) => match db.query_one!(sql("PRAGMA user_version", []), Decoder.i64("user_version")) {
+				Err(err) => Err(err_of(err))
+				Ok(found) => Ok(I64.to_u64_try(found) ?? 0)
+			}
+		}
+	}
+}
+
+# The SQLite URI of a file that is read with no lock and no `-wal` or `-shm` file (`immutable=1`). `%`, `?` and `#` of the path are escaped. A Windows path (`C:\x`) gets `/` separators and the form `file:///C:/x`.
+immutable_uri : Str -> Str
+immutable_uri = |path| {
+	escaped = path.replace_each("%", "%25").replace_each("?", "%3f").replace_each("#", "%23").replace_each("\\", "/")
+	prefix = if (escaped.starts_with("/")) "file://" else "file:///"
+	"${prefix}${escaped}?immutable=1"
 }
 
 # R-SH4, R-TF7: `ClearQueue` and `Unqueue` for a file that does not exist make no file (nothing is queued).

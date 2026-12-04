@@ -334,7 +334,7 @@ expect {
 expect {
 	path = "$HOME/.cache/roc/talon/compat.db"
 	too_new = match ShareQueue.err({ err: TooNew(2), path }) {
-		Stop(fail) => fail == Fail.new(Input, "${path} has format 2. This tln writes format 1. Run: tln tool update talon")
+		Stop(fail) => fail == Fail.new(Input, "${path} has format 2. This tln writes format 1. Run: tln tool update talon, or move ${path} away to start fresh")
 		Warn(_) => Bool.False
 	}
 	busy = ShareQueue.err({ err: Busy, path }) == Warn("compat.db is busy: the shared results are not queued")

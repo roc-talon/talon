@@ -207,6 +207,7 @@ FakeFx :: [].{
 		hard_link!: |move| FakeFiles.hard_link!(w, move),
 		db_query!: |open, query| FakeDb.query!(w, open, query),
 		db_write!: |open, write| FakeDb.write!(w, open, write),
+		db_user_version!: |path| FakeDb.user_version!(w, path),
 		platform!: || {
 			asked = FakeBase.lines(FakeBase.read_or_empty!("${w}/out/calls.log")).keep_if(|l| l == "platform").len()
 			FakeBase.log!(w, "platform")

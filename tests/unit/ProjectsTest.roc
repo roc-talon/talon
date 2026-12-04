@@ -79,7 +79,7 @@ expect {
 	rows = [
 		("not JSON", rec("garbage"), garbage),
 		("empty", rec(""), garbage),
-		("newer format", rec("{\"format\":2,\"projects\":[]}"), Err("tln: error[input]: /c/roc/talon/projects.json: format 2 is newer than this tln (format 1). Run: tln tool update talon")),
+		("newer format", rec("{\"format\":2,\"projects\":[]}"), Err("tln: error[input]: /c/roc/talon/projects.json: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move /c/roc/talon/projects.json away to start fresh")),
 		("no projects", rec("{\"format\":1}"), garbage),
 		("projects is not a list", rec("{\"format\":1,\"projects\":{}}"), garbage),
 		("an entry with no text path", rec("{\"format\":1,\"projects\":[{\"path\":1,\"last_use\":1}]}"), garbage),

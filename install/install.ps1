@@ -154,6 +154,13 @@ function Install-Talon {
             try { $ver = Invoke-Native $Tmp @('--version') -DiscardErrors; $started = ($LASTEXITCODE -eq 0) }
             catch { $started = $false }
             if (-not $started) { Fail 'the downloaded tln does not start on this machine' }
+            # Read check (R-IS6, Q681, Q687): only exit 19 (a data file that a newer tln wrote) stops the install, before the old tln.exe is renamed. Its stderr comes through.
+            $chkVer = ([string] $ver).Trim() -replace '^tln\s+', ''
+            try { Invoke-Native $Tmp @('setup', '--check') | Out-Null; $chk = $LASTEXITCODE }
+            catch { $chk = -1 }
+            if ($chk -eq 19) {
+                Fail ("tln $chkVer cannot read a data file that a newer tln wrote (the error above names it). The installed tln is kept.`nTo use tln $chkVer, move that file away to start fresh, then run install.ps1 again. Or install the newest release: install.ps1 with no -Version.") 19
+            }
             if (Test-Path -LiteralPath $Exe) {
                 # A running tln.exe cannot be overwritten, but it can be renamed (R-S3). The R-ST10 name
                 # tln.<16hex>.del lets the next tln start delete it when the delete below fails.

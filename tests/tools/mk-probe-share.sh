@@ -207,7 +207,7 @@ route("ps6-share-no-share-json", 1, 201, '{"written":1,"first":1,"skipped":[]}',
 # ps7: faults of the files stop the command before the compat request (Q497): a newer compat.db (exit 19, the first db call), a share.json that does not parse (exit 19, after the closure query). No compat request, no write.
 log = ENV + QUERY(REF) + Q1 + ID_READ
 stdout = "== %s\nexit 19\n== %s\nexit 19\n" % (REF, REF)
-stderr = ("tln: error[input]: $HOME/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon\n"
+stderr = ("tln: error[input]: $HOME/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon, or move $HOME/.cache/roc/talon/compat.db away to start fresh\n"
           "tln: error[input]: $HOME/.local/share/talon/share.json: the content does not parse\n")
 c = case("ps7-share-file-faults", "R-PB6 R-TF3 R-SH13",
          "run 1: compat.db has a newer format (db call 1, TooNew): exit 19, the message of Db.on_err, no closure query, no request. Run 2: share.json does not parse: exit 19 with the text of ShareJson.read, no compat request, no write (Q497).",

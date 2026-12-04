@@ -252,7 +252,7 @@ Db :: [].{
 	##
 	## | `err` | Result | Rule |
 	## | --- | --- | --- |
-	## | `TooNew(n)` | `Stop(fail)`: kind `Input` (exit 19). The message names the file, the format `n` and `tln tool update talon`: `<path> has format <n>. This tln writes format <format>. Run: tln tool update talon` | R-TF3 |
+	## | `TooNew(n)` | `Stop(fail)`: kind `Input` (exit 19). The message names the file, the format `n` and `tln tool update talon`: `<path> has format <n>. This tln writes format <format>. Run: tln tool update talon, or move <path> away to start fresh` | R-TF3 |
 	## | `Busy` | `Warn(text)`: a `Write` says that the facts of this command stay in memory and are not saved, a `Read` says that Talon goes on with no saved facts. The text names `compat.db`. | R-CC8 |
 	## | `Failed(text)` | `Warn(text)`: as `Busy`, and the line names the file, the text of the failure and the fix: `cannot use <path> (<text>): <saved>. Removing the file resets the stored facts and the first-seen sha256 of compilers.` | R-CC8 (the same loss: a fact is evidence, a lost write costs a probe later) |
 	##
@@ -260,7 +260,7 @@ Db :: [].{
 	on_err : { err : Err, what : [Read, Write], path : Str } -> [Stop(Fail), Warn(Str)]
 	on_err = |facts| match facts.err {
 		TooNew(found) => Stop(
-			Fail.new(Input, "${facts.path} has format ${U64.to_str(found)}. This tln writes format ${U64.to_str(Db.format)}. Run: tln tool update talon"),
+			Fail.new(Input, "${facts.path} has format ${U64.to_str(found)}. This tln writes format ${U64.to_str(Db.format)}. Run: tln tool update talon, or move ${facts.path} away to start fresh"),
 		)
 		Busy => Warn(
 			match facts.what {

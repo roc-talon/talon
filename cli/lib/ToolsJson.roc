@@ -62,7 +62,7 @@ ToolsJson :: [].{
 	## | A missing file, or no `tools` field | `Ok([])` |
 	## | `{"format":1,"tools":{...}}` | One `Entry` for each key of `tools`, in the order of the text |
 	## | Not JSON, no integer `format` | Kind `Input` (exit 19): `<path>: the content does not parse` |
-	## | A `format` above 1 | Kind `Input`: `<path>: format <n> is newer than this tln (format 1). Run: tln tool update talon` (`TalonFile.open`) |
+	## | A `format` above 1 | Kind `Input`: `<path>: format <n> is newer than this tln (format 1). Run: tln tool update talon, or move <path> away to start fresh` (`TalonFile.open`) |
 	## | `tools` is not an object | Kind `Input`: `<path>: tools is not an object` |
 	## | A tool that is not an object, or has no text `name`, or has no `source` with a known `kind` and its fields | Kind `Input`: `<path>: tool <key>: <what>` with `<what>` `is not an object`, `has no name` or `has no source that tln knows` |
 	read : { path : Str, text : Try(Str, [NotFound]) } -> Try(List(Entry), Fail)

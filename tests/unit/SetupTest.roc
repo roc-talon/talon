@@ -1,6 +1,7 @@
 import lib.Args
 import lib.Consent
 import lib.Fail
+import lib.FirstRun
 import lib.Setup
 
 SetupTest :: [].{}
@@ -19,16 +20,122 @@ expect {
 		Err(_) => Err(Fail.new(Internal, "the test words do not parse"))
 	}
 	rows = [
-		("no flag", ["setup"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.False })),
-		("R-NI13: --replace-roc", ["setup", "--replace-roc"], Ok({ replace_roc: Bool.True, no_modify_path: Bool.False })),
-		("R-NI14: --no-modify-path", ["setup", "--no-modify-path"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.True })),
-		("both, and the global flags", ["setup", "--yes", "--no-modify-path", "--json", "--quiet", "--replace-roc"], Ok({ replace_roc: Bool.True, no_modify_path: Bool.True })),
+		("no flag", ["setup"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.False, check: Bool.False })),
+		("R-NI13: --replace-roc", ["setup", "--replace-roc"], Ok({ replace_roc: Bool.True, no_modify_path: Bool.False, check: Bool.False })),
+		("R-NI14: --no-modify-path", ["setup", "--no-modify-path"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.True, check: Bool.False })),
+		("both, and the global flags", ["setup", "--yes", "--no-modify-path", "--json", "--quiet", "--replace-roc"], Ok({ replace_roc: Bool.True, no_modify_path: Bool.True, check: Bool.False })),
 		("one operand", ["setup", "now"], usage("tln setup takes no operand, got 1")),
 		("2 operands, flags between them", ["setup", "a", "--yes", "b"], usage("tln setup takes no operand, got 2")),
 	]
 	bad = rows.keep_if(|(_, words, want)| read(words) != want).map(|(label, words, want)| (label, want, read(words)))
 	dbg bad
 	bad == []
+}
+
+# R-CM18 R-FL12 R-IS6 (Design Q687, Q688 C1): the flag `--check` of `setup`. It is a field `check` of `Setup.read`. It is for `setup` only, with no other flag of `setup` (R-FL12, R-IS6): `--replace-roc` or `--no-modify-path` with it is exit 2 (the text is a TW24 proposal). The global flags do not change the plan. An operand is still a usage failure. `--check` on another command is the text of R-FL12 (the flag is not allowed).
+expect {
+	read = |words| match Args.parse(words) {
+		Ok(args) => Setup.read(args)
+		Err(_) => Err(Fail.new(Internal, "the test words do not parse"))
+	}
+	msg_of = |words| match Args.parse(words) {
+		Ok(_) => ""
+		Err(e) => e.fail.message
+	}
+	rows = [
+		("R-CM18: --check", ["setup", "--check"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.False, check: Bool.True })),
+		("R-CM18: --check and the global flags", ["setup", "--check", "--yes", "--quiet"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.False, check: Bool.True })),
+		("R-CM18: --check before the word", ["--check", "setup"], Ok({ replace_roc: Bool.False, no_modify_path: Bool.False, check: Bool.True })),
+		("one operand", ["setup", "--check", "now"], Err(Fail.new(Usage, "tln setup takes no operand, got 1"))),
+		# Q688 C1: `--check` takes no other flag of `setup` (exit 2). The text is a TW24 proposal.
+		("Q688 C1: with --replace-roc", ["setup", "--check", "--replace-roc"], Err(Fail.new(Usage, "flag '--replace-roc' is not for 'setup --check'"))),
+		("Q688 C1: with --no-modify-path", ["setup", "--no-modify-path", "--check"], Err(Fail.new(Usage, "flag '--no-modify-path' is not for 'setup --check'"))),
+		("Q688 C1: with both, the first flag of the line is named", ["setup", "--check", "--no-modify-path", "--replace-roc"], Err(Fail.new(Usage, "flag '--no-modify-path' is not for 'setup --check'"))),
+	]
+	bad = rows.keep_if(|(_, words, want)| read(words) != want).map(|(label, words, want)| (label, want, read(words)))
+	dbg bad
+	others = [
+		(["list", "--check"], "flag '--check' is not for 'list'"),
+		(["install", "--check"], "flag '--check' is not for 'install'"),
+		(["tool", "update", "--check"], "flag '--check' is not for 'tool update'"),
+		(["roc", "list", "--check"], "flag '--check' is not for 'roc list'"),
+	]
+	bad_others = others.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	dbg bad_others
+	bad == [] and bad_others == []
+}
+
+# R-FL12 R-SH11 (Design Q687): `setup --check` is a `setup`: the first-run prompt of `tln share` does not run for it (as for `setup`, R-SH11 table row 2). `FirstRun.of_command` gets `Args.command`, with no flags.
+expect {
+	match Args.parse(["setup", "--check"]) {
+		Ok(args) => FirstRun.of_command(args.command) == Skip(Command)
+		Err(_) => Bool.False
+	}
+}
+
+# R-IS6 R-TF3 R-TF6 R-TF2 (Design Q681, Q687, Q688 C2): `Setup.check` is the pure part of `tln setup --check`. It gets the read result of the 3 JSON files (`Try(Str, [NotFound, Denied, Other(Str)])`, as `Fx.read_files!` gives it) and the
+# read of `PRAGMA user_version` of `compat.db` (`db`: `Ok(n)`, 0 for a file that does not exist or has no schema; `Err(Busy)` or `Err(Failed(text))` as `Db.Err`). It gives one `Fail` for each file with a fault, in the order `tools.json`,
+# `share.json`, `projects.json`, `compat.db` (the order of R-IS6; TW24 proposal). A newer `format` is kind `Input` (exit 19) with the R-TF3 text and the hint. Text that does not parse is kind `Input` with the R-TF6 text `<path>: the content does not parse`
+# and no hint (Q688 C2). A file that cannot be read (`Denied`, `Other`) and a `compat.db` that does not open is kind `Environment` (exit 18): `cannot read <path>`. No fault: the empty list. The command prints each as one line `tln: error[<kind>]: <message>` on stderr and
+# exits with the code of the first fault of kind `Input` when there is one (exit 19 wins, because the script stops only on 19; this rule is a TW24 proposal, slice 287, and has a row), else with the code of the first fault. A file is read with `TalonFile.open` only
+# (R-IS6): no other member is looked at, so `{"format":1}` is a good `share.json` here. The paths are the real paths of the data files.
+expect {
+	tools = "/d/talon/tools.json"
+	share = "/d/talon/share.json"
+	projects = "/c/roc/talon/projects.json"
+	db = "/c/roc/talon/compat.db"
+	good_tools = Ok("{\"format\":1,\"tools\":{}}")
+	good_share = Ok("{\"format\":1}")
+	good_projects = Ok("{\"format\":1,\"projects\":[]}")
+	new_tools = Ok("{\"format\":2,\"tools\":{}}")
+	new_share = Ok("{\"format\":3,\"id\":\"x\"}")
+	new_projects = Ok("{\"format\":2,\"projects\":[]}")
+	check = |t, s, p, v| Setup.check({
+		tools: { path: tools, text: t },
+		share: { path: share, text: s },
+		projects: { path: projects, text: p },
+		db: { path: db, version: v },
+	})
+	input = |text| Fail.new(Input, text)
+	env = |text| Fail.new(Environment, text)
+	msg = |path, n, fmt| "${path}: format ${n} is newer than this tln (format ${fmt}). Run: tln tool update talon, or move ${path} away to start fresh"
+	db_msg = |n| "${db} has format ${n}. This tln writes format 1. Run: tln tool update talon, or move ${db} away to start fresh"
+	missing = Err(NotFound)
+	rows = [
+		("R-IS6: all 4 readable", check(good_tools, good_share, good_projects, Ok(1)), []),
+		("R-IS6: all 4 missing", check(missing, missing, missing, Ok(0)), []),
+		("R-IS6: a mix of readable and missing", check(good_tools, missing, good_projects, Ok(0)), []),
+		("R-TF2: unknown fields are no problem", check(Ok("{\"format\":1,\"next\":[1],\"tools\":{}}"), good_share, good_projects, Ok(1)), []),
+		("R-IS6: only tools.json is newer", check(new_tools, good_share, good_projects, Ok(1)), [input(msg(tools, "2", "1"))]),
+		("R-IS6: only share.json is newer", check(good_tools, new_share, good_projects, Ok(1)), [input(msg(share, "3", "1"))]),
+		("R-IS6: only projects.json is newer", check(good_tools, good_share, new_projects, Ok(1)), [input(msg(projects, "2", "1"))]),
+		("R-IS6: only compat.db is newer", check(good_tools, good_share, good_projects, Ok(2)), [input(db_msg("2"))]),
+		("R-IS6: compat.db with a much newer version", check(missing, missing, missing, Ok(9)), [input(db_msg("9"))]),
+		("R-IS6: each newer file is named, in the order of R-IS6", check(new_tools, new_share, new_projects, Ok(2)), [input(msg(tools, "2", "1")), input(msg(share, "3", "1")), input(msg(projects, "2", "1")), input(db_msg("2"))]),
+		("R-IS6: 2 newer files, the other 2 missing", check(missing, new_share, missing, Ok(4)), [input(msg(share, "3", "1")), input(db_msg("4"))]),
+		("R-TF6, Q688 C2: a file that does not parse, no hint", check(good_tools, Ok("not json"), good_projects, Ok(1)), [input("${share}: the content does not parse")]),
+		("R-TF6: no integer format", check(Ok("{\"tools\":{}}"), good_share, good_projects, Ok(1)), [input("${tools}: the content does not parse")]),
+		("R-TF6: an array", check(good_tools, good_share, Ok("[]"), Ok(1)), [input("${projects}: the content does not parse")]),
+		("R-TF6, R-TF3: one does not parse, one is newer, in the order of the files", check(Ok("x"), good_share, new_projects, Ok(1)), [input("${tools}: the content does not parse"), input(msg(projects, "2", "1"))]),
+		("Q688 C2: a file that is denied: exit 18", check(good_tools, Err(Denied), good_projects, Ok(1)), [env("cannot read ${share}")]),
+		("Q688 C2: another I/O error: exit 18", check(Err(Other("is a directory")), good_share, good_projects, Ok(1)), [env("cannot read ${tools}")]),
+		("Q688 C2: compat.db does not open: exit 18", check(good_tools, good_share, good_projects, Err(Failed("file is not a database"))), [env("cannot read ${db}")]),
+		("Q688 C2: compat.db is busy: exit 18", check(good_tools, good_share, good_projects, Err(Busy)), [env("cannot read ${db}")]),
+		("Q688 C2: unreadable and newer: both are named, in the order of the files", check(Err(Denied), good_share, new_projects, Err(Failed("x"))), [env("cannot read ${tools}"), input(msg(projects, "2", "1")), env("cannot read ${db}")]),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	# The exit code: 19 wins over 18 (TW24 proposal), else the code of the first fault, 0 for none.
+	codes = [
+		([], 0),
+		([input("a")], 19),
+		([env("a")], 18),
+		([env("a"), input("b")], 19),
+		([input("a"), env("b")], 19),
+	]
+	bad_codes = codes.keep_if(|(faults, want)| Setup.check_exit(faults) != want).map(|(faults, want)| (faults, want, Setup.check_exit(faults)))
+	dbg bad_codes
+	bad == [] and bad_codes == []
 }
 
 # R-ST1, R-ST13, R-ST14, R-ST15, R-ST2: the entries of the bin dir. `tln` and `roc` both come from the file `tln` (the launcher is the same binary, R-ST8, R-ST14). Each tool is its own file, in the order of `tools.json`. On Windows each name has `.exe`,
@@ -384,7 +491,7 @@ expect {
 		("R-TF6: not JSON", "tools", input("${path}: the content does not parse")),
 		("R-TF6: an array", "[]", input("${path}: the content does not parse")),
 		("R-TF1: no format", "{\"tools\":{}}", input("${path}: the content does not parse")),
-		("R-TF3: a newer format", "{\"format\":2,\"tools\":{}}", input("${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon")),
+		("R-TF3: a newer format", "{\"format\":2,\"tools\":{}}", input("${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh")),
 		("tools is not an object", "{\"format\":1,\"tools\":[\"foo\"]}", input("${path}: tools is not an object")),
 	]
 	bad = rows.keep_if(|(_, text, want)| Setup.tool_names({ path, text }) != want).map(|(label, text, want)| (label, want, Setup.tool_names({ path, text })))

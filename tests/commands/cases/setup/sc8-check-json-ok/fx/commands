@@ -1,0 +1,2 @@
+# R-IS6 R-CM18 R-TF3 R-TF6 R-FL12 (slice 287, Design Q681, Q687, Q688): `--json` with all 4 files readable: ok true, `data` is `{"check":true,"files":[...]}` (a proposal, R-OUT2): one item for each file, in the file order, with `file` and `state` (`ok` for a file that is read, `missing` for a file that is not there). compat.db is `ok` when it exists. Exit 0.
+setup --check --json

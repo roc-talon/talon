@@ -1,0 +1,3 @@
+== setup --check --json
+{"schema":1,"command":"setup","ok":false,"data":null,"error":{"kind":"input","code":19,"message":"$HOME/.local/share/talon/tools.json: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move $HOME/.local/share/talon/tools.json away to start fresh\n$HOME/.cache/roc/talon/compat.db has format 3. This tln writes format 1. Run: tln tool update talon, or move $HOME/.cache/roc/talon/compat.db away to start fresh","details":{"files":[{"file":"$HOME/.local/share/talon/tools.json","problem":"newer-format","format":2},{"file":"$HOME/.cache/roc/talon/compat.db","problem":"newer-format","format":3}]}}}
+exit 19

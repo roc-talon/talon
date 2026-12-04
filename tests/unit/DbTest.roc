@@ -155,8 +155,8 @@ expect {
 	path = "/c/roc/talon/compat.db"
 	too_new = Db.on_err({ err: TooNew(2), what: Write, path })
 	same_for_read = Db.on_err({ err: TooNew(7), what: Read, path })
-	want_new = Fail.new(Input, "${path} has format 2. This tln writes format 1. Run: tln tool update talon")
-	want_read = Fail.new(Input, "${path} has format 7. This tln writes format 1. Run: tln tool update talon")
+	want_new = Fail.new(Input, "${path} has format 2. This tln writes format 1. Run: tln tool update talon, or move ${path} away to start fresh")
+	want_read = Fail.new(Input, "${path} has format 7. This tln writes format 1. Run: tln tool update talon, or move ${path} away to start fresh")
 	busy_write = Db.on_err({ err: Busy, what: Write, path })
 	busy_read = Db.on_err({ err: Busy, what: Read, path })
 	failed_write = Db.on_err({ err: Failed("file is not a database"), what: Write, path })

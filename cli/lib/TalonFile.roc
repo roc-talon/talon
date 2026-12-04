@@ -20,13 +20,20 @@ TalonFile :: [].{
 	## | Text | `can_recreate` false | `can_recreate` true | Rule |
 	## | --- | --- | --- | --- |
 	## | A JSON object with an integer `format` of `newest` or less | `Use({ format, fields })` | The same | R-TF1, R-TF2 |
-	## | A `format` above `newest` | `Err`, kind `Input` (exit 19): `<path>: format <n> is newer than this tln (format <newest>). Run: tln tool update talon` | `Ignore`: no read, no write | R-TF3 |
+	## | A `format` above `newest` | `Err`, kind `Input` (exit 19): `<path>: format <n> is newer than this tln (format <newest>). Run: tln tool update talon, or move <path> away to start fresh` (`open_plain`: no `, or move ...` suffix, for the link-* `.talon.json`) | `Ignore`: no read, no write | R-TF3 |
 	## | Other text (not JSON, not an object, no integer `format`) | `Err`, kind `Input`: `<path>: the content does not parse` | `Recreate(<warning>)`: delete the file, print the warning, make it again. The warning is `<path>: the content does not parse. Talon deletes it and makes it again.` | R-TF6 |
 	##
 	## `fields` has no `format`. A file with a `format` below `newest` is `Use` with that `format`: the caller migrates
 	## it when it writes it (R-TF3). No file in P0 has an older format.
 	open : { path : Str, text : Str, newest : U64, can_recreate : Bool } -> Try([Use({ format : U64, fields : List((Str, JsonDoc)) }), Ignore, Recreate(Str)], Fail)
-	open = |facts| {
+	open = |facts| TalonFile.open_with(facts, ", or move ${facts.path} away to start fresh")
+
+	## As `open`, but a newer `format` has no `, or move <path> away to start fresh` suffix. For the `.talon.json` of a `link-*` item: its file is not one that the user moves away (R-TF3, Q686).
+	open_plain : { path : Str, text : Str, newest : U64, can_recreate : Bool } -> Try([Use({ format : U64, fields : List((Str, JsonDoc)) }), Ignore, Recreate(Str)], Fail)
+	open_plain = |facts| TalonFile.open_with(facts, "")
+
+	open_with : { path : Str, text : Str, newest : U64, can_recreate : Bool }, Str -> Try([Use({ format : U64, fields : List((Str, JsonDoc)) }), Ignore, Recreate(Str)], Fail)
+	open_with = |facts, suffix| {
 		garbage = if facts.can_recreate {
 			Ok(Recreate("${facts.path}: the content does not parse. Talon deletes it and makes it again."))
 		} else {
@@ -40,7 +47,7 @@ TalonFile :: [].{
 						if facts.can_recreate {
 							Ok(Ignore)
 						} else {
-							Err(Fail.new(Input, "${facts.path}: format ${format.to_str()} is newer than this tln (format ${facts.newest.to_str()}). Run: tln tool update talon"))
+							Err(Fail.new(Input, "${facts.path}: format ${format.to_str()} is newer than this tln (format ${facts.newest.to_str()}). Run: tln tool update talon${suffix}"))
 						}
 					} else {
 						Ok(Use({ format, fields: pairs.keep_if(|(key, _)| key != "format") }))

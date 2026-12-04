@@ -42,7 +42,7 @@ expect {
 # unless the file can be made again: then Talon deletes it, warns and makes it again.
 expect {
 	path = "/h/f.json"
-	newer = "tln: error[input]: /h/f.json: format 2 is newer than this tln (format 1). Run: tln tool update talon"
+	newer = "tln: error[input]: /h/f.json: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move /h/f.json away to start fresh"
 	garbage = "tln: error[input]: /h/f.json: the content does not parse"
 	warning = "/h/f.json: the content does not parse. Talon deletes it and makes it again."
 	open = |text, newest, can_recreate| match TalonFile.open({ path, text, newest, can_recreate }) {

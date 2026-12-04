@@ -1,0 +1,36 @@
+== 1: R-IS6 Q688 C3: no compat.db, no JSON file: exit 0, and no file is made (the cache dir has no file, the data dir has none).
+== tln setup --check
+exit 0
+cache: 
+data: 
+== 2: R-IS6 R-TF7 Q688 C3: a readable db (user_version 1, journal mode delete): exit 0. The file has the same bytes after the check (no WAL switch) and no -wal or -shm file is there.
+== tln setup --check
+exit 0
+same files, same bytes
+cache: compat.db 
+data: 
+== 3: R-IS6 Q688 C3: a readable db in WAL mode (made by another program, closed again): exit 0, the same bytes after the check, and no -wal or -shm file is left.
+== tln setup --check
+exit 0
+same files, same bytes
+cache: compat.db 
+data: 
+== 4: R-IS6 R-TF3 Q681: a db with user_version 2: exit 19 with the text and the hint, and the file is not changed (no WAL switch for a too new file, no -wal or -shm file).
+== tln setup --check
+tln: error[input]: $HOME/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon, or move $HOME/.cache/roc/talon/compat.db away to start fresh
+exit 19
+same files, same bytes
+cache: compat.db 
+data: 
+== 5: R-IS6 Q688 C2: a file that is not a database: exit 18 (cannot read the file), the bytes stay.
+== tln setup --check
+tln: error[environment]: cannot read $HOME/.cache/roc/talon/compat.db
+exit 18
+same files, same bytes
+cache: compat.db 
+data: 
+== 6: R-IS6 R-TF3 Q687: the db and tools.json are newer: both are named (tools.json first), exit 19.
+== tln setup --check
+tln: error[input]: $WORK/data/talon/tools.json: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move $WORK/data/talon/tools.json away to start fresh
+tln: error[input]: $HOME/.cache/roc/talon/compat.db has format 3. This tln writes format 1. Run: tln tool update talon, or move $HOME/.cache/roc/talon/compat.db away to start fresh
+exit 19

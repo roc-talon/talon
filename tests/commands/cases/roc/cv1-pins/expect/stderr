@@ -23,7 +23,7 @@ tln: error[consent]: nightly-2026-10-17-601b54c is not installed. Nothing was do
 warning: compat.db is busy: the facts of this command are not saved
 warning: the sha256 of nightly-2026-10-13-91fa0c2 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 downloading nightly-2026-10-09-258ab27 (73.9 MB)
-tln: error[input]: $HOME4/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon
+tln: error[input]: $HOME4/.cache/roc/talon/compat.db has format 2. This tln writes format 1. Run: tln tool update talon, or move $HOME4/.cache/roc/talon/compat.db away to start fresh
 warning: the sha256 of nightly-2026-10-13-91fa0c2 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 warning: the sha256 of nightly-2026-10-16-1df370f for linux_x86_64 changed: first seen bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
 warning: the sha256 of nightly-2026-10-18-5349569 for linux_x86_64 changed: first seen aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.

@@ -379,7 +379,7 @@ expect {
 		(talon(Ok(whole("\"talon\":{\"name\":\"roc-talon/talon\"}"))), input("tool talon: has no source that tln knows")),
 		(talon(Ok(whole("\"talon\":5"))), input("tool talon: is not an object")),
 		(talon(Ok("not json")), input("the content does not parse")),
-		(talon(Ok("{\"format\":2,\"tools\":{}}")), input("format 2 is newer than this tln (format 1). Run: tln tool update talon")),
+		(talon(Ok("{\"format\":2,\"tools\":{}}")), input("format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh")),
 		(talon(Ok("{\"format\":1,\"tools\":5}")), input("tools is not an object")),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
@@ -406,7 +406,7 @@ expect {
 		(put(Ok("{\"format\":1,\"note\":\"keep\",\"tools\":{\"talon\":{\"later\":7,\"name\":\"x\"}}}"), pre("0.3.4")), "{\"format\":1,\"note\":\"keep\",\"tools\":{\"talon\":{\"later\":7,\"name\":\"roc-talon/talon\",\"source\":{\"kind\":\"prebuilt\",\"version\":\"0.3.4\",\"url\":\"https://h/v0.3.4/tln-x64musl\"},\"build\":{\"hashes\":[],\"nightly\":\"\",\"target\":\"x64musl\"},\"sha256\":\"S\",\"libs\":[],\"installed_at\":\"2026-10-15T12:00:00Z\"}}}"),
 		(put(Ok(whole("\"talon\":${odd_doc}")), src), whole("\"talon\":${git_doc}")),
 		(put(Ok(whole("\"talon\":${prebuilt_doc("0.3.1")}")), { ..src, source: Git({ commit: "d0d0d0d0", ref: "v0.3.4", path: Err(None) }) }), whole("\"talon\":{\"name\":\"roc-talon/talon\",\"source\":{\"kind\":\"git\",\"commit\":\"d0d0d0d0\",\"ref\":\"v0.3.4\"},\"build\":{\"hashes\":[\"H1\"],\"nightly\":\"nightly-2026-10-14-38a3029\",\"target\":\"x64musl\"},\"sha256\":\"S2\",\"libs\":[],\"installed_at\":\"2026-10-16T08:00:00Z\"}")),
-		(put(Ok("{\"format\":2,\"tools\":{}}"), pre("0.3.4")), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		(put(Ok("{\"format\":2,\"tools\":{}}"), pre("0.3.4")), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 		(put(Ok("not json"), pre("0.3.4")), "tln: error[input]: ${path}: the content does not parse"),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)

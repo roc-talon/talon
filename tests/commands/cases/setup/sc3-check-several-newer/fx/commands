@@ -1,0 +1,2 @@
+# R-IS6 R-CM18 R-TF3 R-TF6 R-FL12 (slice 287, Design Q681, Q687, Q688): all 4 files are newer (compat.db: user_version 2 from fx/db_version): exit 19, each file is named, one line each, in the order tools.json, share.json, projects.json, compat.db (TW24 proposal). stdout has only the exit line.
+setup --check

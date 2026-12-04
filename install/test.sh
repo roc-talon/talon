@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for install.sh and install.ps1 against a fake release on file:// URLs. No test uses the network (a fake curl answers for the URLs of the default release page).
-# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md).
+# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md), R-IS6 read check of the data files `tln setup --check` (slice 287, Design Q681, Q687).
 # Usage: install/test.sh [sh ...]   shells to run install.sh with (default: dash bash busybox sh)
 #        PWSH=<path to pwsh>       also tests install.ps1 (on Linux: Windows target faked)
 # scripts/test.sh runs this file in its self-test (row install), with the shells of the machine and pwsh when there is one.
@@ -23,6 +23,69 @@ release() { # release <dir> <version>
 release "$W/rel/latest/download" 0.4.0
 release "$W/rel/download/v0.3.1" 0.3.1
 BASE="file://$W/rel"
+
+# Slice 287 (R-IS6, Design Q681, Q687): fake releases whose tln reads the data files as a real tln does. Each call is logged in $HOME/calls.log as `<file it ran on>|<arguments>`.
+# --version: prints the version and reads nothing.
+# `setup --check` (mode new, 0.0.3 and later): reads tools.json, share.json (<data>), projects.json and only the user_version of compat.db (<cache>/talon; 4 bytes, big-endian, at byte 60 of the SQLite header).
+#   Each file with a JSON `format` above 1 or a user_version above 1 gets the R-TF3 text (0.0.3 form, Q681 (2)) on stderr; then exit 19. Else exit 0. It writes nothing.
+# `setup --check` (mode old, 0.0.1 and 0.0.2): the R-FL12 usage error, exit 2, as `Args.finish` of those releases. (mode err18): a file it cannot read, exit 18.
+# Each other call (`setup ...`): reads tools.json (a newer one: exit 19, as `tln setup` does), then writes its arguments to setup.log next to itself, and exits 0.
+statefake() { # statefake <file> <version> <new|old|err18>
+    cat > "$1" <<EOF
+#!/bin/sh
+echo "\$0|\$*" >> "\$HOME/calls.log"
+[ "\$1" = --version ] && { echo "tln $2"; exit 0; }
+data="\${XDG_DATA_HOME:-\$HOME/.local/share}/talon"
+cache="\${XDG_CACHE_HOME:-\$HOME/.cache}/roc/talon"
+newer() { [ -f "\$1" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*([2-9]|[1-9][0-9]+)' "\$1"; }
+tf3() { echo "tln: error: \$1: \$2 is newer than this tln (\$3). Update tln (tln tool update talon), or move \$1 away to start fresh" >&2; }
+if [ "\$*" = "setup --check" ]; then
+    case $3 in
+        old) echo "tln: error: flag '--check' is not for 'setup'" >&2; exit 2 ;;
+        err18) echo "tln: error: \$data/tools.json: cannot read the file (permission denied)" >&2; exit 18 ;;
+    esac
+    bad=0
+    for f in "\$data/tools.json" "\$data/share.json" "\$cache/projects.json"; do
+        if newer "\$f"; then tf3 "\$f" "format 2" "format 1"; bad=1; fi
+    done
+    if [ -f "\$cache/compat.db" ]; then
+        set -- \$(od -An -tu1 -j60 -N4 "\$cache/compat.db")
+        uv=\$(( (\$1 << 24) + (\$2 << 16) + (\$3 << 8) + \$4 ))
+        if [ "\$uv" -gt 1 ]; then tf3 "\$cache/compat.db" "user_version \$uv" "user_version 1"; bad=1; fi
+    fi
+    [ \$bad = 1 ] && exit 19
+    exit 0
+fi
+if newer "\$data/tools.json"; then tf3 "\$data/tools.json" "format 2" "format 1"; exit 19; fi
+echo "\$*" > "\$(dirname "\$0")/setup.log"
+exit 0
+EOF
+}
+fakerel() { # fakerel <version> <mode>: the release download/v<version> of rel-state
+    mkdir -p "$W/rel-state/download/v$1"
+    for t in x64musl arm64musl x64mac arm64mac x64win.exe arm64win.exe; do statefake "$W/rel-state/download/v$1/tln-$t" "$1" "$2"; done
+    (cd "$W/rel-state/download/v$1" && sha256sum tln-* > sha256sums.txt)
+}
+fakerel 0.3.1 new; fakerel 0.0.2 old; fakerel 0.3.2 err18
+# compat.db files with user_version 1 (readable) and 2 (newer), made with the sqlite3 module of Python.
+mkdb() { python3 -I -c 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("create table facts (x)"); c.execute("pragma user_version = " + sys.argv[2]); c.commit(); c.close()' "$1" "$2"; }
+mkdb "$W/compat-1.db" 1; mkdb "$W/compat-2.db" 2
+# state <home> <newer file or none>: the 4 data files with format 1 (user_version 1), and the named one with format 2 (user_version 2).
+state() {
+    local d="$1/.local/share/talon" c="$1/.cache/roc/talon" fmt
+    mkdir -p "$d" "$c"
+    fmt=1; [ "$2" = tools.json ] && fmt=2; printf '{"format":%s,"tools":{}}\n' $fmt > "$d/tools.json"
+    fmt=1; [ "$2" = share.json ] && fmt=2; printf '{"format":%s}\n' $fmt > "$d/share.json"
+    fmt=1; [ "$2" = projects.json ] && fmt=2; printf '{"format":%s,"projects":[]}\n' $fmt > "$c/projects.json"
+    if [ "$2" = compat.db ]; then cp "$W/compat-2.db" "$c/compat.db"; else cp "$W/compat-1.db" "$c/compat.db"; fi
+}
+# linkedhome <home>: an installed tln 0.4.0 in the data bin dir, and the entries tln and roc of ~/.local/bin as hard links to it (as tln setup makes them, R-ST7).
+linkedhome() {
+    mkdir -p "$1/$BINSUB" "$1/.local/bin"
+    printf '#!/bin/sh\necho "$0|$*" >> "$HOME/old-calls.log"\necho "tln 0.4.0"\n' > "$1/$BINSUB/tln"; chmod +x "$1/$BINSUB/tln"
+    ln "$1/$BINSUB/tln" "$1/.local/bin/tln"; ln "$1/$BINSUB/tln" "$1/.local/bin/roc"
+}
+ino() { ls -i "$1" | awk '{print $1}'; }
 
 # run <shell> <home> [args...]: non-interactive, no gh, fake HOME. XPATH is put before PATH, XENV is a list of NAME=value for the script.
 XPATH="" XENV=()
@@ -197,11 +260,15 @@ exit 127
     g1_clean() { # true when the cut made nothing and printed no success line
         [ -z "$(find "$1" -mindepth 1 2>/dev/null | head -n 1)" ] && ! grep -q 'installed tln' "$W/g1-out-$n"
     }
+    # A cut that keeps each byte before the trailing white space (spaces, tabs, newlines) of install.sh is the complete script: it may run and install, so it is no cut and is not judged.
+    # Each part is a prefix of the file, so its byte count tells it: a part of at least full_len bytes is complete. (Without this rule, a byte cut at size - 1 failed G1 by chance.)
+    full_len=$(python3 -I -c 'import sys; print(len(open(sys.argv[1], "rb").read().rstrip(b" \t\r\n")))' "$HERE/install.sh")
+    g1_whole() { [ "$(wc -c < "$W/g1-part-$n" | tr -d ' ')" -ge "$full_len" ]; }
     bad_cuts=""
     i=0
     while [ $i -lt "$total" ]; do
         h="$W/g1-$n-l$i"; g1 "$h" -n $i
-        g1_clean "$h" || bad_cuts="$bad_cuts $i"
+        g1_whole || g1_clean "$h" || bad_cuts="$bad_cuts $i"
         rm -rf "$h"; i=$((i + 1))
     done
     if [ -z "$bad_cuts" ]; then ok "$sh: G1: the first n lines (n = 0 to $((total - 1))) on stdin create nothing and print no success line"
@@ -212,7 +279,7 @@ exit 127
     bad_cuts=""; k=$((start + 1))
     while [ $k -le $((size - 2)) ]; do
         h="$W/g1-$n-w$k"; g1 "$h" -c $k
-        g1_clean "$h" || bad_cuts="$bad_cuts $k"
+        g1_whole || g1_clean "$h" || bad_cuts="$bad_cuts $k"
         rm -rf "$h"; k=$((k + 1))
     done
     if [ -z "$bad_cuts" ]; then ok "$sh: G1: a cut at each byte of the last 3 lines (bytes $((start + 1)) to $((size - 2))) creates nothing"
@@ -220,7 +287,7 @@ exit 127
     bad_cuts=""; b=40
     while [ $b -lt "$size" ]; do
         h="$W/g1-$n-b$b"; g1 "$h" -c $b
-        g1_clean "$h" || bad_cuts="$bad_cuts $b"
+        g1_whole || g1_clean "$h" || bad_cuts="$bad_cuts $b"
         rm -rf "$h"; b=$((b + 53))
     done
     if [ -z "$bad_cuts" ]; then ok "$sh: G1: cuts at byte positions inside the body (every 53 bytes) create nothing"
@@ -304,6 +371,60 @@ echo own
     XPATH=""
     if [ $rc4 = 15 ] && [ $rc5 = 15 ]; then ok "$sh: G3: the note does not change the exit code (15 with and without a foreign tln)"
     else bad "$sh: G3 exit code (rc $rc4 $rc5)"; fi
+
+    # R-IS6 R-IS5 R-S4 (slice 287, Design Q681, Q687): the read check `tln setup --check`. After the --version check of R-IS5 and before the rename, the script runs it on the new binary (the temp file).
+    # calls <home> <file re>: the arguments of the calls on the files that match, one per line.
+    calls() { grep "^$2|" "$1/calls.log" 2>/dev/null | cut -d '|' -f 2-; }
+    tmp_re() { printf '%s' "$1/$BINSUB/[.]tln[.][A-Za-z0-9]*"; }
+    # Readable data files (format 1): the install goes on as today. The temp file gets `--version`, then `setup --check`, nothing else. Then the rename, and `setup --yes` runs on <data>/bin/tln.
+    h="$W/h-$n-is6-ok"; linkedhome "$h"; state "$h" none
+    BASE="file://$W/rel-state" run "$sh" "$h" --version 0.3.1 --yes; rc=$?
+    tmp_calls=$(calls "$h" "$(tmp_re "$h")" | tr '\n' ';'); setup_calls=$(calls "$h" "$h/$BINSUB/tln" | tr '\n' ';')
+    if [ $rc = 0 ] && [ "$("$h/$BINSUB/tln" --version)" = "tln 0.3.1" ] && [ -z "$(extras "$h")" ] &&
+        [ "$tmp_calls" = "--version;setup --check;" ] && [ "$setup_calls" = "setup --yes;" ]; then
+        ok "$sh: R-IS6: readable data files: setup --check runs on the temp file after --version, then the rename and setup"
+    else bad "$sh: R-IS6 readable data files (rc $rc, temp file calls [$tmp_calls], data bin calls [$setup_calls])"; cat "$h/out" "$h/calls.log" 2>/dev/null; fi
+
+    # A data file with a newer format: the check exits 19. The script exits 19 (R-IS7), keeps the old tln (same inode, same content), the ~/.local/bin entries still are hard links to it, no temp file stays,
+    # setup does not run. The stderr of the check comes through (it names the file), then the 2 lines of the script (TW24 proposal, Q687: still for the user's review).
+    for f in tools.json share.json projects.json compat.db; do
+        h="$W/h-$n-is6-$f"; linkedhome "$h"; state "$h" "$f"
+        case "$f" in tools.json|share.json) path="$h/.local/share/talon/$f" ;; *) path="$h/.cache/roc/talon/$f" ;; esac
+        old_ino=$(ino "$h/$BINSUB/tln"); old_sum=$(sha256sum "$h/$BINSUB/tln" | cut -d ' ' -f 1)
+        BASE="file://$W/rel-state" run "$sh" "$h" --version 0.3.1 --yes; rc=$?
+        l_tln=$(grep -nF "tln: error: $path: " "$h/out" | head -n 1 | cut -d : -f 1)
+        l_one=$(grep -nF 'install.sh: error: tln 0.3.1 cannot read a data file that a newer tln wrote (the error above names it). The installed tln is kept.' "$h/out" | head -n 1 | cut -d : -f 1)
+        l_two=$(grep -nF 'To use tln 0.3.1, move that file away to start fresh, then run install.sh again. Or install the newest release: install.sh with no --version.' "$h/out" | head -n 1 | cut -d : -f 1)
+        if [ $rc = 19 ] && [ "$(ino "$h/$BINSUB/tln")" = "$old_ino" ] && [ "$(sha256sum "$h/$BINSUB/tln" | cut -d ' ' -f 1)" = "$old_sum" ] &&
+            [ "$(ino "$h/.local/bin/tln")" = "$old_ino" ] && [ "$(ino "$h/.local/bin/roc")" = "$old_ino" ] && [ -z "$(extras "$h")" ] &&
+            [ ! -e "$h/$BINSUB/setup.log" ] && [ -z "$(calls "$h" "$h/$BINSUB/tln")" ] && [ "$(calls "$h" "$(tmp_re "$h")" | tr '\n' ';')" = "--version;setup --check;" ] &&
+            ! grep -q 'installed tln 0.3.1' "$h/out" &&
+            [ -n "$l_tln" ] && [ -n "$l_one" ] && [ -n "$l_two" ] && [ "$l_tln" -lt "$l_one" ] && [ "$l_one" -lt "$l_two" ]; then
+            ok "$sh: R-IS6: $f with a newer format: exit 19 before the rename, the old tln and its links stay, no setup, the check's stderr then the 2 lines of the script"
+        else bad "$sh: R-IS6 newer $f (rc $rc, inode $old_ino -> $(ino "$h/$BINSUB/tln"), links $(ino "$h/.local/bin/tln") $(ino "$h/.local/bin/roc"), extras [$(extras "$h")], lines tln/1/2 [$l_tln/$l_one/$l_two])"; cat "$h/out"; fi
+    done
+
+    # Q687: only 19 stops the script. An older tln (0.0.2) answers `setup --check` with exit 2 (R-FL12 usage error), and a file it cannot read gives 18: the script goes on as today (rename, setup, exit 0).
+    for pair in 0.0.2:2 0.3.2:18; do
+        v=${pair%%:*} code=${pair##*:}
+        h="$W/h-$n-is6-rc$code"; linkedhome "$h"; state "$h" none
+        BASE="file://$W/rel-state" run "$sh" "$h" --version "$v" --yes; rc=$?
+        tmp_calls=$(calls "$h" "$(tmp_re "$h")" | tr '\n' ';'); setup_calls=$(calls "$h" "$h/$BINSUB/tln" | tr '\n' ';')
+        if [ $rc = 0 ] && [ "$("$h/$BINSUB/tln" --version)" = "tln $v" ] && [ -z "$(extras "$h")" ] &&
+            [ "$tmp_calls" = "--version;setup --check;" ] && [ "$setup_calls" = "setup --yes;" ] && ! grep -q 'install.sh: error' "$h/out"; then
+            ok "$sh: R-IS6: setup --check exits $code (tln $v): the script goes on, renames and runs setup, exit 0"
+        else bad "$sh: R-IS6 check exit $code (rc $rc, temp file calls [$tmp_calls], data bin calls [$setup_calls])"; cat "$h/out"; fi
+    done
+
+    # R-IS12 + Q687: the path with the same sha256 (no download, no rename) runs no check: the second run calls only `--version` and `setup --yes` on <data>/bin/tln.
+    h="$W/h-$n-is6-same"; state "$h" none
+    BASE="file://$W/rel-state" run "$sh" "$h" --version 0.3.1 --yes; rc1=$?
+    : > "$h/calls.log"
+    BASE="file://$W/rel-state" run "$sh" "$h" --version 0.3.1 --yes; rc2=$?
+    all_calls=$(cut -d '|' -f 2- "$h/calls.log" | tr '\n' ';')
+    if [ $rc1 = 0 ] && [ $rc2 = 0 ] && grep -q 'download skipped' "$h/out" && [ "$all_calls" = "--version;setup --yes;" ]; then
+        ok "$sh: R-IS6 R-IS12: same sha256: no setup --check, only --version and setup"
+    else bad "$sh: R-IS6 R-IS12 same sha256 (rc $rc1 $rc2, calls [$all_calls])"; cat "$h/out"; fi
 
     # Unsupported platform: fake uname. busybox sh runs its own uname applet, so it skips this case.
     [ "$sh" = "busybox sh" ] && continue

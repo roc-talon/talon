@@ -31,7 +31,7 @@ import ToolsJson
 ##
 ## | Step | Does | Rule |
 ## | --- | --- | --- |
-## | 1 | `Setup.read(args)`. A failure is printed with `Common.failed!` (no `Fx` call). | R-CM18, R-FL12 |
+## | 1 | `Setup.read(args)`. A failure is printed with `Common.failed!` (no `Fx` call). With `--check` (slice 287) the command is `check!` only (its doc comment has the calls), and steps 2 to 12 do not run. | R-CM18, R-FL12, R-IS6 |
 ## | 2 | `env_all!`, `Roots.from_env`, `platform!`. `Setup.bin_dir`. `Setup.names` needs the tools of step 3. | R-LY8 |
 ## | 3 | `read_files!` of `tools.json` (a missing file is no tool). `Setup.tool_names`. `ToolsJson.talon` on the same text: no entry is missing, an entry that is not readable is a failure (exit 19, R-TF3). | R-ST1, R-ST11, R-IS6 |
 ## | 4 | One `list_dirs!` call with 2 dirs: `<data bin>`, then `<bin>` (a missing dir is empty). | R-ST7 |
@@ -51,12 +51,51 @@ SetupFlow :: [].{
 	run! : Fx, Args => I32
 	run! = |fx, args| match Setup.read(args) {
 		Err(fail) => Common.failed!(fx, args, fail)
+		Ok(plan) if plan.check => check!(fx, args)
 		Ok(plan) => match flow!(fx, args, plan) {
 			Ok(result) => {
 				print!(fx, args, result)
 				0
 			}
 			Err(fail) => Common.failed!(fx, args, fail)
+		}
+	}
+}
+
+# `tln setup --check` (slice 287, R-IS6, Design Q681, Q687, Q688): `env_all!`, `Roots.of_run!`, one `read_files!` of `tools.json`, `share.json` and `projects.json`, then `db_user_version!` of `compat.db`.
+# No lock, no write, no prompt. `Setup.findings` decides. Each fault is one stderr line `tln: error[<kind>]: <message>`, in the order of the files; the exit code is `Setup.check_exit`.
+# With `--json` (R-J2): the same stderr lines, and the envelope on stdout (`Setup.check_fail` or `Setup.check_data`).
+# A `compat.db` that exists with `user_version` 0 (no schema yet) is `missing` in the `--json` data: `db_user_version!` gives 0 for it and for a missing file alike (accepted, slice 287).
+check! : Fx, Args => I32
+check! = |fx, args| {
+	env = fx.env_all!()
+	match Roots.of_run!(fx, env) {
+		Err(fail) => Common.failed!(fx, args, fail)
+		Ok(roots) => {
+			paths = [Roots.item(roots, ToolsJson), Roots.item(roots, ShareJson), Roots.item(roots, ProjectsJson)]
+			reads = fx.read_files!(paths)
+			read_of = |i| {
+				path = paths.get(i) ?? ""
+				{ path, text: reads.get(i) ?? Err(Other("no result")) }
+			}
+			db = Roots.item(roots, CompatDb)
+			found = Setup.findings({ tools: read_of(0), share: read_of(1), projects: read_of(2), db: { path: db, version: fx.db_user_version!(db) } })
+			faults = found.keep_oks(
+				|finding| match finding.state {
+					Fault(fault) => Ok(fault.fail)
+					_ => Err(None)
+				},
+			)
+			for fail in faults {
+				fx.err!("${fail.line()}\n")
+			}
+			if args.json {
+				match Setup.check_fail(found) {
+					Ok(fail) => fx.out!(Out.json_fail({ command: args.typed, fail }))
+					Err(None) => fx.out!(Out.json_ok({ command: args.typed, data: Setup.check_data(found) }))
+				}
+			}
+			Setup.check_exit(faults)
 		}
 	}
 }

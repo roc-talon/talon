@@ -153,7 +153,7 @@ mk("pu4-no-release", "R-PUB2 R-EC2 R-AP27 (slice 221): the API answers 404 for t
 # pu5: a newer compat.db.
 mk("pu5-compat-too-new", "R-TF3 R-PB5 (slice 221): compat.db has format 2 (this tln writes 1): exit 19 (input) before the token request and any registry request.",
    ["publish"], "== publish\nexit 19\n",
-   stderr="tln: error[input]: %s has format 2. This tln writes format 1. Run: tln tool update talon\n" % DB.replace("$HOME", "$HOME"),
+   stderr="tln: error[input]: %s has format 2. This tln writes format 1. Run: tln tool update talon, or move %s away to start fresh\n" % (DB, DB),
    calls=PRE + gh() + facts_of(), store="format\t2\n" + fact(H, N1, "any", "pass"),
    routes=[post_route(1, 201, REL_ANSWER)], token=True, index=False)
 

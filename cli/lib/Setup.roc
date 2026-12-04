@@ -1,7 +1,10 @@
 import Args
+import Db
 import Fail
 import JsonDoc
+import Projects
 import SetupText
+import ShareJson
 import TalonFile
 import ToolsJson
 import Text
@@ -20,8 +23,17 @@ import Text
 
 Setup :: [].{
 
-	## The flags of one `setup` line (R-NI13: `--replace-roc`, R-NI14: `--no-modify-path`). `--yes`, `--json` and `--quiet` are in `Args`.
-	Plan : { replace_roc : Bool, no_modify_path : Bool }
+	## The flags of one `setup` line (R-NI13: `--replace-roc`, R-NI14: `--no-modify-path`, R-IS6: `--check`). `--yes`, `--json` and `--quiet` are in `Args`.
+	Plan : { replace_roc : Bool, no_modify_path : Bool, check : Bool }
+
+	## R-IS6 (slice 287): the read of one JSON data file for `tln setup --check`, as `Fx.read_files!` gives it.
+	CheckRead : { path : Str, text : Try(Str, [NotFound, Denied, Other(Str)]) }
+
+	## R-IS6: what `tln setup --check` read. `db.version` is the result of `Fx.db_user_version!` (0 for a missing file).
+	CheckFacts : { tools : Setup.CheckRead, share : Setup.CheckRead, projects : Setup.CheckRead, db : { path : Str, version : Try(U64, Db.Err) } }
+
+	## R-IS6: the state of one file. `Fine` is a file that was read, `Missing` a file that is not there (a `compat.db` of version 0 is `Missing`).
+	Finding : { file : Str, state : [Fine, Missing, Fault({ fail : Fail, problem : [NewerFormat(U64), NotParsed, Unreadable] })] }
 
 	## The operating system of `Fx.platform!`.
 	Os : [Linux, Macos, Windows, Other(Str)]
@@ -34,10 +46,129 @@ Setup :: [].{
 
 	## R-CM18, R-NI13, R-NI14: the flags and operands of `setup`. `setup` has no operand: a word gives kind `Usage` (exit 2), `tln setup takes no operand, got <n>`.
 	read : Args -> Try(Setup.Plan, Fail)
+
+	##
+	## R-IS6, R-FL12 (Design Q688 C1): `--check` takes no other flag of `setup`. `--replace-roc` or `--no-modify-path` with it is kind `Usage`: `flag '<flag>' is not for 'setup --check'`, with the first such flag of the line.
 	read = |args| match args.operands {
-		[] => Ok({ replace_roc: has_flag(args, "--replace-roc"), no_modify_path: has_flag(args, "--no-modify-path") })
+		[] => {
+			checking = has_flag(args, "--check")
+			others = args.options.keep_if(|(name, _)| name == "--replace-roc" or name == "--no-modify-path")
+			match others.first() {
+				Ok((name, _)) if checking => Err(Fail.new(Usage, "flag '${name}' is not for 'setup --check'"))
+				_ => Ok({ replace_roc: has_flag(args, "--replace-roc"), no_modify_path: has_flag(args, "--no-modify-path"), check: checking })
+			}
+		}
 		many => Err(Fail.new(Usage, "tln setup takes no operand, got ${many.len().to_str()}"))
 	}
+
+	## R-IS6, R-TF3, R-TF6 (slice 287, Design Q681, Q687, Q688 C2): the state of each file of `tln setup --check`, in the order `tools.json`, `share.json`, `projects.json`, `compat.db`.
+	## A JSON file is read with `TalonFile.open` only (no other member is looked at).
+	##
+	## | Read | Result |
+	## | --- | --- |
+	## | `Err(NotFound)`, `compat.db` `Ok(0)` | `Missing` |
+	## | A text that `TalonFile.open` uses, `compat.db` `Ok(n)` with `n` of `Db.format` or less | `Fine` |
+	## | A newer `format` (`compat.db`: `Ok(n)` above `Db.format`, or `Err(TooNew(n))`) | `NewerFormat(n)`: kind `Input`, the R-TF3 text with the hint (`TalonFile.open`, `Db.on_err`) |
+	## | Other text | `NotParsed`: kind `Input`, `<path>: the content does not parse` (R-TF6, no hint) |
+	## | `Err(Denied)`, `Err(Other(_))`, `compat.db` `Err(Busy)` or `Err(Failed(_))` | `Unreadable`: kind `Environment`, `cannot read <path>` |
+	findings : Setup.CheckFacts -> List(Setup.Finding)
+	findings = |facts| {
+		db = facts.db.path
+		unreadable = |path| { file: path, state: Fault({ fail: Fail.new(Environment, "cannot read ${path}"), problem: Unreadable }) }
+		newer_db = |n| {
+			fail = match Db.on_err({ err: TooNew(n), what: Read, path: db }) {
+				Stop(f) => f
+				Warn(text) => Fail.new(Input, text)
+			}
+			{ file: db, state: Fault({ fail, problem: NewerFormat(n) }) }
+		}
+		db_finding = match facts.db.version {
+			Ok(0) => { file: db, state: Missing }
+			Ok(n) => if (n > Db.format) newer_db(n) else { file: db, state: Fine }
+			Err(TooNew(n)) => newer_db(n)
+			Err(_) => unreadable(db)
+		}
+		[
+			json_finding(facts.tools, ToolsJson.format),
+			json_finding(facts.share, ShareJson.format),
+			json_finding(facts.projects, Projects.format),
+			db_finding,
+		]
+	}
+
+	## R-IS6: the faults of `Setup.findings`, one `Fail` for each file with a fault, in the order of the files. No fault: the empty list.
+	check : Setup.CheckFacts -> List(Fail)
+	check = |facts| Setup.findings(facts).keep_oks(
+		|finding| match finding.state {
+			Fault(fault) => Ok(fault.fail)
+			_ => Err(None)
+		},
+	)
+
+	## R-IS6 (Design Q688): the exit code of the check. A fault of kind `Input` wins (19: the install script stops only on 19), else the code of the first fault, 0 for none.
+	check_exit : List(Fail) -> I32
+	check_exit = |faults| match faults.find_first(|fail| fail.kind == Input) {
+		Ok(fail) => fail.kind.code()
+		Err(_) => match faults.first() {
+			Ok(fail) => fail.kind.code()
+			Err(_) => 0
+		}
+	}
+
+	## R-IS6, R-J5 (proposal, R-OUT2): the failure of `--json`: the kind of `check_exit`, the message is the lines of the faults joined with a line end, and
+	## `details.files` has one item for each file with a fault: `file`, `problem` (`newer-format`, `not-parsed`, `unreadable`) and `format` (the number found, else `null`).
+	## `Err(None)` when there is no fault.
+	check_fail : List(Setup.Finding) -> Try(Fail, [None])
+	check_fail = |found| {
+		faults = found.keep_oks(
+			|finding| match finding.state {
+				Fault(fault) => Ok((finding.file, fault))
+				_ => Err(None)
+			},
+		)
+		fails = faults.map(|(_, fault)| fault.fail)
+		first = match fails.find_first(|fail| fail.kind == Input) {
+			Ok(fail) => Ok(fail)
+			Err(_) => fails.first().map_err(|_| None)
+		}
+		match first {
+			Err(None) => Err(None)
+			Ok(lead) => {
+				items = faults.map(
+					|(file, fault)| {
+						(problem, format) = match fault.problem {
+							NewerFormat(n) => ("newer-format", JsonDoc.Num(n.to_i64_wrap()))
+							NotParsed => ("not-parsed", JsonDoc.Null)
+							Unreadable => ("unreadable", JsonDoc.Null)
+						}
+						JsonDoc.Obj([("file", JsonDoc.Text(file)), ("problem", JsonDoc.Text(problem)), ("format", format)])
+					},
+				)
+				message = Str.join_with(fails.map(|fail| fail.message), "\n")
+				Ok({ ..Fail.new(lead.kind, message), details: Ok(JsonDoc.Obj([("files", JsonDoc.Arr(items))])) })
+			}
+		}
+	}
+
+	## R-IS6 (proposal, R-OUT2): the `data` of `tln setup --check --json` with no fault: `{"check":true,"files":[{"file":<path>,"state":"ok"|"missing"}]}`, one item for each file, in the order of the files.
+	check_data : List(Setup.Finding) -> JsonDoc
+	check_data = |found| JsonDoc.Obj([
+		("check", JsonDoc.Flag(Bool.True)),
+		(
+			"files",
+			JsonDoc.Arr(
+				found.map(
+					|finding| {
+						state = match finding.state {
+							Missing => "missing"
+							_ => "ok"
+						}
+						JsonDoc.Obj([("file", JsonDoc.Text(finding.file)), ("state", JsonDoc.Text(state))])
+					},
+				),
+			),
+		),
+	])
 
 	## R-ST1, R-ST13, R-ST14, R-ST15: the entries of the bin dir, in this order: `tln` (the file `tln`), `roc` (the file `tln`), then one entry for each tool in the order of `tools` (the file of the same name). On Windows each
 	## name has `.exe` (`tln.exe`, `roc.exe`, `<tool>.exe`). The tool `talon` has no entry of its own (its binary is `tln`, which the first two entries cover). A tool that is named `tln` or `roc`, and a name that repeats, is left out.
@@ -308,7 +439,7 @@ Setup :: [].{
 	## | `{"format":1,"tools":{"foo":{...},"bar":{...}}}` | `Ok(["foo", "bar"])` |
 	## | `{"format":1}` | `Ok([])` |
 	## | Not JSON, an array, no integer `format` | Kind `Input` (exit 19): `<path>: the content does not parse` |
-	## | A `format` above 1 | Kind `Input`: `<path>: format <n> is newer than this tln (format 1). Run: tln tool update talon` |
+	## | A `format` above 1 | Kind `Input`: `<path>: format <n> is newer than this tln (format 1). Run: tln tool update talon, or move <path> away to start fresh` |
 	## | `tools` is not an object | Kind `Input`: `<path>: tools is not an object` |
 	tool_names : { path : Str, text : Str } -> Try(List(Str), Fail)
 	tool_names = |facts| match TalonFile.open({ path: facts.path, text: facts.text, newest: ToolsJson.format, can_recreate: Bool.False })? {
@@ -327,6 +458,26 @@ marker = "# talon: added by tln setup"
 # `<z>`: `ZDOTDIR` when it is not empty, else `HOME` (zsh reads its files there).
 zdot : Str, Str -> Str
 zdot = |home, zdotdir| if (zdotdir.is_empty()) home else zdotdir
+
+# R-IS6: the finding of one JSON file (`Setup.findings`).
+json_finding : Setup.CheckRead, U64 -> Setup.Finding
+json_finding = |read, newest| match read.text {
+	Err(NotFound) => { file: read.path, state: Missing }
+	Err(_) => { file: read.path, state: Fault({ fail: Fail.new(Environment, "cannot read ${read.path}"), problem: Unreadable }) }
+	Ok(text) => match TalonFile.open({ path: read.path, text, newest, can_recreate: Bool.False }) {
+		Ok(_) => { file: read.path, state: Fine }
+		Err(fail) => {
+			problem = match JsonDoc.parse(text) {
+				Ok(Obj(pairs)) => match pairs.find_first(|(key, _)| key == "format") {
+					Ok((_, Num(n))) if n >= 0 and n.to_u64_wrap() > newest => NewerFormat(n.to_u64_wrap())
+					_ => NotParsed
+				}
+				_ => NotParsed
+			}
+			{ file: read.path, state: Fault({ fail, problem }) }
+		}
+	}
+}
 
 has_flag : Args, Str -> Bool
 has_flag = |args, flag| args.options.any(|(name, _)| name == flag)

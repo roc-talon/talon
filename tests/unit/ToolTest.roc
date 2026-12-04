@@ -477,7 +477,7 @@ expect {
 		(read(Ok("{\"format\":1,\"tools\":{\"foo\":{\"source\":{\"kind\":\"git\",\"commit\":\"a\",\"ref\":\"b\"}}}}")), input("tool foo: has no name")),
 		(read(Ok("{\"format\":1,\"tools\":{\"foo\":{\"name\":\"acme/foo\"}}}")), input("tool foo: has no source that tln knows")),
 		(read(Ok("{\"format\":1,\"tools\":{\"foo\":{\"name\":\"acme/foo\",\"source\":{\"kind\":\"zip\"}}}}")), Ok([])),
-		(read(Ok("{\"format\":2,\"tools\":{}}")), input("format 2 is newer than this tln (format 1). Run: tln tool update talon")),
+		(read(Ok("{\"format\":2,\"tools\":{}}")), input("format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh")),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad
@@ -510,7 +510,7 @@ expect {
 		(add(Ok("{\"format\":1,\"tools\":{\"foo\":${foo_json},${other}}}")), "{\"format\":1,\"tools\":{\"foo\":${built_json},${other}}}"),
 		(add(Ok("{\"format\":1,\"tools\":{${other},\"foo\":{\"name\":\"acme/foo\",\"source\":{\"kind\":\"git\",\"commit\":\"a\",\"ref\":\"b\"}}}}")), "{\"format\":1,\"tools\":{${other},\"foo\":${built_json}}}"),
 		(add(Ok("{\"format\":1,\"note\":\"keep\",\"tools\":{\"foo\":{\"later\":7,\"name\":\"old\"}}}")), "{\"format\":1,\"note\":\"keep\",\"tools\":{\"foo\":{\"later\":7,\"name\":\"acme/foo\",\"source\":{\"kind\":\"release\",\"version\":\"1.2.0\",\"url\":\"https://x/foo2.tar.zst\"},\"build\":{\"hashes\":[\"H1\",\"H2\"],\"nightly\":\"nightly-2026-10-14-38a3029\",\"target\":\"x64musl\"},\"sha256\":\"S\",\"libs\":[],\"installed_at\":\"2026-10-15T12:00:00Z\"}}}"),
-		(add(Ok("{\"format\":2,\"tools\":{}}")), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon"),
+		(add(Ok("{\"format\":2,\"tools\":{}}")), "tln: error[input]: ${path}: format 2 is newer than this tln (format 1). Run: tln tool update talon, or move ${path} away to start fresh"),
 		(add(Ok("not json")), "tln: error[input]: ${path}: the content does not parse"),
 		(add(Ok("{\"format\":1,\"tools\":3}")), "tln: error[input]: ${path}: tools is not an object"),
 	]

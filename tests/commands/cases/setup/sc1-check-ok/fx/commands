@@ -1,0 +1,2 @@
+# R-IS6 R-CM18 R-TF3 R-TF6 R-FL12 (slice 287, Design Q681, Q687, Q688): `tln setup --check` with the 4 data files readable (format 1; compat.db is version 1): exit 0, nothing on stdout or stderr. The calls are the prelude, one read of the 3 JSON files, and `db_user_version` (read only). No lock, no write_atomic, no ask, no tty, no clock, no platform. The tree diff is empty: nothing is written. (The calls.log and the form `db_user_version <path>` are a proposal, TW24.)
+setup --check
