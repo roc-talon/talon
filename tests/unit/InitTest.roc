@@ -77,6 +77,8 @@ expect {
 		(["init", "--ci", "yes"], "tln: error[usage]: --ci must be github or none, not 'yes'"),
 		(["init", "--ci"], "tln: error[usage]: flag '--ci' needs a value"),
 		(["init", "--platform"], "tln: error[usage]: flag '--platform' needs a value"),
+		# Slice 290 gap test (Design Q687: `init` is unchanged): an empty inline value passes `Args` (as at HEAD) and the name check of `Init` refuses it.
+		(["init", "--platform="], "tln: error[usage]: '' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3"),
 		# Q4, Q6: `--platform` is a full name `owner/repo` and does not work with a package
 		(["init", "package", "--platform", "acme/pfx"], "tln: error[usage]: --platform does not work with the package template: a package has no platform"),
 		(["init", "--platform", "pfx"], "tln: error[usage]: 'pfx' is not a platform name: use owner/repo, owner/repo/<package> or owner/repo@1.2.3"),

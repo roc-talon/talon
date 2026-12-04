@@ -324,8 +324,11 @@ flag_step = |state, word, rest| {
 		Ok({ before, after }) if before.starts_with("--") => (before, Ok(after))
 		_ => (word, Err(Unset))
 	}
-	if takes_value(state.cmd, name) {
+	# Q678, Q687: `--platform=<ref>` has a value on every command. R-FL12 then tests the command at the end.
+	inline_platform = name == "--platform" and inline != Err(Unset)
+	if takes_value(state.cmd, name) or inline_platform {
 		match (inline, rest) {
+			(Ok(""), _) if name == "--platform" and state.cmd != ["init"] => Err(usage_stop(state.typed, "flag '${name}' needs a value"))
 			(Ok(value), _) => walk(apply(state, name, Ok(value)), rest)
 			(Err(Unset), [value, .. as after]) if !is_flag(value) => walk(apply(state, name, Ok(value)), after)
 			_ => Err(usage_stop(state.typed, "flag '${name}' needs a value"))

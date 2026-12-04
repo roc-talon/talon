@@ -29,6 +29,12 @@ expect {
 		(["install", "--rename-keys", "--allow-moves"], Ok(([], none, Err(Unset), Err(Unset), Err(Unset), [Ok(Yes), Ok(Yes)]))),
 		(["install", "--json", "--yes", "--quiet", "--offline", "--registry", "direct"], Ok(([], none, Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
 		(["add", "--platform", "acme/pf@0.2.0"], Ok((["acme/pf@0.2.0"], [Bool.False, Bool.False, Bool.False, Bool.False, Bool.False, Bool.True], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
+		# R-AD29 R-FL12 (slice 290, Design Q678): `--platform=<ref>` is the same as `--platform <ref>`: the value is the platform ref, and it is the one name. Without `=`, `--platform` takes no value and marks the operand (the row above).
+		(["add", "--platform=acme/pf@0.2.0"], Ok((["acme/pf@0.2.0"], [Bool.False, Bool.False, Bool.False, Bool.False, Bool.False, Bool.True], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
+		(["install", "--platform=acme/pf@0.2.0"], Ok((["acme/pf@0.2.0"], [Bool.False, Bool.False, Bool.False, Bool.False, Bool.False, Bool.True], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
+		(["install", "--platform", "acme/pf@0.2.0", "--dry-run"], Ok((["acme/pf@0.2.0"], [Bool.False, Bool.True, Bool.False, Bool.False, Bool.False, Bool.True], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
+		(["install", "--platform=acme/pf@0.2.0", "--dry-run"], Ok((["acme/pf@0.2.0"], [Bool.False, Bool.True, Bool.False, Bool.False, Bool.False, Bool.True], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
+		(["add", "--platform=acme/pf", "--as", "base"], Ok((["acme/pf"], [Bool.False, Bool.False, Bool.False, Bool.False, Bool.False, Bool.True], Ok("base"), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
 		# Q8: --frozen writes nothing, so --dry-run adds nothing, and it is no failure.
 		(["install", "--frozen", "--dry-run"], Ok(([], [Bool.True, Bool.True, Bool.False, Bool.False, Bool.False, Bool.False], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
 		(["install", "--frozen"], Ok(([], [Bool.True, Bool.False, Bool.False, Bool.False, Bool.False, Bool.False], Err(Unset), Err(Unset), Err(Unset), [Err(NoFlag), Err(NoFlag)]))),
@@ -51,8 +57,32 @@ expect {
 		(["install", "--registry", "https://r.example", "--strategy", "middle", "--frozen", "a/b"], Err("tln: error[usage]: --strategy must be highest or lowest, not 'middle'")),
 		(["install", "--strategy", "middle", "--frozen", "a/b"], Err("tln: error[usage]: --strategy must be highest or lowest, not 'middle'")),
 		(["install", "--frozen", "--platform"], Err("tln: error[usage]: flag '--platform' names one entry: got 0 names")),
+		# R-AD29 R-FL12 R-FL13 R-FL15 (slice 290, Design Q678): both forms at once are one flag given twice (R-FL15).
+		(["install", "--platform", "a/b", "--platform=c/d"], Err("tln: error[usage]: flag '--platform' is given more than once")),
+		(["install", "--platform=a/b", "--platform"], Err("tln: error[usage]: flag '--platform' is given more than once")),
+		(["install", "--frozen", "--platform=a/b"], Err(frozen)),
+		# R-AD29 (Design Q687): an empty value is the failure of `init`.
+		(["install", "--platform="], Err("tln: error[usage]: flag '--platform' needs a value")),
+		(["add", "--platform="], Err("tln: error[usage]: flag '--platform' needs a value")),
 	]
 	bad = rows.keep_if(|(words, want)| view(words) != want).map(|(words, _)| (words, view(words)))
+	dbg bad
+	bad == []
+}
+
+# R-AD29 R-FL12 (Design Q687, slice 290 gap test): with `=` the value is the platform and each other name is an ordinary entry. The platform ref is the FIRST of `names`, wherever the flag stands on the line: the code that reads `names` for the platform takes the first name, so `add x --platform=a/b` must give `["a/b", "x"]`, not `["x", "a/b"]`. `as_platform` is true.
+expect {
+	yes = [Bool.False, Bool.False, Bool.False, Bool.False, Bool.False, Bool.True]
+	rows = [
+		(["add", "x", "--platform=a/b"], Ok((["a/b", "x"], yes))),
+		(["add", "--platform=a/b", "x"], Ok((["a/b", "x"], yes))),
+		(["install", "--platform=a/b", "x"], Ok((["a/b", "x"], yes))),
+	]
+	got = |words| match view(words) {
+		Ok((names, flags, _, _, _, _)) => Ok((names, flags))
+		Err(e) => Err(e)
+	}
+	bad = rows.keep_if(|(words, want)| got(words) != want).map(|(words, _)| (words, got(words)))
 	dbg bad
 	bad == []
 }

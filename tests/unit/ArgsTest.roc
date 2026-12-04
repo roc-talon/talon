@@ -115,6 +115,9 @@ expect {
 		["install", "--frozen"],
 		["install", "json", "--no-probe", "--dry-run", "--strategy", "highest", "--slots", "4", "--snapshot", "log:5"],
 		["add", "json", "--platform", "--as", "j", "--rename-keys", "--allow-moves"],
+		# R-AD29 R-FL12 (slice 290, Design Q678): `--platform=<ref>` on install and add
+		["install", "--platform=acme/pf@0.2.0"],
+		["add", "--platform=acme/pf", "--as", "base", "--allow-moves"],
 		["remove", "json", "--force", "--no-check"],
 		["rm", "json", "--file", "main.roc"],
 		["update", "-i"],
@@ -236,6 +239,42 @@ expect {
 		"flag '--probe-downloads' is not for 'x'",
 		"flag '--probe-downloads' is not for 'path'",
 	]
+}
+
+# R-AD29 R-FL12 (Design Q687): `--platform=<ref>` on a command that R-FL12 does not name for `--platform` gives the text of R-FL12 (the flag is not allowed), not `takes no value`. `init` is unchanged: it takes `--platform=<ref>`.
+expect {
+	rows = [
+		(["remove", "json", "--platform=a/b"], "flag '--platform' is not for 'remove'"),
+		(["update", "--platform=a/b"], "flag '--platform' is not for 'update'"),
+		(["verify", "--platform=a/b"], "flag '--platform' is not for 'verify'"),
+		(["list", "--platform=a/b"], "flag '--platform' is not for 'list'"),
+		(["init", "--platform=a/b"], ""),
+	]
+	bad = rows.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	dbg bad
+	bad == []
+}
+
+# R-FL12 R-IN1 R-AD29 (Design Q687: `init` is unchanged; slice 290 gap tests): `init --platform` has a value. With no value it is exit 2 (`needs a value`). The value as a next word or after `=` parses. An empty inline value parses in `Args` (as at HEAD, `(Ok(value), _)` has no check of the text): `Init` then refuses the name (InitTest).
+expect {
+	rows = [
+		(["init", "--platform"], "flag '--platform' needs a value"),
+		(["init", "--platform", "--ci", "none"], "flag '--platform' needs a value"),
+		(["init", "--platform", "a/b"], ""),
+		(["init", "--platform=a/b"], ""),
+		(["init", "--platform="], ""),
+	]
+	bad = rows.keep_if(|(words, want)| msg_of(words) != want).map(|(words, want)| (words, want, msg_of(words)))
+	dbg bad
+	bad == []
+}
+
+# R-IN1 (slice 290 gap test): the value of `init --platform` is in the options (`init --platform a/b` and `init --platform=a/b` give the same line).
+expect {
+	a = Args.parse(["init", "--platform", "a/b"])
+	b = Args.parse(["init", "--platform=a/b"])
+	c = Args.parse(["init", "--platform", "c/d"])
+	a.is_ok() and a == b and a != c
 }
 
 # Slice 262a (Design Q642). The text of a failure, or "" when the line parses.

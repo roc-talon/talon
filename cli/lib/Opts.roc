@@ -55,14 +55,18 @@ Opts := {
 		slots = slots_of(args)?
 		given = |flag| args.options.any(|(name, _)| name == flag)
 		count = args.operands.len()
-		if given("--frozen") and count > 0 {
+		plat = value_of(args, "--platform")
+		if given("--frozen") and (count > 0 or plat != Err(Unset)) {
 			return Err(Fail.new(Usage, "flag '--frozen' works only for tln install with no names"))
 		}
-		if given("--platform") and count != 1 {
+		if given("--platform") and plat == Err(Unset) and count != 1 {
 			return Err(Fail.new(Usage, "flag '--platform' names one entry: got ${count.to_str()} names"))
 		}
 		Ok({
-			names: args.operands,
+			names: match plat {
+				Ok(ref) => [ref].concat(args.operands)
+				Err(Unset) => args.operands
+			},
 			frozen: given("--frozen"),
 			dry_run: given("--dry-run"),
 			no_check: given("--no-check"),
