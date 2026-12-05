@@ -1,5 +1,5 @@
 == setup
-recorded talon 0.0.3 in $HOME/.local/share/talon/tools.json
+recorded talon <tln-version> in $HOME/.local/share/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)
 default compiler: 0.1.0 (downloaded when a command needs it)

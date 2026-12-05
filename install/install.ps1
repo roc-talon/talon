@@ -121,16 +121,17 @@ function Install-Talon {
             if ($got -ne $want) { Fail "sha256 mismatch for ${Asset}: expected $want, got $got" 16 }
             Write-Host "sha256 ok ($got)"
 
-            # Attestation (R-S1): only when gh is installed and logged in
+            # Attestation (R-S1, R-IS3, Q703): gh is usable when it is on PATH, the probe exits 0 (gh 2.49.0 or later) and it is logged in, in this order
             $gh = Get-Command gh -ErrorAction SilentlyContinue
             $ghOk = $false
-            if ($gh) { Invoke-Native gh @('auth', 'status') -DiscardErrors | Out-Null; $ghOk = ($LASTEXITCODE -eq 0) }
+            if ($gh) { Invoke-Native gh @('attestation', 'verify', '--repo', $Repo, '--help') -DiscardErrors | Out-Null; $ghOk = ($LASTEXITCODE -eq 0) }
+            if ($ghOk) { Invoke-Native gh @('auth', 'status') -DiscardErrors | Out-Null; $ghOk = ($LASTEXITCODE -eq 0) }
             if ($ghOk) {
                 Invoke-Native gh @('attestation', 'verify', $Tmp, '--repo', $Repo) -DiscardErrors | Out-Null
                 if ($LASTEXITCODE -ne 0) { Fail "attestation check failed for $Asset" 16 }
                 Write-Host 'attestation ok'
             }
-            else { Write-Host 'note: attestation not checked (needs gh, logged in)' }
+            else { Write-Host 'note: attestation not checked (needs gh 2.49.0 or later, logged in)' }
 
             # A binary that does not start never replaces a working one (R-S3)
             try { $ver = Invoke-Native $Tmp @('--version') -DiscardErrors; $started = ($LASTEXITCODE -eq 0) }

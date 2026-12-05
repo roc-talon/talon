@@ -26,11 +26,11 @@
 --- home/.cache/roc/talon/share_queue.tsv
 +++ home/.cache/roc/talon/share_queue.tsv
 @@ -1 +1,5 @@
- 1	HA	nightly-2026-10-14-38a3029	any	pass	0.0.3	2026-10-19T10:00:00Z
-+2	7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21	nightly-2026-10-16-5e6f7a8	any	pass	0.0.3	2026-10-20T12:00:00Z
-+3	EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc	nightly-2026-10-16-5e6f7a8	any	pass	0.0.3	2026-10-20T12:00:00Z
-+4	6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL	nightly-2026-10-16-5e6f7a8	any	pass	0.0.3	2026-10-20T12:00:00Z
-+5	6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL	nightly-2026-10-16-5e6f7a8	x64musl	pass	0.0.3	2026-10-20T12:00:00Z
+ 1	HA	nightly-2026-10-14-38a3029	any	pass	<tln-version>	2026-10-19T10:00:00Z
++2	7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21	nightly-2026-10-16-5e6f7a8	any	pass	<tln-version>	2026-10-20T12:00:00Z
++3	EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc	nightly-2026-10-16-5e6f7a8	any	pass	<tln-version>	2026-10-20T12:00:00Z
++4	6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL	nightly-2026-10-16-5e6f7a8	any	pass	<tln-version>	2026-10-20T12:00:00Z
++5	6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL	nightly-2026-10-16-5e6f7a8	x64musl	pass	<tln-version>	2026-10-20T12:00:00Z
 --- home/.cache/roc/talon/smoke.tsv
 +++ home/.cache/roc/talon/smoke.tsv
 @@ -0,0 +1 @@

@@ -24,7 +24,7 @@ list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-signals
 programs gh
 http_get https://api.github.com/repos/lukewilliamboswell/roc-signals/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-signals/1.json $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-signals/1.meta
 random
 list_dirs $HOME/.cache/roc/packages

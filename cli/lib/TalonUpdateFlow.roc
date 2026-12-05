@@ -191,29 +191,37 @@ staged! = |fx, ctx, job| {
 	fx.locked!(Roots.item(ctx.facts.roots, Item.ToolsJson), || installed!(fx, ctx, job, got))
 }
 
-# Step 8b (R-S2, R-IS3, R-SE13): the attestation of the temp file, before its first use. `gh` must be on `PATH` and logged in (`gh auth status`), else the note and no failure. A failed `gh attestation verify` is exit 16.
+# Step 8b (R-S2, R-IS3, R-SE13): the attestation of the temp file, before its first use. `gh` must be on `PATH`, pass the probe and be logged in (`gh auth status`), else the note and no failure. A failed `gh attestation verify` is exit 16.
 attested! : Fx, Ctx, Job => Try({}, Fail)
 attested! = |fx, ctx, job| {
 	found = match fx.programs!(["gh"]) {
 		[there] => there
 		_ => Bool.False
 	}
-	auth = if found {
-		match gh!(fx, TalonUpdate.gh_auth_argv) {
-			Ok(done) => Ok(done.ended)
+	probe = if found {
+		match gh!(fx, TalonUpdate.gh_probe_argv) {
+			Ok(done) => Ok(done.ended == Exited(0))
 			Err(fail) => return Err(fail)
 		}
 	} else {
 		Err(NotAsked)
 	}
-	match TalonUpdate.gh_state({ found, auth }) {
-		Ready => {
+	auth = if probe == Ok(Bool.True) {
+		match gh!(fx, TalonUpdate.gh_auth_argv) {
+			Ok(done) => done.ended == Exited(0)
+			Err(fail) => return Err(fail)
+		}
+	} else {
+		Bool.False
+	}
+	match TalonUpdate.gh_state({ found, auth, probe }) {
+		Verify => {
 			done = gh!(fx, TalonUpdate.attest_argv({ file: job.lay.data_tmp }))?
 			TalonUpdate.attestation_check({ tag: job.release.tag, asset: ctx.asset, ended: done.ended, last_line: done.stderr_last })?
 			job.shown.out!("${TalonUpdate.attestation_ok}\n")
 			Ok({})
 		}
-		_ => {
+		Note => {
 			fx.err!("${TalonUpdate.attestation_note}\n")
 			Ok({})
 		}

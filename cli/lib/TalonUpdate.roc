@@ -127,18 +127,14 @@ TalonUpdate :: [].{
 		NotStarted(why) => Err(not_started(facts.version, "not started: ${why}"))
 	}
 
-	## Slice 074, R-S2, R-IS3, R-SE13: the attestation of the download, as `install/install.sh` does it (the same `gh` commands and the same repository). The command `gh auth status` says if `gh` is logged in. The flow asks `programs!` for `gh` first
-	## and runs the auth command only for a `gh` that is there. `Ready` is a `gh` that is there and logged in (`auth` is `Exited(0)`). `LoggedOut` is a `gh` that is there with any other result of the auth command (an exit code, a signal, a start that failed).
-	## `Missing` is no `gh` on `PATH` (`auth` is not read). `auth` is `Err(NotAsked)` when the flow did not run the command.
-	gh_state : { found : Bool, auth : Try([Exited(I32), Signaled(I32), NotStarted(Str)], [NotAsked]) } -> [Ready, LoggedOut, Missing]
-	gh_state = |facts| if !facts.found {
-		Missing
-	} else {
-		match facts.auth {
-			Ok(Exited(0)) => Ready
-			_ => LoggedOut
-		}
-	}
+	## Slice 074, 297, R-S2, R-IS3, Q703: is `gh` usable for the attestation of the download. Three checks in this order: `gh` is on `PATH` (`found`), the probe `gh_probe_argv` exited with 0 (`probe`, `Err(NotAsked)` when the flow did not run it), and `gh auth status` exited with 0 (`auth`, true only for a run that was done).
+	## `Verify` is all three. Any other result is `Note` (the note, and the update goes on).
+	gh_state : { found : Bool, auth : Bool, probe : Try(Bool, [NotAsked]) } -> [Verify, Note]
+	gh_state = |facts| if (facts.found and facts.probe == Ok(Bool.True) and facts.auth) Verify else Note
+
+	## Slice 297, R-IS3, Q703: the argument list of the probe: `gh attestation verify --repo roc-talon/talon --help`. Exit code 0 is gh 2.49.0 or later. Talon reads no output.
+	gh_probe_argv : List(Str)
+	gh_probe_argv = ["gh", "attestation", "verify", "--repo", TalonUpdate.name, "--help"]
 
 	## Slice 074, R-IS3: the argument list of the auth command: `gh auth status`.
 	gh_auth_argv : List(Str)
@@ -164,9 +160,9 @@ TalonUpdate :: [].{
 		}
 	}
 
-	## Slice 074, R-S2, R-IS3: the note when the attestation was not checked (no `gh`, or `gh` that is not logged in), the text of `install.sh` (a proposal for tln, TW24): `note: attestation not checked (needs gh, logged in)`. The flow prints it on stderr.
+	## Slice 074, R-S2, R-IS3: the note when the attestation was not checked (no `gh`, a `gh` that is too old, or a `gh` that is not logged in), the text of `install.sh` (Q703): `note: attestation not checked (needs gh 2.49.0 or later, logged in)`. The flow prints it on stderr.
 	attestation_note : Str
-	attestation_note = "note: attestation not checked (needs gh, logged in)"
+	attestation_note = "note: attestation not checked (needs gh 2.49.0 or later, logged in)"
 
 	## Slice 074, R-S2, R-IS3: the line after a good check, the text of `install.sh` (a proposal for tln, TW24): `attestation ok`. The flow prints it on stdout (not with `--quiet`; with `--json` on stderr).
 	attestation_ok : Str

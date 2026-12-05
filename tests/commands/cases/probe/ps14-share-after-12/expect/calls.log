@@ -29,7 +29,7 @@ list_dirs $HOME/.cache/roc/packages
 platform
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
@@ -37,7 +37,7 @@ db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=10
 canonical $HOME/.cache $HOME/.cache/roc
 read_files $HOME/.cache/roc/talon/index/github/acme/parser/repo.json
 http_get https://api.github.com/repos/acme/parser
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Authorization: Bearer tok1
 write_atomic $HOME/.cache/roc/talon/index/github/acme/parser/repo.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts_of=EiSZVhEG7h44iRLspsGTX5NRmJbz4fHktH4XcpRqFyjt

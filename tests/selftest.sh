@@ -8,7 +8,7 @@ SELF=$(cd "$(dirname "$0")" && pwd)
 # The flags of the caller must not change the rows: a merge run has OPT=speed and SLOW=1 (slice 018).
 # The L2 app of a standalone run is built with the same OPT rule as the runners (default dev, TW25).
 SELFTEST_OPT=${OPT:-dev}
-unset OPT SLOW NET JOBS VERBOSE TAIL REAL_ROC TLN L2BIN BUILD_THREADS L0_THREADS L3W_DIR L3W_ONLY ${!BUDGET_@}
+unset OPT SLOW NET JOBS VERBOSE TAIL REAL_ROC TLN TLN_VERSION L2BIN BUILD_THREADS L0_THREADS L3W_DIR L3W_ONLY ${!BUDGET_@}
 # The groups have their own TMPDIR, so the runners use it as it is (the short work dir of macOS, tests/lib.sh set_caseroot, is off).
 export CASE_SHORT_ROOT=0
 # The real path of TMPDIR: macOS has a trailing slash (`T//`) and the link /var -> /private/var, so the path that a process reports (getcwd) would not be the path that normalize replaces.
@@ -231,6 +231,57 @@ out=$(l2 "$root")
 if echo "$out" | grep -q 'FAIL x/entry' && echo "$out" | grep -q 'unknown entry nonsense'; then ok; else bad "l2 unknown entry"; echo "$out"; fi
 }
 sec l2 s_l2
+
+# --- runner/version-token: the token <tln-version> (tests/lib.sh tln_version, expand_tree, compare_file, update_file) ---
+# The cases of tests/selftest/commands/version hold the token, not the version: bot/ua-token (a fake route that requires `user-agent: tln/<tln-version>`, and the
+# User-Agent in expect/calls.log) and setup/tools-token (the talon record of a given tools.json: setup keeps the entry only for the version of the running tln).
+VTP=$SELF/selftest/commands/version
+s_vtok() {
+local R=$T/vtok v fake=9.10.11 src
+v=$(. "$SELF/lib.sh" && tln_version && echo "$TLN_VERSION")
+# 1. The cases pass.
+out=$(l2 "$VTP")
+if echo "$out" | grep -q 'commands: 2 passed, 0 failed'; then ok; else bad "version-token: the token cases must pass"; echo "$out"; fi
+# 2. UPDATE=1 on a copy writes the token, not the version, and prints a WARN line. Then the copy passes.
+mkdir -p "$R" && cp -a "$VTP" "$R/upd"
+out=$(UPDATE=1 l2 "$R/upd")
+if grep -qF 'User-Agent: tln/<tln-version>' "$R/upd/bot/ua-token/expect/calls.log" && ! grep -qF "tln/$v" "$R/upd/bot/ua-token/expect/calls.log" &&
+    grep -qF '"version":"<tln-version>"' "$R/upd/setup/tools-token/expect/tree.diff" && ! grep -qF "\"version\":\"$v\"" "$R/upd/setup/tools-token/expect/tree.diff" &&
+    echo "$out" | grep -q '^bot/ua-token: WARN: .*calls.log: 1 lines with the version' && echo "$(l2 "$R/upd")" | grep -q 'commands: 2 passed, 0 failed'; then ok
+else bad "version-token: UPDATE=1 must write the token <tln-version>"; echo "$out"; cat "$R/upd/bot/ua-token/expect/calls.log"; fi
+# 3. Another version: an L2 app built from a copy whose Help.version is $fake, and TLN_VERSION=$fake. The same cases pass. The real app with TLN_VERSION=$fake fails.
+src=$R/src
+mkdir -p "$src/cli" "$src/bot" "$src/tests/commands"
+cp -a "$ROOT/cli/lib" "$src/cli/lib" && cp -a "$ROOT/bot/lib" "$src/bot/lib" && cp -a "$ROOT/packages" "$src/packages" && cp -a "$SELF"/commands/*.roc "$src/tests/commands/"
+sed -i -e "s/^\([[:space:]]*version[[:space:]]*=[[:space:]]*\"\)[^\"]*\"/\1$fake\"/" "$src/cli/lib/Help.roc"
+if ! grep -q "version = \"$fake\"" "$src/cli/lib/Help.roc"; then bad "version-token: the copy of Help.roc has no version $fake"
+elif ! "$ROC" build "$src/tests/commands/main.roc" --opt="$SELFTEST_OPT" --output="$R/l2-fake" > "$R/build.log" 2>&1; then bad "version-token: build of the L2 app with version $fake"; cat "$R/build.log"
+else
+    out=$(CASES=$VTP L2BIN=$R/l2-fake TMPDIR=$T TLN_VERSION=$fake "$SELF/commands/run.sh" 2>&1)
+    if echo "$out" | grep -q 'commands: 2 passed, 0 failed'; then ok; else bad "version-token: the cases must pass with the version $fake"; echo "$out"; fi
+    out=$(CASES=$VTP L2BIN=$L2APP TMPDIR=$T TLN_VERSION=$fake "$SELF/commands/run.sh" bot 2>&1)
+    if echo "$out" | grep -q 'FAIL bot/ua-token' && echo "$out" | grep -qF "User-Agent: tln/$fake"; then ok; else bad "version-token: the token must be TLN_VERSION ($fake)"; echo "$out"; fi
+fi
+# 4. A route that requires another User-Agent still gives 599.
+cp -a "$VTP" "$R/ua"
+find "$R/ua/bot/ua-token/fx" -name '*.meta' -exec sed -i -e 's#require user-agent: tln/<tln-version>#require user-agent: tln/0.0.0#' {} +
+out=$(l2 "$R/ua" bot)
+if echo "$out" | grep -q 'FAIL bot/ua-token' && echo "$out" | grep -q 'did not answer (599)'; then ok; else bad "version-token: a wrong User-Agent must give 599"; echo "$out"; fi
+# 5. L3: the token of the cmd file, of given/ and of expect/http-bodies is expanded, also for another version (TLN_VERSION=$fake).
+local P=$T/vtok-l3 c='echo "cmd tln/<tln-version>"
+case "$(cat ../home/v.txt)" in *"<"*) echo "given: the token" ;; *) echo "given: expanded" ;; esac
+curl -s -X POST -d "v=<tln-version>" "$TALON_HTTP/x" > /dev/null'
+mk "$P" runner/version-token "$c"
+put "$P" runner/version-token given/home/v.txt $'tln/<tln-version>\n'
+put "$P" runner/version-token given/http/x.POST 'ok'
+put "$P" runner/version-token expect/stdout $'cmd tln/<tln-version>\ngiven: expanded\n'
+put "$P" runner/version-token expect/http-bodies/1 'v=<tln-version>'
+out=$(l3 "$P")
+if echo "$out" | grep -q '1 passed, 0 failed'; then ok; else bad "version-token: the l3 token case must pass"; echo "$out"; fi
+out=$(TLN_VERSION=$fake l3 "$P")
+if echo "$out" | grep -q '1 passed, 0 failed'; then ok; else bad "version-token: the l3 token case must pass with the version $fake"; echo "$out"; fi
+}
+sec version-token s_vtok
 
 # --- Slice 018: build mode, slow tag, parallel L0, step budget (TW20, TW25 to TW27) ---
 # A fake roc logs each call. `build` makes a no-op binary, but only under $FAKE_ROC_OUTDIR (the work dir of the row), and fails

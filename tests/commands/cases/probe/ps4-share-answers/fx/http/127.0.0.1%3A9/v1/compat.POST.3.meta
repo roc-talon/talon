@@ -4,4 +4,4 @@ error timeout
 require content-type: application/json
 require talon-contributor: 0123456789abcdeffedcba9876543210
 require-none authorization
-require user-agent: tln/0.0.3
+require user-agent: tln/<tln-version>

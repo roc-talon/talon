@@ -1,0 +1,4 @@
+# Self-test runner/version-token (tests/selftest.sh): a copy of setup/st9-stale-recorded. The talon record of the given tools.json has the version <tln-version>: setup keeps the entry tln only when it is the version of the running tln.
+setup
+# Again: the entries are up to date.
+setup --json

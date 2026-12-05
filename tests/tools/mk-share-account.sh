@@ -51,13 +51,13 @@ def route(case, path, method, status, body, requires, extra=(), n=1):
     meta = (["status %d" % status] if status else []) + (["header Content-Type: application/json"] if body else []) + ["header Cache-Control: no-store"] + list(extra) + requires
     write(os.path.join(d, name + suffix + ".meta"), "\n".join(meta) + "\n")
 
-BEARER = ["require user-agent: tln/0.0.3", "require authorization: Bearer " + JWT, "require-none talon-contributor", "require-none content-type"]
-MACHINE = ["require user-agent: tln/0.0.3", "require talon-contributor: " + ID, "require-none authorization", "require-none content-type"]
+BEARER = ["require user-agent: tln/<tln-version>", "require authorization: Bearer " + JWT, "require-none talon-contributor", "require-none content-type"]
+MACHINE = ["require user-agent: tln/<tln-version>", "require talon-contributor: " + ID, "require-none authorization", "require-none content-type"]
 def problem(t, status): return '{"type":"/errors/%s","title":"T","status":%d,"detail":"D"}' % (t, status)
 
 def head(): return ["args", "env_all", "read_files " + CFG]
 def req_log(method, path, who):
-    return ["http_send %s %s%s timeout=20" % (method, REG, path), "  User-Agent: tln/0.0.3", "  " + who]
+    return ["http_send %s %s%s timeout=20" % (method, REG, path), "  User-Agent: tln/<tln-version>", "  " + who]
 BEARER_LOG = "Authorization: Bearer " + JWT
 MACHINE_LOG = "Talon-Contributor: " + ID
 STORE = ["lock %s nowait: held" % SJ, "read_files " + SJ, "random", "write_atomic " + TMP, "spawn_all limit=1", "  job - chmod 0600 " + TMP, "rename %s %s" % (TMP, SJ), "unlock " + SJ]

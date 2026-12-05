@@ -22,13 +22,13 @@ write_atomic $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/p1/main.roc $PROJECT/p1/talon.toml $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/get
 http_get https://registry.roc-talon.org/v1/packages?short=known
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/get/e8cec20c87bf4932f25f45bfe0252fd9.json $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/get/e8cec20c87bf4932f25f45bfe0252fd9.meta
 read_files $HOME/.cache/roc/talon/index/github/acme/known/repo.json
 http_get https://api.github.com/repos/acme/known
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Authorization: Bearer tok1
 write_atomic $HOME/.cache/roc/talon/index/github/acme/known/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/get
 http_get https://registry.roc-talon.org/v1/packages/acme/known/releases
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>

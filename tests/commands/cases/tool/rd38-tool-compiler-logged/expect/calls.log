@@ -9,11 +9,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/x/repo.json
 http_get https://api.github.com/repos/acme/x
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/x/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/x/releases
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -37,12 +37,12 @@ delete $HOME/.cache/roc/packages/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU.01
 read_files $HOME/.cache/roc/packages/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU/main.roc
 read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 http_get http://127.0.0.1:9/log/checkpoint
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12
 http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/12
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/12
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12 $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 random
 list_dirs $HOME/.cache/roc/packages
@@ -68,7 +68,7 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
@@ -143,11 +143,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/y/repo.json
 http_get https://api.github.com/repos/acme/y
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/y/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/y/releases
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -173,14 +173,14 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=6
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/compat
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 clock
 platform
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=11
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12

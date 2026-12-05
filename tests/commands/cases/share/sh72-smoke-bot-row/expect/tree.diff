@@ -18,7 +18,7 @@
 --- home/.cache/roc/talon/share_queue.tsv
 +++ home/.cache/roc/talon/share_queue.tsv
 @@ -1 +0,0 @@
--1	HA	nightly-2026-10-14-38a3029	any	pass	0.0.3	2026-10-19T10:00:00Z
+-1	HA	nightly-2026-10-14-38a3029	any	pass	<tln-version>	2026-10-19T10:00:00Z
 --- home/.local/share/talon/share.json
 +++ home/.local/share/talon/share.json
 @@ -1 +1 @@

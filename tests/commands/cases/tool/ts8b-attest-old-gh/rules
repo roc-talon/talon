@@ -1,0 +1,11 @@
+Slice 297 (user bug, Q-row of TalonRegistry), `tln tool update talon` and a `gh` that is too old for `gh attestation` (entry `commands`): R-S2, R-IS3, R-PT20 (the same probe as the tool binaries, Design Q169). Ubuntu 24.04 has gh 2.46.0, which has no `attestation` command (it came in 2.49). Each run sets `TALON_NOW`, as in `ts8-attest`. The fake `programs` has `gh`.
+tln probes (before `gh auth status`; R-IS3 order: gh on PATH, probe, login) `gh attestation verify --repo roc-talon/talon --help` once. Exit 0 means a gh that is new enough, and only after the auth check also exits 0 tln runs `gh attestation verify <temp file> --repo roc-talon/talon`. The `fx/jobs` rule `@1|gh attestation` makes every `gh attestation` call of run 1 fail, as the old gh does (`unknown command "attestation" for "gh"`), so a tln that runs the verify with no probe fails run 1 with exit 16.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update talon` (2026-09-03) | v0.3.1. the probe `gh attestation verify --repo roc-talon/talon --help` exits with 1 (old gh): the note `note: attestation not checked (needs gh 2.49.0 or later, logged in)` on stderr, no `gh attestation verify <file>` call, no `attestation ok`. The update goes on and is installed (exit 0) | R-S2, R-IS3, R-PT20 |
+| 2 | `tool update talon` (2026-09-12) | v0.3.2. the probe exits with 0 (new gh), `gh` is logged in, but `gh attestation verify <file>` exits with 1: exit 16, as before (`ts8-attest` run 2). The old tln stays (0.3.1) | R-S2, R-IS3, R-SE13 |
+| 3 | `tool update talon` | v0.3.4. the probe exits with 0, but `gh auth status` exits with 1 (not logged in): the same note, no verify. The update goes on and is installed | R-S2, R-IS3 |
+
+TW24 proposal for the review: the note text `note: attestation not checked (needs gh 2.49.0 or later, logged in)`. It is the one line for the 3 causes (no gh, gh too old, gh not logged in).
+The order of the calls follows Design R-IS3: the probe, then the auth check. An old gh gets no auth call.

@@ -41,6 +41,7 @@ set -u
 SELF=$(cd "$(dirname "$0")" && pwd)
 . "$SELF/../scripts/env.sh"
 . "$SELF/lib.sh"
+tln_version || exit 2 # TLN_VERSION: the version that the token `<tln-version>` of a case stands for (tests/lib.sh)
 # The GNU timeout by its full path: the case runs under `env -i` with a PATH of its own (macOS: gtimeout, or a timeout in a gnubin dir that is not on that PATH).
 for TIMEOUT_CMD in gnutimeout gtimeout timeout; do TIMEOUT_CMD=$(command -v "$TIMEOUT_CMD") && break; done
 SCENARIOS=${SCENARIOS:-$SELF/scenarios}
@@ -81,12 +82,15 @@ run_case() {
     mkdir -p "$W/home" "$W/project" "$W/out" "$W/bin"
     [ -d "$dir/given" ] && cp -a "$dir/given/." "$W/"
     decode_names "$W" # %3F, %3A, %5C: the names that Windows refuses (tests/lib.sh)
+    expand_tree "$W" # the token <tln-version> of given/ is the version of this tree, before the orig/ copy (tests/lib.sh)
     # A host that is not Linux x86_64 (macOS arm64): the names of the host in the case (the fake release lists, the targets) are the names of this host. The output gets the Linux names back.
     local alias=0
     case " $tags " in *" no-alias "*) ;; *) host_alias_on && alias=1 ;; esac
+    # The cmd file with the token expanded (it is read from the case dir, not from the work dir).
+    if grep -qF -e "$VERSION_TOKEN" "$dir/cmd"; then expand_ver < "$dir/cmd" > "$W/cmd.ver"; fi
     if [ $alias = 1 ]; then
         alias_tree "$W"
-        alias_in < "$dir/cmd" > "$W/cmd.aliased"
+        if [ -f "$W/cmd.ver" ]; then alias_in < "$W/cmd.ver" > "$W/cmd.aliased"; else alias_in < "$dir/cmd" > "$W/cmd.aliased"; fi
     fi
     mkdir -p "$W/home" "$W/project" "$W/orig"
     cp -a "$W/home" "$W/orig/home"
@@ -121,6 +125,7 @@ run_case() {
     fi
 
     local cmdfile=$dir/cmd run
+    [ -f "$W/cmd.ver" ] && cmdfile=$W/cmd.ver
     [ -f "$W/cmd.aliased" ] && cmdfile=$W/cmd.aliased
     if [[ " $tags " == *" tty "* ]]; then
         run=(python3 -I "$SELF/tools/ptyrun.py" "$W/answers" "$CASE_SH" -e "$cmdfile")
@@ -168,7 +173,10 @@ run_case() {
         update_file "$ex/worker.log" "$W/out/worker.log" optional
         update_file "$ex/worker-github.log" "$W/out/worker-github.log" optional
         # Slice 200: expect/http-bodies/ is kept only when the case has it (or when a request had a body and the dir is asked for with HTTP_BODIES=1).
-        if [ -d "$ex/http-bodies" ] || [ "${HTTP_BODIES:-0}" = 1 ]; then rm -rf "$ex/http-bodies"; cp -a "$W/out/http-bodies" "$ex/http-bodies"; fi
+        if [ -d "$ex/http-bodies" ] || [ "${HTTP_BODIES:-0}" = 1 ]; then
+            rm -rf "$ex/http-bodies"; mkdir -p "$ex/http-bodies"
+            for f in "$W"/out/http-bodies/*; do [ -f "$f" ] && update_tokens "$f" "$ex/http-bodies/${f##*/}"; done
+        fi
         return 0
     fi
     [ -f "$ex/exit" ] || echo 0 > "$W/out/exit.expected"
@@ -191,7 +199,9 @@ run_case() {
     [ -f "$ex/worker-github.log" ] && { compare_file "worker github requests" "$ex/worker-github.log" "$W/out/worker-github.log" >> "$report" || fail=1; }
     # Slice 200: optional expect/http-bodies/ (one file for each request with a body, named by its line number in http.log). A missing or extra file, or another content, fails the case.
     if [ -d "$ex/http-bodies" ]; then
-        if ! diff -r -u --label expected --label actual "$ex/http-bodies" "$W/out/http-bodies" > "$W/out/http-bodies.diff"; then
+        # The expected bodies with the token expanded (tests/lib.sh expand_tree).
+        rm -rf "$W/out/http-bodies.expected"; cp -a "$ex/http-bodies" "$W/out/http-bodies.expected"; expand_tree "$W/out/http-bodies.expected"
+        if ! diff -r -u --label expected --label actual "$W/out/http-bodies.expected" "$W/out/http-bodies" > "$W/out/http-bodies.diff"; then
             { echo "  http request bodies differ (- expected, + actual):"; sed -e 's/^/    /' "$W/out/http-bodies.diff"; } >> "$report"
             fail=1
         fi
@@ -256,7 +266,7 @@ for c in "${CASES[@]}"; do
     n=$(echo "$rel" | tr / _)
     rc=$(cat "$RESULTS/$n.rc")
     case $rc in
-    0) pass=$((pass + 1)) ;;
+    0) pass=$((pass + 1)); [ "${UPDATE:-0}" = 1 ] && grep '^WARN' "$RESULTS/$n.out" | sed -e "s#^#$rel: #" ;; # UPDATE=1: the WARN lines of update_file (tests/lib.sh)
     2) skipped=$((skipped + 1)); [ -s "$RESULTS/$n.out" ] && echo "SKIP $rel: $(head -n 1 "$RESULTS/$n.out")" ;;
     *) failed=$((failed + 1)); echo "FAIL $rel"; sed -e 's/^/  /' "$RESULTS/$n.out" ;;
     esac

@@ -471,10 +471,9 @@ odd_doc = "{\"name\":\"roc-talon/talon\",\"source\":{\"kind\":\"install\"}}"
 # R-S2 R-IS3 R-SE13 (slice 074): the attestation of the download, as `install/install.sh` does it: `gh attestation verify <file> --repo roc-talon/talon`, only when `gh` is on `PATH` and `gh auth status` exits with 0. A `gh` that is there with any other result of the auth command is logged out. No `gh` is `Missing`, whatever the auth result is.
 # The check: exit 0 is ok. Any other end is exit code 16 (kind integrity), with the cause and the last line of stderr when there is one. The note and the line of success are the texts of `install.sh` (proposals for tln, TW24).
 expect {
-	state = |found, auth| match TalonUpdate.gh_state({ found, auth }) {
-		Ready => "ready"
-		LoggedOut => "logged out"
-		Missing => "missing"
+	state = |found, auth, probe| match TalonUpdate.gh_state({ found, auth, probe }) {
+		Verify => "verify"
+		Note => "note"
 	}
 	check = |ended, last_line| match TalonUpdate.attestation_check({ tag: "v0.3.2", asset: "tln-x64musl", ended, last_line }) {
 		Ok({}) => "ok"
@@ -483,16 +482,18 @@ expect {
 	head = "attestation check failed for tln-x64musl of roc-talon/talon v0.3.2: gh"
 	tail = ". tln is not changed."
 	rows = [
-		(state(Bool.True, Ok(Exited(0))), "ready"),
-		(state(Bool.True, Ok(Exited(1))), "logged out"),
-		(state(Bool.True, Ok(Signaled(9))), "logged out"),
-		(state(Bool.True, Ok(NotStarted("NotFound"))), "logged out"),
-		(state(Bool.True, Err(NotAsked)), "logged out"),
-		(state(Bool.False, Err(NotAsked)), "missing"),
-		(state(Bool.False, Ok(Exited(0))), "missing"),
+		# Slice 297, R-IS3, R-S2, R-PT20, Q703: gh is usable (verify) only when it is on PATH, the probe exited 0 (gh 2.49.0 or later) and it is logged in. Any other row is the note.
+		(state(Bool.True, Bool.True, Ok(Bool.True)), "verify"),
+		(state(Bool.True, Bool.False, Ok(Bool.True)), "note"),
+		(state(Bool.True, Bool.True, Ok(Bool.False)), "note"),
+		(state(Bool.True, Bool.False, Ok(Bool.False)), "note"),
+		(state(Bool.True, Bool.True, Err(NotAsked)), "note"),
+		(state(Bool.False, Bool.True, Ok(Bool.True)), "note"),
+		(state(Bool.False, Bool.False, Err(NotAsked)), "note"),
+		(Str.join_with(TalonUpdate.gh_probe_argv, " "), "gh attestation verify --repo roc-talon/talon --help"),
 		(Str.join_with(TalonUpdate.gh_auth_argv, " "), "gh auth status"),
 		(Str.join_with(TalonUpdate.attest_argv({ file: "/h/.local/share/talon/bin/tln.0123456789abcdef.tmp" }), " "), "gh attestation verify /h/.local/share/talon/bin/tln.0123456789abcdef.tmp --repo roc-talon/talon"),
-		(TalonUpdate.attestation_note, "note: attestation not checked (needs gh, logged in)"),
+		(TalonUpdate.attestation_note, "note: attestation not checked (needs gh 2.49.0 or later, logged in)"),
 		(TalonUpdate.attestation_ok, "attestation ok"),
 		(check(Exited(0), ""), "ok"),
 		(check(Exited(0), "Loaded 1 attestation"), "ok"),

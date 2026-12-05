@@ -24,37 +24,37 @@ read_files $HOME/.cache/roc/packages/GbwaoZjkLELtS94sHZLdG3xPzyKjWYMhTTWmkEZrYvf
 list_dirs $HOME/.cache/roc/talon/index/github/acme/pfx
 programs gh
 http_get https://api.github.com/repos/acme/pfx/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/pfx/1.json $HOME/.cache/roc/talon/index/github/acme/pfx/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/acme/json
 programs gh
 http_get https://api.github.com/repos/acme/json/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/json/1.json $HOME/.cache/roc/talon/index/github/acme/json/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/someone/roc-csv
 programs gh
 http_get https://api.github.com/repos/someone/roc-csv/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 list_dirs $HOME/.cache/roc/talon/index/github/someone/roc-xml
 programs gh
 http_get https://api.github.com/repos/someone/roc-xml/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 http_get https://api.github.com/repositories/42/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 list_dirs $HOME/.cache/roc/talon/index/github/acme/pre
 programs gh
 http_get https://api.github.com/repos/acme/pre/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/pre/1.json $HOME/.cache/roc/talon/index/github/acme/pre/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/acme/parser
 programs gh
 http_get https://api.github.com/repos/acme/parser/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/parser/1.json $HOME/.cache/roc/talon/index/github/acme/parser/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/someone/roc-util
 programs gh
 http_get https://api.github.com/repos/someone/roc-util/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/someone/roc-util/1.json $HOME/.cache/roc/talon/index/github/someone/roc-util/1.meta
 args
 env_all
@@ -84,13 +84,13 @@ read_files $HOME/.cache/roc/talon/index/github/acme/json/1.meta $HOME/.cache/roc
 list_dirs $HOME/.cache/roc/talon/index/github/someone/roc-csv
 programs gh
 http_get https://api.github.com/repos/someone/roc-csv/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 list_dirs $HOME/.cache/roc/talon/index/github/someone/roc-xml
 programs gh
 http_get https://api.github.com/repos/someone/roc-xml/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 http_get https://api.github.com/repositories/42/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 list_dirs $HOME/.cache/roc/talon/index/github/acme/pre
 read_files $HOME/.cache/roc/talon/index/github/acme/pre/1.meta $HOME/.cache/roc/talon/index/github/acme/pre/1.json
 list_dirs $HOME/.cache/roc/talon/index/github/acme/parser

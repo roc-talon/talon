@@ -18,4 +18,4 @@ tln: error[usage]: "xx" matches no indexed package. Use the full name (owner/rep
 tln: error[network]: the registry http://127.0.0.1:9 is not asked (--offline) and Talon has no kept answer for zzz. Run the command with no --offline.
 tln: error[usage]: 51 short names are over the limit of 50: use full names (owner/repo) or run 2 commands
 tln: error[network]: the answer of the registry http://127.0.0.1:9 is not a short-name answer: 0 entries for 1 names
-tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): a short value is empty. This is a fault of tln 0.0.3 or a version skew.
+tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): a short value is empty. This is a fault of tln <tln-version> or a version skew.

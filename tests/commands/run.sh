@@ -16,6 +16,7 @@ set -u
 SELF=$(cd "$(dirname "$0")" && pwd)
 . "$SELF/../../scripts/env.sh"
 . "$SELF/../lib.sh"
+tln_version || exit 2 # TLN_VERSION: the version that the token `<tln-version>` of a case stands for (tests/lib.sh)
 CASES=${CASES:-$SELF/cases}
 # The real path of TMPDIR: macOS has a trailing slash (`T//`) and the link /var -> /private/var, so the path that a process reports (getcwd) would not be the path that normalize replaces.
 # On macOS the work dir has the length of `/tmp/talon-l2/<case>` (tests/lib.sh set_caseroot), because some expected sizes hold the path.
@@ -33,6 +34,7 @@ run_case() {
     decode_names "$W" # %3F, %3A, %5C: the names that Windows refuses (tests/lib.sh)
     # Slice 024: in a `.json` file of the given home and project (`projects.json`, a `.talon.json` with a path), `{w}` is the case dir, as in `fx/env`. The path of a project must be a real path.
     find "$W/home" "$W/project" -name '*.json' -type f -exec sed -i "s#{w}#$W#g" {} + 2> /dev/null
+    expand_tree "$W" # the token <tln-version> of given/ and fx/ is the version of this tree, before the orig/ copy, so tree.diff has only the changes of the case (tests/lib.sh)
     mkdir -p "$W/orig" && cp -a "$W/home" "$W/orig/home" && cp -a "$W/project" "$W/orig/project"
     entry=$(cat "$dir/entry")
     # Slice 088f (R-LY10): a Windows root variable must be absolute on Windows (`C:/AppData/Local`), and a real path on the Linux and macOS host. A case whose `fx/` has the text `C:/` gets the link `<W>/C:` -> `home`, and the app runs in <W>, so `C:/x` is the file `<W>/home/x`. The log then has the portable text `C:/x`, not a work dir path.
@@ -122,6 +124,8 @@ for c in "${SEL[@]}"; do
     n=$(echo "$rel" | tr / _)
     if [ "$(cat "$RESULTS/$n.rc")" = 0 ]; then
         pass=$((pass + 1))
+        # UPDATE=1: the WARN lines of update_file (tests/lib.sh), such as the lines that got the token <tln-version>.
+        [ "${UPDATE:-0}" = 1 ] && grep '^WARN' "$RESULTS/$n.out" | sed -e "s#^#$rel: #"
     else
         failed=$((failed + 1)); echo "FAIL $rel"; sed -e 's/^/  /' "$RESULTS/$n.out"
     fi

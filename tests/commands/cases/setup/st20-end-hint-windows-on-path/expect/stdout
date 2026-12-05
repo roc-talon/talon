@@ -1,5 +1,5 @@
 == setup
-recorded talon 0.0.3 in C:/u1/AppData/Local\talon/tools.json
+recorded talon <tln-version> in C:/u1/AppData/Local\talon/tools.json
 made $HOME/u1\.local\bin/tln.exe (hard link)
 made $HOME/u1\.local\bin/roc.exe (hard link)
 PATH: added $HOME/u1\.local\bin to the user Path

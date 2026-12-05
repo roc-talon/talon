@@ -9,7 +9,7 @@ base = sys.argv[1]
 ID = "0123456789abcdeffedcba9876543210"
 ID2 = "0123456789abcdef0123456789abcdef"
 NOW = "2026-10-15T12:00:00Z"  # the fake clock 1792065600
-V = "0.0.3"                   # Help.version: the User-Agent and talon_version
+V = "<tln-version>"           # Help.version as the token of tests/lib.sh (the runners expand it): the User-Agent and talon_version
 DB = "$HOME/.cache/roc/talon/compat.db"
 SJ = "$HOME/.local/share/talon/share.json"
 TMP = SJ + ".0123456789abcdef.tmp"
@@ -165,7 +165,7 @@ fails = [("tln: error[network]: the registry answered 429 (/errors/rate-limited)
          ("tln: error[network]: the registry is busy (503). Try again later.", 15),
          ("tln: error[network]: the registry http://127.0.0.1:9 gave no answer: no answer in 20 s. Try again later.", 15),
          ("tln: error[network]: the registry http://127.0.0.1:9 gave no answer: connection refused. Try again later.", 15),
-         ("tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): D. This is a fault of tln 0.0.3 or a version skew.", 1),
+         ("tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): D. This is a fault of tln <tln-version> or a version skew.", 1),
          ("tln: error[rejected]: D (/errors/unprocessable). Fix the release or the workflow, then run the command again.", 20)]
 stdout = "".join("== %s\n%s%sexit %d\n" % (REF, DONE0, NOTSENT, code) for (_, code) in fails)
 stderr = "".join(t + "\n" for (t, _) in fails)
@@ -258,7 +258,7 @@ body13 = "".join("    not shared: %s %s: not sent\n" % (N_OLD, r[3]) for r in ro
 head13 = "== HQ\n  shared 0 facts of HQ: 0 counted, 0 skipped by the registry\n" + body13
 stdout = head13 + "exit 20\n" + head13.replace("== HQ", "== HQ", 1) + "exit 1\n"
 stderr = ("tln: error[rejected]: D (/errors/unprocessable). Fix the release or the workflow, then run the command again.\n"
-          "tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): D. This is a fault of tln 0.0.3 or a version skew.\n")
+          "tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): D. This is a fault of tln <tln-version> or a version skew.\n")
 case("ps13-share-4xx-stops", "R-PB6 R-E6 R-AP10 R-J7",
      "any failed request stops the send, also a 4xx (Q505): run 1 the first request gets 422 (exit 20), run 2 gets 400 (exit 1). Only one request goes in each run (501 facts are 2 batches), all 501 facts are listed as not sent, share.json is not written.",
      ["HQ", "HQ"], facts, log, stdout, stderr, doc(), None)

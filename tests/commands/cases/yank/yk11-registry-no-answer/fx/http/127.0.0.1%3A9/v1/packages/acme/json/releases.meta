@@ -1,4 +1,4 @@
 error timeout
-require user-agent: tln/0.0.3
+require user-agent: tln/<tln-version>
 require cache-control: no-cache
 require-none authorization

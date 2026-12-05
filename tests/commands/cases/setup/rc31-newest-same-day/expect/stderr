@@ -1,8 +1,8 @@
-recorded talon 0.0.3 in $HOME/.local/share/talon/tools.json
+recorded talon <tln-version> in $HOME/.local/share/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)
 default compiler: nightly-2026-10-18-aaaaaaa (the newest installed compiler)
-recorded talon 0.0.3 in $HOME2/.local/share/talon/tools.json
+recorded talon <tln-version> in $HOME2/.local/share/talon/tools.json
 made $HOME2/.local/bin/tln (hard link)
 made $HOME2/.local/bin/roc (hard link)
 default compiler: 0.1.0 (the newest installed compiler)

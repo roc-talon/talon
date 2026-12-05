@@ -22,7 +22,7 @@ write_atomic $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/p1/main.roc $PROJECT/p1/talon.toml $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages?short=Parser
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/665b62ee04aaa9659d1239515ecf23ee.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/665b62ee04aaa9659d1239515ecf23ee.meta
 args
 env_all
@@ -44,9 +44,9 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/p1/main.roc $PROJECT/p1/talon.toml $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages?short=pars
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/947d731c7b74c15b7bb7102ed7caf64c.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/947d731c7b74c15b7bb7102ed7caf64c.meta
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages?q=pars
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/0a8eb6471c886ef3d869244d78128901.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/0a8eb6471c886ef3d869244d78128901.meta

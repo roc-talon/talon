@@ -3,15 +3,15 @@ db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts_of=HQ
 platform
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Content-Type: application/json
   <body> {"compilers":[{"from":"0.1.0","to":"0.2.0"},{"from":"nightly-2026-10-12-2664a27","to":"nightly-2026-10-12-2664a27"}],"groups":[],"hashes":["HQ"]}
 read_files $HOME/.local/share/talon/share.json
 http_send POST http://127.0.0.1:9/v1/compat timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Content-Type: application/json
   Talon-Contributor: 0123456789abcdeffedcba9876543210
-  <body> {"rows":[{"hash":"HQ","nightly":"0.1.0","result":"pass","target":"any"},{"hash":"HQ","nightly":"0.2.0","result":"fail","target":"any"},{"hash":"HQ","nightly":"nightly-2026-10-12-2664a27","result":"pass","target":"any"}],"talon_version":"0.0.3"}
+  <body> {"rows":[{"hash":"HQ","nightly":"0.1.0","result":"pass","target":"any"},{"hash":"HQ","nightly":"0.2.0","result":"fail","target":"any"},{"hash":"HQ","nightly":"nightly-2026-10-12-2664a27","result":"pass","target":"any"}],"talon_version":"<tln-version>"}
 clock
 lock $HOME/.local/share/talon/share.json nowait: held
 read_files $HOME/.local/share/talon/share.json

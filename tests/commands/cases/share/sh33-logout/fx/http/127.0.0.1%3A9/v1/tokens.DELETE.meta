@@ -1,6 +1,6 @@
 status 204
 header Cache-Control: no-store
-require user-agent: tln/0.0.3
+require user-agent: tln/<tln-version>
 require authorization: Bearer eyJ.jwt.sig
 require-none talon-contributor
 require-none content-type

@@ -52,8 +52,8 @@ def route(case, host, path, n, status, body, extra=(), requires=None):
     meta += requires
     write(os.path.join(d, name + ".POST%s.meta" % suffix), "\n".join(meta) + "\n")
 
-GH_REQ = ["require accept: application/json", "require user-agent: tln/0.0.3", "require content-type: application/x-www-form-urlencoded", "require-none authorization", "require-none talon-contributor"]
-def reg_req(i=None): return ["require content-type: application/json", "require talon-contributor: " + (i or ID), "require-none authorization", "require user-agent: tln/0.0.3"]
+GH_REQ = ["require accept: application/json", "require user-agent: tln/<tln-version>", "require content-type: application/x-www-form-urlencoded", "require-none authorization", "require-none talon-contributor"]
+def reg_req(i=None): return ["require content-type: application/json", "require talon-contributor: " + (i or ID), "require-none authorization", "require user-agent: tln/<tln-version>"]
 
 def gh_code(case, host, n, interval=0, expires=900, status=200, body=None, extra=()):
     iv = "" if interval is None else ',"interval":%d' % interval
@@ -70,11 +70,11 @@ def problem(t, status): return '{"type":"/errors/%s","title":"T","status":%d,"de
 
 # The calls
 def head(): return ["args", "env_all", "read_files " + CFG]
-def code_log(web): return ["http_send POST %s/login/device/code timeout=20" % web, "  Accept: application/json", "  User-Agent: tln/0.0.3", "  Content-Type: application/x-www-form-urlencoded", "  <body> client_id=" + CID]
-def poll_log(web): return ["http_send POST %s/login/oauth/access_token timeout=20" % web, "  Accept: application/json", "  User-Agent: tln/0.0.3", "  Content-Type: application/x-www-form-urlencoded",
+def code_log(web): return ["http_send POST %s/login/device/code timeout=20" % web, "  Accept: application/json", "  User-Agent: tln/<tln-version>", "  Content-Type: application/x-www-form-urlencoded", "  <body> client_id=" + CID]
+def poll_log(web): return ["http_send POST %s/login/oauth/access_token timeout=20" % web, "  Accept: application/json", "  User-Agent: tln/<tln-version>", "  Content-Type: application/x-www-form-urlencoded",
                            "  <body> client_id=%s&device_code=DC1&grant_type=%s" % (CID, GRANT)]
 def turn(web, seconds): return ["sleep %d" % (seconds * 1000), "clock"] + poll_log(web)
-def token_log(origin=REG, i=None): return ["http_send POST %s/v1/tokens timeout=20" % origin, "  User-Agent: tln/0.0.3", "  Content-Type: application/json", "  Talon-Contributor: " + (i or ID), '  <body> {"github_token":"gho_test"}']
+def token_log(origin=REG, i=None): return ["http_send POST %s/v1/tokens timeout=20" % origin, "  User-Agent: tln/<tln-version>", "  Content-Type: application/json", "  Talon-Contributor: " + (i or ID), '  <body> {"github_token":"gho_test"}']
 STORE = ["lock %s nowait: held" % SJ, "read_files " + SJ, "random", "write_atomic " + TMP, "spawn_all limit=1", "  job - chmod 0600 " + TMP, "rename %s %s" % (TMP, SJ), "unlock " + SJ]
 def start(web): return head() + ["read_files " + SJ] + code_log(web) + ["clock"]
 
@@ -206,7 +206,7 @@ tok(n, "127.0.0.1%3A9", 2, 0, "", ["error timeout"])
 n = "sh28-login-errors"
 def refused(e): return "GitHub refused the login (%s). The client id or the code of tln is wrong." % e
 R_401 = "the registry %s refused the login (/errors/unauthenticated): D. Run tln share login again." % REG
-R_400 = "the registry %s refused the request (/errors/bad-request): D. This is a fault of tln 0.0.3 or a version skew." % REG
+R_400 = "the registry %s refused the request (/errors/bad-request): D. This is a fault of tln <tln-version> or a version skew." % REG
 R_429 = "the registry answered 429 (/errors/rate-limited). Try again later."
 log = (head() + ["read_files " + SJ] + code_log(GH) + ["clock"]
        + start(GH) + turn(GH, 0)

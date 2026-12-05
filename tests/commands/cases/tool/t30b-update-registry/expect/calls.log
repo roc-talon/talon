@@ -7,7 +7,7 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/talon/index/github/acme/foo
 http_get https://api.github.com/repos/acme/foo/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/foo/1.json $HOME/.cache/roc/talon/index/github/acme/foo/1.meta
 list_dirs $HOME/.local/bin
 sha256_file $HOME/.local/bin/foo
@@ -40,7 +40,7 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=6
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc/compat
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/24d3b7be0c7788f55f9188086ced029c.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/24d3b7be0c7788f55f9188086ced029c.meta
 list_dirs $HOME/.cache/roc/toolchains
 random

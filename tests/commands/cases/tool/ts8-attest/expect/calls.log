@@ -8,7 +8,7 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/talon/index/github/roc-talon/talon
 http_get https://api.github.com/repos/roc-talon/talon/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/roc-talon/talon/1.json $HOME/.cache/roc/talon/index/github/roc-talon/talon/1.meta
 list_dirs $HOME/.local/bin
 sha256_file $HOME/.local/share/talon/bin/tln
@@ -23,6 +23,8 @@ spawn_all limit=8
 sha256_file $HOME/.local/share/talon/bin/tln.0123456789abcdef.tmp
 read_files $HOME/.cache/roc/talon/tmp/0123456789abcdef/sha256sums.txt
 programs gh
+spawn_all limit=1
+  job - gh attestation verify --repo roc-talon/talon --help
 spawn_all limit=1
   job - gh auth status
 spawn_all limit=1
@@ -67,6 +69,8 @@ sha256_file $HOME/.local/share/talon/bin/tln.0123456789abcdef.tmp
 read_files $HOME/.cache/roc/talon/tmp/0123456789abcdef/sha256sums.txt
 programs gh
 spawn_all limit=1
+  job - gh attestation verify --repo roc-talon/talon --help
+spawn_all limit=1
   job - gh auth status
 spawn_all limit=1
   job - gh attestation verify $HOME/.local/share/talon/bin/tln.0123456789abcdef.tmp --repo roc-talon/talon
@@ -94,6 +98,8 @@ spawn_all limit=8
 sha256_file $HOME/.local/share/talon/bin/tln.0123456789abcdef.tmp
 read_files $HOME/.cache/roc/talon/tmp/0123456789abcdef/sha256sums.txt
 programs gh
+spawn_all limit=1
+  job - gh attestation verify --repo roc-talon/talon --help
 spawn_all limit=1
   job - gh auth status
 spawn_all limit=1

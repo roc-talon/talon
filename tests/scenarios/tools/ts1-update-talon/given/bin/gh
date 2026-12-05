@@ -2,6 +2,8 @@
 # The `gh` of the case (slice 074, R-IS3): no real `gh`, no network. Each call is written to `$TALON_TEST_DIR/gh.log`. `GH_FAKE` says what `gh` does:
 # unset or `out`: not logged in (`gh auth status` exits with 1). `ok`: logged in, and `gh attestation verify` exits with 0.
 echo "$*" >> "$TALON_TEST_DIR/gh.log"
+# The probe `gh attestation verify --repo roc-talon/talon --help` (slice 297, R-IS3) exits with 0: a gh of 2.49.0 or later.
+case "$*" in "attestation verify --repo roc-talon/talon --help") exit 0 ;; esac
 case "$1 $2" in
     "auth status") [ "${GH_FAKE:-out}" = ok ] ;;
     "attestation verify") [ "${GH_FAKE:-out}" = ok ] ;;

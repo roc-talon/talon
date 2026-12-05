@@ -2,4 +2,4 @@ status 200
 header Content-Type: application/json
 header Cache-Control: max-age=60
 header ETag: "a1"
-require user-agent: tln/0.0.3
+require user-agent: tln/<tln-version>

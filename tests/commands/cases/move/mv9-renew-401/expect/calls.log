@@ -4,22 +4,22 @@ env_all
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/roc-json/repo.json
 http_get http://127.0.0.1:7/repos/acme/roc-json
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/acme/roc-json/repo.json
 http_get http://127.0.0.1:9/v1/packages/olddev/json/releases
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Cache-Control: no-cache
 http_send GET http://127.0.0.1:8/token?api-version=2.0&audience=http%3A%2F%2F127.0.0.1%3A9 timeout=20
   Authorization: bearer req1
 http_send PUT http://127.0.0.1:9/v1/packages/olddev/json/successor timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Content-Type: application/json
   Authorization: Bearer jwt1
   <body> {"name":"acme/roc-json"}
 http_send GET http://127.0.0.1:8/token?api-version=2.0&audience=http%3A%2F%2F127.0.0.1%3A9 timeout=20
   Authorization: bearer req1
 http_send PUT http://127.0.0.1:9/v1/packages/olddev/json/successor timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Content-Type: application/json
   Authorization: Bearer jwt2
   <body> {"name":"acme/roc-json"}
@@ -28,15 +28,15 @@ env_all
 env_all
 read_files $HOME/.config/talon/config.toml
 http_get http://127.0.0.1:9/v1/packages/olddev/json/releases
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Cache-Control: no-cache
 http_send GET http://127.0.0.1:8/token?api-version=2.0&audience=http%3A%2F%2F127.0.0.1%3A9 timeout=20
   Authorization: bearer req1
 http_send DELETE http://127.0.0.1:9/v1/packages/olddev/json/successor timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Authorization: Bearer jwt1
 http_send GET http://127.0.0.1:8/token?api-version=2.0&audience=http%3A%2F%2F127.0.0.1%3A9 timeout=20
   Authorization: bearer req1
 http_send DELETE http://127.0.0.1:9/v1/packages/olddev/json/successor timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Authorization: Bearer jwt2

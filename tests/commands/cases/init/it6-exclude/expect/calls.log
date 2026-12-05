@@ -10,7 +10,7 @@ read_files $HOME1/.config/talon/config.toml
 list_dirs $HOME1/.cache/roc/talon/index/github/acme/pfy
 programs gh
 http_get https://api.github.com/repos/acme/pfy/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME1/.cache/roc/talon/index/github/acme/pfy/1.json $HOME1/.cache/roc/talon/index/github/acme/pfy/1.meta
 random
 list_dirs $HOME1/.cache/roc/packages
@@ -40,7 +40,7 @@ platform
 list_dirs $HOME1/.cache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME1/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME1/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME1/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME1/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
@@ -109,7 +109,7 @@ read_files $HOME2/.config/talon/config.toml
 list_dirs $HOME2/.cache/roc/talon/index/github/acme/pfy
 programs gh
 http_get https://api.github.com/repos/acme/pfy/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME2/.cache/roc/talon/index/github/acme/pfy/1.json $HOME2/.cache/roc/talon/index/github/acme/pfy/1.meta
 random
 list_dirs $HOME2/.cache/roc/packages
@@ -139,7 +139,7 @@ platform
 list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
@@ -208,7 +208,7 @@ read_files $HOME3/.config/talon/config.toml
 list_dirs $HOME3/.cache/roc/talon/index/github/acme/pfy
 programs gh
 http_get https://api.github.com/repos/acme/pfy/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME3/.cache/roc/talon/index/github/acme/pfy/1.json $HOME3/.cache/roc/talon/index/github/acme/pfy/1.meta
 random
 list_dirs $HOME3/.cache/roc/packages
@@ -238,7 +238,7 @@ platform
 list_dirs $HOME3/.cache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME3/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME3/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
@@ -307,7 +307,7 @@ read_files $HOME4/.config/talon/config.toml
 list_dirs $HOME4/.cache/roc/talon/index/github/acme/pfw
 programs gh
 http_get https://api.github.com/repos/acme/pfw/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME4/.cache/roc/talon/index/github/acme/pfw/1.json $HOME4/.cache/roc/talon/index/github/acme/pfw/1.meta
 random
 list_dirs $HOME4/.cache/roc/packages
@@ -337,7 +337,7 @@ platform
 list_dirs $HOME4/.cache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME4/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME4/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
@@ -449,7 +449,7 @@ read_files $HOME5/.config/talon/config.toml
 list_dirs $HOME5/.cache/roc/talon/index/github/acme/pfy
 programs gh
 http_get https://api.github.com/repos/acme/pfy/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME5/.cache/roc/talon/index/github/acme/pfy/1.json $HOME5/.cache/roc/talon/index/github/acme/pfy/1.meta
 random
 list_dirs $HOME5/.cache/roc/packages
@@ -479,7 +479,7 @@ platform
 list_dirs $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6

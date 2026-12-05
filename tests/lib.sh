@@ -147,12 +147,51 @@ tree_diff() {
 # dump_facts <W>: the rows of `home/.cache/roc/talon/compat.db` as text, for `expect/facts.tsv` (slice 030). `tests/tools/dumpdb.py` has the form. No db file: no output.
 dump_facts() { python3 -I "$(dirname "${BASH_SOURCE[0]}")/tools/dumpdb.py" "$1/home/.cache/roc/talon/compat.db"; }
 
+# --- The token of the tln version ---
+# A case file holds the token `<tln-version>`, not the release number, so that a version bump changes no case file. The token is the version of this tree (`Help.version` in
+# cli/lib/Help.roc, read with the regex of tests/tools/dumpdb.py, which prints the token in facts.tsv too). The runners expand the token in the work dir of a case
+# (expand_tree, before the orig/ copy) and in each expected file (compare_file), and UPDATE=1 writes the token back (update_file, collapse_ver).
+VERSION_TOKEN='<tln-version>'
+# tln_version: sets and exports TLN_VERSION. A TLN_VERSION of the caller stays (the self-test gives another version).
+tln_version() {
+    [ -n "${TLN_VERSION:-}" ] ||
+        TLN_VERSION=$(sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$(dirname "${BASH_SOURCE[0]}")/../cli/lib/Help.roc" | head -n 1)
+    [ -n "$TLN_VERSION" ] || { echo "tests/lib.sh: no version in cli/lib/Help.roc" >&2; return 1; }
+    export TLN_VERSION
+    VERSION_SED="s/<tln-version>/$(printf '%s' "$TLN_VERSION" | sed -e 's/[\/&]/\\&/g')/g" # the sed script of expand_ver
+}
+# expand_ver: read stdin, write stdout, with each token changed to the version.
+expand_ver() { sed -e "$VERSION_SED"; }
+# expand_tree <dir>: expand_ver in place, for each text file under <dir> that has the token. grep -r follows no symbolic link, so a link out of the dir is not changed.
+expand_tree() {
+    grep -rIlZF -e "$VERSION_TOKEN" -- "$1" 2> /dev/null |
+        xargs -0 -r sed -i -e "$VERSION_SED"
+}
+# collapse_ver: read stdin, write stdout, with each version that stands alone changed to the token: no digit or `.` before it, and no digit or `.<digit>` after it
+# (so `10.0.3` and `0.0.31` stay). It writes the count of changed lines to stderr.
+collapse_ver() {
+    python3 -I -c '
+import re, sys
+v, tok = sys.argv[1], sys.argv[2]
+pat = re.compile(r"(?<![0-9.])" + re.escape(v) + r"(?![0-9]|\.[0-9])")
+n = 0
+out = sys.stdout.buffer
+for line in sys.stdin.buffer:
+    new = pat.sub(tok, line.decode("utf-8", "surrogateescape")).encode("utf-8", "surrogateescape")
+    n += new != line
+    out.write(new)
+sys.stderr.write("%d\n" % n)
+' "$TLN_VERSION" "$VERSION_TOKEN"
+}
+
 # compare_file <label> <expected file> <actual file>: prints a diff and returns 1 on a difference.
-# A missing expected file is an empty file.
+# A missing expected file is an empty file. The token is expanded in both files first (the actual facts.tsv has it: tests/tools/dumpdb.py).
 compare_file() {
     local label=$1 expected=$2 actual=$3
     [ -f "$expected" ] || expected=/dev/null
-    if ! diff -u --label expected --label actual "$expected" "$actual" > "$actual.diff"; then
+    expand_ver < "$expected" > "$actual.exp-v"
+    expand_ver < "$actual" > "$actual.act-v"
+    if ! diff -u --label expected --label actual "$actual.exp-v" "$actual.act-v" > "$actual.diff"; then
         echo "  $label differs (- expected, + actual):"
         sed -e 's/^/    /' "$actual.diff"
         return 1
@@ -161,14 +200,23 @@ compare_file() {
 }
 
 # update_file <expected file> <actual file>: UPDATE=1. An empty actual file for an optional file removes it.
+# The version is written as the token (collapse_ver). When lines change, a line `WARN: <file>: N lines ...` is printed: read them, a number that is not the tln version can look the same (TW21).
 update_file() {
     local expected=$1 actual=$2 optional=${3:-}
     if [ -n "$optional" ] && [ ! -s "$actual" ]; then
         rm -f "$expected"
     else
         mkdir -p "$(dirname "$expected")"
-        cp "$actual" "$expected"
+        update_tokens "$actual" "$expected"
     fi
+}
+# update_tokens <from> <to>: copy a file with collapse_ver, and print the WARN line of update_file.
+update_tokens() {
+    local n
+    grep -qF -e "$TLN_VERSION" "$1" 2> /dev/null || { cp "$1" "$2"; return 0; }
+    n=$(collapse_ver < "$1" 2>&1 > "$2.vtok") || { rm -f "$2.vtok"; cp "$1" "$2"; echo "WARN: $2: collapse_ver failed, the file has the version as it is"; return 0; }
+    mv -f "$2.vtok" "$2"
+    [ "$n" = 0 ] || echo "WARN: $2: $n lines with the version $TLN_VERSION are written with the token $VERSION_TOKEN (check that each is the tln version)"
 }
 
 # netoff <cmd...>: run with no network when bwrap works (BWRAP=0 turns it off). Else run plain.

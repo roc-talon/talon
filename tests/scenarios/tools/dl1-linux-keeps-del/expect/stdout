@@ -1,5 +1,5 @@
 == tln --version
-tln 0.0.3
+tln <tln-version>
 exit 0
 == tln tool list
 no tool is installed. Run: tln tool install owner/app

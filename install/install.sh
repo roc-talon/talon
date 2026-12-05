@@ -161,12 +161,12 @@ main() {
         [ "$got" = "$want" ] || die "sha256 mismatch for $ASSET: expected $want, got $got" 16
         say "sha256 ok ($got)"
 
-        # Attestation (R-S1): only when gh is installed and logged in. A failed check stops the install.
-        if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+        # Attestation (R-S1, R-IS3, Q703): gh is usable when it is on PATH, the probe exits 0 (gh 2.49.0 or later) and it is logged in, in this order. A failed check stops the install.
+        if command -v gh >/dev/null 2>&1 && gh attestation verify --repo "$REPO" --help >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
             gh attestation verify "$TMP" --repo "$REPO" >/dev/null || die "attestation check failed for $ASSET" 16
             say "attestation ok"
         else
-            say "note: attestation not checked (needs gh, logged in)"
+            say "note: attestation not checked (needs gh 2.49.0 or later, logged in)"
         fi
 
         chmod +x "$TMP"

@@ -22,4 +22,4 @@ read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/confi
 platform
 read_files $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/toolchains.json
 http_get https://registry.roc-talon.org/v1/toolchains?after=0
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>

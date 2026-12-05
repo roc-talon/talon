@@ -114,9 +114,10 @@ trun() {
     fi
 }
 # A fake gh (R-S1, R-IS3): `gh auth status` and `gh attestation verify` answer as asked, and each call is logged.
-mkgh() { # mkgh <dir> <auth ok|no> <verify ok|fail>
+# The probe `gh attestation verify --repo roc-talon/talon --help` exits 0 for a new gh. The 4th word `old` is a gh before 2.49 (R-IS3, slice 297): every `gh attestation ...` call prints `unknown command "attestation" for "gh"` and exits 1.
+mkgh() { # mkgh <dir> <auth ok|no> <verify ok|fail> [old]
     mkdir -p "$1"
-    printf '#!/bin/sh\necho "$*" >> "%s/gh.log"\ncase "$1 $2" in\n"auth status") [ %s = ok ] ;;\n"attestation verify") [ %s = ok ] ;;\nesac\n' "$1" "$2" "$3" > "$1/gh"
+    printf '#!/bin/sh\necho "$*" >> "%s/gh.log"\ncase "$1" in\nattestation) [ "%s" = old ] && { echo "unknown command \\"attestation\\" for \\"gh\\"" >&2; exit 1; } ;;\nesac\ncase "$1 $2" in\n"auth status") [ %s = ok ] ;;\n"attestation verify") case "$*" in *" --help") true ;; *) [ %s = ok ] ;; esac ;;\nesac\n' "$1" "${4:-new}" "$2" "$3" > "$1/gh"
     chmod +x "$1/gh"
 }
 BINSUB=.local/share/talon/bin
@@ -180,9 +181,21 @@ for sh in "${SHELLS[@]}"; do
     if [ $rc = 0 ] && grep -q 'attestation ok' "$h/out" && grep -q '^auth status$' "$W/gh-$n-ok/gh.log" &&
         grep -q "^attestation verify .*/talon/bin/\\.tln\\..* --repo roc-talon/talon\$" "$W/gh-$n-ok/gh.log" &&
         [ $rc2 = 16 ] && grep -q 'attestation check failed' "$h2/out" && [ "$(cat "$h2/$BINSUB/tln")" = old ] && [ -z "$(extras "$h2")" ] && [ ! -e "$h2/$BINSUB/setup.log" ] &&
-        [ $rc3 = 0 ] && grep -q 'attestation not checked' "$h3/out" && ! grep -q 'attestation verify' "$W/gh-$n-out/gh.log"; then
+        [ $rc3 = 0 ] && grep -q 'attestation not checked' "$h3/out" && ! grep -q '^attestation verify /' "$W/gh-$n-out/gh.log"; then
         ok "$sh: attestation checked with gh, a failed check is exit 16 and keeps the old tln, gh not logged in is a note"
     else bad "$sh: attestation (rc $rc $rc2 $rc3)"; cat "$h/out" "$h2/out" "$h3/out"; cat "$W/gh-$n-ok/gh.log"; fi
+
+    # R-IS3 R-S1 (slice 297): the probe `gh attestation verify --repo roc-talon/talon --help` runs once before the login check (Design R-IS3 order), and the verify of the file runs only after a probe that exits 0.
+    # A gh before 2.49 (no `attestation` command): the note with the version, no `attestation ok`, no verify of the file, exit 0, the tln is installed. A new gh: the probe is the call before the verify.
+    mkgh "$W/gh-$n-old" ok ok old
+    h4="$W/h-$n-att-old"; XPATH="$W/gh-$n-old" run "$sh" "$h4" --yes; rc4=$?
+    if [ $rc4 = 0 ] && grep -q 'note: attestation not checked (needs gh 2.49.0 or later, logged in)' "$h4/out" && ! grep -q 'attestation ok' "$h4/out" &&
+        ! grep -q 'attestation check failed' "$h4/out" && ! grep -q 'unknown command' "$h4/out" &&
+        [ "$(grep -c '^attestation verify --repo roc-talon/talon --help$' "$W/gh-$n-old/gh.log")" = 1 ] && ! grep -q '^attestation verify /' "$W/gh-$n-old/gh.log" &&
+        [ -x "$h4/$BINSUB/tln" ] && [ -z "$(extras "$h4")" ] &&
+        [ "$(grep -e '^auth status$' -e '^attestation verify --repo roc-talon/talon --help$' "$W/gh-$n-ok/gh.log" | head -2 | tr '\n' '|')" = "attestation verify --repo roc-talon/talon --help|auth status|" ]; then
+        ok "$sh: a gh before 2.49 is probed with --help, the note says so, the verify is not called, the install goes on"
+    else bad "$sh: old gh (rc $rc4)"; cat "$h4/out"; cat "$W/gh-$n-old/gh.log"; fi
 
     # R-IS3: a sha256sums.txt with no line for the asset is exit 16
     cp -r "$W/rel" "$W/rel-noline-$n"; grep -v ' tln-x64musl$' "$W/rel/latest/download/sha256sums.txt" > "$W/rel-noline-$n/latest/download/sha256sums.txt"
@@ -533,6 +546,13 @@ if [ -n "${PWSH:-}" ]; then
         [ -z "$(ls -A "$h2/local/talon/bin" | grep -v -e '^tln.exe$' -e '[.]log$')" ]; then
         ok "pwsh: attestation checked with gh, a failed check is exit 16 and keeps the old tln.exe"
     else bad "pwsh: attestation (rc $rc $rc2)"; cat "$h/out" "$h2/out"; fi
+    # R-IS3 R-S1 (slice 297, not run on a machine with no pwsh): a gh before 2.49 is probed with `--help`: the note, no verify of the file, exit 0.
+    mkgh "$W/pgh-old" ok ok old
+    h3="$W/p-att-old"; XPATH="$W/pgh-old" prun "$h3" -Yes; rc3=$?
+    if [ $rc3 = 0 ] && grep -q 'note: attestation not checked (needs gh 2.49.0 or later, logged in)' "$h3/out" && ! grep -q 'attestation ok' "$h3/out" &&
+        [ "$(grep -c '^attestation verify --repo roc-talon/talon --help$' "$W/pgh-old/gh.log")" = 1 ] && ! grep -q '^attestation verify /' "$W/pgh-old/gh.log" && [ -f "$h3/local/talon/bin/tln.exe" ]; then
+        ok "pwsh: a gh before 2.49 is probed with --help, the note says so, the verify is not called"
+    else bad "pwsh: old gh (rc $rc3)"; cat "$h3/out"; cat "$W/pgh-old/gh.log"; fi
     XPATH=""
     cp -r "$W/rel" "$W/rel-noline-p"; grep -v ' tln-x64win.exe$' "$W/rel/latest/download/sha256sums.txt" > "$W/rel-noline-p/latest/download/sha256sums.txt"
     h="$W/p-noline"; PBASE="http://127.0.0.1:$port/rel-noline-p" prun "$h"; rc=$?

@@ -1,0 +1,3 @@
+note: attestation not checked (needs gh 2.49.0 or later, logged in)
+tln: error[integrity]: attestation check failed for tln-x64musl of roc-talon/talon v0.3.2: gh exit 1: Error: no attestations found for the file. tln is not changed.
+note: attestation not checked (needs gh 2.49.0 or later, logged in)

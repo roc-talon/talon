@@ -23,7 +23,8 @@
 #                   With --from 2 or more, the container NAME must exist.
 #   --from N        The first step (1 to 4). Default: 1.
 #   --to N          The last step (1 to 4). Default: 4.
-#   --version V     The tln version that step 2 expects. Default: 0.0.3.
+#   --version V     The tln version that step 2 expects. Default: Help.version
+#                   of cli/lib/Help.roc.
 #   --mem SIZE      The memory cap of the container. Default: 4g.
 #   --apt "PKG ..." More packages to install as root before step 1. Default:
 #                   none. The default set is: curl ca-certificates.
@@ -46,7 +47,8 @@ keep=0
 name=""
 from=1
 to=4
-want_version=0.0.3
+# The default is the version of this tree, so that a version bump does not change this file.
+want_version=$(sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$repo/cli/lib/Help.roc" | head -n 1)
 mem=4g
 apt_extra=""
 

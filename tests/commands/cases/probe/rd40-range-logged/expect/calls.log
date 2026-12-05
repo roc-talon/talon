@@ -26,7 +26,7 @@ list_dirs $HOME/.cache/roc/packages
 platform
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
@@ -46,12 +46,12 @@ list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 http_get http://127.0.0.1:9/log/checkpoint
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12
 http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/12
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/12
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12 $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0 nowait: held
 list_dirs $HOME/.cache/roc/toolchains

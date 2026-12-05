@@ -25,7 +25,7 @@ $B/roc --version
 $DB/tln --version
 cat $J
 echo "downloads: $(downloads)"
-echo "-- slice 074 (R-S2, R-IS3): the fake gh (given/bin/gh) is there and not logged in: tln asked for 'gh auth status' only, printed the note on stderr, and went on."
+echo "-- slice 074 (R-S2, R-IS3): the fake gh (given/bin/gh) is there and not logged in: tln asked for the probe and 'gh auth status' only, printed the note on stderr, and went on."
 gh_calls
 
 echo "-- 2: the same line again: the entry says 0.3.4, so tln is up to date. No download (R-S2)."

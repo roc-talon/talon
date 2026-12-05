@@ -4,7 +4,7 @@ read_files $HOME/.config/talon/config.toml
 read_files $HOME/.local/share/talon/share.json
 clock
 http_send DELETE http://127.0.0.1:9/v1/tokens timeout=20
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
   Authorization: Bearer eyJ.jwt.sig
 lock $HOME/.local/share/talon/share.json nowait: held
 read_files $HOME/.local/share/talon/share.json

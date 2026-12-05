@@ -10,7 +10,7 @@ list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-reify-nightlies
 programs gh
 http_get https://api.github.com/repos/Karakatiza666/roc-reify-nightlies/releases?per_page=100
-  User-Agent: tln/0.0.3
+  User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-reify-nightlies/1.json $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-reify-nightlies/1.meta
 lock $HOME/.config/talon/config.toml nowait: held
 read_files $HOME/.config/talon/config.toml
