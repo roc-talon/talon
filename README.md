@@ -66,7 +66,7 @@ $ tln --version
 Pass options through a pipe with `sh -s --`:
 
 ```sh
-curl -fsSL https://roc-talon.org/install.sh | sh -s -- --yes --version 0.0.3
+curl -fsSL https://roc-talon.org/install.sh | sh -s -- --yes --version 0.0.4
 ```
 
 With `irm | iex` you cannot pass arguments, so use the environment variables.
@@ -81,7 +81,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-ARG TLN_VERSION=0.0.3
+ARG TLN_VERSION=0.0.4
 RUN curl -fsSL https://github.com/roc-talon/talon/releases/download/v${TLN_VERSION}/install.sh \
     | sh -s -- --yes --no-modify-path --version ${TLN_VERSION}
 ENV PATH="/root/.local/bin:${PATH}"
@@ -197,14 +197,14 @@ Run `tln help <command>` or `tln <command> --help` for the full usage of a comma
 | `tln roc install <id>\|<ref>` | Install a compiler: a release, a nightly, or `--git` a git ref of `roc-lang/roc` (built from source). |
 | `tln roc use <ref>` | Check the project on a compiler and pin it in the header (`roc:`). |
 | `tln roc default <ref>` | Set the global default compiler. |
-| `tln roc update [nightly\|stable\|<channel>]` | Install the newest compiler, and move the global default to it. With no word: the line of the current default. `stable` (releases) or `nightly` picks the line; a compiler of the other line is installed, but the default stays. |
+| `tln roc update [nightly\|stable\|<channel>]` | Install the newest compiler of a channel. With no word, Talon uses the channel of the current default and moves the default to the new compiler. When you name another channel, Talon installs its newest compiler but does not change the default. |
 | `tln roc list` | Show the installed compilers. Also `ls`. |
 | `tln roc remove <id>` | Remove a compiler. Also `rm`. |
 | `tln roc link <name> <path>` | Use a local `roc` build under a name. `--copy` copies the binary. |
 | `tln roc channel add <name> [<URL>]` | Add a compiler channel: a GitHub repository with nightly-style builds (for example a fork). |
 | `tln roc channel list` / `remove <name>` | List or remove compiler channels. |
 
-Roc compilers come in two lines: releases such as `0.1.0` (the `stable` line) and nightlies (the built-in `nightly` channel). A `<ref>` is a compiler id (`0.1.0`, `nightly-2026-10-14-38a3029`; an unambiguous prefix is enough), `nightly` (the newest nightly), `latest`, a relative step such as `@-1`, or a git ref. To go back to the release line, name a release id, for example `tln roc use 0.1.0`. To run one command on another installed compiler, use `roc +<id> <args>`.
+Roc compilers come in channels: `stable` has the releases (`0.1.0`), `nightly` has the nightly builds, and you can add your own channels (`tln roc channel`). A `<ref>` is a compiler id (`0.1.0`, `nightly-2026-10-14-38a3029`; an unambiguous prefix is enough), `nightly` (the newest nightly), `latest`, a relative step such as `@-1`, or a git ref. To go back to the `stable` channel, name a release id, for example `tln roc use 0.1.0`. To run one command on another installed compiler, use `roc +<id> <args>`.
 
 ### Global tools: `tln tool`
 
