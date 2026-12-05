@@ -15,7 +15,7 @@ ask "tln setup will:
 Go ahead? [Y/n] "
 read_files $HOME/.config/talon/config.toml
 ask "
-Help other Roc users pick versions that work?
+>>> Help other Roc users pick versions that work? <<<
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off
@@ -75,7 +75,7 @@ ask "tln setup will:
 Go ahead? [Y/n] "
 read_files $HOME2/.config/talon/config.toml
 ask "
-Help other Roc users pick versions that work?
+>>> Help other Roc users pick versions that work? <<<
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off
@@ -202,7 +202,7 @@ read_files $HOME6/.local/share/bash-completion/completions/tln
 tty
 read_files $HOME6/.config/talon/config.toml
 ask "
-Help other Roc users pick versions that work?
+>>> Help other Roc users pick versions that work? <<<
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off
@@ -290,7 +290,7 @@ env_all
 tty
 read_files $HOME8/.config/talon/config.toml
 ask "
-Help other Roc users pick versions that work?
+>>> Help other Roc users pick versions that work? <<<
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off

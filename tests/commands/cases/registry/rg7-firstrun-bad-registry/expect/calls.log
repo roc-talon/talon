@@ -3,7 +3,7 @@ env_all
 tty
 read_files $HOME/.config/talon/config.toml
 ask "
-Help other Roc users pick versions that work?
+>>> Help other Roc users pick versions that work? <<<
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to bad.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off

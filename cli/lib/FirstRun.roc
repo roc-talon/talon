@@ -103,7 +103,7 @@ FirstRun :: [].{
 		default: No,
 		question: Str.join_with(
 			[
-				"\nHelp other Roc users pick versions that work?",
+				"\n>>> Help other Roc users pick versions that work? <<<",
 				"When tln tests a public package with a Roc compiler, it can send the result (works or fails) to ${facts.host}.",
 				"It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.",
 				"Change it later with: tln share on | tln share off",

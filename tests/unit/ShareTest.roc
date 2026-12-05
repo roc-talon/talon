@@ -232,7 +232,7 @@ expect {
 # R-NI16, R-NM12, Design Q692 D7, Q693: the prompt is a Consent prompt with the default No and no answer flag. Its text is plain: it names what Talon sends and that it sends nothing else, `tln share on`, `tln share off` and `tln help share`, and it has no "compat" and no "probe". It names the host of the configured registry (`FirstRun.prompt` gets it, `FirstRun.host_of` makes it from the registry URL). The id, the keep time and "reads do not need it" are not in it (they are in `tln share` and `tln help share`). Proposal, TW24.
 expect {
 	prompt = FirstRun.prompt({ host: "registry.roc-talon.org" })
-	text = "\nHelp other Roc users pick versions that work?\nWhen tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.\nIt sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.\nChange it later with: tln share on | tln share off\nDetails: tln help share\nShare test results? [y/N] "
+	text = "\n>>> Help other Roc users pick versions that work? <<<\nWhen tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.\nIt sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.\nChange it later with: tln share on | tln share off\nDetails: tln help share\nShare test results? [y/N] "
 	prompt.id == "share"
 		and prompt.kind == Consent
 		and prompt.shape == YesNo
