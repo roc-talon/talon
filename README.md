@@ -132,7 +132,7 @@ tln upgrade                                 # also new major versions, and the n
 tln remove parser                           # remove by its alias in the header
 ```
 
-Add `--dry-run` to see the changes without writing anything.
+These commands edit the app header of the project file (usually `main.roc`). They also edit the package's key in `talon.toml`, if present; `tln add X@<version or range>` creates `talon.toml` if it is not there. Add `--dry-run` to see the changes without writing anything.
 
 **Install a tool.**
 
@@ -169,8 +169,8 @@ Run `tln help <command>` or `tln <command> --help` for the full usage of a comma
 | --- | --- |
 | `tln init [app\|package]` | Make a new app (default) or package. `--platform <owner/repo>[@<version>]` picks another platform. |
 | `tln install [<name>[@<sel>]...]` | Add packages. With no name, fetch everything the header names. Also `tln add`, `tln i`. |
-| `tln remove <name>...` | Remove packages. Also `tln rm`. |
-| `tln update [<name>[@<sel>]...]` | Move packages to newer versions within their ranges. `-i` to pick from a list. Also `tln up`. |
+| `tln remove <name>...` | Remove packages from the app header. Also `tln rm`. |
+| `tln update [<name>[@<sel>]...]` | Move packages to newer versions within their ranges, and write the new URLs into the app header. `-i` to pick from a list. Also `tln up`. |
 | `tln upgrade [<name>...] [roc]` | Move packages to their newest releases (also a new major version), and the compiler to the newest one. |
 | `tln outdated` | Show the current, wanted and latest versions. |
 | `tln list` | Show all packages of the project. `--tree` for a tree. Also `tln ls`. |
