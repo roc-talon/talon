@@ -1,14 +1,53 @@
 # R-DL1 R-DL3 R-NI5 R-NM6 R-SO22 R-BL3 R-CC4 R-CC9 R-HF1 (slice 025; slice 293, Design Q694): a person is there (a pseudo terminal). `tln verify` needs a compiler that is not installed (ROC_TOOLCHAIN, rank 2). The fixtures
 # are the ones of compilers/dl1-resolve-consent. stdout and stderr are one stream. Slice 293: a person is not asked (R-NI5): the download starts with the answer line of R-NM6.
 # given/answers is `n`: it is read only if a question shows, and then the run stops with exit 13 (so a question fails the case fast, with no wait).
-st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+# Slice 294 (R-DA14): the end lines of the waits have the time of the wait (`  0.0 s`), from the real clock. `masked` runs the command under a pseudo terminal of its own (so stderr stays a terminal
+# and the lines are drawn), writes `n` after the terminal has no echo (as tests/tools/ptyrun.py does), and prints the output as it is, with the seconds of each end line as `<s>` (`  <s> s`). Its exit code is the code of the command.
+masked() {
+    python3 -I -c '
+import os, pty, re, select, sys, termios
+ready_r, ready_w = os.pipe()
+pid, fd = pty.fork()
+if pid == 0:
+    os.close(ready_r)
+    attrs = termios.tcgetattr(0)
+    attrs[1] &= ~termios.OPOST
+    attrs[3] &= ~termios.ECHO
+    termios.tcsetattr(0, termios.TCSANOW, attrs)
+    os.write(ready_w, b"x")
+    os.close(ready_w)
+    os.execvp(sys.argv[1], sys.argv[1:])
+os.close(ready_w)
+os.read(ready_r, 1)
+os.close(ready_r)
+os.write(fd, b"n\n")
+data = b""
+while True:
+    ready, _, _ = select.select([fd], [], [], 60)
+    if not ready:
+        os.kill(pid, 9)
+        break
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    data += part
+_, status = os.waitpid(pid, 0)
+sys.stdout.buffer.write(re.sub(rb"  [0-9]+\.[0-9] s(?=\x1b\[K|\r|\n|$)", b"  <s> s", data))
+sys.stdout.flush()
+sys.exit(os.waitstatus_to_exitcode(status))
+' "$@"
+}
+ms() { echo "== $*"; if masked "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 D=$TALON_TEST_DIR
 T=$HOME/.cache/roc/toolchains
 A=nightly-2026-10-13-5349569
 store() { if [ -d $T ]; then ls $T | tr '\n' ' '; fi; echo; }
 echo "== R-DL1 R-DL3 R-NI5 R-NM6 (slice 293): no question. The answer line names the compiler and the size, then one download, the install, and the probes run the new compiler."
-st env ROC_TOOLCHAIN=$A tln verify
+ms env ROC_TOOLCHAIN=$A tln verify
 store
 echo "downloads of A: $(grep -c "GET /dl/$A" $D/http.log)"
 echo "== R-CC4: A is installed now: no question."
-st env ROC_TOOLCHAIN=$A tln verify
+ms env ROC_TOOLCHAIN=$A tln verify

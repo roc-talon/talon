@@ -10,7 +10,7 @@ acme/foo 1.0.0 was tested with compiler release nightly-2026-10-11-1a2b3c4. It i
 Select an option [1-3, default 1] trying 2 installed compiler releases
 platform https://github.com/acme/pf/releases/download/1.0.0/68wa5igvPEMRMJPhKnB39imSjE6jbjtYVu7ZRjtNjt4r.tar.zst (hash 68wa5igvPEMRMJPhKnB39imSjE6jbjtYVu7ZRjtNjt4r)
 building acme/foo 1.0.0 with nightly-2026-10-12-2664a27
-[38;5;99m✓[0m built acme/foo on roc nightly-2026-10-12-2664a27  0.0 s[K
+[38;5;99m✓[0m built acme/foo on roc nightly-2026-10-12-2664a27  <s> s[K
 [Kbuilt with nightly-2026-10-12-2664a27 (pin: nightly-2026-10-11-1a2b3c4)
 installed foo 1.0.0 (acme/foo)
 exit 0
@@ -23,7 +23,7 @@ ran: acme/foo 1.0.0 built with nightly-2026-10-12-2664a27
 note: default-roc is not set, so nightly-2026-10-14-38a3029, the newest installed compiler, is used. Run: tln setup, or tln roc default nightly-2026-10-14-38a3029
 platform https://github.com/acme/pf/releases/download/1.0.0/68wa5igvPEMRMJPhKnB39imSjE6jbjtYVu7ZRjtNjt4r.tar.zst (hash 68wa5igvPEMRMJPhKnB39imSjE6jbjtYVu7ZRjtNjt4r)
 building acme/foo 1.0.0 with nightly-2026-10-12-2664a27
-[38;5;99m✓[0m built acme/foo on roc nightly-2026-10-12-2664a27  0.0 s[K
+[38;5;99m✓[0m built acme/foo on roc nightly-2026-10-12-2664a27  <s> s[K
 [Kbuilt with nightly-2026-10-12-2664a27 (pin: nightly-2026-10-11-1a2b3c4)
 installed foo 1.0.0 (acme/foo)
 exit 0
