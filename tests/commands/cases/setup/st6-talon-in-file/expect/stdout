@@ -1,4 +1,5 @@
 == setup
+
 recorded talon <tln-version> in $HOME/.local/share/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)

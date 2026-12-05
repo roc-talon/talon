@@ -15,13 +15,13 @@ win_bin = "C:\\Users\\u\\.local\\bin"
 
 first = "  tln init my-app\n"
 
-on_path_text = "To start a project, run:\n${first}"
+on_path_text = "\nTo start a project, run:\n${first}"
 
-sh_off = "To use tln in this terminal, run:\n  export PATH=\"${bin}:\$PATH\"\nor open a new terminal. Then:\n${first}"
+sh_off = "\nTo use tln in this terminal, run:\n  export PATH=\"${bin}:\$PATH\"\nor open a new terminal. Then:\n${first}"
 
-fish_off = "To use tln in this terminal, run:\n  fish_add_path \"${bin}\"\nor open a new terminal. Then:\n${first}"
+fish_off = "\nTo use tln in this terminal, run:\n  fish_add_path \"${bin}\"\nor open a new terminal. Then:\n${first}"
 
-ps_off = "To use tln in this terminal, run:\n  \$env:Path = \"${win_bin};\$env:Path\"\nor open a new terminal. Then:\n${first}"
+ps_off = "\nTo use tln in this terminal, run:\n  \$env:Path = \"${win_bin};\$env:Path\"\nor open a new terminal. Then:\n${first}"
 
 # R-ST20: the bin dir is not on `PATH`: the line for the shell, "open a new terminal", then the first command. sh, bash and zsh: `export PATH=...`. fish: `fish_add_path`. PowerShell (Windows): `$env:Path = ...`.
 expect {
@@ -34,7 +34,7 @@ expect {
 		("R-ST20: fish, Macos", Macos, Ok(Fish), bin, fish_off),
 		("R-ST20: Windows, no shell value", Windows, Err(Unknown), win_bin, ps_off),
 		("R-ST20: Windows, a bash value (Git Bash) still gives the PowerShell form", Windows, Ok(Bash), win_bin, ps_off),
-		("R-ST20: a dir with a space is quoted", Linux, Ok(Bash), "/home/a b/.local/bin", "To use tln in this terminal, run:\n  export PATH=\"/home/a b/.local/bin:\$PATH\"\nor open a new terminal. Then:\n${first}"),
+		("R-ST20: a dir with a space is quoted", Linux, Ok(Bash), "/home/a b/.local/bin", "\nTo use tln in this terminal, run:\n  export PATH=\"/home/a b/.local/bin:\$PATH\"\nor open a new terminal. Then:\n${first}"),
 		# Proposal (question in the slice file): an unknown shell and `SHELL` not set get the sh form, as the note of Q655-h does.
 		("R-ST20: unknown shell: the sh form (proposal)", Linux, Err(Unknown), bin, sh_off),
 	]

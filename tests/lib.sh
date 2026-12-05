@@ -164,8 +164,10 @@ tln_version() {
 expand_ver() { sed -e "$VERSION_SED"; }
 # expand_tree <dir>: expand_ver in place, for each text file under <dir> that has the token. grep -r follows no symbolic link, so a link out of the dir is not changed.
 expand_tree() {
-    grep -rIlZF -e "$VERSION_TOKEN" -- "$1" 2> /dev/null |
-        xargs -0 -r sed -i -e "$VERSION_SED"
+    local f
+    # --null and not -Z: BSD grep (macOS) reads -Z as "decompress", so the names came with line ends.
+    grep -rIlF --null -e "$VERSION_TOKEN" -- "$1" 2> /dev/null |
+        while IFS= read -r -d '' f; do sed -i -e "$VERSION_SED" "$f"; done
 }
 # collapse_ver: read stdin, write stdout, with each version that stands alone changed to the token: no digit or `.` before it, and no digit or `.<digit>` after it
 # (so `10.0.3` and `0.0.31` stay). It writes the count of changed lines to stderr.

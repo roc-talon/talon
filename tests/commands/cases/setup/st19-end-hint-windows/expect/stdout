@@ -1,4 +1,5 @@
 == setup
+
 recorded talon <tln-version> in C:/u1/AppData/Local\talon/tools.json
 made $HOME/u1\.local\bin/tln.exe (hard link)
 made $HOME/u1\.local\bin/roc.exe (hard link)

@@ -1,10 +1,12 @@
 == setup
+
 recorded talon <tln-version> in $HOME/.local/share/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)
 default compiler: 0.1.1 (downloaded when a command needs it)
 exit 0
 == setup env:HOME={w}/home2 env:PATH={w}/home2/.local/bin:/usr/bin
+
 recorded talon <tln-version> in $HOME2/.local/share/talon/tools.json
 made $HOME2/.local/bin/tln (hard link)
 made $HOME2/.local/bin/roc (hard link)

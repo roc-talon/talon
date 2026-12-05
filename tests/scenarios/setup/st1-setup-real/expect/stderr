@@ -1,51 +1,61 @@
 adding $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 to stderr from nightly-2026-10-14-38a3029
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 keeping $HOME/.local/bin/roc
 note: $HOME/.local/bin/roc is not a Talon file, so no roc launcher was installed. To replace it, run: tln setup --replace-roc
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 moving $HOME/.local/bin/roc to $HOME/.local/bin/roc.old
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 moving $HOME/.local/bin/roc to $HOME/.local/bin/roc.old
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 warning: $HOME/.local/bin/foo is not a Talon file, so tln setup left it as it is.
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 warning: $HOME/.local/bin/foo is not a Talon file, so tln setup left it as it is.
 adding $HOME/.local/bin to PATH in $WORK/gh_path
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 warning: $HOME/.local/bin/foo is not a Talon file, so tln setup left it as it is.
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 not adding $WORK/h2/.local/bin to PATH
+
 To use tln in this terminal, run:
   export PATH="$WORK/h2/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 warning: $WORK/bin/roc comes before $WORK/h2/.local/bin on PATH, so it runs in place of the roc launcher. Talon changes nothing there.
+
 To start a project, run:
   tln init my-app
 tln: error[usage]: tln setup takes no operand, got 1

@@ -1,16 +1,19 @@
 == 1: R-ST20: the bin dir is not on PATH. The merged output has the lines of the report first (stdout), and ends with the block of the hint: the line for bash, then the first command.
 adding $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc
+
 recorded talon <tln-version> in $WORK/data/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)
 PATH: added $HOME/.local/bin to $HOME/.profile, $HOME/.bashrc
 completions: $HOME/.local/share/bash-completion/completions/tln
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
 == 2: R-ST20: setup again, the bin dir is on PATH. The merged output ends with the first command only.
 nothing to do: the entries, the PATH line and the completions are in place
+
 To start a project, run:
   tln init my-app
 == 3: R-ST20: --quiet: no output at all (no hint); --json: the last line is the envelope, the hint is not there.

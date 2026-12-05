@@ -265,12 +265,12 @@ Setup :: [].{
 		_ => Setup.on_path({ path: SetupText.var_of(facts.env, "PATH"), dir: facts.dir })
 	}
 
-	## R-ST20, Design Q692 D9, Q693: the last block on stderr after a good `tln setup`, each line with a line end. `on_path` false: the line for the shell (sh form for sh, bash, zsh and an unknown shell; `fish_add_path` for fish; PowerShell on Windows), then the first command. `on_path` true: the first command only. The text is an R-OUT2 proposal.
+	## R-ST20, Design Q692 D9, Q693: the last block on stderr after a good `tln setup`, each line with a line end. Each form starts with an empty line. `on_path` false: the line for the shell (sh form for sh, bash, zsh and an unknown shell; `fish_add_path` for fish; PowerShell on Windows), then the first command. `on_path` true: the first command only. The text is an R-OUT2 proposal.
 	end_hint : { os : Setup.Os, shell : Try(Setup.Shell, [Unknown]), on_path : Bool, bin : Str } -> Str
 	end_hint = |facts| {
 		first = "  tln init my-app\n"
 		if facts.on_path {
-			"To start a project, run:\n${first}"
+			"\nTo start a project, run:\n${first}"
 		} else {
 			line = if facts.os == Windows {
 				"  \$env:Path = \"${facts.bin};\$env:Path\""
@@ -280,7 +280,7 @@ Setup :: [].{
 					_ => "  export PATH=\"${facts.bin}:\$PATH\""
 				}
 			}
-			"To use tln in this terminal, run:\n${line}\nor open a new terminal. Then:\n${first}"
+			"\nTo use tln in this terminal, run:\n${line}\nor open a new terminal. Then:\n${first}"
 		}
 	}
 

@@ -2,6 +2,7 @@ adding $HOME/.local/bin to PATH in $HOME/.profile, $HOME/.bashrc
 nothing to do: the entries, the PATH line and the completions are in place
 nothing to do: the entries, the PATH line and the completions are in place
 adding $HOME/.local/bin to PATH in $HOME/.zprofile, $HOME/.zshrc
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:

@@ -1,5 +1,6 @@
 == 1: R-ST13 R-ST14 R-ST15 R-ST7 R-LY8 R-ST4 R-NI14 R-ST5: the first setup. tln, roc and the tool foo are hard links of the files in the data bin dir (the same inode). The bin dir is not on PATH: the default answer is Yes, so the profile files of bash get the marker line (slice 275, R-ST18: .profile and .bashrc, one prompt; no .bash_profile is made). The completion is written.
 == tln setup
+
 recorded talon <tln-version> in $WORK/data/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)

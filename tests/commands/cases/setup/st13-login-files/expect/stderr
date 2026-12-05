@@ -1,7 +1,9 @@
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:
   tln init my-app
+
 To use tln in this terminal, run:
   export PATH="$HOME/.local/bin:$PATH"
 or open a new terminal. Then:

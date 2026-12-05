@@ -14,7 +14,8 @@ ask "tln setup will:
   - move $HOME/.local/bin/roc (not from Talon) to $HOME/.local/bin/roc.old
 Go ahead? [Y/n] "
 read_files $HOME/.config/talon/config.toml
-ask "Help other Roc users pick versions that work?
+ask "
+Help other Roc users pick versions that work?
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off
@@ -73,7 +74,8 @@ ask "tln setup will:
   - move $HOME2/.local/bin/roc (not from Talon) to $HOME2/.local/bin/roc.old
 Go ahead? [Y/n] "
 read_files $HOME2/.config/talon/config.toml
-ask "Help other Roc users pick versions that work?
+ask "
+Help other Roc users pick versions that work?
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off
@@ -199,7 +201,8 @@ read_files $HOME6/.profile $HOME6/.bash_profile $HOME6/.bash_login $HOME6/.bashr
 read_files $HOME6/.local/share/bash-completion/completions/tln
 tty
 read_files $HOME6/.config/talon/config.toml
-ask "Help other Roc users pick versions that work?
+ask "
+Help other Roc users pick versions that work?
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off
@@ -286,7 +289,8 @@ args
 env_all
 tty
 read_files $HOME8/.config/talon/config.toml
-ask "Help other Roc users pick versions that work?
+ask "
+Help other Roc users pick versions that work?
 When tln tests a public package with a Roc compiler, it can send the result (works or fails) to registry.roc-talon.org.
 It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.
 Change it later with: tln share on | tln share off

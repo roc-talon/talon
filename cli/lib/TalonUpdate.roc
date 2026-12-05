@@ -272,9 +272,9 @@ TalonUpdate :: [].{
 		})
 	}
 
-	## Slices 052 and 063 (R-OUT2, TW24 proposal): the line of `tln setup` when it writes the entry (a first write, or a rewrite of a differing entry): `recorded talon <version> in <tools.json path>`. It comes first in the output, before the `made` lines. A run that keeps the entry prints no such line.
+	## Slices 052 and 063 (R-OUT2, TW24 proposal): the line of `tln setup` when it writes the entry (a first write, or a rewrite of a differing entry): an empty line, then `recorded talon <version> in <tools.json path>`. It comes first in the output, before the `made` lines. A run that keeps the entry prints no such line.
 	recorded_text : { version : Str, path : Str } -> Str
-	recorded_text = |facts| "recorded talon ${facts.version} in ${facts.path}"
+	recorded_text = |facts| "\nrecorded talon ${facts.version} in ${facts.path}"
 
 	## R-S2 (question Q-F1): what `--from-source` builds: the source archive of the tag of the release, `roc-talon/talon` at `v<version>`, in the dir `cli` (the app `cli/main.roc`).
 	source_of : Release -> { source : GitRef.Source, path : Try(Str, [None]) }

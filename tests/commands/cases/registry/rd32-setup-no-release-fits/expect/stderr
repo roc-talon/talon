@@ -1,3 +1,4 @@
 note: no compiler release is old enough or allowed. Talon takes the newest allowed nightly: nightly-2026-12-06-bbbbbbb.
+
 To start a project, run:
   tln init my-app

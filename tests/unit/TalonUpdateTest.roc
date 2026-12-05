@@ -458,7 +458,7 @@ expect {
 		(Str.inspect(entry(Ok(with_version("0.3.9")), "0.3.1", Linux, "x64musl")), Str.inspect(Put(pre("0.3.1", Linux, "x64musl")))),
 		(Str.inspect(entry(Ok({ ..git_same, sha256: "S9" }), "0.3.4", Linux, "x64musl")), Str.inspect(Put(pre("0.3.4", Linux, "x64musl")))),
 		(Str.inspect(entry(Ok({ ..git_same, source: Git({ commit: "d0d0d0d0", ref: "v0.3.1", path: Ok("cli") }) }), "0.3.4", Linux, "x64musl")), Str.inspect(Put(pre("0.3.4", Linux, "x64musl")))),
-		(TalonUpdate.recorded_text({ version: "0.3.4", path: "/h/.local/share/talon/tools.json" }), "recorded talon 0.3.4 in /h/.local/share/talon/tools.json"),
+		(TalonUpdate.recorded_text({ version: "0.3.4", path: "/h/.local/share/talon/tools.json" }), "\nrecorded talon 0.3.4 in /h/.local/share/talon/tools.json"),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad

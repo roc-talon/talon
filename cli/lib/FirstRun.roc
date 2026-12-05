@@ -91,7 +91,7 @@ FirstRun :: [].{
 	## | `shape` | `YesNo` |
 	## | `default` | `No` |
 	## | `subject` | `sharing test results` |
-	## | `question` | the 6 lines below, joined with a line end |
+	## | `question` | an empty line, then the 6 lines below, joined with a line end |
 	## | `answer_line` | `Yes`: `sharing: on`. `No`: `sharing: off`. (A Consent prompt with no flag never shows it: R-NM12.) |
 	##
 	## The text of `Prompt.text` is the question, a space, `[y/N]` and a space. The id, the keep time and "reads do not need sharing" are in `tln share` and `tln help share`, not here.
@@ -103,7 +103,7 @@ FirstRun :: [].{
 		default: No,
 		question: Str.join_with(
 			[
-				"Help other Roc users pick versions that work?",
+				"\nHelp other Roc users pick versions that work?",
 				"When tln tests a public package with a Roc compiler, it can send the result (works or fails) to ${facts.host}.",
 				"It sends the package, the compiler version, the target (like x86_64-linux), the tln version and the result. Nothing else: no code, no file names, no system details.",
 				"Change it later with: tln share on | tln share off",
