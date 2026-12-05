@@ -5,7 +5,7 @@ Help :: [].{
 
 	## The version of `tln`. The design gives no source for it yet (question in the slice file).
 	version : Str
-	version = "0.0.3"
+	version = "0.0.4"
 
 	## R-RG2, Design Q207, Q208: the built-in default registry, in the base URL form. R-RG8: it is the `AUDIENCE` of `worker/wrangler.toml`.
 	default_registry : Str
