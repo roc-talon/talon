@@ -52,7 +52,7 @@ UnitFlow :: [].{
 		share : Try(Fail.Ran, [None]),
 
 		## Slice 294 (R-DA13, R-DA14): the look of the probe rounds of the ladder (`Off`: no drawing).
-		look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })],
+		look : [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })],
 	}
 
 	## The result of round 1. `baseline` is the output of the baseline check. `count` is the number of probes that this command started, with this round. `facts` are the facts after this round. `failure` is the first unit probe with no fact.
@@ -61,7 +61,7 @@ UnitFlow :: [].{
 
 	## `.last-use` of the compilers (R-CC9: before a round starts), then the probes of the round. The compiler of the candidate is touched first, then the baseline compiler when it is another one (slice 026b).
 	## Slice 294 (R-DA13, R-DA14): `shown` draws the round (`WaitFlow.probes!`): the look and the subject, the compiler and the kind of each probe. Left out: no drawing.
-	probes! : Fx, { roots : Roots, now : U64, pool : U64, started : Start.Started, base : Start.Started, specs : List(Probe.Spec), shown ?: { look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })], round : List({ subject : Str, compiler : Str, build : Bool }) } } => List(Probe.Output)
+	probes! : Fx, { roots : Roots, now : U64, pool : U64, started : Start.Started, base : Start.Started, specs : List(Probe.Spec), shown ?: { look : [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })], round : List({ subject : Str, compiler : Str, build : Bool }) } } => List(Probe.Output)
 	probes! = |fx, run| {
 		UnitFlow.touch!(fx, { roots: run.roots, now: run.now, started: run.started, base: run.base })
 		match run.?shown {

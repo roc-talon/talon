@@ -83,7 +83,7 @@ Prompt := {
 
 	## Slice 294 (R-DA14): the prompt of a download that draws its progress. The answer line of `Yes` is empty, so `ask!` prints none: the final line of the wait takes its place.
 	## `look` is the look of the wait (`Off`: the prompt as it is).
-	drawn : Prompt, [Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> Prompt
+	drawn : Prompt, [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] -> Prompt
 	drawn = |prompt, look| match look {
 		Off => prompt
 		Line(_) => {

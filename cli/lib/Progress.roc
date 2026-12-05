@@ -1,4 +1,4 @@
-import Toolchain
+import ToolchainReport
 
 ## Slice 294 (Design Q692 D8, Q695, Q697, Q699, Q700; CLI R-DA10 to R-DA16, R-DA6): the pure part of the progress engine. The command code (`WaitFlow`) asks these functions what to draw,
 ## and draws with `Fx.draw!`. The unit tests are `tests/unit/ProgressTest.roc` (driver `tests/unit/l0-25.roc`). The 1-row line uses the minimal bird of `research/wait-anim/anim.py` (slice 295 owns the look).
@@ -21,7 +21,7 @@ Progress :: [].{
 	Look : [Off, Line({ ascii : Bool, color : Bool })]
 
 	## R-DA11: Talon draws only when stderr is a terminal, there is no `--quiet` and no `--json`, `TERM` is not `dumb`, the setting is not `off`, and the system is not Windows (Design Q699).
-	## R-DA12: `auto` and `line` give the 1-row line (R-DA10: a bird word too, until slice 295). The ASCII form when the locale (the first set of `LC_ALL`, `LC_CTYPE`, `LANG`; an empty
+	## R-DA12: `auto` and `line` give the 1-row line (R-DA10: a bird word too; `Strip.style` turns it into the 4-row strips, slice 295). The ASCII form when the locale (the first set of `LC_ALL`, `LC_CTYPE`, `LANG`; an empty
 	## variable is not set) does not name UTF-8 (any case, with or without the dash) or names a CJK language. `NO_COLOR` (any value) takes away the color.
 	look : { stderr_tty : Bool, quiet : Bool, json : Bool, env : Dict(Str, Str), setting : [Auto, Line, Off], bird : Bool, windows : Bool } -> [Off, Line({ ascii : Bool, color : Bool })]
 	look = |facts| {
@@ -56,7 +56,7 @@ Progress :: [].{
 		plain = if (facts.look.ascii) "ok" else "✓"
 		mark = if (facts.look.color) "${purple}${plain}${reset}" else plain
 		rest = match facts.wait {
-			Download({ name, done, ms, .. }) => "${name}  ${Toolchain.size_text(done)}  ${seconds(ms)}"
+			Download({ name, done, ms, .. }) => "${name}  ${ToolchainReport.size_text(done)}  ${seconds(ms)}"
 			Check({ label, ms }) => "checked ${label}  ${seconds(ms)}"
 			Build({ label, ms }) => "built ${label}  ${seconds(ms)}"
 		}
@@ -103,6 +103,14 @@ Progress :: [].{
 		kind = if (!probes.is_empty() and probes.all(|p| p.build)) Build else Check
 		{ kind, label: "${what} on ${on}" }
 	}
+
+	## Slice 295 (R-DA17): the text of the time of a wait, `<s> s` (the text row of a strip uses the numbers of the 1-row line).
+	seconds_of : U64 -> Str
+	seconds_of = |ms| seconds(ms)
+
+	## Slice 295 (R-DA17): `<done>/<total> <unit>` in the unit of the total, as the 1-row line writes it.
+	sizes_of : U64, U64 -> Str
+	sizes_of = |done, total| sizes_text(done, total)
 
 	## R-DA14 (Design Q700): a probe round is a failed wait only when a probe did not start. Errors, a hang and a crash are results.
 	round_failed : List([Exited(I32), Signaled(I32), TimedOut, NotStarted(Str)]) -> Bool
@@ -160,15 +168,15 @@ text_forms = |wait| match wait {
 		kept = if (done > total) total else done
 		sizes = sizes_text(kept, total)
 		pct = if (total == 0) 100 else kept * 100 // total
-		rate = Toolchain.size_text(if (ms == 0) 0 else kept * 1000 // ms)
+		rate = ToolchainReport.size_text(if (ms == 0) 0 else kept * 1000 // ms)
 		["  ${name}  ${sizes}  ${pct.to_str()}%  ${rate}/s", "  ${name}  ${sizes}  ${pct.to_str()}%", "  ${sizes}  ${pct.to_str()}%"]
 	}
-	Download({ name, done, total: Err(Unknown), .. }) => ["  ${name}  ${Toolchain.size_text(done)}", "  ${Toolchain.size_text(done)}"]
+	Download({ name, done, total: Err(Unknown), .. }) => ["  ${name}  ${ToolchainReport.size_text(done)}", "  ${ToolchainReport.size_text(done)}"]
 	Check({ label, ms }) => ["  checking ${label}  ${seconds(ms)}", "  ${seconds(ms)}"]
 	Build({ label, ms }) => ["  building ${label}  ${seconds(ms)}", "  ${seconds(ms)}"]
 }
 
-# `<done>/<total> <unit>` in the unit of the total (`Toolchain.size_text`): one digit after the point, whole bytes for B.
+# `<done>/<total> <unit>` in the unit of the total (`ToolchainReport.size_text`): one digit after the point, whole bytes for B.
 sizes_text : U64, U64 -> Str
 sizes_text = |done, total| if total < 1000 {
 	"${done.to_str()}/${total.to_str()} B"

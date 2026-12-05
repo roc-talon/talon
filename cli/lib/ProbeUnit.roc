@@ -19,7 +19,7 @@ ProbeUnit :: [].{
 	## What a probe needs: the roots, the time, the started compiler and the settings (`timeout` and `slots`).
 	## Slice 265 (R-PB1, R-FE1, R-FE7): `url` is the release URL of the target (`""`: not known, so no second fetch). `offline` and `downloader` are the facts of the request. A run that leaves them out has no URL, is not offline and uses `Auto`.
 	## Slice 294 (R-DA11, R-DA13, R-DA14): `look` is the look of the probes. `Ask`: the terminal is asked when the probes start (`node!`, `project!`), once. Left out: no drawing.
-	Run : { roots : Roots, now : U64, started : Start.Started, probe : Probe.Settings, url ?: Str, offline ?: Bool, downloader ?: [Auto, Curl, Wget, Bad(Str)], look ?: [Off, Line({ ascii : Bool, color : Bool, width : U64 }), Ask(WaitFlow.Facts)] }
+	Run : { roots : Roots, now : U64, started : Start.Started, probe : Probe.Settings, url ?: Str, offline ?: Bool, downloader ?: [Auto, Curl, Wget, Bad(Str)], look ?: [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool }), Ask(WaitFlow.Facts)] }
 
 	## The end of a probe for the output (`ProbeCmd.Done`).
 	Done : { class : Probe.Class, errors : List(Probe.Err) }
@@ -102,14 +102,14 @@ known! = |fx, run| match run.?look {
 	_ => { fx, run }
 }
 
-lift : [Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> [Off, Line({ ascii : Bool, color : Bool, width : U64 }), Ask(WaitFlow.Facts)]
+lift : [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] -> [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool }), Ask(WaitFlow.Facts)]
 lift = |look| match look {
 	Off => Off
 	Line(style) => Line(style)
 }
 
 # The look of a run with its look known (`known!`).
-look_of : ProbeUnit.Run -> [Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+look_of : ProbeUnit.Run -> [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })]
 look_of = |run| match run.?look {
 	Ok(Line(style)) => Line(style)
 	_ => Off

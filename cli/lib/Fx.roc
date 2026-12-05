@@ -2,6 +2,7 @@ import Db
 import Fail
 import Lock
 import Probe
+import Strip
 
 ## The effect record (TESTING.md 2.3). Command code gets one `Fx`.
 ## The real `Fx` is `cli/RealFx.roc`. The fake `Fx` is `tests/commands/FakeFx.roc`.
@@ -15,7 +16,7 @@ import Probe
 ## | `args!` | The arguments after the program name |
 ## | `env_all!` | All environment variables, as (name, value) pairs |
 ## | `cwd!` | The current directory, absolute |
-## | `tty!` | Which of stdin and stderr are a terminal (R-HF1), and the width of the terminal in columns (slice 294, Design R-HF13: the same `sh` call) |
+## | `tty!` | Which of stdin and stderr are a terminal (R-HF1), and the width and the height of the terminal (slice 294, slice 295, Design R-HF13: the same `sh` call) |
 ## | `clock!` | The real time, in seconds since the Unix epoch (UTC). `TALON_NOW` is not applied here. |
 ## | `read_files!` | Reads each path as UTF-8 text, in the order of the list |
 ## | `write_atomic!` | Writes each file with a temp file and a rename (R-CC1). It stops at the first error. |
@@ -57,7 +58,7 @@ Fx := {
 	args! : () => List(Str),
 	env_all! : () => List((Str, Str)),
 	cwd! : () => Str,
-	tty! : () => { stdin : Bool, stderr : Bool, width : U64 },
+	tty! : () => { stdin : Bool, stderr : Bool, width : U64, height : U64 },
 	clock! : () => U64,
 	read_files! : List(Str) => List(Try(Str, [NotFound, Denied, Other(Str)])),
 	write_atomic! : List({ path : Str, content : Str }) => Try({}, { path : Str, err : [NotFound, Denied, Other(Str)] }),
@@ -75,11 +76,11 @@ Fx := {
 	http_all! : { requests : List({ method : [Get, Post, Put, Delete], url : Str, headers : List((Str, Str)), body : Str, timeout_s : U64 }), limit : U64, tmp_dir : Str } => List(Try({ status : U16, headers : List((Str, Str)), body : Str }, [Timeout, Failed(Str)])),
 	sleep! : U64 => {},
 	programs! : List(Str) => List(Bool),
-	spawn_all! : { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 }),
+	spawn_all! : { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), start : { strip : Strip, drawn : Bool }, tick! : { strip : Strip, drawn : Bool }, { ms : U64, sizes : List(U64) } => { strip : Strip, drawn : Bool } }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 }),
 	rename! : { from : Str, to : Str } => Try({}, [NotFound, Exists, Denied, Other(Str)]),
 	make_dirs! : List(Str) => Try({}, [Denied, Other(Str)]),
 	random! : () => U64,
-	probes! : { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output),
+	probes! : { pool : U64, specs : List(Probe.Spec), watch : Try({ start : { strip : Strip, drawn : Bool }, tick! : { strip : Strip, drawn : Bool }, { ms : U64, ended : Try(List(Probe.Output), [Running]) } => { strip : Strip, drawn : Bool } }, [None]) } => List(Probe.Output),
 	copy_tree! : { from : Str, to : Str, skip : List(Str) } => Try({}, [NotFound, Exists, Denied, Other(Str)]),
 	platform! : () => { os : [Linux, Macos, Windows, Other(Str)], arch : [X64, Arm64, Other(Str)] },
 	sha256_file! : Str => Try(Str, [NotFound, Denied, Other(Str)]),
@@ -106,7 +107,7 @@ Fx := {
 	cwd! : Fx => Str
 	cwd! = |Fx.{ cwd!: f, .. }| f()
 
-	tty! : Fx => { stdin : Bool, stderr : Bool, width : U64 }
+	tty! : Fx => { stdin : Bool, stderr : Bool, width : U64, height : U64 }
 	tty! = |Fx.{ tty!: f, .. }| f()
 
 	clock! : Fx => U64
@@ -187,7 +188,9 @@ Fx := {
 	## could not start (the program is not on `PATH`, or `cwd` is missing).
 	## Slice 294 (R-DA6, R-DA13): `ms` of a result is the time from the start of the call to the end of that child. `watch` `Ok({ sizes, tick! })`: about every 100 ms the poll loop calls `tick!` with the time since
 	## the call started and the size in bytes of each file of `sizes` (0 for a file that does not exist yet). `Err(None)`: no tick.
-	spawn_all! : Fx, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
+	## Slice 295 (R-DA19): the watch carries a state (the strip and whether a frame is on the screen): the first tick gets `start`, each next tick what the tick before gave back.
+	## The last tick is at the largest `ms` of the results, so a command that knows the time of the wait knows whether a frame was drawn (R-DA11).
+	spawn_all! : Fx, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), start : { strip : Strip, drawn : Bool }, tick! : { strip : Strip, drawn : Bool }, { ms : U64, sizes : List(U64) } => { strip : Strip, drawn : Bool } }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
 	spawn_all! = |Fx.{ spawn_all!: f, .. }, batch| f(batch)
 
 	## `rename` of a file or a directory. `Exists`: the target is a directory that is not empty, or it exists and the system will not replace it (R-FE3: the
@@ -214,7 +217,8 @@ Fx := {
 	## pool). The next probe in the list waits, and no later probe starts before it. A probe that does not end keeps its slots until its `timeout` (R-PP5), and the others go on. The results are in the order of the
 	## list, never in the order of the ends (R-PP3). The `timeout` of a probe starts when the probe starts. The real `Fx` adds the weights and nothing else: it does not know what a check or a build is (TW4).
 	## Slice 294 (R-DA13, R-DA14): `watch` `Ok({ tick! })`: about every 100 ms the poll loop calls `tick!` with the time since the call started and `ended: Err(Running)`, and once at the end with `ended: Ok(<the outputs>)`. `Err(None)`: no tick.
-	probes! : Fx, { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output)
+	## Slice 295 (R-DA19): the watch carries a state, as in `spawn_all!`, also to the last tick.
+	probes! : Fx, { pool : U64, specs : List(Probe.Spec), watch : Try({ start : { strip : Strip, drawn : Bool }, tick! : { strip : Strip, drawn : Bool }, { ms : U64, ended : Try(List(Probe.Output), [Running]) } => { strip : Strip, drawn : Bool } }, [None]) } => List(Probe.Output)
 	probes! = |Fx.{ probes!: f, .. }, round| f(round)
 
 	## Copies the directory `from` and its content to `to` (slice 006, R-CC2: the temp copy of an app, `talon/tmp/<16hex>/`). It makes the parent dirs of `to`. A

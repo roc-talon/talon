@@ -39,6 +39,7 @@ import FakeJobs
 ## | `locks` | `busy <name>` or `busy <name> creates:<path>`, one for each line: a lock whose item path ends with `/<name>` is held by another process. `lock!` with `NoWait` gives `Busy`. With `Wait` it gives `Held` (the other process lets go). With `creates:<path>` the fake makes that directory first (`{w}` is the case dir): the other process finished its work (slice 021, R-CC4 step 4). | no lock is held by another process |
 ## | `width` | Slice 294 (R-DA13, Design R-HF13): the answer of the `stty size` part of `tty!` (one number of columns) | 80 |
 ## | `progress` | Slice 294 (R-DA6, R-DA13): the fake sizes and times of a watched `spawn_all!` or `probes!`, see below | no tick |
+## | `height` | Slice 295 (R-DA17; the source of the height is a TW17 question, this is its proposal): the rows of the `stty size` part of `tty!` (one number). `LINES` of `fx/env` (a number above 0) comes first | 24 |
 ##
 ## `http/` (slice 003): a route is the file `http/<host>/<path>` or, with a query, `http/<host>/<path>?<query>` (the query file first). File names in the repo: `?` is `%3F`, `:` is `%3A`, `\` is `%5C` and `%` is `%25` (Windows refuses `? :` and others in a name, so the file of `http/127.0.0.1:1/x?page=2` is `http/127.0.0.1%3A1/x%3Fpage=2`). The runner decodes the names when it copies the case (`decode_names` in `tests/lib.sh`, the one place of the rule), so this module sees the decoded names. The body is the
 ## file (slice 046: when the route is a directory, the file `<dir>/@`, for a URL that is also the parent of other routes). `<file>.meta` has the lines `status <n>`, `header <Name>: <value>`, `error timeout` and `error failed <text>` (a transport error). A route that has a
@@ -124,6 +125,15 @@ import FakeJobs
 ##     `probes!` with `watch: Ok({ tick! })`: after the probes (as before), one `tick!` with `ended: Err(Running)` for each time of the series of its probes, then one with `ended: Ok(<the outputs>)` at the last
 ##     time (0 with none). A tick has no log line: the `draw` lines of the command show it. `watch: Err(None)` gets no tick.
 ##
+## Slice 295 (CLI R-DA17, R-DA19, Design Q701): the 4-row strips keep a state from one tick to the next (the feet follow the progress at most 1.5 columns a frame, R-DA19), and a callback cannot keep
+## a state (a lambda cannot change a captured `var`, TESTING.md 2.1). So `watch` carries it (a proposal of the test agent; the code agent puts the concrete type in `cli/lib/Fx.roc`: a type from a
+## module that does not import `Progress`, else the imports make a cycle, see tests/unit/StripTest.roc):
+##   - `spawn_all!` with `watch: Ok({ sizes, start, tick! })`, `tick! : s, { ms, sizes } => s`: the first tick gets `start`, each next tick gets what the tick before gave back. The times and the sizes are as above.
+##   - `probes!` with `watch: Ok({ start, tick! })`, `tick! : s, { ms, ended } => s`: the same, also for the last tick (`ended: Ok(<the outputs>)`).
+##   - `tty!` gives `height` too: `LINES` of `fx/env` (a number above 0), else `fx/height`, else 24 (the table above). The log line stays `tty`.
+##   The last tick of a watched `spawn_all!` is at the largest `ms` of its results (each job with a series ends at the last time of its series), so a command that knows the time of the wait knows
+##   whether a frame was drawn (R-DA11: frames from 1 s). The real `Fx` must keep this true: a last tick when the last job ends.
+##
 ## Locks (slice 002): the fake makes no lock directory. It logs each `lock!` as `lock <item> <wait|nowait>: <held|busy>`
 ## and each `unlock!` as `unlock <item>`. An `ask!` while a lock is held (more `held` lines than `unlock` lines) adds the line
 ## `VIOLATION ask while a lock is held` to `calls.log` before the `ask` line (R-CC3 point 5). The expected `calls.log` of a
@@ -161,7 +171,10 @@ FakeFx :: [].{
 			# Slice 294 (Design R-HF13): the width comes with the TTY test: `COLUMNS` of `fx/env` (a number above 0), else `fx/width` (the `stty size` part), else 80.
 			columns = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/env")).keep_if(|l| l.starts_with("COLUMNS=")).map(|l| U64.from_str(l.drop_prefix("COLUMNS=")) ?? 0).last() ?? 0
 			stty = U64.from_str(FakeBase.read_or_empty!("${w}/fx/width").trim()) ?? 0
-			{ stdin: FakeBase.lines(text).contains("stdin=true"), stderr: FakeBase.lines(text).contains("stderr=true"), width: if (columns > 0) columns else if (stty > 0) stty else 80 }
+			# Slice 295 (R-DA17, a strip needs 4 rows; the source of the height is a TW17 question, this is its proposal): `LINES` of `fx/env` (a number above 0), else `fx/height` (the rows of the `stty size` part), else 24.
+			lines = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/env")).keep_if(|l| l.starts_with("LINES=")).map(|l| U64.from_str(l.drop_prefix("LINES=")) ?? 0).last() ?? 0
+			stty_rows = U64.from_str(FakeBase.read_or_empty!("${w}/fx/height").trim()) ?? 0
+			{ stdin: FakeBase.lines(text).contains("stdin=true"), stderr: FakeBase.lines(text).contains("stderr=true"), width: if (columns > 0) columns else if (stty > 0) stty else 80, height: if (lines > 0) lines else if (stty_rows > 0) stty_rows else 24 }
 		},
 		clock!: || {
 			FakeBase.log!(w, "clock")

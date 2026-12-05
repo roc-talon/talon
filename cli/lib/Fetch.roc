@@ -260,7 +260,7 @@ fail_pending = |states, fail| states.map(
 )
 
 # Steps 4 to 8 of `packages!`: the program, the temp dirs, the downloads, the unbundles, the renames, the cleanup.
-run! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] }, List(State), [Off, Line({ ascii : Bool, color : Bool, width : U64 })] => List(State)
+run! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] }, List(State), [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] => List(State)
 run! = |fx, facts, states, look| {
 	found = match fx.programs!(["curl", "wget"]) {
 		[curl, wget] => { curl, wget }
@@ -282,11 +282,12 @@ run! = |fx, facts, states, look| {
 
 # Step 5: one `spawn_all!` with a job for each pending URL.
 # Slice 294 (R-DA13, R-DA14): one display for all the downloads, then the final line, or the erase when a download failed.
-download! : List(State), Fx, Download.Program, List(Fetch.Plan), [Off, Line({ ascii : Bool, color : Bool, width : U64 })] => List(State)
+download! : List(State), Fx, Download.Program, List(Fetch.Plan), [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] => List(State)
 download! = |states, fx, program, plans, look| {
 	jobs = plans.map(|p| { argv: Download.command({ program, url: p.url, dest: p.archive }), cwd: Err(Inherit) })
 	items = plans.map(|p| { name: p.what, total: Err(Unknown), path: p.archive })
 	results = WaitFlow.downloads!(fx, look, { jobs, limit: 8, items })
+	ms = results.fold(0, |top, r| if (r.ms > top) r.ms else top)
 	all_done = results.all(|r| Download.outcome({ program, ended: r.ended, last_line: r.stderr_last }) == Done)
 	if look != Off {
 		if all_done {
@@ -294,10 +295,9 @@ download! = |states, fx, program, plans, look| {
 				[one] => one.what
 				_ => "${plans.len().to_str()} packages"
 			}
-			ms = results.fold(0, |top, r| if (r.ms > top) r.ms else top)
 			WaitFlow.ended!(fx, look, Download({ name, done: WaitFlow.final_size!(fx, items.map(|i| { total: i.total, path: i.path })), total: Err(Unknown), ms }))
 		} else {
-			WaitFlow.erase!(fx, look)
+			WaitFlow.erase!(fx, look, ms)
 		}
 	}
 	news = plans.map2(

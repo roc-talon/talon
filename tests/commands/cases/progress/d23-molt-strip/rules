@@ -1,0 +1,5 @@
+R-DA10 R-DA13 R-DA14 R-DA17 R-DA19 R-SY3 (slice 295, Design Q692 D8, Q695, Q700, Q701). The world of update/sy3-molt, run 1 only: `tln molt --dry-run` (a bird word, R-SY3), with LANG=C.UTF-8, NO_COLOR=1, COLUMNS=80 and a terminal. fx/progress gives the build probe round the times 1500 and 3100 ms; the other rounds have no times (under 1 s: no frame, only their final lines, R-DA11).
+The build round draws the compile strip (R-DA17): the strip is at frame `ms * 20 // 1000` (20 frames a second), so the frames are the reference frames 30 and 62 (tests/fixtures/wait-anim/pins.py l2): at 3.1 s the beak hits the ground. The text row: `building <label>` on the left, the time on the right (TW24).
+The end (R-DA14, Design Q700): at the last tick of the round the strip becomes the final line `✓ built main.roc on roc nightly-2026-10-14-38a3029  3.1 s`: `draw up=3` with the final line and 3 empty rows, then `draw up=2` with one empty row.
+stdout, the file tree and the other calls as in run 1 of sy3-molt.
+Red today: the 1-row line.

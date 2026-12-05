@@ -1,0 +1,3 @@
+R-DA10 R-DA12 R-DA17 R-HF13 (slice 295, Design Q701). The world of d20-bird-strip with a terminal of 3 rows (LINES=3 in the environment). A strip needs 4 rows (R-DA17), so the bird word gets the 1-row line: the frames and the end line of the 294 rule at 80 columns (the old d10-bird-line).
+The height of the terminal: TW17 question of slice 295 (R-HF13 gives the width only). The proposal: LINES (a number above 0), else the rows of the `stty size` of R-HF1, else 24. If the answer differs, this case changes.
+Slice 295: a guard. It passes with the code of slice 294 (no strip there); the height rule keeps it green after 295.

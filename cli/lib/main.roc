@@ -215,6 +215,7 @@ package
 		ShareRound,
 		ShortNames,
 		Smoke,
+		Strip,
 		Successor,
 		SuccessorFlow,
 		TalonFile,

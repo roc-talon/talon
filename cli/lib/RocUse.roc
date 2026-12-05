@@ -434,7 +434,7 @@ ops_of = |row| match row.op {
 
 # Steps 7 and 8: the downloads, then the installs, the new compiler first. It gives the number of compilers that this run installed.
 # Slice 072e (R-U3, R-SO15): the pick (`run.picked`) is a baseline. It is first in the prompt and in the installs, and it becomes `default-roc` after its download.
-install_all! : Fx, Args, Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } => Try({ installed : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }, Fail)
+install_all! : Fx, Args, Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } => Try({ installed : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }, Fail)
 install_all! = |fx_in, args, ctx, run| {
 	baselines = missing_baselines(ctx, run)?
 	# Slice 269b3 (B10, R-DL5, us1-use p28): a missing release baseline would cost one GitHub request by its tag (RQ9 (a)). `TALON_AUTO_INSTALL=no` with no flag refuses it before that request.

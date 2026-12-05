@@ -32,11 +32,11 @@ Start :: [].{
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list of the offer (`RocInstall.offer!`). Left out: `Direct`.
 	## Slice 277b2 (Q277-6 (a), Q277b2-1 (a), Q277b-3 (b)): `safe` is `Mapped` when the setting `safe-roc` mapped the held compiler of the command to its twin: `source` is where the setting comes from, `text` the source text of the held id (`Base.rank_text`).
 	## A twin that is not installed is then a required download as any compiler: the refusal is `Consent.mapped_refused`, and the offer asks the twin by its tag (`SafeRoc.no_twin`, exit 10, when no twin is there). Left out: `Off`.
-	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool }, progress ?: [Auto, Line, Off], look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
+	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool }, progress ?: [Auto, Line, Off], look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }
 
 	## `id` is the compiler that runs. `installed` has the ids of `<cache>/toolchains` (also the id of a download), so `Ladder` writes `.last-use` for it (R-CC9). `downloads` is 1 after a download, else 0.
 	## Slice 294 (R-DA11, R-HF1): `look` is the look of the waits when the start asked the terminal for its download (`Unknown`: not asked), so the waits after it (the probe rounds) ask no second time.
-	Started : { id : Str, installed : List(Str), program : Str, env : List((Str, Str)), downloads : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
+	Started : { id : Str, installed : List(Str), program : Str, env : List((Str, Str)), downloads : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }
 
 	run! : Fx, { roots : Roots, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, downloads : Start.Downloads } => Try(Start.Started, Fail)
 	run! = |fx, run| go!(fx, run, Bool.False)
@@ -63,7 +63,7 @@ go! = |fx, run, picked| {
 	Ok({ id: have.id, installed: have.installed, program, env, downloads: have.downloads, look: have.look })
 }
 
-Have : { id : Str, installed : List(Str), downloads : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
+Have : { id : Str, installed : List(Str), downloads : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }
 
 # Steps 0b to 0e: the compiler of the first probe is not installed.
 download! : Fx, Run, List(Str), Bool => Try(Have, Fail)

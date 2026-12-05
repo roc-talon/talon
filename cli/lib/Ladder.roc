@@ -524,7 +524,7 @@ roc_files_of! = |fx, copy| {
 # Slice 294 (R-DA11, R-DA13): the look of the probe rounds of a run, from the flags (`wait`) and the setting (`progress`) of the consent facts. No flags, or no member (so no probe round): `Off`, no call.
 # Each member has a first round (its baseline check), so a run with a member has a wait.
 # Slice 294 (R-HF1): a look that is known already (the start of the compiler asked the terminal for its download, `started`, or the command gave it in `downloads.look`) is used with no new call.
-looked! : Fx, Ladder.Downloads, U64, [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] => { look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })], fx : Fx }
+looked! : Fx, Ladder.Downloads, U64, [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] => { look : [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })], fx : Fx }
 looked! = |fx, downloads, members, started| {
 	if (members == 0) return { look: Off, fx }
 	match (started, downloads.?look) {
@@ -536,13 +536,13 @@ looked! = |fx, downloads, members, started| {
 	}
 }
 
-known_of : [Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+known_of : [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] -> [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })]
 known_of = |look| match look {
 	Off => Off
 	Line(style) => Line(style)
 }
 
-shown_of : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> [Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+shown_of : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] -> [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })]
 shown_of = |look| match look {
 	Line(style) => Line(style)
 	_ => Off

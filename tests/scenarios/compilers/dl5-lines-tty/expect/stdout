@@ -1,0 +1,10 @@
+== R-DA17 R-HF13: run A, a terminal of 80 x 24 and LINES=3: the 1-row line, no 4-row strip.
+exit 0
+frames drawn: yes
+4-row redraws (ESC[3A): none
+final line of the download: yes
+== R-DA17 R-HF13: run B, a terminal of 80 x 24 and LINES=10: the 4-row strip.
+exit 0
+frames drawn: yes
+4-row redraws (ESC[3A): some
+final line of the download: yes

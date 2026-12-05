@@ -26,13 +26,13 @@ make_dirs $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.0/roc-linux_x86_64-0.1.0.tar.gz
 draw up=0
-  | ━━━ -✓- ──────────────────────────────────  roc 0.1.0  8.3/95.0 MB  8%  8.3 MB/s
+  | ━ -✓- ─────  roc 0.1.0  8.3/95.0 MB  8%
 draw up=0
-  | ━━━━━━ ╲✓╱ ─────────────────────────────  roc 0.1.0  16.6/95.0 MB  17%  8.3 MB/s
+  | ━━━ ╲✓╱ ────────────  16.6/95.0 MB  17%
 draw up=0
-  | ━━━━━━━━━━━━━━━━ -✓- ───────────────────  roc 0.1.0  42.1/95.0 MB  44%  8.3 MB/s
+  | ━━━━━━━ -✓- ────────  42.1/95.0 MB  44%
 draw up=0
-  | ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -✓-   roc 0.1.0  95.0/95.0 MB  100%  15.3 MB/s
+  | ━━━━━━━━━━━━━━ -✓-   95.0/95.0 MB  100%
 sha256_file $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz
 draw up=0
   | ✓ roc 0.1.0  95.0 MB  6.2 s

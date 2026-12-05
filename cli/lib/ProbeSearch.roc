@@ -320,7 +320,7 @@ no_flag = |fail| match fail.fallback {
 }
 
 # Slice 294 (R-DA11, R-HF1): the look of the probe rounds. `Ask`: not known yet (the terminal is asked at the first round that probes). `Known`: the look, with no more call.
-Lazy : [Ask(WaitFlow.Facts), Known([Off, Line({ ascii : Bool, color : Bool, width : U64 })])]
+Lazy : [Ask(WaitFlow.Facts), Known([Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })])]
 
 lazy_of : ProbeSearch.Run -> Lazy
 lazy_of = |run| match run.?wait {

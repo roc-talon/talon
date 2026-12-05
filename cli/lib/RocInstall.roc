@@ -860,22 +860,22 @@ build! = |fx_in, ctx_in, p, program| {
 	look = WaitFlow.known(seen.look)
 	ms = match download!(fx, ctx, p, program) {
 		Ok(time) => time
-		Err(fail) => {
-			WaitFlow.erase!(fx, look)
-			return Err(fail)
+		Err(failed) => {
+			WaitFlow.erase!(fx, look, failed.ms)
+			return Err(failed.fail)
 		}
 	}
 	got = match fx.sha256_file!(p.archive) {
 		Ok(digits) => digits
 		Err(err) => {
-			WaitFlow.erase!(fx, look)
+			WaitFlow.erase!(fx, look, ms)
 			return Err(Fail.new(Environment, "cannot read ${p.archive}: ${Str.inspect(err)}"))
 		}
 	}
 	match Toolchain.check_download({ id: ctx.id, want: ctx.sha, got }) {
 		Ok(_) => {}
 		Err(fail) => {
-			WaitFlow.erase!(fx, look)
+			WaitFlow.erase!(fx, look, ms)
 			return Err(fail)
 		}
 	}
@@ -897,7 +897,7 @@ build! = |fx_in, ctx_in, p, program| {
 }
 
 # Slice 294 (R-DA6, R-DA13): the download draws its 1-row line when the look is not `Off`. The result is the time of the download in ms.
-download! : Fx, Ctx, Toolchain.Plan, Download.Program => Try(U64, Fail)
+download! : Fx, Ctx, Toolchain.Plan, Download.Program => Try(U64, { fail : Fail, ms : U64 })
 download! = |fx, ctx, p, program| {
 	job = { argv: Download.command({ program, url: ctx.asset.url, dest: p.archive }), cwd: Err(Inherit) }
 	done = match WaitFlow.downloads!(fx, WaitFlow.known(ctx.look), { jobs: [job], limit: 8, items: [{ name: "roc ${ctx.id}", total: total_of(ctx.asset.size), path: p.archive }] }) {
@@ -907,8 +907,8 @@ download! = |fx, ctx, p, program| {
 	failed = |outcome| Toolchain.download_failed({ id: ctx.id, url: ctx.asset.url, program, ended: done.ended, outcome, last_line: done.stderr_last })
 	match Download.outcome({ program, ended: done.ended, last_line: done.stderr_last }) {
 		Done => Ok(done.ms)
-		Http(status) => Err(failed(Http(status)))
-		Failed => Err(failed(Failed))
+		Http(status) => Err({ fail: failed(Http(status)), ms: done.ms })
+		Failed => Err({ fail: failed(Failed), ms: done.ms })
 	}
 }
 

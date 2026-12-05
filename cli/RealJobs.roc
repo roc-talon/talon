@@ -10,8 +10,8 @@ import RealLocks
 ## The poll loop writes the heartbeat of the locks that the process holds, as `lock!` does (R-CC12 point 3).
 RealJobs :: [].{
 
-	## Slice 294 (R-DA6, R-DA13): `ms` of a result is the time from the start of the call to the end of the child. With `watch`, the loop calls `tick!` about every 100 ms (5 polls of 20 ms) with the time and the size of each file of `sizes`.
-	run_jobs! : Str, { jobs : List(Job), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List(JobResult)
+	## Slice 294 (R-DA6, R-DA13): `ms` of a result is the time from the start of the call to the end of the child. With `watch`, the loop calls `tick!` about every 100 ms (5 polls of 20 ms) with the time and the size of each file of `sizes`. Slice 295: the watch carries a state from tick to tick, and the last tick is at the largest `ms` of the results.
+	run_jobs! : Str, { jobs : List(Job), limit : U64, watch : Try({ sizes : List(Str), start : s, tick! : s, { ms : U64, sizes : List(U64) } => s }, [None]) } => List(JobResult)
 	run_jobs! = |token, batch| {
 		started = now_ms!()
 		total = batch.jobs.len()
@@ -20,6 +20,10 @@ RealJobs :: [].{
 		var $running = no_running
 		var $done = no_results
 		var $polls = 0
+		var $state = match batch.watch {
+			Ok(watch) => Ok(watch.start)
+			Err(None) => Err(None)
+		}
 		while $next < total or !$running.is_empty() {
 			while $next < total and $running.len() < limit {
 				match batch.jobs.get($next) {
@@ -59,17 +63,17 @@ RealJobs :: [].{
 				}
 				# About 10 ticks a second (R-DA13).
 				if $polls % 5 == 0 {
-					match batch.watch {
-						Ok(watch) => {
+					match (batch.watch, $state) {
+						(Ok(watch), Ok(state)) => {
 							tick! = watch.tick!
 							ms = now_ms!().minus_saturated(started)
 							var $sizes = []
 							for path in watch.sizes {
 								$sizes = $sizes.append(file_size!(path))
 							}
-							tick!({ ms, sizes: $sizes })
+							$state = Ok(tick!(state, { ms, sizes: $sizes }))
 						}
-						Err(None) => {}
+						_ => {}
 					}
 				}
 				_ = Sleep.millis!(20)
@@ -77,6 +81,19 @@ RealJobs :: [].{
 			}
 		}
 		finished = $done
+		# Slice 295 (R-DA11, R-DA14): a last tick at the largest `ms` of the results, so the command knows from the time of the wait whether a frame was drawn.
+		match (batch.watch, $state) {
+			(Ok(watch), Ok(state)) => {
+				tick! = watch.tick!
+				last = finished.fold(0, |top, (_, result)| if (result.ms > top) result.ms else top)
+				var $sizes = []
+				for path in watch.sizes {
+					$sizes = $sizes.append(file_size!(path))
+				}
+				_ = tick!(state, { ms: last, sizes: $sizes })
+			}
+			_ => {}
+		}
 		batch.jobs.map_with_index(
 			|_, i| match finished.find_first(|(index, _)| index == i) {
 				Ok((_, result)) => result
@@ -89,7 +106,7 @@ RealJobs :: [].{
 	## that kills the child (`TimedOut`). The heartbeat of the held locks goes on while the probes run (R-CC12), as in `run_jobs!`.
 	## Slice 031 (R-PP6, R-PP7, R-PP5): the probes take slots from a pool of `round.pool` slots. A probe takes `spec.weight` slots (at least 1, at most the pool: a weight above the pool takes the whole pool). The probes start in the order of the list (FIFO): the next probe waits until its slots are free, and no probe behind it starts before it. A probe that hangs keeps its slots until its timeout kills it. The L3 case `fx/pl1-probe-pool` checks it.
 	## Slice 294 (R-DA13, R-DA14): with `watch`, the loop calls `tick!` about every 100 ms with `ended: Err(Running)`, and once at the end with the outputs.
-	probes! : Str, { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output)
+	probes! : Str, { pool : U64, specs : List(Probe.Spec), watch : Try({ start : s, tick! : s, { ms : U64, ended : Try(List(Probe.Output), [Running]) } => s }, [None]) } => List(Probe.Output)
 	probes! = |token, round| {
 		started = now_ms!()
 		specs = round.specs
@@ -100,6 +117,10 @@ RealJobs :: [].{
 		var $running = no_probing
 		var $done = no_outputs
 		var $polls = 0
+		var $state = match round.watch {
+			Ok(watch) => Ok(watch.start)
+			Err(None) => Err(None)
+		}
 		while $next < total or !$running.is_empty() {
 			# FIFO: the next probe waits until its slots are free, and none behind it starts before it.
 			var $waiting = Bool.False
@@ -158,12 +179,12 @@ RealJobs :: [].{
 					RealLocks.heartbeat!(token)
 				}
 				if $polls % 5 == 0 {
-					match round.watch {
-						Ok(watch) => {
+					match (round.watch, $state) {
+						(Ok(watch), Ok(state)) => {
 							tick! = watch.tick!
-							tick!({ ms: now_ms!().minus_saturated(started), ended: Err(Running) })
+							$state = Ok(tick!(state, { ms: now_ms!().minus_saturated(started), ended: Err(Running) }))
 						}
-						Err(None) => {}
+						_ => {}
 					}
 				}
 				_ = Sleep.millis!(20)
@@ -177,12 +198,12 @@ RealJobs :: [].{
 				Err(_) => { ended: NotStarted("not run"), stdout: "", stderr: "" }
 			},
 		)
-		match round.watch {
-			Ok(watch) => {
+		match (round.watch, $state) {
+			(Ok(watch), Ok(state)) => {
 				tick! = watch.tick!
-				tick!({ ms: now_ms!().minus_saturated(started), ended: Ok(outputs) })
+				_ = tick!(state, { ms: now_ms!().minus_saturated(started), ended: Ok(outputs) })
 			}
-			Err(None) => {}
+			_ => {}
 		}
 		outputs
 	}

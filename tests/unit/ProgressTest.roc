@@ -87,7 +87,7 @@ look_of = |pairs, tty, quiet, json, setting, bird| Progress.look({ stderr_tty: t
 utf8_env = [("LANG", "C.UTF-8")]
 
 # R-DA11: Talon draws only when all are true: stderr is a terminal, no `--quiet`, no `--json`, `TERM` is not `dumb`, the setting is not `off`. Else nothing.
-# R-DA12: `auto` and `line` give the 1-row line. R-DA10 (until slice 295): a command typed as a bird word also gets the 1-row line.
+# R-DA12: `auto` and `line` give the 1-row line. R-DA10: `look` gives the 1-row line for a bird word too; from slice 295 `Strip.style` turns it into the strips (tests/unit/StripTest.roc).
 expect {
 	on = Line({ ascii: Bool.False, color: Bool.True })
 	rows = [
@@ -100,7 +100,7 @@ expect {
 		("R-DA11: TERM not set draws (only dumb stops it)", utf8_env, Bool.True, Bool.False, Bool.False, Auto, Bool.False, on),
 		("R-DA11, R-DA12: progress = off", utf8_env, Bool.True, Bool.False, Bool.False, Off, Bool.False, Off),
 		("R-DA12: progress = line", utf8_env, Bool.True, Bool.False, Bool.False, Line, Bool.False, on),
-		("R-DA10 (until 295): a bird word with auto: the 1-row line", utf8_env, Bool.True, Bool.False, Bool.False, Auto, Bool.True, on),
+		("R-DA10: a bird word with auto: the 1-row line here (slice 295: `Strip.style` picks the strips, StripTest)", utf8_env, Bool.True, Bool.False, Bool.False, Auto, Bool.True, on),
 		("R-DA10: a bird word with line", utf8_env, Bool.True, Bool.False, Bool.False, Line, Bool.True, on),
 		("R-DA11: a bird word with off: nothing", utf8_env, Bool.True, Bool.False, Bool.False, Off, Bool.True, Off),
 		("R-DA11: a bird word, no terminal: nothing", utf8_env, Bool.False, Bool.False, Bool.False, Auto, Bool.True, Off),

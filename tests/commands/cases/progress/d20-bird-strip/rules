@@ -1,0 +1,6 @@
+R-DA10 R-DA13 R-DA14 R-DA17 R-DA19 R-DA20 R-SY1 R-SY29 (slice 295, Design Q692 D8, Q695, Q701). The world of d10-bird-line at 80 columns (UTF-8, NO_COLOR, a terminal, 24 rows: no LINES and no fx/height). `tln roc snatch 0.1.0` is typed with a bird word, so the download draws the 4-row download strip (R-DA10, R-DA17): 3 picture rows and 1 text row.
+The frames (TW24 proposals for the text row; the picture rows are the reference `research/wait-anim/anim.py`, made with tests/fixtures/wait-anim/pins.py l2): the strip is at frame `ms * 10 // 1000` (10 frames a second, R-DA17); at each tick of the poll loop it steps to that frame with the progress of the tick, and it draws from 1 s (R-DA11). Ticks: 500 ms (5 steps, no frame), 1000 (10 steps: the first frame, `draw up=0`), 2000, 5072, 6200 (`draw up=3`: the cursor goes back to the first row of the strip).
+The text row: the name on the left, `<done>/<total> MB  <pct>%  <rate>/s` on the right (the numbers of the 1-row line, R-DA16 order).
+The end (R-DA14, R-DA20): after the sha256 check the strip becomes the final line: `draw up=3` with the final line and 3 empty rows (the old rows are erased), then `draw up=2` with one empty row, so the cursor is on the row under the final line. No cursor hide (R-DA20).
+stdout as before (R-SY29: `snatched 0.1.0`).
+Red today: the 1-row line (no strip).

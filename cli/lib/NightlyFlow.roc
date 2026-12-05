@@ -40,7 +40,7 @@ NightlyFlow :: [].{
 
 	## `free` are the values of the compiler slot (`NightlyPlan.pick.askable`), `Err(Held)` when the slot is not free (also when only H can be asked, or when the list could not be read: Q1). `releases` is the compiler list that `plan!` read (slice 089): `Ok([])` when it could not be read, `Err(NotRead)` for a plan that read nothing. The oracle loop starts with it (`Probed.listed`), so the command reads the list once. `downloads` is the number of compilers that this command installed. `note` is a line
 	## for stdout and `data.notes` (the list could not be read, or R-C16: the young N that only a pattern of `min-release-age-exclude` keeps visible).
-	Plan : { free : Try(List(Str), [Held]), releases : Try(List(Nightlies.Release), [NotRead]), newest : Try(Str, [NoneKnown]), optional : { ids : List(Str), sizes : List({ id : Str, size : U64 }) }, downloads : U64, note : Try(Str, [None]), fell : Try(Fallback.Fell, [None]), look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
+	Plan : { free : Try(List(Str), [Held]), releases : Try(List(Nightlies.Release), [NotRead]), newest : Try(Str, [NoneKnown]), optional : { ids : List(Str), sizes : List({ id : Str, size : U64 }) }, downloads : U64, note : Try(Str, [None]), fell : Try(Fallback.Fell, [None]), look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }
 
 	## R-WS4, Q3: `NightlyPlan.unify` for a request (`free` is `request.command == Upgrade` and `NightlyPlan.scope(request.names).nightly == Free`): the rows for `Pin.decide` and `differ`.
 	unify : ResolveBase.Request, List({ file : Str, pin : Try(Str, [NoPin]), changes : Bool }) -> { members : List({ file : Str, pin : Try(Str, [NoPin]), changes : Bool }), differ : Bool }
@@ -268,7 +268,7 @@ with_look = |offers, look| offers.map(
 )
 
 # Slice 294 (R-HF1): the look after the consent and the downloads, for the waits after the plan (`Unknown`: the terminal was not asked).
-known_look : WaitFlow.Lazy -> [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+known_look : WaitFlow.Lazy -> [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })]
 known_look = |lazy| match lazy {
 	Line(style) => Line(style)
 	Off => Off

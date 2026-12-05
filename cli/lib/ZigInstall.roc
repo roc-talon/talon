@@ -140,7 +140,7 @@ Entries : List({ name : Str, is_dir : Bool, mtime : U64 })
 
 # What the steps under the lock need.
 # Slice 294: `look` is the look of the download wait.
-Run : { roots : Roots, host : Nightlies.Host, dir : Str, entry : Zig.Entry, now : U64, env : List((Str, Str)), look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
+Run : { roots : Roots, host : Nightlies.Host, dir : Str, entry : Zig.Entry, now : U64, env : List((Str, Str)), look : [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }
 
 index_failed : Str, Str -> Fail
 index_failed = |url, why| Fail.new(Network, "cannot read the Zig index ${url}: ${why}")
@@ -217,22 +217,22 @@ build! = |fx, run, p, program| {
 	# Slice 294 (R-DA14): the wait includes the sha256 check; a failure erases the row, else the final line comes before the extract.
 	ms = match download!(fx, run, id, p, program) {
 		Ok(time) => time
-		Err(fail) => {
-			WaitFlow.erase!(fx, run.look)
-			return Err(fail)
+		Err(failed) => {
+			WaitFlow.erase!(fx, run.look, failed.ms)
+			return Err(failed.fail)
 		}
 	}
 	got = match fx.sha256_file!(p.archive) {
 		Ok(digits) => digits
 		Err(err) => {
-			WaitFlow.erase!(fx, run.look)
+			WaitFlow.erase!(fx, run.look, ms)
 			return Err(Fail.new(Environment, "cannot read ${p.archive}: ${Str.inspect(err)}"))
 		}
 	}
 	match Toolchain.check_download({ id, want: run.entry.sha256, got }) {
 		Ok(_) => {}
 		Err(fail) => {
-			WaitFlow.erase!(fx, run.look)
+			WaitFlow.erase!(fx, run.look, ms)
 			return Err(fail)
 		}
 	}
@@ -250,7 +250,7 @@ build! = |fx, run, p, program| {
 }
 
 # Slice 294 (R-DA6, R-DA13): the result is the time of the download in ms.
-download! : Fx, Run, Str, Zig.Plan, Download.Program => Try(U64, Fail)
+download! : Fx, Run, Str, Zig.Plan, Download.Program => Try(U64, { fail : Fail, ms : U64 })
 download! = |fx, run, id, p, program| {
 	url = run.entry.url
 	total = if (run.entry.size == 0) Err(Unknown) else Ok(run.entry.size)
@@ -261,8 +261,8 @@ download! = |fx, run, id, p, program| {
 	failed = |outcome| Toolchain.download_failed({ id, url, program, ended: done.ended, outcome, last_line: done.stderr_last })
 	match Download.outcome({ program, ended: done.ended, last_line: done.stderr_last }) {
 		Done => Ok(done.ms)
-		Http(status) => Err(failed(Http(status)))
-		Failed => Err(failed(Failed))
+		Http(status) => Err({ fail: failed(Http(status)), ms: done.ms })
+		Failed => Err({ fail: failed(Failed), ms: done.ms })
 	}
 }
 

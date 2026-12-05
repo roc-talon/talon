@@ -1,0 +1,46 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+clock
+platform
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases/tags/0.1.0
+  User-Agent: tln/0.0.2
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=1
+db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=1
+lock $HOME/.cache/roc/toolchains/0.1.0 nowait: held
+list_dirs $HOME/.cache/roc/toolchains
+random
+programs curl wget
+make_dirs $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.0/roc-linux_x86_64-0.1.0.tar.gz
+draw up=0
+  |    ┃                                                                            
+  |   ╭┸─╮                                ▗▄▄▄▖                                     
+  | ──────────────────────────────────────▝▀▀▀▘─────────────────────────────────────
+  |  roc 0.1.0                                            8.3/95.0 MB  8%  8.3 MB/s 
+draw up=3
+  |  ┃         ┃                                                                    
+  |  ┃        ╭┸─╮                        ▗▄▄▄▖                                     
+  | ╺┻━━╸─────────────────────────────────▝▀▀▀▘─────────────────────────────────────
+  |  roc 0.1.0                                          16.6/95.0 MB  17%  8.3 MB/s 
+draw up=3
+  |
+  |
+  |
+  |
+draw up=3
+  |
+delete $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp $HOME/.cache/roc/talon/tmp/0123456789abcdef
+unlock $HOME/.cache/roc/toolchains/0.1.0

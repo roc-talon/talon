@@ -171,16 +171,21 @@ cwd! = || match Env.cwd!() {
 ## R-HF1. Until basic-cli has `isatty`: one child with inherited stdin and stderr. `test -t` gives
 ## 0 for a terminal. The child writes `<stdin> <stderr>` to the captured stdout, as two exit codes.
 ## Slice 294, Design R-HF13: the same child then writes the answer of `stty size` with the terminal (`<rows> <columns>`, empty when there is none).
-## The width is `COLUMNS` when it is a number above 0, else the columns of `stty size`, else 80.
-## On Windows Talon takes both as a terminal (R-HF1, CLI 4, R-NR1), and the width is `COLUMNS`, else 80.
-tty! : () => { stdin : Bool, stderr : Bool, width : U64 }
+## The width is `COLUMNS` when it is a number above 0, else the columns of `stty size`, else 80. Slice 295 (Design Q702): the height is `LINES` when it is a number
+## above 0, else the rows of the same `stty size`, else 24.
+## On Windows Talon takes both as a terminal (R-HF1, CLI 4, R-NR1), and the width is `COLUMNS`, else 80, the height `LINES`, else 24.
+tty! : () => { stdin : Bool, stderr : Bool, width : U64, height : U64 }
 tty! = || {
-	columns = match RealBase.env_all!().find_first(|(name, _)| name == "COLUMNS") {
+	env = RealBase.env_all!()
+	number = |name| match env.find_first(|(key, _)| key == name) {
 		Ok((_, text)) => U64.from_str(text.trim()) ?? 0
 		Err(_) => 0
 	}
+	columns = number("COLUMNS")
+	lines = number("LINES")
+	pick = |given, stty, default| if (given > 0) given else if (stty > 0) stty else default
 	match System.target!().os() {
-		Windows(_) => { stdin: Bool.True, stderr: Bool.True, width: if (columns > 0) columns else 80 }
+		Windows(_) => { stdin: Bool.True, stderr: Bool.True, width: pick(columns, 0, 80), height: pick(lines, 0, 24) }
 		_ => {
 			cmd = RealBase.command("sh", ["-c", "test -t 0; i=$?; test -t 2; echo $i $?; { stty size </dev/tty; } 2>/dev/null"], [])
 				.stdin(Inherit)
@@ -188,25 +193,18 @@ tty! = || {
 				.stdout(Capture)
 			match cmd.run!() {
 				Ok(out) => {
-					lines = Str.from_utf8_lossy(out.stdout_bytes).trim().split_on("\n")
-					first = (lines.first() ?? "").trim()
-					stty = match lines.get(1) {
+					text_lines = Str.from_utf8_lossy(out.stdout_bytes).trim().split_on("\n")
+					first = (text_lines.first() ?? "").trim()
+					size = match text_lines.get(1) {
 						Ok(line) => match line.trim().split_on(" ") {
-							[_, cols] => U64.from_str(cols) ?? 0
-							_ => 0
+							[rows, cols] => { rows: U64.from_str(rows) ?? 0, cols: U64.from_str(cols) ?? 0 }
+							_ => { rows: 0, cols: 0 }
 						}
-						Err(_) => 0
+						Err(_) => { rows: 0, cols: 0 }
 					}
-					width = if columns > 0 {
-						columns
-					} else if stty > 0 {
-						stty
-					} else {
-						80
-					}
-					{ stdin: first.starts_with("0 "), stderr: first.ends_with(" 0"), width }
+					{ stdin: first.starts_with("0 "), stderr: first.ends_with(" 0"), width: pick(columns, size.cols, 80), height: pick(lines, size.rows, 24) }
 				}
-				Err(_) => { stdin: Bool.False, stderr: Bool.False, width: if (columns > 0) columns else 80 }
+				Err(_) => { stdin: Bool.False, stderr: Bool.False, width: pick(columns, 0, 80), height: pick(lines, 0, 24) }
 			}
 		}
 	}

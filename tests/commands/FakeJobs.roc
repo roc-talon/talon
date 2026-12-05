@@ -65,7 +65,8 @@ FakeJobs :: [].{
 
 	## The answer of the fake `spawn_all!` (see the table in `FakeFx.roc`). Slice 294: a call with `watch` gets the ticks of `fx/progress` (`spawn_ticks!`), and `ms` of a job is the last time of its
 	## series (0 with none).
-	spawn_all! : Str, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
+	## Slice 295 (R-DA19): `watch` carries a state from tick to tick: the first tick gets `start`, each next tick what the tick before gave back.
+	spawn_all! : Str, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), start : s, tick! : s, { ms : U64, sizes : List(U64) } => s }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
 	spawn_all! = |w, batch| {
 		FakeBase.log!(w, "spawn_all limit=${batch.limit.to_str()}")
 		rules = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/jobs")).keep_if(|l| !l.starts_with("#")).map(|l| l.split_on("\t"))
@@ -119,8 +120,9 @@ FakeJobs :: [].{
 					$series = $series.append(progress_series!(w, Str.join_with(job.argv, " ")))
 				}
 				series = $series
+				var $state = watch.start
 				for ms in tick_times(series) {
-					tick!({ ms, sizes: series.map(|items| size_at(items, ms)) })
+					$state = tick!($state, { ms, sizes: series.map(|items| size_at(items, ms)) })
 				}
 			}
 			Err(None) => {}
@@ -146,7 +148,8 @@ FakeJobs :: [].{
 	## The answer of the fake `probes!` (see the table in `FakeFx.roc`). Slice 031: a unit probe (a `check` in a dir under `/packages/`) is answered by `fx/units` and is not counted for the rows of `fx/probes`.
 	## Slice 294: a call with `watch` gets one tick (`ended: Err(Running)`) for each time of the series of `fx/progress` of its probes (the needle is in `<program> <args>`), then one last tick
 	## at the last time (0 with none) with `ended: Ok(<the outputs>)`.
-	probes! : Str, { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output)
+	## Slice 295 (R-DA19): `watch` carries a state from tick to tick, as in `spawn_all!`, also to the last tick.
+	probes! : Str, { pool : U64, specs : List(Probe.Spec), watch : Try({ start : s, tick! : s, { ms : U64, ended : Try(List(Probe.Output), [Running]) } => s }, [None]) } => List(Probe.Output)
 	probes! = |w, round| {
 		specs = round.specs
 		FakeBase.log!(w, "probes ${specs.len().to_str()}${if (round.pool == 12) "" else " pool=${round.pool.to_str()}"}")
@@ -211,10 +214,11 @@ FakeJobs :: [].{
 					$series = $series.append(progress_series!(w, Str.join_with([spec.program].concat(spec.args), " ")))
 				}
 				times = tick_times($series)
+				var $state = watch.start
 				for ms in times {
-					tick!({ ms, ended: Err(Running) })
+					$state = tick!($state, { ms, ended: Err(Running) })
 				}
-				tick!({ ms: times.last() ?? 0, ended: Ok($results) })
+				_ = tick!($state, { ms: times.last() ?? 0, ended: Ok($results) })
 			}
 			Err(None) => {}
 		}

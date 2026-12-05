@@ -1,0 +1,44 @@
+# R-DA17 R-HF13 (slice 295, Design Q702): a strip needs 4 rows; the height of the terminal is LINES first, then the rows of `stty size`, then 24. This case runs the real terminal test (RealFx `tty!`).
+# The fixtures are the ones of compilers/dl4-columns-tty. The downloads of the compilers A and B are slow (the fake server sends each in 4 parts, 600 ms between them), so each wait is longer than
+# 1 s and draws frames (R-DA11). Each run is `tln roc snatch <id>` (a bird word, R-DA10) under its own pseudo terminal of 80 columns and 24 rows, with LANG=C.UTF-8 (from the runner).
+# Run A: LINES=3, so the bird word gets the 1-row line: no frame moves the cursor up 3 rows (`ESC[3A`, the redraw of a 4-row strip). Run B: LINES=10, so it gets the 4-row strip (`ESC[3A`).
+# The frames depend on the time, so the cmd prints only facts of them. A RealFx that does not read LINES takes the 24 rows of `stty size` and draws the strip in run A too.
+D=$TALON_TEST_DIR
+run() {
+python3 -I - "$1" "$2" <<'PY'
+import fcntl, os, pty, re, select, struct, sys, termios
+pid, fd = pty.fork()
+if pid == 0:
+    attrs = termios.tcgetattr(0)
+    attrs[1] &= ~termios.OPOST
+    attrs[3] &= ~termios.ECHO
+    termios.tcsetattr(0, termios.TCSANOW, attrs)
+    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+    env = dict(os.environ, LINES=sys.argv[2], TALON_INTERACTIVE="1")
+    os.execvpe("tln", ["tln", "roc", "snatch", sys.argv[1]], env)
+data = b""
+while True:
+    ready, _, _ = select.select([fd], [], [], 60)
+    if not ready:
+        os.kill(pid, 9)
+        break
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    data += part
+_, status = os.waitpid(pid, 0)
+text = data.decode("utf-8", "replace")
+rows = [re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", r) for r in re.split(r"[\r\n]", text)]
+print("exit %d" % os.waitstatus_to_exitcode(status))
+print("frames drawn: %s" % ("yes" if any("%" in r and not r.startswith("✓") for r in rows) else "no"))
+print("4-row redraws (ESC[3A): %s" % ("some" if "\x1b[3A" in text else "none"))
+print("final line of the download: %s" % ("yes" if any(r.startswith("✓ roc " + sys.argv[1]) for r in rows) else "no"))
+PY
+}
+echo "== R-DA17 R-HF13: run A, a terminal of 80 x 24 and LINES=3: the 1-row line, no 4-row strip."
+run nightly-2026-10-13-5349569 3
+echo "== R-DA17 R-HF13: run B, a terminal of 80 x 24 and LINES=10: the 4-row strip."
+run nightly-2026-10-12-0a1b2c3 10

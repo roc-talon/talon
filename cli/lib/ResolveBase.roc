@@ -104,7 +104,7 @@ ResolveBase :: [].{
 		wait ?: { quiet : Bool, json : Bool, bird : Bool },
 
 		## Slice 294 (R-HF1): the look of the waits when the command asked the terminal already (a download before the ladder). The ladder then asks no second time. Not set: `Unknown`.
-		look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })],
+		look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })],
 	}
 
 	## Slice 031 (R-P5, R-LY4, R-FL11): the probe settings of the run. `Probe.settings` with the flag `--slots` (`request.probe.slots`), the `[resolution] probe` keys of the `talon.toml` of the run
