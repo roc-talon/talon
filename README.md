@@ -33,10 +33,17 @@ roc main.roc                                # runs with the compiler pinned in t
 
 ## Installation
 
-| System | Command |
-| --- | --- |
-| Linux, macOS | `curl -fsSL https://roc-talon.org/install.sh \| sh` |
-| Windows (PowerShell 5.1 or later) | `irm https://roc-talon.org/install.ps1 \| iex` |
+Linux, macOS:
+
+```sh
+curl -fsSL https://roc-talon.org/install.sh | sh
+```
+
+Windows (PowerShell 5.1 or later):
+
+```powershell
+irm https://roc-talon.org/install.ps1 | iex
+```
 
 `roc-talon.org` redirects to the install script of the newest GitHub release. If you prefer no redirect, use `https://github.com/roc-talon/talon/releases/latest/download/install.sh` (or `install.ps1`).
 
