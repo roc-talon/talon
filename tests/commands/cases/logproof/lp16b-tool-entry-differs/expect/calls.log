@@ -8,11 +8,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/foo/repo.json
 http_get https://api.github.com/repos/acme/foo
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/foo/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/foo/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/acdd588cd97481e5777473efe4eb1ee2.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/acdd588cd97481e5777473efe4eb1ee2.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -43,9 +43,9 @@ delete $HOME/.cache/roc/packages/AL3LZTP3UWR21xDHSrJudR7Cb5ofsXBNqdwip4kv6fVY.01
 read_files $HOME/.cache/roc/packages/AL3LZTP3UWR21xDHSrJudR7Cb5ofsXBNqdwip4kv6fVY/main.roc
 read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 http_get http://127.0.0.1:9/log/checkpoint
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/4 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/4
 http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/4
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/4
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3

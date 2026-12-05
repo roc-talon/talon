@@ -163,7 +163,7 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/get
 http_get https://registry.roc-talon.org/v1/artifacts/EJCeQcXqj5B5aSyHaEQgZdQPmczYGTRM2TD3idqDyR4F/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 list_dirs $HOME/.cache/roc/toolchains
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-16-9e9e9e9/.last-use

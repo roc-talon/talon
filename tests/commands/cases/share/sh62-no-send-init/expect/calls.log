@@ -10,11 +10,11 @@ read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/basic-cli/repo.json
 programs gh
 http_get https://api.github.com/repos/roc-lang/basic-cli
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/basic-cli/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/roc-lang/basic-cli/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/00b27ed3b2bb44add4738fe2e9ae72af.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/00b27ed3b2bb44add4738fe2e9ae72af.meta
 write_atomic $PROJECT/i1/main.roc
 env_all
@@ -40,7 +40,7 @@ list_dirs $HOME/.cache/roc/toolchains
 platform
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
@@ -82,7 +82,7 @@ rename $HOME/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.t
 unlock $HOME/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/basic-cli/repo.json
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-08-8c8c8c8","to":"nightly-2026-10-12-2a2a2a2"},"groups":[{"group":"github.com/roc-lang/basic-cli/releases/download/{v}/"}],"hashes":["4oYDdxXzoz3DnHac4i8rR1FuqumnXbDSy9qiN96z18K5"]}
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=18
@@ -156,7 +156,7 @@ db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 queue_rows
 read_files $HOME/.local/share/talon/share.json
 clock
 http_send POST http://127.0.0.1:9/v1/compat timeout=5
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   Talon-Contributor: 0123456789abcdeffedcba9876543210
-  <body> {"rows":[{"hash":"HA","nightly":"nightly-2026-10-14-38a3029","result":"pass","target":"any"},{"hash":"4oYDdxXzoz3DnHac4i8rR1FuqumnXbDSy9qiN96z18K5","nightly":"nightly-2026-10-12-2a2a2a2","result":"pass","target":"any"},{"hash":"4oYDdxXzoz3DnHac4i8rR1FuqumnXbDSy9qiN96z18K5","nightly":"nightly-2026-10-12-2a2a2a2","result":"pass","target":"x64musl"}],"talon_version":"0.0.2"}
+  <body> {"rows":[{"hash":"HA","nightly":"nightly-2026-10-14-38a3029","result":"pass","target":"any"},{"hash":"4oYDdxXzoz3DnHac4i8rR1FuqumnXbDSy9qiN96z18K5","nightly":"nightly-2026-10-12-2a2a2a2","result":"pass","target":"any"},{"hash":"4oYDdxXzoz3DnHac4i8rR1FuqumnXbDSy9qiN96z18K5","nightly":"nightly-2026-10-12-2a2a2a2","result":"pass","target":"x64musl"}],"talon_version":"0.0.3"}

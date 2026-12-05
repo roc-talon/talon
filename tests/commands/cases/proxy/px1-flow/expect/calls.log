@@ -202,12 +202,12 @@ list_dirs $WORK/nocache/roc/toolchains
 list_dirs $WORK/nocache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $WORK/nocache/roc/talon/index/github/roc-lang/nightlies/1.json $WORK/nocache/roc/talon/index/github/roc-lang/nightlies/1.meta
 list_dirs $WORK/nocache/roc/talon/index/github/roc-lang/roc
 programs gh
 http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $WORK/nocache/roc/talon/index/github/roc-lang/roc/1.json $WORK/nocache/roc/talon/index/github/roc-lang/roc/1.meta
 db_query $WORK/nocache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
 db_write $WORK/nocache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4

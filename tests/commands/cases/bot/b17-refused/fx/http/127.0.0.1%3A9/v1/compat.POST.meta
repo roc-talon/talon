@@ -2,6 +2,6 @@ status 403
 header Content-Type: application/json
 header Cache-Control: no-store
 require authorization: Bearer jwt2
-require user-agent: tln/0.0.2
+require user-agent: tln/0.0.3
 require content-type: application/json
 require-none talon-contributor

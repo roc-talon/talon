@@ -11,11 +11,11 @@ read_files C:/AppData/Roaming\talon/config.toml
 list_dirs C:/AppData/Local\roc/toolchains
 read_files C:/AppData/Local\roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic C:/AppData/Local\roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 programs gh
 http_get https://api.github.com/repos/roc-lang/roc/releases/tags/0.1.0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 db_query C:/AppData/Local\roc/talon/compat.db busy_ms=5000 format=1 pinned=1
 db_write C:/AppData/Local\roc/talon/compat.db busy_ms=5000 format=1 pinned=1
 lock C:/AppData/Local\roc/toolchains/0.1.0 nowait: held

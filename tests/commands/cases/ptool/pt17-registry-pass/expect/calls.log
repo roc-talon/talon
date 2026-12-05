@@ -40,7 +40,7 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/EJCeQcXqj5B5aSyHaEQgZdQPmczYGTRM2TD3idqDyR4F/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/80ad776fa793b98a58f65401e9d6e497.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/80ad776fa793b98a58f65401e9d6e497.meta
 random
 list_dirs $HOME/.cache/roc/toolchains

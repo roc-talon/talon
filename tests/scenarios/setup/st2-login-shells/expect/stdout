@@ -1,6 +1,6 @@
 == 1: R-ST18 R-NI14: a fresh install in a home of Ubuntu (.profile sources .bashrc, .bashrc returns when not interactive). One prompt (default Yes) for .profile and .bashrc. No .bash_profile is made.
 == tln setup
-recorded talon 0.0.2 in $WORK/data/talon/tools.json
+recorded talon 0.0.3 in $WORK/data/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)
 PATH: added $HOME/.local/bin to $HOME/.profile, $HOME/.bashrc

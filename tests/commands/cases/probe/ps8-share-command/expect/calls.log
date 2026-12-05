@@ -33,22 +33,22 @@ probes 1
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json
 http_get https://api.github.com/repos/acme/json
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Authorization: Bearer tok1
 write_atomic $HOME/.cache/roc/talon/index/github/acme/json/repo.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts_of=4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq
 platform
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=1
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[],"hashes":["4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq"]}
 read_files $HOME/.local/share/talon/share.json
 http_send POST http://127.0.0.1:9/v1/compat timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   Talon-Contributor: 0123456789abcdeffedcba9876543210
-  <body> {"rows":[{"hash":"4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq","nightly":"nightly-2026-10-14-38a3029","result":"pass","target":"any"}],"talon_version":"0.0.2"}
+  <body> {"rows":[{"hash":"4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq","nightly":"nightly-2026-10-14-38a3029","result":"pass","target":"any"}],"talon_version":"0.0.3"}
 clock
 lock $HOME/.local/share/talon/share.json nowait: held
 read_files $HOME/.local/share/talon/share.json

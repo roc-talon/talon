@@ -9,11 +9,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/x/repo.json
 http_get https://api.github.com/repos/acme/x
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/x/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/x/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -46,7 +46,7 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/7cc36a87acb97460df2f36bc8774f71d.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/7cc36a87acb97460df2f36bc8774f71d.meta
 random
 list_dirs $HOME/.cache/roc/toolchains
@@ -85,11 +85,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/v/repo.json
 http_get https://api.github.com/repos/acme/v
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/v/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/v/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -113,7 +113,7 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.meta
 random
 list_dirs $HOME/.cache/roc/toolchains
@@ -166,11 +166,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/y/repo.json
 http_get https://api.github.com/repos/acme/y
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/y/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/y/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -194,7 +194,7 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/57f43306901ff7c0d0f592fafde7f1c9.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/57f43306901ff7c0d0f592fafde7f1c9.meta
 random
 list_dirs $HOME/.cache/roc/toolchains
@@ -216,7 +216,7 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
@@ -238,11 +238,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/z/repo.json
 http_get https://api.github.com/repos/acme/z
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/z/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/z/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/06fbe3684fff20a54cedb4c71013ff94.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/06fbe3684fff20a54cedb4c71013ff94.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -300,11 +300,11 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/w/repo.json
 http_get https://api.github.com/repos/acme/w
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/w/repo.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/packages/acme/w/releases
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/c5d9487aa60e2c274b83d0988875dc93.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/c5d9487aa60e2c274b83d0988875dc93.meta
 list_dirs $HOME/.cache/roc/talon/x
 list_dirs $HOME/.local/bin
@@ -328,14 +328,14 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 clock
 platform
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=11
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 ask "acme/w 1.0.0 was tested with compiler release nightly-2026-10-11-1a2b3c4. It is not installed.
 

@@ -10,10 +10,10 @@ read_files C:/u1/AppData/Local\talon/tools.json
 read_files C:/u1/AppData/Roaming\talon/config.toml
 list_dirs C:/u1/AppData/Local\roc/talon/index/github/roc-talon/talon
 http_get https://api.github.com/repos/roc-talon/talon/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic C:/u1/AppData/Local\roc/talon/index/github/roc-talon/talon/1.json C:/u1/AppData/Local\roc/talon/index/github/roc-talon/talon/1.meta
 http_get https://api.github.com/repos/roc-talon/talon/commits/v0.3.4
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Accept: application/vnd.github.sha
 list_dirs $HOME/u1\.local\bin
 sha256_file C:/u1/AppData/Local\talon/bin/tln.exe
@@ -90,10 +90,10 @@ read_files C:/u2/AppData/Local\talon/tools.json
 read_files C:/u2/AppData/Roaming\talon/config.toml
 list_dirs C:/u2/AppData/Local\roc/talon/index/github/roc-talon/talon
 http_get https://api.github.com/repos/roc-talon/talon/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic C:/u2/AppData/Local\roc/talon/index/github/roc-talon/talon/1.json C:/u2/AppData/Local\roc/talon/index/github/roc-talon/talon/1.meta
 http_get https://api.github.com/repos/roc-talon/talon/commits/v0.3.4
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Accept: application/vnd.github.sha
 list_dirs $HOME/u2\.local\bin
 sha256_file C:/u2/AppData/Local\talon/bin/tln.exe

@@ -15,7 +15,7 @@ exit 18
 == @roc --version
 exit 0
 == --version
-tln 0.0.2
+tln 0.0.3
 exit 0
 == env:TALON_REGISTRY=direct cache dir
 $HOME/.cache/roc

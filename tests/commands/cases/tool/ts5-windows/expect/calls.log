@@ -10,7 +10,7 @@ read_files C:/AppData/Local\talon/tools.json
 read_files C:/AppData/Roaming\talon/config.toml
 list_dirs C:/AppData/Local\roc/talon/index/github/roc-talon/talon
 http_get https://api.github.com/repos/roc-talon/talon/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic C:/AppData/Local\roc/talon/index/github/roc-talon/talon/1.json C:/AppData/Local\roc/talon/index/github/roc-talon/talon/1.meta
 list_dirs $HOME\.local\bin
 sha256_file C:/AppData/Local\talon/bin/tln.exe

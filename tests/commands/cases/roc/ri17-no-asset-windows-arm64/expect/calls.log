@@ -11,8 +11,8 @@ read_files C:/AppData/Roaming\talon/config.toml
 list_dirs C:/AppData/Local\roc/toolchains
 read_files C:/AppData/Local\roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic C:/AppData/Local\roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 programs gh
 http_get https://api.github.com/repos/roc-lang/roc/releases/tags/0.1.0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3

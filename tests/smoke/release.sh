@@ -23,7 +23,7 @@
 #                   With --from 2 or more, the container NAME must exist.
 #   --from N        The first step (1 to 4). Default: 1.
 #   --to N          The last step (1 to 4). Default: 4.
-#   --version V     The tln version that step 2 expects. Default: 0.0.2.
+#   --version V     The tln version that step 2 expects. Default: 0.0.3.
 #   --mem SIZE      The memory cap of the container. Default: 4g.
 #   --apt "PKG ..." More packages to install as root before step 1. Default:
 #                   none. The default set is: curl ca-certificates.
@@ -46,7 +46,7 @@ keep=0
 name=""
 from=1
 to=4
-want_version=0.0.2
+want_version=0.0.3
 mem=4g
 apt_extra=""
 

@@ -29,7 +29,7 @@ The registry keeps them until you run `tln share forget`, or until their compile
 Open http://127.0.0.1:8/login/device
 Enter the code: WDJB-MJHT
 Talon waits until you approve the code in GitHub.
-tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): D. This is a fault of tln 0.0.2 or a version skew.
+tln: error[internal]: the registry http://127.0.0.1:9 refused the request (/errors/bad-request): D. This is a fault of tln 0.0.3 or a version skew.
 A login ties this machine to your GitHub account.
 The results that this machine sent before move to the account, and the next ones count for it.
 The registry keeps them until you run `tln share forget`, or until their compiler is 12 months old. Then it keeps only the totals.

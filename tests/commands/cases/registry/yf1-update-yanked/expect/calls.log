@@ -23,10 +23,10 @@ read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/confi
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 programs gh
 http_get https://api.github.com/repos/acme/parser
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/parser/repo.json
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.0.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.0, <0.2.0","series":"0.1"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 args
@@ -50,7 +50,7 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/u2/main.roc $PROJECT/u2/talon.toml $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.1.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.0, <0.2.0","series":"0.1"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 args
@@ -73,7 +73,7 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.0.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.0, <0.2.0","series":"0.1"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 args
@@ -96,7 +96,7 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/u2/main.roc $PROJECT/u2/talon.toml $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.1.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.0, <0.2.0","series":"0.1"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 args
@@ -118,9 +118,9 @@ read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/confi
 platform
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 http_send POST http://127.0.0.1:9/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"groups":[{"group":"github.com/acme/json/releases/download/{v}/"},{"group":"github.com/acme/parser/releases/download/{v}/"},{"group":"github.com/acme/pfx/releases/download/{v}/"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}

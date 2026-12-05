@@ -1,5 +1,5 @@
 == setup
-recorded talon 0.0.2 in $HOME/.local/share/talon/tools.json
+recorded talon 0.0.3 in $HOME/.local/share/talon/tools.json
 made $HOME/.local/bin/tln (hard link)
 made $HOME/.local/bin/roc (hard link)
 made $HOME/.local/bin/foo (hard link)

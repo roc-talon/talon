@@ -23,12 +23,12 @@ read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/confi
 list_dirs $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-signals
 programs gh
 http_get https://api.github.com/repos/lukewilliamboswell/roc-signals/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-signals/1.json $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-signals/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/acme/pfx
 programs gh
 http_get https://api.github.com/repos/acme/pfx/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/pfx/1.json $HOME/.cache/roc/talon/index/github/acme/pfx/1.meta
 random
 list_dirs $HOME/.cache/roc/packages

@@ -9,7 +9,7 @@ read_files $HOME/.local/share/talon/tools.json
 read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/talon/index/github/acme/foo
 http_get https://api.github.com/repos/acme/foo/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/foo/1.json $HOME/.cache/roc/talon/index/github/acme/foo/1.meta
 list_dirs $HOME/.local/bin
 sha256_file $HOME/.local/bin/foo
@@ -40,7 +40,7 @@ delete $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.01
 read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
 list_dirs $HOME/.cache/roc/talon/index/github/acme/bar
 http_get https://api.github.com/repos/acme/bar/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/bar/1.json $HOME/.cache/roc/talon/index/github/acme/bar/1.meta
 list_dirs $HOME/.local/bin
 sha256_file $HOME/.local/bin/bar
@@ -64,10 +64,10 @@ list_dirs $HOME/.cache/roc/toolchains
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
 http_get http://127.0.0.1:9/v1/artifacts/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/compat
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 list_dirs $HOME/.cache/roc/toolchains
 clock
 platform
@@ -75,18 +75,18 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 http_get http://127.0.0.1:9/v1/toolchains?after=0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=2
 read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 http_get http://127.0.0.1:9/log/checkpoint
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12
 http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/12
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/12
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/12 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/12 $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
 clock
 platform

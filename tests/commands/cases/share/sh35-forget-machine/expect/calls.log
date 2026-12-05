@@ -3,7 +3,7 @@ env_all
 read_files $HOME/.config/talon/config.toml
 read_files $HOME/.local/share/talon/share.json
 http_send DELETE http://127.0.0.1:9/v1/contributors/me timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Talon-Contributor: 0123456789abcdeffedcba9876543210
 random
 random

@@ -22,20 +22,20 @@ read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/confi
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 programs gh
 http_get https://api.github.com/repos/acme/parser
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/parser/repo.json
 http_send POST https://registry.roc-talon.org/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.0.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.0, <0.2.0","series":"0.1"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 read_files $HOME/.local/share/talon/log/https_registry.roc-talon.org/checkpoint
 http_get https://registry.roc-talon.org/log/checkpoint
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 read_files $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/log/tile/entries/000.p/36 $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/log/tile/0/000.p/36
 http_get_bytes https://registry.roc-talon.org/log/tile/entries/000.p/36
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 http_get_bytes https://registry.roc-talon.org/log/tile/0/000.p/36
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/log/tile/entries/000.p/36 $HOME/.cache/roc/talon/index/registry/https_registry.roc-talon.org/log/tile/0/000.p/36 $HOME/.local/share/talon/log/https_registry.roc-talon.org/checkpoint
 args
 env_all
@@ -58,17 +58,17 @@ read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/confi
 list_dirs $HOME/.cache/roc/talon/index/github/acme/json
 programs gh
 http_get https://api.github.com/repos/acme/json/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/json/1.json $HOME/.cache/roc/talon/index/github/acme/json/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/acme/parser
 programs gh
 http_get https://api.github.com/repos/acme/parser/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/parser/1.json $HOME/.cache/roc/talon/index/github/acme/parser/1.meta
 list_dirs $HOME/.cache/roc/talon/index/github/acme/pfx
 programs gh
 http_get https://api.github.com/repos/acme/pfx/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/acme/pfx/1.json $HOME/.cache/roc/talon/index/github/acme/pfx/1.meta
 random
 list_dirs $HOME/.cache/roc/packages
@@ -92,7 +92,7 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/u1/main.roc $PROJECT/u1/talon.toml $HOME/.config/talon/config.toml
 read_files $HOME/.cache/roc/talon/index/github/acme/json/repo.json $HOME/.cache/roc/talon/index/github/acme/parser/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
 http_send POST https://registry.roc-talon.org/v1/closure timeout=20
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
   Content-Type: application/json
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.0.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.0, <0.2.0","series":"0.1"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 read_files $HOME/.local/share/talon/log/https_registry.roc-talon.org/checkpoint

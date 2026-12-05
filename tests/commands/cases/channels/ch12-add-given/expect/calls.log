@@ -14,5 +14,5 @@ list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/someone/two-prefixes-b
 programs gh
 http_get https://api.github.com/repos/someone/two-prefixes-b/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME/.cache/roc/talon/index/github/someone/two-prefixes-b/1.json $HOME/.cache/roc/talon/index/github/someone/two-prefixes-b/1.meta

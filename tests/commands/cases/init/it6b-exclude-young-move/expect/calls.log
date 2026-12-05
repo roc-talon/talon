@@ -10,7 +10,7 @@ read_files $HOME6/.config/talon/config.toml
 list_dirs $HOME6/.cache/roc/talon/index/github/acme/pfv
 programs gh
 http_get https://api.github.com/repos/acme/pfv/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME6/.cache/roc/talon/index/github/acme/pfv/1.json $HOME6/.cache/roc/talon/index/github/acme/pfv/1.meta
 random
 list_dirs $HOME6/.cache/roc/packages
@@ -40,7 +40,7 @@ platform
 list_dirs $HOME6/.cache/roc/talon/index/github/roc-lang/nightlies
 programs gh
 http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 write_atomic $HOME6/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME6/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME6/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
 db_write $HOME6/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6

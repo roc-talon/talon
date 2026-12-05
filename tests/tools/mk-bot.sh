@@ -14,7 +14,7 @@ T=nightly-2026-10-29-aaaaaaa
 N2=nightly-2026-10-20-bbbbbbb
 H9=127.0.0.1%3A9
 H8=127.0.0.1%3A8
-UA="  User-Agent: tln/0.0.2"
+UA="  User-Agent: tln/0.0.3"
 RD="  Cache-Control: no-cache"
 TOKEN_REQ="http_send GET http://127.0.0.1:8/token?api-version=2.0&audience=http%3A%2F%2F127.0.0.1%3A9 timeout=20
   Authorization: bearer req1"
@@ -50,19 +50,19 @@ route() {
 artifact_json() {
     echo "{\"artifact\":{\"deps\":[],\"exposed\":[\"Json\"],\"hash\":\"$1\",\"kind\":\"package\",\"platform_hash\":null,\"roc_pin\":null,\"size\":222,\"target_names\":[]},\"releases\":[{\"log_index\":3,\"hash\":\"$1\",\"group\":\"github.com/acme/json/releases/download/{v}\",\"series\":\"2\",\"version\":\"2.1.0\",\"url\":\"https://github.com/acme/json/releases/download/2.1.0/$1.tar.zst\",\"tag\":\"2.1.0\",\"roc_version\":null,\"repo\":\"acme/json\",\"published_at\":1792065600000,\"yanked\":false,\"yank_reason\":null,\"withdrawn\":null,\"provenance\":[\"oidc\"]}],\"repos\":[]}"
 }
-artifact() { route "artifacts/$1" 200 "$(artifact_json "$1")" 'require-none authorization' 'require user-agent: tln/0.0.2'; }
+artifact() { route "artifacts/$1" 200 "$(artifact_json "$1")" 'require-none authorization' 'require user-agent: tln/0.0.3'; }
 # unit_doc <hash> <compiler> <outcome>: the stdout of `tln probe --json` for a unit check.
 unit_doc() { echo "{\"schema\":1,\"command\":\"probe\",\"ok\":true,\"data\":{\"kind\":\"unit\",\"hash\":\"$1\",\"label\":\"acme/json 2.1.0\",\"compiler\":\"$2\",\"outcome\":\"$3\",\"modules\":[],\"probes\":1},\"error\":null}"; }
 # jobs <line>...: the lines of fx/jobs. The curl rule is first: the other rules name a hash, and a curl job has the hash too.
 TAB=$(printf '\t')
-WRITE_REQ=('require user-agent: tln/0.0.2' 'require content-type: application/json' 'require-none talon-contributor')
+WRITE_REQ=('require user-agent: tln/0.0.3' 'require content-type: application/json' 'require-none talon-contributor')
 sweep_body() { echo "{\"log_size\":8,\"members\":3,\"missing\":[$1],\"sweep\":null}"; }
-put_route() { route "toolchains/$T.PUT" "$1" '{"toolchains":[{"tag":"nightly-2026-10-29-aaaaaaa","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-29-aaaaaaa.tar.gz","sha256":"0000000000000000000000000000000000000000000000000000000000000000","size":123,"published_at":1792065600000,"log_index":7}]}' "require authorization: Bearer jwt1" 'require user-agent: tln/0.0.2' 'require-none content-type'; }
+put_route() { route "toolchains/$T.PUT" "$1" '{"toolchains":[{"tag":"nightly-2026-10-29-aaaaaaa","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-29-aaaaaaa.tar.gz","sha256":"0000000000000000000000000000000000000000000000000000000000000000","size":123,"published_at":1792065600000,"log_index":7}]}' "require authorization: Bearer jwt1" 'require user-agent: tln/0.0.3' 'require-none content-type'; }
 PUTLINES="http_send PUT http://127.0.0.1:9/v1/toolchains/$T timeout=20
 $UA
   Authorization: Bearer jwt1"
-audit_route() { route 'compat_hints%3Faudit=200' 200 "$1" 'require user-agent: tln/0.0.2' 'require cache-control: no-cache' 'require-none authorization'; }
-sweeps_route() { route "sweeps/$T" 200 "$1" 'require user-agent: tln/0.0.2' 'require cache-control: no-cache' 'require-none authorization'; }
+audit_route() { route 'compat_hints%3Faudit=200' 200 "$1" 'require user-agent: tln/0.0.3' 'require cache-control: no-cache' 'require-none authorization'; }
+sweeps_route() { route "sweeps/$T" 200 "$1" 'require user-agent: tln/0.0.3' 'require cache-control: no-cache' 'require-none authorization'; }
 GET_SWEEPS="http_get http://127.0.0.1:9/v1/sweeps/$T
 $UA
 $RD"
@@ -192,9 +192,9 @@ printf '%s\n' "put $T: known" "sweep $T: 0 of 3 members to probe" "posted $T: 0 
 
 # ---------------------------------------------------------------- round 2 (Design Q566 to Q578, Registry R-MX18)
 # Helpers with the tag and the token as arguments.
-put_route_t() { route "toolchains/$1.PUT" "$2" "{\"toolchains\":[{\"tag\":\"$1\",\"target\":\"linux_x86_64\",\"asset_name\":\"roc_nightly-linux_x86_64-x.tar.gz\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"size\":123,\"published_at\":1792065600000,\"log_index\":7}]}" "require authorization: Bearer $3" 'require user-agent: tln/0.0.2' 'require-none content-type'; }
+put_route_t() { route "toolchains/$1.PUT" "$2" "{\"toolchains\":[{\"tag\":\"$1\",\"target\":\"linux_x86_64\",\"asset_name\":\"roc_nightly-linux_x86_64-x.tar.gz\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"size\":123,\"published_at\":1792065600000,\"log_index\":7}]}" "require authorization: Bearer $3" 'require user-agent: tln/0.0.3' 'require-none content-type'; }
 putlines_t() { printf '%s\n' "http_send PUT http://127.0.0.1:9/v1/toolchains/$1 timeout=20" "$UA" "  Authorization: Bearer $2"; }
-sweeps_route_t() { route "sweeps/$1" 200 "$2" 'require user-agent: tln/0.0.2' 'require cache-control: no-cache' 'require-none authorization'; }
+sweeps_route_t() { route "sweeps/$1" 200 "$2" 'require user-agent: tln/0.0.3' 'require cache-control: no-cache' 'require-none authorization'; }
 get_sweeps_t() { printf '%s\n' "http_get http://127.0.0.1:9/v1/sweeps/$1" "$UA" "$RD"; }
 work_body() { echo "{\"log_size\":$1,\"members\":$2,\"missing\":[$3],\"sweep\":$4}"; }
 sweep_row() { echo "{\"nightly\":\"$1\",\"target\":\"any\",\"time\":1767225609000,\"upto_log_index\":$2}"; }
@@ -211,7 +211,7 @@ newcase b7-no-release 'R-MX18 R-MX4 R-AP2 R-MX17 R-MX1 (slice 223, Q566): 1 miss
 token 1 jwt1
 put_route 201
 sweeps_route "$(sweep_body "\"$HA\"")"
-route "artifacts/$HA" 200 "$(artifact_json $HA | sed 's/"withdrawn":null/"withdrawn":1792065700000/')" 'require user-agent: tln/0.0.2'
+route "artifacts/$HA" 200 "$(artifact_json $HA | sed 's/"withdrawn":null/"withdrawn":1792065700000/')" 'require user-agent: tln/0.0.3'
 audit_route '{"pairs":[]}'
 {
     printf '%s\n' args env_all "$TOKEN_REQ" "$PUTLINES" "$GET_SWEEPS"
@@ -229,7 +229,7 @@ token 1 jwt1; token 2 jwt2; token 3 jwt3; token 4 jwt4
 mkdir -p "$C/fx/http/$GH"
 f=$C/fx/http/$GH/releases%3Fper_page=7
 w "$f" "[$(gh_item $T),$(gh_item latest),$(gh_item $T2),$(gh_item $T1)]"
-printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/0.0.2' 'require-none authorization' > "$f.meta"
+printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/0.0.3' 'require-none authorization' > "$f.meta"
 put_route_t $T1 200 jwt1; put_route_t $T2 200 jwt2; put_route_t $T 200 jwt3
 sweeps_route_t $T1 "$(work_body 8 3 "" "$(sweep_row $T1 8)")"
 sweeps_route_t $T2 "$(work_body 8 3 "" "$(sweep_row $T2 8)")"
@@ -318,7 +318,7 @@ token 1 jwt1
 for n in "" .2 .3 .4; do
     f=$C/fx/http/$H9/v1/toolchains/$T.PUT$n
     mkdir -p "$(dirname "$f")"; : > "$f"
-    printf '%s\n' 'error timeout' 'require authorization: Bearer jwt1' 'require user-agent: tln/0.0.2' 'require-none content-type' > "$f.meta"
+    printf '%s\n' 'error timeout' 'require authorization: Bearer jwt1' 'require user-agent: tln/0.0.3' 'require-none content-type' > "$f.meta"
 done
 {
     printf '%s\n' args env_all "$TOKEN_REQ" "$PUTLINES" "sleep 2000" "$PUTLINES" "sleep 8000" "$PUTLINES" "sleep 30000" "$PUTLINES"
@@ -334,7 +334,7 @@ put_route 201
 sweeps_route "$(work_body 8 3 "\"$HA\"" null)"
 f=$C/fx/http/$H9/v1/sweeps/$T.2
 w "$f" "$(work_body 9 3 "\"$HA\",\"$HB\"" null)"
-printf '%s\n' 'status 200' 'header Content-Type: application/json' 'header Cache-Control: no-store' 'require user-agent: tln/0.0.2' 'require cache-control: no-cache' 'require-none authorization' > "$f.meta"
+printf '%s\n' 'status 200' 'header Content-Type: application/json' 'header Cache-Control: no-store' 'require user-agent: tln/0.0.3' 'require cache-control: no-cache' 'require-none authorization' > "$f.meta"
 artifact $HA; artifact $HB
 audit_route '{"pairs":[]}'
 route compat.POST 422 "$(problem sweep-incomplete 422)" 'require authorization: Bearer jwt2' "${WRITE_REQ[@]}"
@@ -369,7 +369,7 @@ put_route_t $T 201 jwt1; put_route_t $T3 200 jwt4
 sweeps_route_t $T "$(work_body 8 3 "\"$HA\"" null)"
 f=$C/fx/http/$H9/v1/sweeps/$T.2
 w "$f" "$(work_body 9 3 "\"$HA\",\"$HB\"" null)"
-printf '%s\n' 'status 200' 'header Content-Type: application/json' 'header Cache-Control: no-store' 'require user-agent: tln/0.0.2' 'require cache-control: no-cache' 'require-none authorization' > "$f.meta"
+printf '%s\n' 'status 200' 'header Content-Type: application/json' 'header Cache-Control: no-store' 'require user-agent: tln/0.0.3' 'require cache-control: no-cache' 'require-none authorization' > "$f.meta"
 sweeps_route_t $T3 "$(work_body 8 3 "" "$(sweep_row $T3 8)")"
 artifact $HA; artifact $HB
 audit_route '{"pairs":[]}'
@@ -489,7 +489,7 @@ newcase b22-read-retry 'R-AP34 R-AP39 R-MX18 (slice 223, Q594): as b2, but the f
 token 1 jwt1; token 2 jwt2
 put_route 200
 read_answer "sweeps/$T" 1 503 busy
-route "sweeps/$T.2" 200 "$(sweep_body "")" 'require user-agent: tln/0.0.2' 'require cache-control: no-cache' 'require-none authorization'
+route "sweeps/$T.2" 200 "$(sweep_body "")" 'require user-agent: tln/0.0.3' 'require cache-control: no-cache' 'require-none authorization'
 audit_route '{"pairs":[]}'
 route compat.POST 200 '{"written":0}' 'require authorization: Bearer jwt2' "${WRITE_REQ[@]}"
 {
@@ -567,7 +567,7 @@ newcase b27-list-no-nightly 'R-MX18 R-MX1 (slice 223, Q596): no operand. The Git
 mkdir -p "$C/fx/http/$GH"
 f=$C/fx/http/$GH/releases%3Fper_page=7
 w "$f" "[$(for i in 0 1 2 3 4 5 6; do gh_item "v1.$i"; done | paste -sd, -)]"
-printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/0.0.2' 'require-none authorization' > "$f.meta"
+printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/0.0.3' 'require-none authorization' > "$f.meta"
 printf '%s\n' args env_all "$GH_LINES" > "$C/expect/calls.log"
 w "$C/expect/exit" 15
 : > "$C/expect/stdout"

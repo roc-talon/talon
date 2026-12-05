@@ -24,7 +24,7 @@ read_files $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 programs gh
 http_get https://api.github.com/repos/roc-lang/roc/releases/tags/0.1.0
-  User-Agent: tln/0.0.2
+  User-Agent: tln/0.0.3
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=1
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=1
 lock $HOME/.cache/roc/toolchains/0.1.0 nowait: held
