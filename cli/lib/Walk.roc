@@ -26,11 +26,11 @@ Walk :: [].{
 	## `file` and `entries` are the project file (absolute) and its header entries (`Locked.rows` without the `roc` entry, as `Closure.Entry`). `known` are nodes that the command read already (the facts of the pick), or `[]`.
 	## Slice 206 (R-AL8 source 2, R-AL9): `index` is the index of the run. With `Answer`, a level reads the facts of an id whose hash has a record in the answer from the record (`Gather.facts!`): no fetch and no read for it. The walk asks only for the winners (R-AL9), so a record of a version that does not win is never read.
 	## The result has `nodes`: `known` and every node that this call read, so a second member does not read them again.
-	run! : Fx, { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, index : ClosureIndex.Source, file : Str, entries : List(Closure.Entry), known : List(Closure.Node), leaf ?: Bool } => Try({ walked : Closure.Walked, nodes : List(Closure.Node), gone : List(Str) }, Fail)
-	run! = |fx, facts| walk!(fx, { roots: facts.roots, net: facts.net, offline: facts.offline, selected: facts.selected, none: facts.none, index: facts.index, file: facts.file, entries: facts.entries, known: facts.known, leaf: facts.?leaf ?? Bool.False }, facts.known, [])
+	run! : Fx, { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, index : ClosureIndex.Source, file : Str, entries : List(Closure.Entry), known : List(Closure.Node), leaf ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } } => Try({ walked : Closure.Walked, nodes : List(Closure.Node), gone : List(Str) }, Fail)
+	run! = |fx, facts| walk!(fx, { roots: facts.roots, net: facts.net, offline: facts.offline, selected: facts.selected, none: facts.none, index: facts.index, file: facts.file, entries: facts.entries, known: facts.known, leaf: facts.?leaf ?? Bool.False, wait: facts.?wait ?? { quiet: Bool.True, json: Bool.False, bird: Bool.False, env: [] } }, facts.known, [])
 }
 
-Facts : { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, index : ClosureIndex.Source, file : Str, entries : List(Closure.Entry), known : List(Closure.Node), leaf : Bool }
+Facts : { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, index : ClosureIndex.Source, file : Str, entries : List(Closure.Entry), known : List(Closure.Node), leaf : Bool, wait : { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } }
 
 # Steps 1 to 4: `Closure.step`, then the levels that it asks for, until it is done.
 walk! : Fx, Facts, List(Closure.Node), List(Str) => Try({ walked : Closure.Walked, nodes : List(Closure.Node), gone : List(Str) }, Fail)
@@ -48,7 +48,7 @@ walk! = |fx, facts, nodes, gone| match Closure.step({ file: facts.file, entries:
 level! : Fx, Facts, List(Str), List(Str) => Try({ nodes : List(Closure.Node), gone : List(Str) }, Fail)
 level! = |fx, facts, ids, gone| {
 	asked = ids.keep_if(|id| !gone.contains(id))
-	attempt = Gather.facts!(fx, { roots: facts.roots, net: facts.net, offline: facts.offline, selected: facts.selected, none: facts.none, index: facts.index }, asked)
+	attempt = Gather.facts!(fx, { roots: facts.roots, net: facts.net, offline: facts.offline, selected: facts.selected, none: facts.none, index: facts.index, wait: facts.wait }, asked)
 	got = match attempt {
 		Ok(found) => found
 		Err(fail) => match Fetch.gone_url(fail) {

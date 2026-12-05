@@ -43,7 +43,7 @@ L2Harness :: [].{
 		# Slice 003
 		fx.out!("http_get: ${Str.inspect(fx.http_get!({ url: "https://api.example.com/x?page=2", headers: [("A", "1")] }))}\n")
 		fx.out!("programs: ${Str.inspect(fx.programs!(["curl", "wget"]))}\n")
-		fx.out!("spawn_all: ${Str.inspect(fx.spawn_all!({ jobs: [{ argv: ["tool", "a"], cwd: Err(Inherit) }, { argv: ["other"], cwd: Ok(cwd) }], limit: 8 }))}\n")
+		fx.out!("spawn_all: ${Str.inspect(fx.spawn_all!({ jobs: [{ argv: ["tool", "a"], cwd: Err(Inherit) }, { argv: ["other"], cwd: Ok(cwd) }], limit: 8, watch: Err(None) }))}\n")
 		fx.out!("rename: ${Str.inspect(fx.rename!({ from: "${cwd}/in.txt", to: "${cwd}/renamed.txt" }))}\n")
 		fx.out!("rename refused: ${Str.inspect(fx.rename!({ from: "${cwd}/renamed.txt", to: "${cwd}/refused" }))}\n")
 		fx.out!("make_dirs: ${Str.inspect(fx.make_dirs!(["${cwd}/new/deep"]))}\n")

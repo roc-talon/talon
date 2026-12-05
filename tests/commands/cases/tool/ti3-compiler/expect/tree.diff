@@ -96,7 +96,7 @@
 +main! = |_args| Ok({})
 --- home/.cache/roc/talon/compat.tsv
 +++ home/.cache/roc/talon/compat.tsv
-@@ -1,6 +1,40 @@
+@@ -1,6 +1,36 @@
  format	1
 -fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-14-38a3029	x64musl	fail		ecddc5cc8b779664cd9e82d8e85a1ee4b3ad4e4e04c3ba954e8a0005ec6bddfc
 -fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-12-2664a27	x64musl	pass		ecddc5cc8b779664cd9e82d8e85a1ee4b3ad4e4e04c3ba954e8a0005ec6bddfc
@@ -106,10 +106,6 @@
 +fact	4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d	nightly-2026-10-12-2664a27	any	pass		
 +fact	4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d	nightly-2026-10-14-38a3029	any	fail	main.roc	
  fact	5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t	nightly-2026-10-14-38a3029	any	pass		
-+fact	6W2D9afnadgfSzQxdi8zWbY9E1SdUcJPV5YkfVarRSAh	nightly-2026-10-01-bbbbbbb	any	fail	main.roc	
-+fact	6W2D9afnadgfSzQxdi8zWbY9E1SdUcJPV5YkfVarRSAh	nightly-2026-10-05-aaaaaaa	any	fail	main.roc	
-+fact	6W2D9afnadgfSzQxdi8zWbY9E1SdUcJPV5YkfVarRSAh	nightly-2026-10-12-2664a27	any	fail	main.roc	
-+fact	6W2D9afnadgfSzQxdi8zWbY9E1SdUcJPV5YkfVarRSAh	nightly-2026-10-14-38a3029	any	fail	main.roc	
 +fact	BgpBZCTSZxetcjJtSskqJkeCDBCQ7DLTy3wBpQTPUd2H	nightly-2026-10-01-bbbbbbb	any	fail	Util.roc,main.roc	
 +fact	BgpBZCTSZxetcjJtSskqJkeCDBCQ7DLTy3wBpQTPUd2H	nightly-2026-10-05-aaaaaaa	any	fail	main.roc	
 +fact	BgpBZCTSZxetcjJtSskqJkeCDBCQ7DLTy3wBpQTPUd2H	nightly-2026-10-12-2664a27	any	fail	Util.roc,main.roc	

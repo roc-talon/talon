@@ -1,0 +1,2 @@
+R-DA11 R-DA14 (slice 294, Design Q699). The world of d1-download-line; the whole download is done at 500 ms: no frame (under 1 s), but the end line `✓ roc 0.1.0  95.0 MB  0.5 s` is printed after the sha256 check, in the place of the answer line.
+Red today: the answer line on stderr, no end line.

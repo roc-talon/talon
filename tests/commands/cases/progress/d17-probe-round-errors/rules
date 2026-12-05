@@ -1,0 +1,2 @@
+R-DA14 R-DA13 R-P2 (slice 294, Design Q700). The world of progress/d16-probe-round, with the unit check on 0.1.0 that finds errors (fx/units: exit 1, tests/fixtures/check/out/unit-fail.stderr). A check that finds errors is a wait that ended (Q700): the same display as d16 (the frames at 1.5 s and 3.1 s, the final line `✓ checked acme/json 2.1.0 on 2 compilers  3.1 s`), and no erase. stdout as before: the range is 0.1.1 .. 0.1.1.
+Red today: no frame, no final line.

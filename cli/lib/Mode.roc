@@ -34,7 +34,7 @@ Mode := [Interactive, NonInteractive, NeedsTty].{
 
 	## Gives `Interactive` or `NonInteractive` for `NeedsTty`: `Interactive` only when stdin
 	## and stderr are both a terminal (R-NR1). Any other mode stays as it is.
-	with_tty : Mode, { stdin : Bool, stderr : Bool } -> Mode
+	with_tty : Mode, { stdin : Bool, stderr : Bool, .. } -> Mode
 	with_tty = |mode, tty| match mode {
 		NeedsTty => if (tty.stdin and tty.stderr) Interactive else NonInteractive
 		other => other

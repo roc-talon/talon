@@ -1,0 +1,2 @@
+# One row for each build: acme/yy with nightly-2026-10-16-9e9e9e9 (the registry pass) passes.
+0	../fixtures/check/out/build-pass.stdout	-	file:{out}

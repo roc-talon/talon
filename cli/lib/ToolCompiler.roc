@@ -1,3 +1,4 @@
+import records.Closure as Wire
 import Answer
 import BuildSkip
 import Compiler
@@ -5,12 +6,14 @@ import Consent
 import Db
 import Facts
 import Fail
+import Matrix
 import Mode
 import Pin
 import Probe
 import Prompt
 import Roots
 import Text
+import ToolBin
 import ToolInstall
 import Toolchain
 
@@ -40,7 +43,8 @@ ToolCompiler :: [].{
 	## What the compiler step knows (the facts of the steps 2 to 8 of `ToolFlow`). `bundle` is the hash of the app bundle (the source of the tool, R-T10). `hashes` are the hashes of the release URL entries of the header, in header order (D13 of slice 046: the platform first).
 	## `pf` is the hash of the platform (`Err(None)` for a path entry or a foreign URL: then the build has no key, `BuildSkip.pf_hash`). `roc` is `--roc`. `timeout` is `probe.timeout` in seconds (R-T18: `Probe.settings` of `config.toml`).
 	## Slice 079 (R-T30, Q-A1): `selected` is the compiler that the command selects (`Fetch.selected`, `ToolBuild.Facts.selected`: the `default-roc` of `config.toml`), `""` for none. The try of R-T30 step 3 starts with it, when it is installed.
-	Run : { env : List((Str, Str)), roots : Roots, now : U64, target : Str, name : Str, version : Str, bundle : Str, pin : Try(Str, [NoPin]), pf : Try(Str, [None]), hashes : List(Str), roc : [Auto, Pinned, Installed], timeout : U64, selected : Str }
+	## Slice 296 (R-T30 step 2, R-AP4): `origin` is the registry that `GET /v1/artifacts/{bundle}/compat` goes to (`Registry.base` form). `Err(None)`: no request (`direct`, `--offline`, or a command that has no registry facts).
+	Run : { env : List((Str, Str)), roots : Roots, now : U64, target : Str, name : Str, version : Str, bundle : Str, pin : Try(Str, [NoPin]), pf : Try(Str, [None]), hashes : List(Str), roc : [Auto, Pinned, Installed], timeout : U64, selected : Str, origin : Try(Str, [None]) }
 
 	## What one build of a release gave (the build of the `roc build` probe of `ToolFlow.attempt!`): the class of the result, its errors (`Probe.errors`) and the paths of the attempt (`ToolInstall.layout`: the output is in `layout.output`).
 	Attempt : { class : Probe.Class, errors : List(Probe.Err), layout : ToolInstall.Layout }
@@ -85,21 +89,92 @@ ToolCompiler :: [].{
 		Err(None) => []
 	}
 
+	## Slice 296 (Design Q698, R-T30 step 2): the keys of the one `db_query!` of step 2, so that a local fail or crash of the tool on any target excludes the release (`known`, `tryable`): `evidence_keys` (the build keys on `target`, rank 1), then
+	## the build keys on each other target of `ToolBin.all_targets` (the 5 host targets of a build fact, `BuildSkip.target`), then for each id the check key of the app bundle (`bundle`, the id, `any`). No platform hash: only the check keys.
+	known_keys : { pf : Try(Str, [None]), target : Str, ids : List(Str), bundle : Str } -> List(Db.Key)
+	known_keys = |facts| {
+		others = ToolBin.all_targets.keep_if(|t| t != facts.target)
+		builds = [facts.target].concat(others).join_map(|target| ToolCompiler.evidence_keys({ pf: facts.pf, target, ids: facts.ids }))
+		builds.concat(facts.ids.map(|id| { hash: facts.bundle, nightly: id, target: "any" }))
+	}
+
 	## R-T13, R-T17 (D-E1, D-E2): the release that has a recorded pass for this closure, or none. `ids` are the `candidates`. The first id, in that order, for which `BuildSkip.decide` says `Skip` is the result: a row of the key (platform hash, id, target) with the
 	## `closure` of `digest` and the outcome `Pass`, and no `Fail`, `Hang` or `Crash` row of that digest. A check row, a row of another digest, of another id or of another target never counts. `facts` are the rows that the query for `evidence_keys` gave.
 	evidence : { ids : List(Str), pf : Try(Str, [None]), target : Str, digest : Str, facts : List(Db.Fact) } -> Try(Str, [None])
-	evidence = |run| match run.pf {
-		Err(None) => Err(None)
-		Ok(hash) => {
-			recorded = |id| match BuildSkip.decide({ facts: run.facts, key: { hash, nightly: id, target: run.target }, digest: run.digest }) {
-				Skip => Bool.True
-				Build => Bool.False
-			}
-			match run.ids.find_first(recorded) {
-				Ok(id) => Ok(id)
-				Err(_) => Err(None)
+	evidence = |run| match run.ids.find_first(|id| recorded({ pf: run.pf, target: run.target, digest: run.digest, facts: run.facts }, id)) {
+		Ok(id) => Ok(id)
+		Err(_) => Err(None)
+	}
+
+	## Slice 296 (Design Q696, Q698; R-T30 step 2, R-T13, R-T17, R-T21; Resolution 3 R-EF1, R-EF3; Registry R-AP4): the candidates of R-T30 step 2, in the order of the builds. `ids` are the `candidates_for` (R-T17 order). `pf`, `target`, `digest` and
+	## `facts` are those of `evidence`; `facts` also holds the check rows of the app bundle (hash `bundle`, target `any`). `registry` is the answer of R-AP4 for `bundle` (`Err(None)`: no answer). The groups, each in the order of `ids`:
+	##
+	## | # | Group | Rule |
+	## | --- | --- | --- |
+	## | 1 | `Local`: `BuildSkip.decide` says `Skip` for the key (platform hash, id, `target`) and `digest` (the test of `evidence`) | R-T13, rank 1 |
+	## | 2 | `Registry`: not in group 1, and the rank 2 fact of (`bundle`, id, `target`) after R-EF3 (`Matrix.rows` with the ids as D, then `Matrix.real`: a `bot` row wins) is a `Pass`; or the pair has no run and its hints (`Matrix.shared`) have a pass count and no fail or crash count | R-T30, Q698 |
+	##
+	## An id with a local fail of the tool (`local_fail`) is in no group, whatever the registry says (Q698).
+	known : { ids : List(Str), pf : Try(Str, [None]), target : Str, digest : Str, facts : List(Db.Fact), bundle : Str, registry : Try({ runs : List(Wire.Run), hints : List(Wire.Hint) }, [None]) } -> List({ id : Str, rank : [Local, Registry] })
+	known = |run| {
+		open = run.ids.keep_if(|id| !local_fail({ pf: run.pf, digest: run.digest, facts: run.facts, bundle: run.bundle }, id))
+		local = open.keep_if(|id| recorded({ pf: run.pf, target: run.target, digest: run.digest, facts: run.facts }, id))
+		shared = match run.registry {
+			Err(None) => []
+			Ok(answer) => {
+				domain = run.ids.map(|id| { id, published_at: 0, asset: Err(NoAsset) })
+				rows = Matrix.rows({ runs: answer.runs, nearest: [], domain }).keep_if(|r| r.hash == run.bundle and r.target == run.target)
+				facts = Matrix.real({ local: [], rows })
+				has_run = |id| facts.any(|f| Pin.same_id(f.nightly, id))
+				passed = |id| facts.any(|f| Pin.same_id(f.nightly, id) and f.outcome == Pass)
+				hinted = |id| match Matrix.shared({ hints: answer.hints, hash: run.bundle, nightly: id, target: run.target }) {
+					Ok(h) => h.pass_count > 0 and h.fail_count == 0 and h.crash_count == 0
+					Err(None) => Bool.False
+				}
+				open.keep_if(|id| !local.contains(id) and (passed(id) or (!has_run(id) and hinted(id))))
 			}
 		}
+		local.map(|id| { id, rank: Local }).concat(shared.map(|id| { id, rank: Registry }))
+	}
+
+	## Slice 296 (Design Q698; R-T30 step 3, R-NI8, R-T16): the installed releases that step 3 names and tries, in every mode (option 2, `--roc installed`, non-interactive step 3): the `ids` with no local fail of the tool (`local_fail`: a `fail` or a
+	## `crash` of a check of the bundle or of a build of the closure, on any target; a `hang` stays, R-RC3), in the order of `ids`.
+	tryable : { ids : List(Str), pf : Try(Str, [None]), digest : Str, facts : List(Db.Fact), bundle : Str } -> List(Str)
+	tryable = |run| run.ids.keep_if(|id| !local_fail({ pf: run.pf, digest: run.digest, facts: run.facts, bundle: run.bundle }, id))
+
+	## Slice 296 (Design Q696; R-NI8, R-T14, R-T15, R-T17, R-T30, R-NR2, R-NR6): the question of interactive mode, before any build. `installed` are the releases of `tryable`: the question orders them with `candidates_for` (the line of the pin first,
+	## newer first) and drops a local build. Options 1 (download the pin, the default), 2 (only when a release is left: `Try the installed compilers: <id>, <id>`) and 3 (cancel). The other fields are those of `prompt`. The texts of option 2 are proposals (TW24).
+	##
+	## | Field | Text |
+	## | --- | --- |
+	## | `answer_line` | `Option(1)`: as `prompt`. `Option(2)`: `trying_line` of the count. Any other answer: `cancelled` |
+	question : { name : Str, version : Str, pin : Str, size : U64, installed : List(Str), becomes_default : Bool } -> Prompt
+	question = |facts| {
+		size = Toolchain.size_text(facts.size)
+		ids = ToolCompiler.candidates_for({ installed: facts.installed, pin: Ok(facts.pin) })
+		default_line = if (facts.becomes_default) "\nIt becomes the default compiler." else ""
+		try_line = if (ids.is_empty()) "" else "  2) Try the installed compilers: ${Str.join_with(ids, ", ")}\n"
+		Prompt.{
+			id: "tool-compiler",
+			kind: Required(["--roc pinned", "--roc installed", "TALON_AUTO_INSTALL=yes"]),
+			shape: Options(3),
+			default: Option(1),
+			question: "${facts.name} ${facts.version} was tested with compiler release ${facts.pin}. It is not installed.${default_line}\n\n  1) Download ${facts.pin} (${size})    [default]\n${try_line}  3) Cancel\n\nSelect an option",
+			subject: "the compiler ${facts.pin}",
+			answer_line: |answer| match answer {
+				Option(1) => "downloading ${facts.pin} (${size})${if (facts.becomes_default) ", the default compiler" else ""}"
+				Option(2) => ToolCompiler.trying_line(ids.len())
+				_ => "cancelled"
+			},
+		}
+	}
+
+	## Slice 296 (R-NI8): is the answer one of the options that `question` shows? Options 1 and 3; option 2 only when `installed` has a release to try (a local build is never tried). Any other answer: the command asks again.
+	question_allowed : { answer : Answer, installed : List(Str) } -> Bool
+	question_allowed = |facts| match facts.answer {
+		Option(1) | Option(3) => Bool.True
+		Option(2) => !ToolCompiler.candidates(facts.installed).is_empty()
+		_ => Bool.False
 	}
 
 	## R-T30 step 3, R-T17, Q-A1 (slice 079): the installed releases that the try runs, in the order of the try. `ids` are the `candidates` (R-T17 order: newer before older, no local build). `selected` is the compiler that the command selects (`""` for none).
@@ -240,6 +315,11 @@ ToolCompiler :: [].{
 	declined : Str -> Fail
 	declined = |pin| Fail.new(Consent, "the compiler ${pin} is not installed. Nothing was downloaded and nothing was built. Run: tln roc install ${pin}, pass --roc pinned, or set TALON_AUTO_INSTALL=yes.")
 
+	## Slice 296 (R-NI8 option 3, Design Q698): the cancel of the question after a build was tried in this command (a failed step 2 build, or a build of option 2). Kind `Consent` (exit 13): `the compiler <pin> is not installed. Nothing was downloaded.
+	## Run: tln roc install <pin>, pass --roc pinned, or set TALON_AUTO_INSTALL=yes.`
+	declined_after_build : Str -> Fail
+	declined_after_build = |pin| Fail.new(Consent, "the compiler ${pin} is not installed. Nothing was downloaded. Run: tln roc install ${pin}, pass --roc pinned, or set TALON_AUTO_INSTALL=yes.")
+
 	## R-T13: the line on stderr when the build uses a release that is not the pin (an evidence pass, or option 2). The text of the design: `built with <id> (pin: <pin>)`.
 	built_line : { id : Str, pin : Str } -> Str
 	built_line = |facts| "built with ${facts.id} (pin: ${facts.pin})"
@@ -320,3 +400,27 @@ ToolCompiler :: [].{
 		}
 	}
 }
+
+# R-T13 (D-E1): does the release `id` have a recorded build pass for the closure (`BuildSkip.decide` says `Skip` for the key (platform hash, id, target) and the digest)? No platform hash: no key, so no.
+recorded : { pf : Try(Str, [None]), target : Str, digest : Str, facts : List(Db.Fact) }, Str -> Bool
+recorded = |run, id| match run.pf {
+	Err(None) => Bool.False
+	Ok(hash) => match BuildSkip.decide({ facts: run.facts, key: { hash, nightly: id, target: run.target }, digest: run.digest }) {
+		Skip => Bool.True
+		Build => Bool.False
+	}
+}
+
+# Slice 296 (Design Q698, R-RC3): does the release `id` have a local `fail` or `crash` of the tool? A build row of the closure (the platform hash, the `digest`, any target) or a check row of the app bundle (hash `bundle`, target `any`). A `hang` does not count.
+local_fail : { pf : Try(Str, [None]), digest : Str, facts : List(Db.Fact), bundle : Str }, Str -> Bool
+local_fail = |run, id| run.facts.any(
+	|f| {
+		bad = f.outcome == Fail or f.outcome == Crash
+		build = match run.pf {
+			Ok(hash) => f.hash == hash and f.closure == run.digest
+			Err(None) => Bool.False
+		}
+		check = f.hash == run.bundle and f.target == "any"
+		bad and Pin.same_id(f.nightly, id) and (build or check)
+	},
+)

@@ -183,7 +183,7 @@ build! = |fx, run| {
 		Err(err) => return Err(Fail.new(Environment, "cannot make ${p.src}: ${Str.inspect(err)}"))
 	}
 	sha256 = fetch!(fx, run)?
-	zig = ZigInstall.ensure!(
+	zig = ZigInstall.ensure_shown!(
 		fx,
 		{
 			need: need!(fx, run)?,
@@ -194,6 +194,7 @@ build! = |fx, run| {
 			offline: run.args.offline,
 			llvm: { target: GitRef.llvm_target(run.host), size: Err(Unknown) },
 		},
+		Ok(Args.bird_typed(run.args)),
 	)?
 	mark_zig!(fx, run, zig)
 	locked = fx.locked!(p.item, || install!(fx, run, { zig: zig.path, sha256 }))?

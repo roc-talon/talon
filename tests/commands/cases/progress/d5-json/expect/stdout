@@ -1,0 +1,3 @@
+== roc install 0.1.0 --json
+{"schema":1,"command":"roc install","ok":true,"data":{"id":"0.1.0","path":"$HOME/.cache/roc/toolchains/0.1.0","installed":true,"default":true,"compiler":{"source":"github","in_log":false}},"error":null}
+exit 0

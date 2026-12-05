@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for install.sh and install.ps1 against a fake release on file:// URLs. No test uses the network (a fake curl answers for the URLs of the default release page).
-# Rules: R-S1 R-S4 R-IS1 to R-IS8 R-HF10 R-NI15 (removed by Design Q694, slice 293) R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md), R-IS6 read check of the data files `tln setup --check` (slice 287, Design Q681, Q687).
+# Rules: R-S1 R-S4 R-IS1 to R-IS8 (R-IS5 curl -#: slice 294, Design Q699) R-HF10 R-NI15 (removed by Design Q694, slice 293) R-EV10 (DESIGN-CLI.md 6.5), R-IS11 R-IS12 R-IS13 (ids, docs/install-site.md 2, slice 266), slice 052 (docs/slices/052-release-install.md), R-IS6 read check of the data files `tln setup --check` (slice 287, Design Q681, Q687).
 # Usage: install/test.sh [sh ...]   shells to run install.sh with (default: dash bash busybox sh)
 #        PWSH=<path to pwsh>       also tests install.ps1 (on Linux: Windows target faked)
 # scripts/test.sh runs this file in its self-test (row install), with the shells of the machine and pwsh when there is one.
@@ -313,6 +313,22 @@ exit 127
         [ -f "$h/$BINSUB/setup.log" ] && grep -q '^setup --yes$' "$h/$BINSUB/setup.log" && [ "$ino1" = "$ino2" ] && [ -z "$(extras "$h")" ]; then
         ok "$sh: G2: same sha256: no binary fetch, sha256sums.txt fetched, same file (no mv), setup runs, no temp file"
     else bad "$sh: G2 same sha256 (rc $rc1 $rc2, inode $ino1 $ino2)"; cat "$W/g2-$n.log" "$h/out"; fi
+
+    # R-IS5 (slice 294, Design Q699): when stderr is a terminal, the download of tln shows the progress bar of the downloader (`curl -#`): the curl of the binary has `-#` and is not silent
+    # (no `-s`, `--silent`, or a short-flag group with `s`). With no terminal (CI), no `-#`. The fake curl logs its arguments and calls the real curl.
+    mkdir -p "$W/barcurl-$n"; printf '#!/bin/sh\necho "$*" >> "%s"\nexec %s "$@"\n' "$W/bar-$n.log" "$(command -v curl)" > "$W/barcurl-$n/curl"; chmod +x "$W/barcurl-$n/curl"
+    : > "$W/bar-$n.log"; save_xpath=$XPATH; XPATH="$W/barcurl-$n"; save_tenv=("${TENV[@]}"); TENV=(TALON_INTERACTIVE=1)
+    hb="$W/h-$n-bar"; PIPE="" trun "$sh" "$hb" "$W/ans-none" --yes --no-modify-path; rc=$?
+    mv "$W/bar-$n.log" "$W/bar-tty-$n.log"; : > "$W/bar-$n.log"
+    hb2="$W/h-$n-nobar"; run "$sh" "$hb2" --yes; rc2=$?
+    XPATH=$save_xpath; TENV=("${save_tenv[@]}")
+    silent() { grep -E -- '(^| )(-s|--silent|-[A-Za-z]*s[A-Za-z]*)( |$)' >/dev/null; }
+    binline=$(grep -- '/tln-x64musl\( \|$\)' "$W/bar-tty-$n.log" | head -1)
+    binline2=$(grep -- '/tln-x64musl\( \|$\)' "$W/bar-$n.log" | head -1)
+    if [ $rc = 0 ] && [ -n "$binline" ] && printf '%s\n' "$binline" | grep -q -- '\(^\| \)-#\( \|$\)' && ! printf '%s\n' "$binline" | silent &&
+        [ $rc2 = 0 ] && [ -n "$binline2" ] && ! grep -q -- '\(^\| \)-#\( \|$\)' "$W/bar-$n.log"; then
+        ok "$sh: R-IS5: curl -# for the tln download with a terminal, no -# without one"
+    else bad "$sh: R-IS5 progress bar (rc $rc $rc2)"; cat "$W/bar-tty-$n.log" "$W/bar-$n.log" "$hb/out"; fi
     # A damaged file (other sha256) is fetched again and replaced.
     printf 'junk' >> "$h/$BINSUB/tln"
     : > "$W/g2-$n.log"; rm -f "$h/$BINSUB/setup.log"

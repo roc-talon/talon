@@ -47,11 +47,17 @@ write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $PROJECT/p1 reify-2026-10-30-fedcba9 $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc reify-2026-10-30-fedcba9  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-11-08-bbbbbbb/.last-use
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef reify-2026-11-08-bbbbbbb $HOME/.cache/roc/toolchains/reify-2026-11-08-bbbbbbb/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc reify-2026-11-08-bbbbbbb  0.0 s
+  |
 delete $HOME/.cache/roc/talon/tmp/0123456789abcdef
 clock
 platform
@@ -72,16 +78,25 @@ write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $PROJECT/p1 reify-2026-10-30-fedcba9 $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc reify-2026-10-30-fedcba9  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298/.last-use
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef reify-2026-11-03-1708298 $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc reify-2026-11-03-1708298  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298/.last-use
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef reify-2026-11-03-1708298 $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298/roc build main.roc --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc reify-2026-11-03-1708298  0.0 s
+  |
 delete $HOME/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p1/talon.toml
 write_atomic $PROJECT/p1/talon.toml
@@ -130,11 +145,17 @@ write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $PROJECT/p2 reify-2026-10-30-fedcba9 $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc reify-2026-10-30-fedcba9  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-11-08-bbbbbbb/.last-use
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef reify-2026-11-08-bbbbbbb $HOME/.cache/roc/toolchains/reify-2026-11-08-bbbbbbb/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc reify-2026-11-08-bbbbbbb  0.0 s
+  |
 delete $HOME/.cache/roc/talon/tmp/0123456789abcdef
 clock
 platform
@@ -155,9 +176,15 @@ write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $PROJECT/p2 reify-2026-10-30-fedcba9 $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc reify-2026-10-30-fedcba9  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298/.last-use
 write_atomic $HOME/.cache/roc/toolchains/reify-2026-10-30-fedcba9/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef reify-2026-11-03-1708298 $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc reify-2026-11-03-1708298  0.0 s
+  |
 delete $HOME/.cache/roc/talon/tmp/0123456789abcdef

@@ -1,0 +1,2 @@
+# Slice 294: the fake sizes of the download temp file (the table of tests/commands/FakeFx.roc). The download fails at 500 ms, before the first frame.
+curl --fail	500=1000

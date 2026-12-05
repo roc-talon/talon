@@ -26,6 +26,7 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 random
 list_dirs $HOME/.cache/roc/packages
+tty
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
 probes 1
   probe $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21 nightly-2026-10-14-38a3029-safe $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/roc check main.roc timeout=30
@@ -53,6 +54,7 @@ read_files $HOME/.cache/roc/talon/path-roc.json
 read_files $PROJECT/apps/a/main.roc $PROJECT/apps/b/main.roc $PROJECT/apps/a/talon.toml $PROJECT/apps/talon.toml $PROJECT/talon.toml $PROJECT/apps/b/talon.toml $HOME/.config/talon/config.toml
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/.last-use
 probes 1
   probe $PROJECT/apps/a nightly-2026-10-14-38a3029-safe $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe/roc check main.roc timeout=30

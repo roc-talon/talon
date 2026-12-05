@@ -1,1 +1,2 @@
 U4 R-SO19 (slice 277b2, guard, green today and after): no setting. compat.tsv has the passes of the TWIN X-safe for the tuple. The plain X does not read them: the check and the build run on X (`passed`, not `skipped (recorded pass)`), and the new facts are keyed X. Baked from the code of today.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): one more `tty` call: the run has a wait, and R-DA11 needs the terminal answer (the TTY test gives the width too, Design R-HF13). No other change.

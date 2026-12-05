@@ -314,7 +314,7 @@ bump! = |fx, args, run| {
 			return Err("the compiler ${held} is not installed (pass --probe-downloads to install it)")
 		}
 	}
-	started = Start.run!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads: ResolveBase.ladder_downloads(request) }).map_err(|fail| first_line(fail.message))?
+	started = Start.run!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads: ResolveBase.ladder_downloads_in(request, prepared.loaded) }).map_err(|fail| first_line(fail.message))?
 	probe = ResolveBase.probe_settings(request, prepared.loaded)
 	spec = {
 		compiler: started.id,

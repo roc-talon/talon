@@ -13,6 +13,7 @@ import ResolveBase
 import RocInstall
 import Toolchain
 import Vars
+import WaitFlow
 
 ## Command code (TESTING.md 2.2, part C) of the free nightly of `tln upgrade` (slice 039: R-SP8, R-SP9, R-SP12, R-UP6, R-BL3, R-NI12, R-DL1, R-DL3 to R-DL5, R-NI5). `InstallFlow.resolve!` calls `plan!` after the pin of the header is known and before the oracle loop.
 ## The calls, in order (the L2 cases `upgrade/ur1-roc` and `upgrade/ur2-consent` fix them):
@@ -39,7 +40,7 @@ NightlyFlow :: [].{
 
 	## `free` are the values of the compiler slot (`NightlyPlan.pick.askable`), `Err(Held)` when the slot is not free (also when only H can be asked, or when the list could not be read: Q1). `releases` is the compiler list that `plan!` read (slice 089): `Ok([])` when it could not be read, `Err(NotRead)` for a plan that read nothing. The oracle loop starts with it (`Probed.listed`), so the command reads the list once. `downloads` is the number of compilers that this command installed. `note` is a line
 	## for stdout and `data.notes` (the list could not be read, or R-C16: the young N that only a pattern of `min-release-age-exclude` keeps visible).
-	Plan : { free : Try(List(Str), [Held]), releases : Try(List(Nightlies.Release), [NotRead]), newest : Try(Str, [NoneKnown]), optional : { ids : List(Str), sizes : List({ id : Str, size : U64 }) }, downloads : U64, note : Try(Str, [None]), fell : Try(Fallback.Fell, [None]) }
+	Plan : { free : Try(List(Str), [Held]), releases : Try(List(Nightlies.Release), [NotRead]), newest : Try(Str, [NoneKnown]), optional : { ids : List(Str), sizes : List({ id : Str, size : U64 }) }, downloads : U64, note : Try(Str, [None]), fell : Try(Fallback.Fell, [None]), look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
 
 	## R-WS4, Q3: `NightlyPlan.unify` for a request (`free` is `request.command == Upgrade` and `NightlyPlan.scope(request.names).nightly == Free`): the rows for `Pin.decide` and `differ`.
 	unify : ResolveBase.Request, List({ file : Str, pin : Try(Str, [NoPin]), changes : Bool }) -> { members : List({ file : Str, pin : Try(Str, [NoPin]), changes : Bool }), differ : Bool }
@@ -75,7 +76,7 @@ NightlyFlow :: [].{
 	plan! = |fx, request, loaded, settings, facts| {
 		switch = { held: facts.held, nightly: settings.nightly, source: settings.nightly_from }
 		line = NightlyPlan.switch_line(switch)
-		held_plan = |note| Ok({ free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note, fell: Err(None) })
+		held_plan = |note| Ok({ free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note, fell: Err(None), look: Unknown })
 		match line {
 			Stays => return stays!(fx, request, { held: facts.held, note: NightlyPlan.switch_note(switch).map_ok(|text| text.drop_prefix("note: ")) })
 			_ => {}
@@ -89,7 +90,7 @@ NightlyFlow :: [].{
 		match listed!(fx, request, stable) {
 			# R-RG9: a list read that fell back makes the rest of the plan `direct` (the offers read the GitHub list), and `fell` goes to the caller.
 			Ok(read) => known!(fx, ResolveBase.routed(request, read.fell), { loaded, settings }, { held: facts.held, snapshot: facts.snapshot, releases: read.releases, fell: read.fell, line: pick_line })
-			Err(fail) => if (request.names.contains("roc")) Err(fail) else Ok({ free: Err(Held), releases: Ok([]), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Ok("the compiler list could not be read; roc stays ${facts.held}"), fell: Err(None) })
+			Err(fail) => if (request.names.contains("roc")) Err(fail) else Ok({ free: Err(Held), releases: Ok([]), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Ok("the compiler list could not be read; roc stays ${facts.held}"), fell: Err(None), look: Unknown })
 		}
 	}
 }
@@ -120,8 +121,8 @@ listed! = |fx, request, stable| {
 
 # Steps 2 to 4 with a list of compilers.
 known! : Fx, ResolveBase.Request, { loaded : ResolveBase.Loaded, settings : ResolveBase.Settings }, { held : Str, snapshot : Try(U64, [None]), releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]), line : [Own, Releases] } => Try(NightlyFlow.Plan, Fail)
-known! = |fx, request, ctx, run| {
-	toolchains = Launch.toolchains!(fx, request.roots)
+known! = |fx_in, request, ctx, run| {
+	toolchains = Launch.toolchains!(fx_in, request.roots)
 	intent = ctx.loaded.intent.toolchain
 	on_path = match request.compiler {
 		Ok(found) => [found.id]
@@ -137,12 +138,17 @@ known! = |fx, request, ctx, run| {
 	if !baselines.is_empty() and !Pin.has_source(run.held) {
 		_ = Compiler.require({ id: run.held, installed: toolchains, path: request.compiler })?
 	}
-	new_offers = offers!(fx, request, if (missing(newest)) [newest] else [])?
-	base_offers = offers!(fx, request, baselines)?
+	new_found = offers!(fx_in, request, if (missing(newest)) [newest] else [])?
+	base_found = offers!(fx_in, request, baselines)?
+	new_offers = new_found
+	base_offers = base_found
 	# R-UP6, R-SO14, R-SO15 (slice 072e, Q-E2): `request.selected` is empty when no compiler was selected before the pick. H is then the pick: it is first in the prompt, and it becomes `default-roc` after its download.
 	no_rank = request.selected == ""
-	all = if (no_rank) base_offers.concat(new_offers) else new_offers.concat(base_offers)
-	asked!(fx, request, { new: new_offers, base: base_offers, held: run.held, picked: no_rank })?
+	# Slice 294 (R-DA11, R-HF1): one look for the downloads of the run. The terminal is asked at the consent or before the first download, once; the `Fx` keeps the answer.
+	said = asked!(fx_in, request, { new: new_offers, base: base_offers, held: run.held, picked: no_rank, look: looked(request, new_found.concat(base_found)) })?
+	seen = WaitFlow.resolve!(said.fx, if (has_download(new_found.concat(base_found))) said.look else Off)
+	fx = seen.fx
+	all = with_look(if (no_rank) base_offers.concat(new_offers) else new_offers.concat(base_offers), seen.look)
 	var $installed = 0
 	for offer in all {
 		match offer {
@@ -159,7 +165,7 @@ known! = |fx, request, ctx, run| {
 	only_held = picked.askable.all(|id| Pin.same_id(id, run.held))
 	# R-C16 (slice 084): N is a new choice when it is not H. A young N that only a pattern kept gets the note.
 	note = if (Pin.same_id(newest, run.held)) Err(None) else Toolchain.kept_note({ id: newest, releases: run.releases, now: request.now, min_age: ctx.settings.min_age, exclude: ctx.settings.exclude })
-	Ok({ releases: Ok(run.releases), free: if (only_held) Err(Held) else Ok(picked.askable), newest: picked.newest, optional: if (only_held) { ids: [], sizes: [] } else optional, downloads: $installed, note, fell: run.fell })
+	Ok({ releases: Ok(run.releases), free: if (only_held) Err(Held) else Ok(picked.askable), newest: picked.newest, optional: if (only_held) { ids: [], sizes: [] } else optional, downloads: $installed, note, fell: run.fell, look: if (has_download(new_found.concat(base_found))) known_look(seen.look) else Unknown })
 }
 
 # Slice 269c2 (Q269c2-3): `Stays`, H is held with the note and no list is read. Steps 2 to 4 with no N: H is the baseline (R-BL3), a required download when it is not installed (one `Launch.toolchains!`).
@@ -168,13 +174,17 @@ stays! = |fx, request, run| {
 	toolchains = Launch.toolchains!(fx, request.roots)
 	missing = Compiler.find({ id: run.held, installed: toolchains, path: request.compiler }).is_err()
 	var $installed = 0
+	var $look = Unknown
 	if missing and Pin.has_source(run.held) {
-		base = offers!(fx, request, [run.held])?
-		asked!(fx, request, { new: [], base, held: run.held, picked: request.selected == "" })?
+		found = offers!(fx, request, [run.held])?
+		said = asked!(fx, request, { new: [], base: found, held: run.held, picked: request.selected == "", look: looked(request, found) })?
+		seen = WaitFlow.resolve!(said.fx, if (has_download(found)) said.look else Off)
+		$look = if (has_download(found)) known_look(seen.look) else Unknown
+		base = with_look(found, seen.look)
 		for offer in base {
 			match offer {
 				Download(d) => {
-					done = RocInstall.install_offer!(fx, d)?
+					done = RocInstall.install_offer!(seen.fx, d)?
 					if done.how == Installed {
 						$installed = $installed + 1
 					}
@@ -183,7 +193,7 @@ stays! = |fx, request, run| {
 			}
 		}
 	}
-	Ok({ free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: $installed, note: run.note, fell: Err(None) })
+	Ok({ free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: $installed, note: run.note, fell: Err(None), look: $look })
 }
 
 # Step 3: `RocInstall.offer!` for each id, in order. An id that is installed after all (`Present`) is no download.
@@ -207,21 +217,60 @@ no_offers : List(RocInstall.Offer)
 no_offers = []
 
 # Step 4: the prompt of the table in the doc of `NightlyFlow`. With no baseline to download, the compiler that the command names is downloaded with no prompt in any mode (`Consent.roc_install` with the answer `Ok(Yes)`: the answer line of R-NM6; R-NI6, R-NI12, Design Q694).
-asked! : Fx, ResolveBase.Request, { new : List(RocInstall.Offer), base : List(RocInstall.Offer), held : Str, picked : Bool } => Try({}, Fail)
+# Slice 294 (R-DA14): the result is the look (known after a yes with no question, `WaitFlow.drawn!`) and the `Fx` that goes on.
+asked! : Fx, ResolveBase.Request, { new : List(RocInstall.Offer), base : List(RocInstall.Offer), held : Str, picked : Bool, look : WaitFlow.Lazy } => Try({ look : WaitFlow.Lazy, fx : Fx }, Fail)
 asked! = |fx, request, run| {
 	ctx = { auto: request.downloads.auto, mode: request.prompt.mode, yes: request.prompt.yes, quiet: request.prompt.quiet, flag: request.downloads.allow }
 	if !run.base.is_empty() {
-		DownloadAsk.required!(fx, ctx, { all: if (run.picked) run.base.concat(run.new) else run.new.concat(run.base), first: run.held })
+		DownloadAsk.required!(fx, ctx, { all: if (run.picked) run.base.concat(run.new) else run.new.concat(run.base), first: run.held, look: run.look })
 	} else {
 		match DownloadAsk.totals(run.new).ids {
 			[id] => {
 				size = DownloadAsk.totals(run.new).size
 				# Q-E2: the compiler that the command names is also the pick. The question says that it becomes the default.
 				question = if (run.picked and Pin.same_id(id, run.held)) Consent.roc_install_default({ id, size }) else Consent.roc_install({ id, size })
-				asked = Prompt.ask!(fx, question, { mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: Ok(Yes) })?
-				if (asked.answer == Yes) Ok({}) else Err(Consent.roc_install_declined(id))
+				seen = WaitFlow.drawn!(fx, run.look, question, { mode: ctx.mode, yes: ctx.yes, flag: Ok(Yes) })
+				asked = Prompt.ask!(seen.fx, seen.prompt, { mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: Ok(Yes) })?
+				if (asked.answer == Yes) Ok({ look: seen.look, fx: seen.fx }) else Err(Consent.roc_install_declined(id))
 			}
-			_ => Ok({})
+			_ => Ok({ look: run.look, fx })
 		}
 	}
+}
+
+# Slice 294 (R-DA11): the look of the downloads of a run, not known yet: `Ask` with the setting of the first download, else `Off`. No call.
+looked : ResolveBase.Request, List(RocInstall.Offer) -> WaitFlow.Lazy
+looked = |request, offers| match offers.keep_oks(
+	|o| match o {
+		Download(d) => Ok(d.ctx.progress)
+		Present(_) => Err(None)
+	},
+).first() {
+	Ok(setting) => Ask(WaitFlow.facts(request.?wait, setting, request.downloads.env))
+	Err(_) => Off
+}
+
+has_download : List(RocInstall.Offer) -> Bool
+has_download = |offers| offers.any(
+	|o| match o {
+		Download(_) => Bool.True
+		Present(_) => Bool.False
+	},
+)
+
+# Slice 294: the offers with the look of the run.
+with_look : List(RocInstall.Offer), WaitFlow.Lazy -> List(RocInstall.Offer)
+with_look = |offers, look| offers.map(
+	|o| match o {
+		Download(d) => Download({ ..d, ctx: { ..d.ctx, look } })
+		Present(p) => Present(p)
+	},
+)
+
+# Slice 294 (R-HF1): the look after the consent and the downloads, for the waits after the plan (`Unknown`: the terminal was not asked).
+known_look : WaitFlow.Lazy -> [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+known_look = |lazy| match lazy {
+	Line(style) => Line(style)
+	Off => Off
+	Ask(_) => Unknown
 }

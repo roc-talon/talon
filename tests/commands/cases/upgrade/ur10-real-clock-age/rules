@@ -8,3 +8,4 @@ Run 3 (`upgrade json roc`): the same failure (the name `roc` is named).
 Run 4 (`upgrade json`): the nightly is held, the list is not read, there is no note.
 Run 5 (`upgrade --dry-run --json`): the note is in `data.notes`.
 Run 6 (`upgrade --no-check`): exit 2 (R-UP9). The check is before the list.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the progress display (draw lines in calls.log) of the probe rounds and downloads, with their final lines. No other change.

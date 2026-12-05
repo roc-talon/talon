@@ -20,6 +20,7 @@ import Resolve
 import Roots
 import ShareHook
 import ToolsStep
+import WaitFlow
 
 ## The command `tln update` (also `up`, R-CM4, R-CM19): the wiring of a run, in direct style over `Fx` (TESTING.md 2.2, part C). It owns no decision: `Update.read` reads the flags,
 ## `Resolve.install!` with `command: Update` is the flow of slices 005 to 007, `Picker` and `Consent.picker` decide the picker of `-i`. `Run.run!` calls it for the command `update`, after `Run.check_refs`.
@@ -189,6 +190,7 @@ request_of = |args, opts, start, selected| {
 	dry_run: opts.dry_run,
 	add: { as_platform: Bool.False, as_alias: Err(Unset), no_pin: opts.no_pin },
 	prompt: { mode: Mode.from_env({ env: Dict.from_list(start.env), json: args.json }), yes: args.yes, quiet: args.quiet, rename_keys: Err(NoFlag), allow_moves: opts.allow_moves },
+	wait: WaitFlow.wait_of(args),
 	downloads: { auto: Consent.auto_install(start.env), allow: opts.allow_downloads, probe: opts.probe_downloads, env: start.env },
 	probe: { no_probe: opts.no_probe, slots: opts.slots },
 }

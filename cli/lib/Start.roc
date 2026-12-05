@@ -12,6 +12,7 @@ import RocInstall
 import Pin
 import Roots
 import SafeRoc
+import WaitFlow
 
 ## The start of a ladder run (slice 025, `Ladder.run!` and `Ladder.verify!`): the compiler that runs the first probe, with its program and its variables (R-SO22, R-PH7, R-PX2, R-PX6).
 ## The compiler is found in `<cache>/toolchains` or on `PATH` (`Compiler.find`). A compiler that is not installed is a required download (R-DL2, R-BL3: the baseline and the candidate run on the same compiler).
@@ -31,10 +32,11 @@ Start :: [].{
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list of the offer (`RocInstall.offer!`). Left out: `Direct`.
 	## Slice 277b2 (Q277-6 (a), Q277b2-1 (a), Q277b-3 (b)): `safe` is `Mapped` when the setting `safe-roc` mapped the held compiler of the command to its twin: `source` is where the setting comes from, `text` the source text of the held id (`Base.rank_text`).
 	## A twin that is not installed is then a required download as any compiler: the refusal is `Consent.mapped_refused`, and the offer asks the twin by its tag (`SafeRoc.no_twin`, exit 10, when no twin is there). Left out: `Off`.
-	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })], lines ?: Bool }
+	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool }, progress ?: [Auto, Line, Off], look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
 
 	## `id` is the compiler that runs. `installed` has the ids of `<cache>/toolchains` (also the id of a download), so `Ladder` writes `.last-use` for it (R-CC9). `downloads` is 1 after a download, else 0.
-	Started : { id : Str, installed : List(Str), program : Str, env : List((Str, Str)), downloads : U64 }
+	## Slice 294 (R-DA11, R-HF1): `look` is the look of the waits when the start asked the terminal for its download (`Unknown`: not asked), so the waits after it (the probe rounds) ask no second time.
+	Started : { id : Str, installed : List(Str), program : Str, env : List((Str, Str)), downloads : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
 
 	run! : Fx, { roots : Roots, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, downloads : Start.Downloads } => Try(Start.Started, Fail)
 	run! = |fx, run| go!(fx, run, Bool.False)
@@ -53,15 +55,15 @@ go! : Fx, Run, Bool => Try(Start.Started, Fail)
 go! = |fx, run, picked| {
 	listed = Launch.toolchains_all!(fx, run.roots)
 	have = match Compiler.find({ id: run.held, installed: listed, path: run.path_roc }) {
-		Ok(id) => { id, installed: listed, downloads: 0 }
+		Ok(id) => { id, installed: listed, downloads: 0, look: Unknown }
 		Err(Missing) => download!(fx, run, listed, picked)?
 	}
 	program = Launch.program!(fx, { roots: run.roots, id: have.id, installed: have.installed, path: run.path_roc })?
 	env = Launch.child_env!(fx, run.roots, { opted_out: Bool.False })
-	Ok({ id: have.id, installed: have.installed, program, env, downloads: have.downloads })
+	Ok({ id: have.id, installed: have.installed, program, env, downloads: have.downloads, look: have.look })
 }
 
-Have : { id : Str, installed : List(Str), downloads : U64 }
+Have : { id : Str, installed : List(Str), downloads : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
 
 # Steps 0b to 0e: the compiler of the first probe is not installed.
 download! : Fx, Run, List(Str), Bool => Try(Have, Fail)
@@ -69,15 +71,21 @@ download! = |fx, run, listed, picked| {
 	facts = run.downloads
 	want = |mode| Consent.required_want({ id: run.held, auto: facts.auto, mode, yes: facts.yes, flag: facts.allow })
 	first = want(facts.mode)
-	mode = if (first == NeedTty) Mode.with_tty(facts.mode, fx.tty!()) else facts.mode
+	# R-HF1: one `tty!` call. Slice 294: the `Fx` that goes on keeps the answer for the look of the download (R-DA11).
+	(asked, mode) = if first == NeedTty {
+		tty = fx.tty!()
+		({ ..fx, tty!: || tty }, Mode.with_tty(facts.mode, tty))
+	} else {
+		(fx, facts.mode)
+	}
 	decided = want(mode)
 	match decided {
 		Refuse => {
 			id = Compiler.require({ id: run.held, installed: listed, path: run.path_roc })?
-			Ok({ id, installed: listed, downloads: 0 })
+			Ok({ id, installed: listed, downloads: 0, look: Unknown })
 		}
 		AutoNo => Err(refused(run, picked))
-		_ => offered!(fx, run, listed, { decided, mode, picked })
+		_ => offered!(asked, run, listed, { decided, mode, picked })
 	}
 }
 
@@ -89,17 +97,33 @@ offered! = |fx, run, listed, how| {
 		Ok(m) => Mapped(m.source)
 		Err(None) => Off
 	}
-	match RocInstall.offer!(fx, { id: run.held, env: facts.env, offline: facts.offline, list: facts.?list ?? Direct, safe, lines: facts.?lines ?? Bool.False })? {
-		Present(found) => Ok({ id: found.id, installed: listed.append(found.id), downloads: 0 })
+	# Slice 294 (R-DA11): the download draws with the flags of the command (`wait`). Not set: no drawing.
+	wait = facts.?wait ?? { quiet: Bool.True, json: Bool.False, bird: Bool.False }
+	match RocInstall.offer!(fx, { id: run.held, env: facts.env, offline: facts.offline, list: facts.?list ?? Direct, safe, lines: facts.?lines ?? Bool.False, wait })? {
+		Present(found) => Ok({ id: found.id, installed: listed.append(found.id), downloads: 0, look: Unknown })
 		Download(offer) => {
 			if (how.decided == NeedsConsent) return Err(Consent.download_stop({ count: 1, size: offer.size }))
 			prompt = if (how.picked) NoRankPure.prompt({ id: offer.id, size: offer.size }) else Consent.command_download({ id: offer.id, count: 1, size: offer.size })
 			flag = if (how.decided == Install) Ok(Yes) else Err(NoFlag)
-			asked = Prompt.ask!(fx, prompt, { mode: how.mode, yes: facts.yes, quiet: facts.quiet, flag })?
+			# Slice 294 (R-HF1): a look that the command knows already (`downloads.look`) asks no second time.
+			lazy = match facts.?look {
+				Ok(Line(style)) => Line(style)
+				Ok(Off) => Off
+				_ => offer.ctx.look
+			}
+			seen = WaitFlow.drawn!(fx, lazy, prompt, { mode: how.mode, yes: facts.yes, flag })
+			asked = Prompt.ask!(seen.fx, seen.prompt, { mode: how.mode, yes: facts.yes, quiet: facts.quiet, flag })?
 			if (asked.answer != Yes) return Err(Consent.command_declined(offer.id))
 			# Slice 277c (Q277-9 (a), Q277b-4 (a), R-SO24 case 4): the pick of R-SO14 is an install for a run: a mapped twin sets `default-roc` to its plain id when none is set.
-			done = RocInstall.install_offer!(fx, if (how.picked) { ..offer, ctx: { ..offer.ctx, for_run: Bool.True } } else offer)?
-			Ok({ id: done.id, installed: listed.append(done.id), downloads: 1 })
+			# Slice 294 (R-DA11, R-HF1): the look is known before the download, and the result keeps it for the waits after the start.
+			known = WaitFlow.resolve!(seen.fx, seen.look)
+			done = RocInstall.install_offer!(known.fx, { ..offer, ctx: { ..offer.ctx, for_run: how.picked or offer.ctx.for_run, look: known.look } })?
+			look = match known.look {
+				Line(style) => Line(style)
+				Off => Off
+				Ask(_) => Unknown
+			}
+			Ok({ id: done.id, installed: listed.append(done.id), downloads: 1, look })
 		}
 	}
 }

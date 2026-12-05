@@ -146,7 +146,7 @@ built! = |fx, args, plan| {
 		}
 		Err(_) => {}
 	}
-	outputs = fx.probes!({ pool: ready.probe.slots, specs: $jobs.map(|j| j.spec) })
+	outputs = fx.probes!({ pool: ready.probe.slots, specs: $jobs.map(|j| j.spec), watch: Err(None) })
 	items = $jobs.map2(outputs, |j, out| { target: j.target, result: Smoke.result(out) })
 	rows = items.keep_oks(
 		|item| match item.result {

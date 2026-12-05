@@ -1,0 +1,2 @@
+R-DA14 R-DA11 (slice 294, Design Q699). The world of d1-download-line (UTF-8, NO_COLOR, COLUMNS=80, a terminal). The fake sizes: 1000 ms 8.3 MB, 2000 ms 16.6 MB, then curl fails (exit 22, 404). Two frames, then the failed wait erases its row (one empty row), no end line, then the error as before (exit 15). No answer line.
+Red today: the answer line on stderr, no frame.

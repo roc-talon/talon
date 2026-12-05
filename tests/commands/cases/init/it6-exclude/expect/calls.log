@@ -71,10 +71,16 @@ write_atomic $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $PROJECT/x1 nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME1/.cache ROC_CACHE_DIR=$HOME1/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME1/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME1/.cache ROC_CACHE_DIR=$HOME1/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME1/.cache/roc/packages/Fe7fYntFqeAgVNhWempfobyNdQhqff6ScpAhib8Dq6Dp/main.roc
 db_query $HOME1/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -82,6 +88,9 @@ write_atomic $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME1/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME1/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME1/.cache ROC_CACHE_DIR=$HOME1/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME1/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME1/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/x1/main.roc
@@ -161,10 +170,16 @@ write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $PROJECT/x2 nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME2/.cache ROC_CACHE_DIR=$HOME2/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME2/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME2/.cache ROC_CACHE_DIR=$HOME2/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME2/.cache/roc/packages/FYkF6rabRLDoRMfACo8DNmyXWcX7Kwh3NYCU2JghiZN8/main.roc
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -172,6 +187,9 @@ write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME2/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME2/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME2/.cache ROC_CACHE_DIR=$HOME2/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME2/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/x2/main.roc
@@ -251,10 +269,16 @@ write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $PROJECT/x3 nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME3/.cache ROC_CACHE_DIR=$HOME3/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME3/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME3/.cache ROC_CACHE_DIR=$HOME3/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME3/.cache/roc/packages/FYkF6rabRLDoRMfACo8DNmyXWcX7Kwh3NYCU2JghiZN8/main.roc
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -262,6 +286,9 @@ write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME3/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME3/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME3/.cache ROC_CACHE_DIR=$HOME3/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME3/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/x3/main.roc
@@ -355,6 +382,9 @@ probes 2
     env XDG_CACHE_HOME=$HOME4/.cache ROC_CACHE_DIR=$HOME4/.cache/roc TALON_IN_PROXY=1
   probe $HOME4/.cache/roc/packages/GAnwsoJBDc55uHeNe6gpMWsCUWRkREWwBrqYMpgeVETK nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME4/.cache ROC_CACHE_DIR=$HOME4/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked 2 items on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 db_write $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME4/.cache/roc/talon/tmp/0123456789abcdef
 random
@@ -378,10 +408,16 @@ write_atomic $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $PROJECT/x4 nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME4/.cache ROC_CACHE_DIR=$HOME4/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME4/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME4/.cache ROC_CACHE_DIR=$HOME4/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME4/.cache/roc/packages/51HeDQidRsFTBFE1KL1pezhBmPRfNwegYPmcLMwArsvv/main.roc
 db_query $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -389,6 +425,9 @@ write_atomic $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME4/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME4/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME4/.cache ROC_CACHE_DIR=$HOME4/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME4/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/x4/main.roc

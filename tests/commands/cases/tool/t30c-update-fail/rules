@@ -1,0 +1,7 @@
+R-T30 R-NI17 R-T16 R-T25 R-T21 R-AP4 (slice 296, Design Q696, Q698): the world of `t30b-update-registry` (`tool update foo`, no person, the registry http://127.0.0.1:9, A = nightly-2026-10-14-38a3029 is the only installed compiler, R-AP4 answers a `bot` pass of A for the app hash of foo 1.2.0), but the build with A fails (`fx/probes`).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update foo` (`env:TALON_INTERACTIVE=0`) | The plan counts no download (the registry pass of A, R-NI17). The build with A fails: the fail is recorded (R-T21), the line `A: build failed: type mismatch` (proposal), and A was the last candidate of step 2. Q698: the tool goes to step 4 under R-NI17; with no person and no flag that is the stop of R-T16 (exit 13, the text of the R-NI17 stop: 1 compiler download is needed). foo stays 1.1.0: `tools.json` and the bins are not changed | R-T30, R-NI17, R-T16, R-T21 |
+
+The text of the stop is the text of today (`ToolUpdate`). The case shows no `clean!` call after the stop: the attempt of the build deletes its own temp dir, as in the try of option 2 (code agent: dispute if the scratch dirs of the plan need a call).

@@ -112,6 +112,8 @@ function Install-Talon {
         }
         else {
             Write-Host "downloading $Url/$Asset"
+            # R-IS5 (Design Q700): the progress bar of the tln download on PowerShell 7 and later only (on 5.1 it makes the download slow).
+            if ($PSVersionTable.PSVersion.Major -ge 6) { $ProgressPreference = $oldProgress }
             try { Invoke-WebRequest -Uri "$Url/$Asset" -OutFile $Tmp -UseBasicParsing }
             catch { Fail "download failed: $Url/$Asset ($($_.Exception.Message))" 15 }
             $ProgressPreference = $oldProgress

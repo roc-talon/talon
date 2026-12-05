@@ -1,0 +1,6 @@
+R-NI8 R-T14 R-T17 R-T30 R-X1 R-X2 (slice 296, Design Q696, Q698): `tln x` with a person (entry `commands`, a fake tty, `TALON_REGISTRY=direct`, TALON_NOW=2026-10-15T12:00:00Z). acme/foo 1.1.0 (the world of x/x1-run) pins nightly-2026-10-11-1a2b3c4, which is not installed.
+Installed: nightly-2026-10-14-38a3029 (the `default-roc`, so it is the selected compiler) and nightly-2026-10-16-9e9e9e9 (newer). No fact in `compat.db`. `[probe] timeout = 20`. `fx/answers` is `2`.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `x acme/foo -- a b` (answer `2`) | No local pass, `direct`: step 2 finds nothing. The question R-NI8 before any check (the offer reads the compiler list of GitHub): options 1, 2 and 3; option 2 names the installed compilers in the order of R-T17 (newer first: 10-16, then 10-14), not in the order of the try. `2`: the try runs (R-T30 step 3): one round of 2 checks with the selected compiler first (10-14, then 10-16), both pass, the build with 10-14 passes: `built with 10-14 (pin: P)`. The entry of `talon/x/` is written and the app runs with `a b`: exit 3 | R-NI8, R-T14, R-T17, R-T30, R-X2 |

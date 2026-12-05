@@ -25,6 +25,9 @@ make_dirs $HOME/.cache/roc/toolchains/reify-2026-10-30-abc1234.0123456789abcdef.
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/reify-2026-10-30-abc1234.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-10-30-abc1234.tar.gz https://objects.example.org/reify/abc1234/roc_nightly-reify-linux_x86_64-2026-10-30-abc1234.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/reify-2026-10-30-abc1234.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-10-30-abc1234.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc reify-2026-10-30-abc1234  73.1 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/reify-2026-10-30-abc1234.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-10-30-abc1234.tar.gz -C $HOME/.cache/roc/toolchains/reify-2026-10-30-abc1234.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/reify-2026-10-30-abc1234.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-10-30-abc1234.tar.gz

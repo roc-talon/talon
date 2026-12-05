@@ -1,1 +1,2 @@
 R-CH15 R-C7 (slice 243): a build younger than min-release-age is not a candidate of upgrade roc on a user pin. Mutation check up3.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the progress display (draw lines in calls.log) of the probe rounds and downloads, with their final lines. No other change.

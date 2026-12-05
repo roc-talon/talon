@@ -1,1 +1,3 @@
 R-NI17 R-NR6 R-NR1 R-FL12 R-DL4 R-DL5 R-T25 (slice 285, Design Q679, red until the code lands): as q679-tu-allow-tty with no person (env:TALON_INTERACTIVE=0): `tool update --allow-downloads` downloads and updates, exit 0. The no-flag run of the same world is exit 13 (tool/tu1-update run 1).
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the setting `progress` is read (`read_files config.toml`) before a tool build or a Zig download with a terminal, and the display of the build (draw lines, final line `built <tool> on roc <id>`). No other change.
+Slice 294 (re-bake 2, CLI R-HF1, R-DA11): the one TTY test (or the read of the setting) comes before the first build; the second one is gone. No other change.

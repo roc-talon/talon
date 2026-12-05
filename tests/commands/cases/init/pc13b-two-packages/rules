@@ -1,3 +1,4 @@
 Slice 279c gap test (mutant M3, research/slice-279c-revert/RESULT.md). R-IN1 R-SC8 R-SC7 R-ID3 R-ID5 R-DI4 Q279-5 Q664 (4) (case init/pc13-platform-prefixed, direct): `tln init --platform acme/mpf/engine`.
 The page of the repo `acme/mpf` has a newer release 0.2.0 with another package, `other-<E>.tar.zst`, besides 0.1.0 with `engine-<E>.tar.zst`. The start release is the newest of the package `acme/mpf/engine` (`Index.of_name`), so it is 0.1.0.
 All expected files equal those of pc13. Without the filter the start release is 0.2.0 of another package.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the progress display (draw lines in calls.log) of the probe rounds and downloads, with their final lines. No other change.

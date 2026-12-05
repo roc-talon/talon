@@ -29,3 +29,5 @@ Slice 073 (R-PT5, R-OUT4): run 15 `install --json --file p11/main.roc`: the entr
 | 15 | `install --json --file p11/main.roc` | stdout is one envelope with `data.tools`. `talon.toml` of p11 has the `url` | R-PT5, R-OUT4, R-I5 |
 
 Slice 079: `fx/units` has one row: the app `acme/yy` (the tool of `p10`) fails its check with each installed compiler. Runs 12 and 14 write the 2 facts again (the check rows are written both times).
+
+Slice 296 (Design Q698, the user's answer: a local fail of the tool excludes a release in every mode, also in non-interactive step 3 and with `--roc installed`): run 14 tries nothing. Both installed compilers have a check fail of acme/yy from run 12, so the try has no release (no `trying` line, no check, no `db_write` of check rows), and the run goes on to the download as before.

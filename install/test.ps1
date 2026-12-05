@@ -1,6 +1,6 @@
 # Tests for install.ps1 (slice 276, Design Q656). Plain PowerShell asserts, no Pester. Output as install/test.sh: "ok   text", "FAIL text".
 # Rules: R-IS14 (new: a cut install.ps1 runs nothing), R-IS11 R-IS12 R-IS13 (also for install.ps1), R-IS1 (also PowerShell 7), R-S7 (CI runs this file),
-#        R-S3 R-S4 R-EV10 R-NI15 (removed by Design Q694, slice 293) R-IS2 R-IS3 R-IS4 R-IS5 R-IS6 R-IS7 (DESIGN-CLI.md 6.5), R-IS6 read check (slice 287, Q681, Q687; not run by its test agent: no PowerShell).
+#        R-S3 R-S4 R-EV10 R-NI15 (removed by Design Q694, slice 293) R-IS2 R-IS3 R-IS4 R-IS5 R-IS6 R-IS7 (DESIGN-CLI.md 6.5), R-IS6 read check (slice 287, Q681, Q687; not run by its test agent: no PowerShell), R-IS5 progress bar (slice 294, Q699, Q700; not run by its test agent: no PowerShell).
 # Usage: powershell -NoProfile -File install/test.ps1            all cases (Windows PowerShell 5.1 or PowerShell 7 on Windows)
 #        pwsh -NoProfile -File install/test.ps1 -Only Parse      the cases that need no Windows (Linux, macOS, Windows)
 # The release is fake and local: a Python HTTP server on 127.0.0.1 (not file://: pwsh 7 does not read it). The fake tln.exe is built with csc.exe (.NET Framework 4).
@@ -29,6 +29,31 @@ function Want([string] $Text, [bool] $win) {
     if ($win -and -not $IsWin) { Skip $Text 'Windows only'; return $false }
     if ($win -and $Only -eq 'Parse') { Skip $Text 'not in -Only Parse'; return $false }
     return $true
+}
+
+# R-IS5 (slice 294, Design Q699, Q700; not run by its test agent: no PowerShell): the download of tln shows the progress bar of Invoke-WebRequest on PowerShell 7 and later only;
+# on Windows PowerShell 5.1 it stays off (the bar makes the download slow there). The download of sha256sums.txt may stay silent.
+# A behavior check of the setting, so it runs in -Only Parse too: the lines of install.ps1 that set the setting, from `$oldProgress` up to the download of the asset, run with a given major version,
+# and the value of `$ProgressPreference` at the download must be: 7 -> not SilentlyContinue, 5 -> SilentlyContinue.
+if (Want 'R-IS5 the tln download shows the progress bar on PowerShell 7 and later' $false) {
+    $insText = [IO.File]::ReadAllText($Install)
+    $at = $insText.IndexOf('Invoke-WebRequest -Uri "$Url/$Asset"')
+    $from = $insText.IndexOf('$oldProgress = $ProgressPreference')
+    if ($at -lt 0 -or $from -lt 0 -or $from -gt $at) { Bad 'R-IS5 progress bar: the download of the asset or $oldProgress not found in install.ps1' }
+    else {
+        # The lines from $oldProgress to the line before the download that set or test the setting, each a one-line statement (for example
+        # `if ($PSVersionTable.PSVersion.Major -ge 6) { $ProgressPreference = $oldProgress }`). `$PSVersionTable.PSVersion.Major` is replaced by the version under test.
+        $body = ($insText.Substring($from, $at - $from) -split "`r?`n") | Where-Object { $_ -match 'ProgressPreference' }
+        $probe = { param([int] $major, [string[]] $lines)
+            $ProgressPreference = 'Continue'
+            $code = ($lines -join "`n").Replace('$PSVersionTable.PSVersion.Major', [string]$major)
+            try { . ([scriptblock]::Create($code)) } catch { return "error: $($_.Exception.Message)" }
+            return [string]$ProgressPreference
+        }
+        $p7 = & $probe 7 $body
+        $p5 = & $probe 5 $body
+        Assert-That ($p7 -ne 'SilentlyContinue' -and $p7 -notlike 'error:*' -and $p5 -eq 'SilentlyContinue') 'R-IS5 the tln download shows the progress bar on PowerShell 7+, not on 5.1' "PowerShell 7: $p7; 5.1: $p5"
+    }
 }
 
 # Root of the work files: RUNNER_TEMP on CI, else <repo>/.tmp

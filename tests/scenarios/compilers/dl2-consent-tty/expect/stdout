@@ -1,8 +1,11 @@
 == R-DL1 R-DL3 R-NI5 R-NM6 (slice 293): no question. The answer line names the compiler and the size, then one download, the install, and the probes run the new compiler.
 == env ROC_TOOLCHAIN=nightly-2026-10-13-5349569 tln verify
 note: platform changes: acme/pfx 0.1.0 -> acme/pfx 0.1.1
-downloading nightly-2026-10-13-5349569 (573 B)
-check: passed
+[38;5;99m✓[0m roc nightly-2026-10-13-5349569  573 B  0.0 s[K
+[K[38;5;99m✓[0m checked 4 items on roc nightly-2026-10-13-5349569  0.0 s[K
+[K[38;5;99m✓[0m checked main.roc on roc nightly-2026-10-13-5349569  0.0 s[K
+[K[38;5;99m✓[0m built main.roc on roc nightly-2026-10-13-5349569  0.0 s[K
+[Kcheck: passed
 build: passed
 $PROJECT/main.roc
   ~ json: acme/json 2.0.0 -> 2.1.0
@@ -15,7 +18,9 @@ downloads of A: 1
 == R-CC4: A is installed now: no question.
 == env ROC_TOOLCHAIN=nightly-2026-10-13-5349569 tln verify
 note: platform changes: acme/pfx 0.1.0 -> acme/pfx 0.1.1
-check: passed
+[38;5;99m✓[0m checked baseline main.roc on roc nightly-2026-10-13-5349569  0.0 s[K
+[K[38;5;99m✓[0m checked main.roc on roc nightly-2026-10-13-5349569  0.0 s[K
+[Kcheck: passed
 build: skipped (recorded pass)
 $PROJECT/main.roc
   ~ json: acme/json 2.0.0 -> 2.1.0

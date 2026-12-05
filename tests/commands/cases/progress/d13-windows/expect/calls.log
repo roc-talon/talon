@@ -1,0 +1,45 @@
+env_all
+list_dirs C:/AppData/Local\talon/bin
+args
+env_all
+tty
+read_files C:/AppData/Roaming\talon/config.toml
+env_all
+clock
+platform
+read_files C:/AppData/Roaming\talon/config.toml
+list_dirs C:/AppData/Local\roc/toolchains
+read_files C:/AppData/Local\roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/0.0.2
+write_atomic C:/AppData/Local\roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+programs gh
+http_get https://api.github.com/repos/roc-lang/roc/releases/tags/0.1.0
+  User-Agent: tln/0.0.2
+db_query C:/AppData/Local\roc/talon/compat.db busy_ms=5000 format=1 pinned=1
+db_write C:/AppData/Local\roc/talon/compat.db busy_ms=5000 format=1 pinned=1
+lock C:/AppData/Local\roc/toolchains/0.1.0 nowait: held
+list_dirs C:/AppData/Local\roc/toolchains
+random
+programs curl wget
+make_dirs C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-windows_x86_64-0.1.0.zip https://github.com/roc-lang/roc/releases/download/0.1.0/roc-windows_x86_64-0.1.0.zip
+sha256_file C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-windows_x86_64-0.1.0.zip
+spawn_all limit=1
+  job - tar -xf C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-windows_x86_64-0.1.0.zip -C C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp --strip-components=1
+delete C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-windows_x86_64-0.1.0.zip
+list_dirs C:/AppData/Local\roc
+write_atomic C:/AppData/Local\roc/talon/tmp/0123456789abcdef/empty.roc
+spawn_all limit=1
+  job C:/AppData/Local\roc/talon/tmp/0123456789abcdef C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp/roc.exe check C:/AppData/Local\roc/talon/tmp/0123456789abcdef/empty.roc
+list_dirs C:/AppData/Local\roc
+delete C:/AppData/Local\roc/talon/tmp/0123456789abcdef
+write_atomic C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp/.talon.json
+lock C:/AppData/Roaming\talon/config.toml nowait: held
+read_files C:/AppData/Roaming\talon/config.toml
+read_files C:/AppData/Roaming\talon/config.toml
+write_atomic C:/AppData/Roaming\talon/config.toml
+unlock C:/AppData/Roaming\talon/config.toml
+rename C:/AppData/Local\roc/toolchains/0.1.0.0123456789abcdef.tmp C:/AppData/Local\roc/toolchains/0.1.0
+unlock C:/AppData/Local\roc/toolchains/0.1.0

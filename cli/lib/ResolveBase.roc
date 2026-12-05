@@ -44,6 +44,7 @@ import Text
 import Toolchain
 import Vars
 import Walk
+import WaitFlow
 
 ## The types and the helpers that the flows of `Resolve` share: `Request`, the load of the files, the pin and snapshot checks, the read of the releases, the edits of a header (slice 010 split of `Resolve`).
 ResolveBase :: [].{
@@ -98,6 +99,12 @@ ResolveBase :: [].{
 
 		## Slice 269c3 (B13, RQ14 (a)): true when the rank 4 pick of a `*` range read both lists in `direct` mode (`ResolveBase.with_lines`). The offer of the held compiler then reads both lists too (`RocInstall.offer!` `lines`). Not set: false.
 		lines ?: Bool,
+
+		## Slice 294 (R-DA11): the flags of a command that draws its waits (`WaitFlow.wait_of`). Not set: no drawing.
+		wait ?: { quiet : Bool, json : Bool, bird : Bool },
+
+		## Slice 294 (R-HF1): the look of the waits when the command asked the terminal already (a download before the ladder). The ladder then asks no second time. Not set: `Unknown`.
+		look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })],
 	}
 
 	## Slice 031 (R-P5, R-LY4, R-FL11): the probe settings of the run. `Probe.settings` with the flag `--slots` (`request.probe.slots`), the `[resolution] probe` keys of the `talon.toml` of the run
@@ -114,6 +121,10 @@ ResolveBase :: [].{
 
 	## Slice 025: the facts of the consent rules for the ladder (`Ladder.Downloads`). The flows pass them to `Ladder.run!` and `Ladder.verify!`: the mode, `--yes`, `--quiet` and `--offline` come from `request.prompt` and `request.offline`.
 	## Slice 206e2 (R-IX4): `list` is `list_later`: the offer of the first probe uses the kept registry list when the command read it.
+	## Slice 294 (R-DA12): `ladder_downloads` with the setting `progress` of the `config.toml` of the run, for the probe rounds of the ladder.
+	ladder_downloads_in : ResolveBase.Request, ResolveBase.Loaded -> Ladder.Downloads
+	ladder_downloads_in = |request, loaded| { ..ResolveBase.ladder_downloads(request), progress: loaded.config.progress }
+
 	ladder_downloads : ResolveBase.Request -> Ladder.Downloads
 	ladder_downloads = |request| {
 		auto: request.downloads.auto,
@@ -127,6 +138,8 @@ ResolveBase :: [].{
 		downloader: request.net.downloader,
 		safe: request.?safe ?? Off,
 		lines: request.?lines ?? Bool.False,
+		wait: request.?wait ?? { quiet: Bool.True, json: Bool.False, bird: Bool.False },
+		look: request.?look ?? Unknown,
 	}
 
 	## Slice 269c3 (B13, RQ14 (a)): the request after the rank 4 pick of a `*` range (`loaded.selected.from` is `Range`, `[toolchain] roc` is `*`) in `direct` mode: `lines` is true. Other requests stay.
@@ -202,7 +215,7 @@ ResolveBase :: [].{
 		)
 		# Slice 086 (R-C7, R-NS9): the age and the switch of the project go to the pick too.
 		toml = { min_age: loaded.intent.resolution.min_release_age, nightly: loaded.intent.toolchain.nightly }
-		Download({ scope: Project(hashes), exclude: loaded.intent.resolution.min_release_age_exclude, toml, downloads: ResolveBase.ladder_downloads(request) })
+		Download({ scope: Project(hashes), exclude: loaded.intent.resolution.min_release_age_exclude, toml, downloads: ResolveBase.ladder_downloads_in(request, loaded) })
 	}
 
 	## Slice 225 (R-RG9, R-DI14): the request of a run that fell back to `direct` (`fell` `Ok`): no registry, the index of `direct`. Else the request as it is. The one place that makes it (`PickFlow`, `OutdatedFlow`).
@@ -440,7 +453,7 @@ ResolveBase :: [].{
 	# The header facts of release URLs (R-AL8, R-DI7): `Gather.facts!` (slice 206: a record of the closure answer, source 2), then `Release.read` of each text (sources 3 and 4).
 	read_releases! : Fx, ResolveBase.Request, List(Str) => Try(List(Fact), Fail)
 	read_releases! = |fx, request, urls| {
-		got = Gather.facts!(fx, { roots: request.roots, net: request.net, offline: request.offline, selected: request.selected, none: request.none, index: request.index }, urls)?
+		got = Gather.facts!(fx, { roots: request.roots, net: request.net, offline: request.offline, selected: request.selected, none: request.none, index: request.index, wait: WaitFlow.flags(request.?wait, request.downloads.env) }, urls)?
 		var $facts = ResolveBase.no_facts
 		for g in got {
 			match g {
@@ -566,7 +579,7 @@ ResolveBase :: [].{
 		var $nodes = facts.known
 		var $done = no_closures
 		for m in facts.members {
-			run = Walk.run!(fx, { roots: request.roots, net: request.net, offline: request.offline, selected: request.selected, none: request.none, index: request.index, file: m.file, entries: m.entries, known: $nodes })?
+			run = Walk.run!(fx, { roots: request.roots, net: request.net, offline: request.offline, selected: request.selected, none: request.none, index: request.index, file: m.file, entries: m.entries, known: $nodes, wait: WaitFlow.flags(request.?wait, request.downloads.env) })?
 			$nodes = run.nodes
 			$done = $done.append({ file: m.file, walked: run.walked })
 		}

@@ -20,6 +20,7 @@ import Setting
 import Start
 import Text
 import Toolchain
+import WaitFlow
 
 ## R-SO14 (slice 072b, Resolution 13): no rank selects a compiler (no installed compiler, no `roc` on `PATH`, no `default-roc`, no pin, no range, no `.roc-version`). Talon does not stop with exit code 18. It picks one compiler,
 ## downloads it under the consent rules R-DL1 to R-DL6, and sets it as `default-roc` when none is set (R-SO15). Exit code 18 stays in P0 only (R-PH6, R-EC18).
@@ -157,7 +158,7 @@ NoRank :: [].{
 		# Slice 269d2 (B6, F-D2-1, R-LV1, Q647): the pick of a registry list is checked against the log before the prompt and the download.
 		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
 		item = Roots.item(roots, Item.Toolchain(id))
-		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: id, id, item, asset, sha, system, source: Nightlies.digest_source(found.via), first_seen: Err(None), github: Bool.False, for_run: Bool.False }
+		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: id, id, item, asset, sha, system, source: Nightlies.digest_source(found.via), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
 		Ok(Download({ id, size: asset.size, ctx }))
 	}
 
@@ -189,11 +190,12 @@ NoRank :: [].{
 			Present(found) => Ok({ id: found.id, installed: facts.listed.append(found.id) })
 			Download(download) => {
 				mode = consented!(fx, consent, { id: download.id, size: download.size })?
-				question = NoRank.prompt({ id: download.id, size: download.size })
+				# Slice 294 (R-DA11, R-DA14): the look of the download, with the `Fx` that keeps the answer of the terminal (R-HF1). With drawing, the final line takes the place of the answer line.
 				flag = if (mode.decided == Install) Ok(Yes) else Err(NoFlag)
-				asked = Prompt.ask!(fx, question, { mode: mode.mode, yes: consent.yes, quiet: consent.quiet, flag })?
+				seen = WaitFlow.drawn!(mode.fx, Ask(WaitFlow.facts(consent.?wait, download.ctx.progress, consent.env)), NoRank.prompt({ id: download.id, size: download.size }), { mode: mode.mode, yes: consent.yes, flag })
+				asked = Prompt.ask!(seen.fx, seen.prompt, { mode: mode.mode, yes: consent.yes, quiet: consent.quiet, flag })?
 				if (asked.answer != Yes) return Err(Consent.command_declined(download.id))
-				done = RocInstall.install_offer!(fx, download)?
+				done = RocInstall.install_offer!(seen.fx, { ..download, ctx: { ..download.ctx, look: seen.look } })?
 				Ok({ id: done.id, installed: facts.listed.append(done.id) })
 			}
 		}
@@ -210,11 +212,17 @@ NoRank :: [].{
 }
 
 # Step 6 of `ensure!`: `Consent.required_want` for the compiler of the offer. `NeedTty` makes one `tty!` call and asks again. `NeedsConsent` is the failure `Consent.download_stop` (exit 13).
-consented! : Fx, Start.Downloads, { id : Str, size : U64 } => Try({ decided : [Refuse, AutoNo, NeedsConsent, Install, Ask, NeedTty], mode : Mode }, Fail)
+# Slice 294 (R-HF1): `fx` of the result keeps the answer of the terminal when this step asked it.
+consented! : Fx, Start.Downloads, { id : Str, size : U64 } => Try({ decided : [Refuse, AutoNo, NeedsConsent, Install, Ask, NeedTty], mode : Mode, fx : Fx }, Fail)
 consented! = |fx, consent, offer| {
 	want = |mode| Consent.required_want({ id: offer.id, auto: consent.auto, mode, yes: consent.yes, flag: consent.allow })
-	mode = if (want(consent.mode) == NeedTty) Mode.with_tty(consent.mode, fx.tty!()) else consent.mode
+	(asked, mode) = if want(consent.mode) == NeedTty {
+		tty = fx.tty!()
+		({ ..fx, tty!: || tty }, Mode.with_tty(consent.mode, tty))
+	} else {
+		(fx, consent.mode)
+	}
 	decided = want(mode)
 	if (decided == NeedsConsent) return Err(Consent.download_stop({ count: 1, size: offer.size }))
-	Ok({ decided, mode })
+	Ok({ decided, mode, fx: asked })
 }

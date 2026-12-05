@@ -1,0 +1,8 @@
+R-T30 R-NI17 R-T25 R-T21 R-T13 R-AP4 R-IX2 R-EF1 (slice 296, Design Q696): `tln tool update foo` (`env:TALON_INTERACTIVE=0`: no person, no flag) with the registry http://127.0.0.1:9 in config.toml (`share = false`). The home of `tu3-evidence` with no `compat.tsv`: no local fact.
+The new release foo 1.2.0 (bundle AuoS...) pins nightly-2026-10-11-1a2b3c4 (not installed). The only installed compiler is A = nightly-2026-10-14-38a3029. R-AP4 for the app hash of 1.2.0 answers a `bot` run that passes on A on the host target x64musl.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update foo` (no person) | Step 2 of the plan reads the local facts (one `db_query`, no pass) and then the registry facts of the app hash (one `GET /v1/artifacts/{hash}/compat` through the read cache): A has a registry pass, so R-NI17 counts no download, there is no stop (without it this run is exit 13, see the stop of R-NI17). The build uses A and is recorded (one `db_write` of 1 row after the build, R-T21: the key of the platform hash, A, x64musl and the digest of the closure). stderr: `building ... with A`, then `built with A (pin: P)` after the build (a proposal, as for `tool install`) | R-T30, R-NI17, R-T25, R-T21, R-AP4 |
+
+tool update applies steps 1, 2 and 4 of R-T30 (not step 3), so a registry pass is the only way to skip the download here. The plan builds nothing before the consent (R-T25): the registry read is a read of facts.

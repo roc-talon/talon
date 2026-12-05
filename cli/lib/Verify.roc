@@ -13,6 +13,7 @@ import Out
 import Report
 import Resolve
 import ShareHook
+import WaitFlow
 
 ## The command `tln verify` (R-CM11, R-LB2): resolve in memory, run the probe ladder on the tuple, print the result. It writes no header and no `talon.toml`. Part C (direct style over `Fx`): the wiring of
 ## `Install.run!`, with `Resolve.verify!` as the flow. `Run.run!` calls it for the command `verify`.
@@ -115,6 +116,7 @@ flow! = |fx, args, opts| {
 			dry_run: Bool.False,
 			add: { as_platform: Bool.False, as_alias: Err(Unset), no_pin: Bool.False },
 			prompt: { mode: Mode.from_env({ env: Dict.from_list(start.env), json: args.json }), yes: args.yes, quiet: args.quiet, rename_keys: Err(NoFlag), allow_moves: Err(NoFlag) },
+			wait: WaitFlow.wait_of(args),
 			downloads: { auto: Consent.auto_install(start.env), allow: opts.allow_downloads, probe: opts.probe_downloads, env: start.env },
 			probe: { no_probe: opts.no_probe, slots: opts.slots },
 		},

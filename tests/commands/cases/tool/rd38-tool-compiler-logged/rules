@@ -4,3 +4,4 @@ Run 1 (`tool install acme/x`, answer `1`): the pin is not installed and no insta
 Run 2 (`tool install acme/y --roc pinned`): the flag is the consent, so no prompt (R-T16): step 4 (`fetch_optional!`) downloads the pin of acme/y. The list is read again (the page after the last log index: the kept rows, R-AP47), and the leaf of log index 11 is checked before the download.
 Red today: ToolCompilerFlow passes no `list` and no `registry` to `offer!` and `fetch_optional!`, so the compiler list is the GitHub list of roc-lang/nightlies (a 404 in this case) and the pin is not log checked.
 Direct guard: tool/ti3-compiler and tool/ti4-nothing (TALON_REGISTRY=direct) keep the GitHub list and no log call.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the setting `progress` is read (`read_files config.toml`) before a tool build or a Zig download with a terminal, and the display of the build (draw lines, final line `built <tool> on roc <id>`). No other change.

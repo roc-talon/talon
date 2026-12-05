@@ -30,6 +30,7 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
+tty
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

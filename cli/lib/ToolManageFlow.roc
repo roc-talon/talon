@@ -80,14 +80,14 @@ ToolManageFlow :: [].{
 
 	## The machine and the manifest, for the commands that go through the tools (`remove` and `ToolUpdateFlow`): the environment, the roots, the network settings, the time, the system (`platform!`), the bin dir, the build target, `config.toml` (`min-release-age`, the probe timeout)
 	## and the tools of `tools.json`. `Facts` is the base of `ToolBuild.Facts`: `name`, `key` and `file` are empty, a tool command sets them for each tool.
-	machine! : Fx => Try({ facts : ToolBuild.Facts, tools : List(ToolsJson.Tool), items : List(ToolsJson.Item), talon : Try(ToolsJson.Talon, [None]) }, Fail)
+	machine! : Fx => Try({ facts : ToolBuild.Facts, tools : List(ToolsJson.Tool), items : List(ToolsJson.Item), talon : Try(ToolsJson.Talon, [None]), registry : Try({ text : Str, at : Str }, [Unset]) }, Fail)
 	machine! = |fx| machine_with!(fx, Strict)
 
 	## Slice 231 (R-TF8): the same, with the lenient read of `config.toml`. Only `tln tool update talon` uses it.
-	machine_lenient! : Fx => Try({ facts : ToolBuild.Facts, tools : List(ToolsJson.Tool), items : List(ToolsJson.Item), talon : Try(ToolsJson.Talon, [None]) }, Fail)
+	machine_lenient! : Fx => Try({ facts : ToolBuild.Facts, tools : List(ToolsJson.Tool), items : List(ToolsJson.Item), talon : Try(ToolsJson.Talon, [None]), registry : Try({ text : Str, at : Str }, [Unset]) }, Fail)
 	machine_lenient! = |fx| machine_with!(fx, Lenient)
 
-	machine_with! : Fx, [Strict, Lenient] => Try({ facts : ToolBuild.Facts, tools : List(ToolsJson.Tool), items : List(ToolsJson.Item), talon : Try(ToolsJson.Talon, [None]) }, Fail)
+	machine_with! : Fx, [Strict, Lenient] => Try({ facts : ToolBuild.Facts, tools : List(ToolsJson.Tool), items : List(ToolsJson.Item), talon : Try(ToolsJson.Talon, [None]), registry : Try({ text : Str, at : Str }, [Unset]) }, Fail)
 	machine_with! = |fx, reading| {
 		env = fx.env_all!()
 		roots = Roots.of_run!(fx, env)?
@@ -127,7 +127,8 @@ ToolManageFlow :: [].{
 			file: "",
 			selected: Fetch.selected({ held: "", default: config.default_roc ?? "" }),
 		}
-		Ok({ facts, tools, items, talon })
+		# Slice 296 (R-T30 step 2, R-AP4): the `registry` of `config.toml`, for the compat read of `tool update`.
+		Ok({ facts, tools, items, talon, registry: config.registry })
 	}
 
 	## The path of `tools.json`, for the messages of a command that stops on an item that needs a newer tln.

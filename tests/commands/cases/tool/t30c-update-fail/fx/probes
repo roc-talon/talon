@@ -1,0 +1,2 @@
+# One row for each build: foo 1.2.0 with A (the registry pass) fails.
+1	../fixtures/check/out/build-errors.stdout	../fixtures/check/out/build-errors.stderr	-

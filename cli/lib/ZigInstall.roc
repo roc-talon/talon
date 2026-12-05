@@ -13,6 +13,7 @@ import Temp
 import Text
 import Toolchain
 import Zig
+import WaitFlow
 
 ## The Zig dependency of a source build (slice 044, CLI 6.6, R-D1 to R-D4, R-NI6, R-DL1 to R-DL4). Direct style over `Fx` (TESTING.md 2.2 part C): `Zig` decides, this module orders the calls.
 ## There is no command in slice 044. Slice 045 (`tln roc install --git`) calls `ensure!` after it has read `build.zig.zon` of the source (`Zig.minimum`). The L2 entry `zig` (`tests/commands/main.roc`) and the test
@@ -45,9 +46,14 @@ ZigInstall :: [].{
 	## The result. `how` is `Found(source)` (a Zig that was there: no install), `Installed` (this run installed it), or `Present` (another process installed it while this run waited for the lock, step 10).
 	Done : { version : Str, path : Str, how : [Found(Zig.Source), Installed, Present] }
 
-	## The steps of the table at the top.
+	## The steps of the table at the top. No drawing (`ensure_shown!` with `Err(None)`).
 	ensure! : Fx, ZigInstall.Facts => Try(ZigInstall.Done, Fail)
-	ensure! = |fx, facts| {
+	ensure! = |fx, facts| ZigInstall.ensure_shown!(fx, facts, Err(None))
+
+	## Slice 294 (R-DA11, R-DA12): `ensure!` for a command that draws its download: `bird` is its bird word (`Args.bird_typed`). The download then draws its 1-row line (`WaitFlow`) under the setting `progress`
+	## of `config.toml`, which is read (`read_files!`) only for a download that may draw. `Err(None)`: no drawing.
+	ensure_shown! : Fx, ZigInstall.Facts, Try(Bool, [None]) => Try(ZigInstall.Done, Fail)
+	ensure_shown! = |fx, facts, bird| {
 		roots = Roots.of_run!(fx, facts.env)?
 		host = Toolchain.host(fx.platform!())?
 		dir = Text.join(roots.cache, "toolchains")
@@ -63,7 +69,7 @@ ZigInstall :: [].{
 				if !facts.quiet {
 					fx.err!("\n")
 				}
-				ZigInstall.install_missing!(fx, facts, { roots, host, dir })
+				ZigInstall.install_missing!(fx, facts, { roots, host, dir, bird })
 			}
 		}
 	}
@@ -85,7 +91,7 @@ ZigInstall :: [].{
 		path_probe = if (on_path) [{ source: Path, path: "zig" }] else []
 		probes = env_probe.concat(path_probe)
 		jobs = probes.map(|probe| { argv: [probe.path, "version"], cwd: Err(Inherit) })
-		done = if (jobs.is_empty()) [] else fx.spawn_all!({ jobs, limit: 2 })
+		done = if (jobs.is_empty()) [] else fx.spawn_all!({ jobs, limit: 2, watch: Err(None) })
 		looked = probes.map2(done, |probe, result| { source: probe.source, path: probe.path, version: version_of(result.ended, result.stdout) })
 		Zig.search({ need: run.facts.need, candidates: looked.concat(installed) })
 	}
@@ -99,20 +105,25 @@ ZigInstall :: [].{
 	}
 
 	## Steps 4 to 9: no Zig fits. `--offline` stops. Else the index, the consent, the lock and the install.
-	install_missing! : Fx, ZigInstall.Facts, { roots : Roots, host : Nightlies.Host, dir : Str } => Try(ZigInstall.Done, Fail)
+	install_missing! : Fx, ZigInstall.Facts, { roots : Roots, host : Nightlies.Host, dir : Str, bird : Try(Bool, [None]) } => Try(ZigInstall.Done, Fail)
 	install_missing! = |fx, facts, run| {
 		if (facts.offline) return Err(Toolchain.offline_missing("zig ${Zig.wanted(facts.need)}"))
 		now = Clock.now!(fx, facts.env)?
 		entry = Zig.pick({ index: ZigInstall.read_index!(fx, Zig.index_url(facts.env))?, need: facts.need, host: run.host })?
 		mode = Mode.from_env({ env: Dict.from_list(facts.env), json: facts.json })
 		# R-NI6 (Design Q694): Zig is the obvious need of a source build, so no prompt in any mode: the answer line of R-NM6, no `tty!` call.
-		asked = Prompt.ask!(fx, Consent.zig_install({ version: entry.version, size: entry.size }), { mode, yes: facts.yes, quiet: facts.quiet, flag: Ok(Yes) })?
+		# Slice 294 (R-DA11, R-DA14): the look of the download. With drawing, the final line takes the place of the answer line.
+		look = match run.bird {
+			Ok(bird) => WaitFlow.look_read!(fx, { quiet: facts.quiet, json: facts.json, bird, env: facts.env }, run.roots)
+			Err(_) => Off
+		}
+		asked = Prompt.ask!(fx, Prompt.drawn(Consent.zig_install({ version: entry.version, size: entry.size }), look), { mode, yes: facts.yes, quiet: facts.quiet, flag: Ok(Yes) })?
 		match asked.answer {
 			Yes => {}
 			_ => return Err(Consent.zig_install_declined(entry.version))
 		}
 		item = Roots.item(run.roots, Item.Zig(entry.version))
-		how = fx.locked!(item, || install!(fx, { roots: run.roots, host: run.host, dir: run.dir, entry, now, env: facts.env }))?
+		how = fx.locked!(item, || install!(fx, { roots: run.roots, host: run.host, dir: run.dir, entry, now, env: facts.env, look }))?
 		Ok({ version: entry.version, path: Text.join(item, Zig.exe(run.host)), how })
 	}
 
@@ -128,7 +139,8 @@ ZigInstall :: [].{
 Entries : List({ name : Str, is_dir : Bool, mtime : U64 })
 
 # What the steps under the lock need.
-Run : { roots : Roots, host : Nightlies.Host, dir : Str, entry : Zig.Entry, now : U64, env : List((Str, Str)) }
+# Slice 294: `look` is the look of the download wait.
+Run : { roots : Roots, host : Nightlies.Host, dir : Str, entry : Zig.Entry, now : U64, env : List((Str, Str)), look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })] }
 
 index_failed : Str, Str -> Fail
 index_failed = |url, why| Fail.new(Network, "cannot read the Zig index ${url}: ${why}")
@@ -151,8 +163,8 @@ toolchain_entries! = |fx, dir| match fx.list_dirs!([dir]) {
 
 # One child process. The result is `NotStarted` when the call gives none.
 spawn_one! : Fx, { argv : List(Str), cwd : Try(Str, [Inherit]) }, U64 => { ended : Download.Ended, stdout : Str, stderr_last : Str }
-spawn_one! = |fx, job, limit| match fx.spawn_all!({ jobs: [job], limit }) {
-	[done] => done
+spawn_one! = |fx, job, limit| match fx.spawn_all!({ jobs: [job], limit, watch: Err(None) }) {
+	[done] => { ended: done.ended, stdout: done.stdout, stderr_last: done.stderr_last }
 	_ => { ended: NotStarted("no result"), stdout: "", stderr_last: "" }
 }
 
@@ -202,12 +214,32 @@ install! = |fx, run| {
 build! : Fx, Run, Zig.Plan, Download.Program => Try({}, Fail)
 build! = |fx, run, p, program| {
 	id = "zig-${run.entry.version}"
-	download!(fx, run, id, p, program)?
+	# Slice 294 (R-DA14): the wait includes the sha256 check; a failure erases the row, else the final line comes before the extract.
+	ms = match download!(fx, run, id, p, program) {
+		Ok(time) => time
+		Err(fail) => {
+			WaitFlow.erase!(fx, run.look)
+			return Err(fail)
+		}
+	}
 	got = match fx.sha256_file!(p.archive) {
 		Ok(digits) => digits
-		Err(err) => return Err(Fail.new(Environment, "cannot read ${p.archive}: ${Str.inspect(err)}"))
+		Err(err) => {
+			WaitFlow.erase!(fx, run.look)
+			return Err(Fail.new(Environment, "cannot read ${p.archive}: ${Str.inspect(err)}"))
+		}
 	}
-	Toolchain.check_download({ id, want: run.entry.sha256, got })?
+	match Toolchain.check_download({ id, want: run.entry.sha256, got }) {
+		Ok(_) => {}
+		Err(fail) => {
+			WaitFlow.erase!(fx, run.look)
+			return Err(fail)
+		}
+	}
+	if run.look != Off {
+		total = if (run.entry.size == 0) Err(Unknown) else Ok(run.entry.size)
+		WaitFlow.ended!(fx, run.look, Download({ name: "zig ${run.entry.version}", done: WaitFlow.final_size!(fx, [{ total, path: p.archive }]), total, ms }))
+	}
 	extract!(fx, run, id, p)?
 	set_executable!(fx, run, p)?
 	meta = Zig.meta({ version: run.entry.version, url: run.entry.url, sha256: run.entry.sha256, now: run.now })
@@ -217,13 +249,18 @@ build! = |fx, run, p, program| {
 	}
 }
 
-download! : Fx, Run, Str, Zig.Plan, Download.Program => Try({}, Fail)
+# Slice 294 (R-DA6, R-DA13): the result is the time of the download in ms.
+download! : Fx, Run, Str, Zig.Plan, Download.Program => Try(U64, Fail)
 download! = |fx, run, id, p, program| {
 	url = run.entry.url
-	done = spawn_one!(fx, { argv: Download.command({ program, url, dest: p.archive }), cwd: Err(Inherit) }, 8)
+	total = if (run.entry.size == 0) Err(Unknown) else Ok(run.entry.size)
+	done = match WaitFlow.downloads!(fx, run.look, { jobs: [{ argv: Download.command({ program, url, dest: p.archive }), cwd: Err(Inherit) }], limit: 8, items: [{ name: "zig ${run.entry.version}", total, path: p.archive }] }) {
+		[one] => one
+		_ => { ended: NotStarted("no result"), stdout: "", stderr_last: "", ms: 0 }
+	}
 	failed = |outcome| Toolchain.download_failed({ id, url, program, ended: done.ended, outcome, last_line: done.stderr_last })
 	match Download.outcome({ program, ended: done.ended, last_line: done.stderr_last }) {
-		Done => Ok({})
+		Done => Ok(done.ms)
 		Http(status) => Err(failed(Http(status)))
 		Failed => Err(failed(Failed))
 	}

@@ -254,7 +254,7 @@ ready! = |fx, env, run, base, facts| {
 	}
 	file_of = |target| Text.join(tmp, ToolBin.asset_name({ hash: run.hash, target }))
 	jobs = facts.found.map(|f| { argv: Download.command({ program, url: asset_url(run.url, run.hash, f.target), dest: file_of(f.target) }), cwd: Err(Inherit) })
-	results = fx.spawn_all!({ jobs, limit: 8 })
+	results = fx.spawn_all!({ jobs, limit: 8, watch: Err(None) })
 	var $ok = []
 	var $failed = []
 	for pair in facts.found.map2(results, |f, done| (f, done)) {
@@ -281,7 +281,7 @@ ready! = |fx, env, run, base, facts| {
 		}
 	}
 	checked = $ok
-	verified = if (checked.is_empty()) [] else fx.spawn_all!({ jobs: checked.map(|o| { argv: ToolBinCheck.verify_argv({ file: o.file, repo: src.repo, tag: src.tag }), cwd: Err(Inherit) }), limit: 8 })
+	verified = if (checked.is_empty()) [] else fx.spawn_all!({ jobs: checked.map(|o| { argv: ToolBinCheck.verify_argv({ file: o.file, repo: src.repo, tag: src.tag }), cwd: Err(Inherit) }), limit: 8, watch: Err(None) })
 	var $passed = []
 	for pair in checked.map2(verified, |o, done| (o, done)) {
 		(o, done) = pair
@@ -321,8 +321,8 @@ ready! = |fx, env, run, base, facts| {
 
 # One child: one `spawn_all!` with limit 1.
 one! : Fx, List(Str) => { ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str }
-one! = |fx, argv| match fx.spawn_all!({ jobs: [{ argv, cwd: Err(Inherit) }], limit: 1 }) {
-	[done] => done
+one! = |fx, argv| match fx.spawn_all!({ jobs: [{ argv, cwd: Err(Inherit) }], limit: 1, watch: Err(None) }) {
+	[done] => { ended: done.ended, stdout: done.stdout, stderr_last: done.stderr_last }
 	_ => { ended: NotStarted("spawn_all! gave no result"), stdout: "", stderr_last: "" }
 }
 
@@ -348,7 +348,7 @@ temp_dir! = |fx, env| {
 
 # One download (R-DA3, R-DA7): `Err(reason)` with the last stderr line of the child.
 download! : Fx, Download.Program, Str, Str => Try({}, Str)
-download! = |fx, program, url, dest| match fx.spawn_all!({ jobs: [{ argv: Download.command({ program, url, dest }), cwd: Err(Inherit) }], limit: 8 }) {
+download! = |fx, program, url, dest| match fx.spawn_all!({ jobs: [{ argv: Download.command({ program, url, dest }), cwd: Err(Inherit) }], limit: 8, watch: Err(None) }) {
 	[done] => match Download.outcome({ program, ended: done.ended, last_line: done.stderr_last }) {
 		Done => Ok({})
 		_ => Err(if (done.stderr_last.is_empty()) Str.inspect(done.ended) else done.stderr_last)

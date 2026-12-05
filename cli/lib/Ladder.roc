@@ -23,6 +23,7 @@ import Temp
 import Text
 import UnitFlow
 import Units
+import WaitFlow
 
 ## The probe ladder on the one selected tuple (Resolution 4 "Probes", "Baseline check"; Design 7 R-PH9, R-PH10, R-PH13). The ladder runs in 3 rounds (slice 031, D1): round 1 is the baseline check and the unit probes
 ## of the packages with no fact (step 1, R-LD2, R-LD3: `UnitFlow`, `Units`), round 2 is the whole-app check of the candidate header in a temp copy, round 3 is the build (R-LD4, R-LD5). Round 3 is skipped for a recorded pass (R-BS1, R-BS2: `BuildFlow`, slice 032).
@@ -90,8 +91,12 @@ Ladder :: [].{
 	## The lines are printed and the notes are given as `run!` does it. The failures are the ones of `Ladder.check` and `Ladder.build`: exit 10 for a new error in a hash, exit 11 for a new error in an app file. A member is probed after the member before it passed.
 	## Slice 023c: `path_roc` is the id and the file of the `roc` on `PATH` (`Install.compiler!`), `now` is the time of Talon (`request.now` of the command: `.last-use` has it).
 	verify! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Checked), replace : List(LadderPlan.Replace), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), answer : Try(Wire.Answer, [None]), share : Try(Fail.Ran, [None]) } => Try({ notes : List(Str), downloads : U64, probes : U64, skipped : U64, built : List(Fail.Built) }, Fail)
-	verify! = |fx, request| {
-		started = Start.run!(fx, { roots: request.roots, path_roc: request.path_roc, held: request.held, downloads: request.downloads })?
+	verify! = |fx_in, request_in| {
+		started = Start.run!(fx_in, { roots: request_in.roots, path_roc: request_in.path_roc, held: request_in.held, downloads: request_in.downloads })?
+		# Slice 294 (R-DA13, R-HF1): the look of the probe rounds, once, and the `Fx` that keeps the answer of the terminal.
+		seen = looked!(fx_in, request_in.downloads, request_in.members.len(), started.look)
+		fx = seen.fx
+		request = { ..request_in, downloads: { ..request_in.downloads, look: known_of(seen.look) } }
 		var $facts = known_facts!(fx, request.roots, request.closures, started.id, { ..Ladder.no_loop, answer: request.answer })?
 		var $count = 0
 		var $skipped = 0
@@ -129,20 +134,24 @@ Ladder :: [].{
 	## members each line has the file path of its member in front: `<file>: check: passed`. A member is probed after the member before it passed. Each member has its own copy. `timeout` is 30 s (R-RC3, R-P5). The `pkgs` of the facts is `Roots.pkgs`.
 	## Slice 023c: `path_roc` is the id and the file of the `roc` on `PATH` (`Install.compiler!`), `now` is the time of Talon (`request.now` of the command: `.last-use` has it).
 	run! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Member), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }), loop : Ladder.Loop } => Try({ notes : List(Str), downloads : U64, probes : U64, skipped : U64, built : List(Fail.Built) }, Fail)
-	run! = |fx, request| {
-		known = request.loop.started
-		at = { roots: request.roots, path_roc: request.path_roc, downloads: request.downloads }
+	run! = |fx_in, request_in| {
+		known = request_in.loop.started
+		at = { roots: request_in.roots, path_roc: request_in.path_roc, downloads: request_in.downloads }
 		started = match known {
-			Ok(found) if request.loop.base.is_err() => found
-			_ => start_on!(fx, at, request.held)?
+			Ok(found) if request_in.loop.base.is_err() => found
+			_ => start_on!(fx_in, at, request_in.held)?
 		}
-		base = match request.loop.base {
+		base = match request_in.loop.base {
 			Ok(id) if !Pin.same_id(id, started.id) => match known {
 				Ok(found) if Pin.same_id(found.id, id) => found
-				_ => start_on!(fx, at, id)?
+				_ => start_on!(fx_in, at, id)?
 			}
 			_ => started
 		}
+		# Slice 294 (R-DA13, R-HF1): the look of the probe rounds, once, and the `Fx` that keeps the answer of the terminal.
+		seen = looked!(fx_in, request_in.downloads, request_in.members.len(), started.look)
+		fx = seen.fx
+		request = { ..request_in, downloads: { ..request_in.downloads, look: known_of(seen.look) } }
 		var $facts = known_facts!(fx, request.roots, request.closures, started.id, request.loop)?
 		var $count = request.loop.count
 		var $skipped = 0
@@ -173,9 +182,12 @@ Ladder :: [].{
 	##
 	## `Ladder.baseline` runs with the baseline id as its `compiler`, `Ladder.check` and `Ladder.build` with `held`. The lines and the notes are as for `run!`. `owners` are the hashes of the header (for the blame of a new error). `moved` is `[]`.
 	use! : Fx, { roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.UseMember), owners : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings } => Try({ notes : List(Str), downloads : U64 }, Fail)
-	use! = |fx, request| {
-		started = Start.run!(fx, { roots: request.roots, path_roc: request.path_roc, held: request.held, downloads: request.downloads })?
-		plain = { roots: request.roots, now: request.now, path_roc: request.path_roc, held: request.held, members: [], owners: request.owners, moved: [], downloads: request.downloads, cwd: request.?cwd ?? "", probe: request.probe, no_probe: Bool.True, closures: [], loop: Ladder.no_loop }
+	use! = |fx_in, request| {
+		started = Start.run!(fx_in, { roots: request.roots, path_roc: request.path_roc, held: request.held, downloads: request.downloads })?
+		# Slice 294 (R-DA13, R-HF1): the look of the probe rounds, once.
+		seen = looked!(fx_in, request.downloads, request.members.len(), started.look)
+		fx = seen.fx
+		plain = { roots: request.roots, now: request.now, path_roc: request.path_roc, held: request.held, members: [], owners: request.owners, moved: [], downloads: { ..request.downloads, look: known_of(seen.look) }, cwd: request.?cwd ?? "", probe: request.probe, no_probe: Bool.True, closures: [], loop: Ladder.no_loop }
 		var $bases = [started]
 		var $done = no_done
 		for member in request.members {
@@ -363,7 +375,7 @@ unit_ctx = |request, pair, member| {
 		Ok(c) => c.walked
 		Err(_) => { rows: [], links: [] }
 	}
-	{ roots: request.roots, now: request.now, started: pair.started, base: pair.base, held: request.held, probe: request.probe, no_probe: request.no_probe, downloads: request.downloads, member: { file: member.file, kind: member.kind, text: member.text }, target: member.target, walked, nodes: Units.nodes([walked]), facts: pair.facts, share: request.share }
+	{ roots: request.roots, now: request.now, started: pair.started, base: pair.base, held: request.held, probe: request.probe, no_probe: request.no_probe, downloads: request.downloads, member: { file: member.file, kind: member.kind, text: member.text }, target: member.target, walked, nodes: Units.nodes([walked]), facts: pair.facts, share: request.share, look: shown_of(request.downloads.?look ?? Unknown) }
 }
 
 VerifyRequest : { answer : Try(Wire.Answer, [None]), share : Try(Fail.Ran, [None]), roots : Roots, now : U64, path_roc : Try({ id : Str, path : Str }, [NoCompiler]), held : Str, members : List(Ladder.Checked), replace : List(LadderPlan.Replace), owners : List(LadderJudge.Owner), moved : List(LadderJudge.Owner), downloads : Ladder.Downloads, cwd ?: Str, probe : Probe.Settings, no_probe : Bool, closures : List({ file : Str, walked : Closure.Walked }) }
@@ -508,3 +520,30 @@ roc_files_of! = |fx, copy| {
 }
 
 # ` with <name> <version>, ...`, or nothing when no entry moved (G1 of slice 008: `tln remove` moves none).
+
+# Slice 294 (R-DA11, R-DA13): the look of the probe rounds of a run, from the flags (`wait`) and the setting (`progress`) of the consent facts. No flags, or no member (so no probe round): `Off`, no call.
+# Each member has a first round (its baseline check), so a run with a member has a wait.
+# Slice 294 (R-HF1): a look that is known already (the start of the compiler asked the terminal for its download, `started`, or the command gave it in `downloads.look`) is used with no new call.
+looked! : Fx, Ladder.Downloads, U64, [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] => { look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })], fx : Fx }
+looked! = |fx, downloads, members, started| {
+	if (members == 0) return { look: Off, fx }
+	match (started, downloads.?look) {
+		(Line(style), _) => { look: Line(style), fx }
+		(Off, _) => { look: Off, fx }
+		(Unknown, Ok(Line(style))) => { look: Line(style), fx }
+		(Unknown, Ok(Off)) => { look: Off, fx }
+		(Unknown, _) => WaitFlow.looked!(fx, WaitFlow.facts(downloads.?wait, downloads.?progress ?? Off, downloads.env))
+	}
+}
+
+known_of : [Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+known_of = |look| match look {
+	Off => Off
+	Line(style) => Line(style)
+}
+
+shown_of : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> [Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+shown_of = |look| match look {
+	Line(style) => Line(style)
+	_ => Off
+}

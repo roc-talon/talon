@@ -1,0 +1,6 @@
+# One row for each build, in order: acme/x with C passes (run 1); acme/v with A fails, then with C passes (run 2); acme/y with A fails (run 3); acme/z with C passes (run 4). acme/w builds nothing (run 5).
+0	../fixtures/check/out/build-pass.stdout	-	file:{out}
+1	../fixtures/check/out/build-errors.stdout	../fixtures/check/out/build-errors.stderr	-
+0	../fixtures/check/out/build-pass.stdout	-	file:{out}
+1	../fixtures/check/out/build-errors.stdout	../fixtures/check/out/build-errors.stderr	-
+0	../fixtures/check/out/build-pass.stdout	-	file:{out}

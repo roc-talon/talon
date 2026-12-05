@@ -32,6 +32,7 @@ programs zig
 list_dirs $HOME/.cache/roc/toolchains
 clock
 http_get https://ziglang.org/download/index.json
+read_files $HOME/.config/talon/config.toml
 lock $HOME/.cache/roc/toolchains/zig-0.17.0 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random
@@ -40,6 +41,9 @@ make_dirs $HOME/.cache/roc/toolchains/zig-0.17.0.0123456789abcdef.tmp
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/zig-0.17.0.0123456789abcdef.tmp/zig-x86_64-linux-0.17.0.tar.xz https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
 sha256_file $HOME/.cache/roc/toolchains/zig-0.17.0.0123456789abcdef.tmp/zig-x86_64-linux-0.17.0.tar.xz
+draw up=0
+  | \e[38;5;99mok\e[0m zig 0.17.0  54.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/zig-0.17.0.0123456789abcdef.tmp/zig-x86_64-linux-0.17.0.tar.xz -C $HOME/.cache/roc/toolchains/zig-0.17.0.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/zig-0.17.0.0123456789abcdef.tmp/zig-x86_64-linux-0.17.0.tar.xz

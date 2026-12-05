@@ -1,0 +1,10 @@
+# R-DA3 the download, R-FE2 `roc unbundle`, R-HF5 the extract, R-HF2 the chmod. The first rule whose needle is in the arguments answers.
+unbundle EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU.tar.zst	0	-	-	dir:{cwd}/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU;copy:{cwd}/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU/main.roc={w}/fx/src/x-1.0.0.src
+unbundle 4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu.tar.zst	0	-	-	dir:{cwd}/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu;copy:{cwd}/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/main.roc={w}/fx/src/y-1.0.0.src
+unbundle 5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t.tar.zst	0	-	-	dir:{cwd}/5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t;copy:{cwd}/5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t/main.roc={w}/fx/src/z-1.0.0.src
+unbundle 4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.tar.zst	0	-	-	dir:{cwd}/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d;copy:{cwd}/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/main.roc={w}/fx/src/v-1.0.0.src
+unbundle Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa.tar.zst	0	-	-	dir:{cwd}/Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa;copy:{cwd}/Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa/main.roc={w}/fx/src/w-1.0.0.src
+unbundle CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst	0	-	-	dir:{cwd}/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA;copy:{cwd}/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc={w}/fx/src/platform-basic-cli.src
+curl --fail	0	-	-	file:{out}
+tar -xf	0	-	-	file:{dir}/roc;file:{dir}/LICENSE;file:{dir}/legal_details
+chmod 0755	0	-	-	-

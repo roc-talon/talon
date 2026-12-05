@@ -36,6 +36,7 @@ list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
+tty
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

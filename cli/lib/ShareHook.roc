@@ -195,7 +195,7 @@ ShareHook :: [].{
 		}
 		if ($jobs.is_empty()) return {}
 		pool = $jobs.map(|j| j.slots).fold(0, |most, n| if (n > most) n else most)
-		outputs = fx.probes!({ pool, specs: $jobs.map(|j| j.spec) })
+		outputs = fx.probes!({ pool, specs: $jobs.map(|j| j.spec), watch: Err(None) })
 		results = $jobs.map2(outputs, |j, out| (j, Smoke.result(out)))
 		rows = results.keep_oks(
 			|(j, r)| match r {

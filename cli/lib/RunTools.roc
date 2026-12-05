@@ -131,6 +131,7 @@ build! = |fx, args, run, know, what| {
 		min_age: config.min_release_age ?? 172800,
 		exclude: config.min_release_age_exclude,
 		probe_timeout: ToolBuild.probe_timeout(config),
+		registry: config.registry,
 		snapshot: Err(None),
 		dry_run: Bool.False,
 		allow: Bool.False,

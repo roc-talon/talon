@@ -18,6 +18,7 @@ import RocInstall
 import Roots
 import Start
 import Text
+import WaitFlow
 
 ## The command `tln path <alias>` (slice 055, R-CM25, R-PTH1 to R-PTH5, R-PD14, R-PD9): in direct style over `Fx` (TESTING.md 2.2, part C). `PathCmd` has the decisions. `Run.run!` calls it for the command `path`.
 ##
@@ -126,4 +127,5 @@ downloads_of = |args, env| {
 	quiet: args.quiet,
 	offline: args.offline,
 	env,
+	wait: WaitFlow.wait_of(args),
 }

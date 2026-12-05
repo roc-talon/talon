@@ -72,6 +72,7 @@ db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4 existing
 random
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/63izUdgMMHc5uC9eB5xqz8JqFu9TUTWZyCkqhCqiKq4C/main.roc $HOME/.cache/roc/packages/FKwNfipDt4WXZep9dbkDmcd11vDxh6LtXEJYEPuCCDEP/main.roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/DaK1FxaDXSp1uCECLfRjTP28gSJnKpR6PFWZ74XVuPxi/main.roc $HOME/.cache/roc/packages/EZdQwUKtbNd7NoTvk2bSnrETQLbv9MEdCE3S5ouLWYjs/main.roc $HOME/.cache/roc/packages/63izUdgMMHc5uC9eB5xqz8JqFu9TUTWZyCkqhCqiKq4C/main.roc $HOME/.cache/roc/packages/51EoEHEoLJ8NGePUWxMzwwLRhutZsWsyGg78rziVBooe/main.roc $HOME/.cache/roc/packages/FKwNfipDt4WXZep9dbkDmcd11vDxh6LtXEJYEPuCCDEP/main.roc
@@ -207,6 +208,7 @@ db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing
 random
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/51EoEHEoLJ8NGePUWxMzwwLRhutZsWsyGg78rziVBooe/main.roc $HOME/.cache/roc/packages/FKwNfipDt4WXZep9dbkDmcd11vDxh6LtXEJYEPuCCDEP/main.roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/DaK1FxaDXSp1uCECLfRjTP28gSJnKpR6PFWZ74XVuPxi/main.roc $HOME/.cache/roc/packages/EZdQwUKtbNd7NoTvk2bSnrETQLbv9MEdCE3S5ouLWYjs/main.roc $HOME/.cache/roc/packages/63izUdgMMHc5uC9eB5xqz8JqFu9TUTWZyCkqhCqiKq4C/main.roc $HOME/.cache/roc/packages/51EoEHEoLJ8NGePUWxMzwwLRhutZsWsyGg78rziVBooe/main.roc $HOME/.cache/roc/packages/FKwNfipDt4WXZep9dbkDmcd11vDxh6LtXEJYEPuCCDEP/main.roc

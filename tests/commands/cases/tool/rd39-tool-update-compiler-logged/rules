@@ -4,3 +4,4 @@ Run 1 (`tool update foo`, answer `y`): the pin is not installed: the offer (`ask
 Run 2 (`tool update bar --yes`): `--yes` is the consent: no prompt, step 3 `Download` (`fetch_optional!`): the registry list again (the page after the last log index: the kept rows, R-AP47), the leaf of log index 11, the download, the build.
 Red today: ToolUpdateFlow passes no `list` and no `registry` to `offer!` and `fetch_optional!`: the list is the GitHub list of roc-lang/nightlies (a 404 here) and no leaf is checked.
 Direct guard: tool/tu1-update (TALON_REGISTRY=direct) is unchanged.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the setting `progress` is read (`read_files config.toml`) before a tool build or a Zig download with a terminal, and the display of the build (draw lines, final line `built <tool> on roc <id>`). No other change.

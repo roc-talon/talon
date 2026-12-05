@@ -21,6 +21,7 @@ import Resolve
 import Roots
 import ShareHook
 import ToolsStep
+import WaitFlow
 
 ## The command `tln install` (also `add` and `i`, R-CM2, R-CM19, R-CM20): the wiring of a run, in direct style over `Fx` (TESTING.md 2.2, part C). It owns no decision:
 ## `Opts` reads the flags, `Resolve.install!` is the flow of slice 005 and 006 with the add of names, `Report` makes the line of R-DT5 and the `data` of `--json`.
@@ -182,6 +183,7 @@ flow! = |fx, args, opts| {
 			dry_run: opts.dry_run,
 			add: { as_platform: opts.as_platform, as_alias: opts.as_alias, no_pin: opts.no_pin },
 			prompt: { mode: Mode.from_env({ env: Dict.from_list(env), json: args.json }), yes: args.yes, quiet: args.quiet, rename_keys: opts.rename_keys, allow_moves: opts.allow_moves },
+			wait: WaitFlow.wait_of(args),
 			downloads: { auto: Consent.auto_install(env), allow: opts.allow_downloads, probe: opts.probe_downloads, env },
 			probe: { no_probe: opts.no_probe, slots: opts.slots },
 		},

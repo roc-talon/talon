@@ -1,3 +1,2 @@
 note: 0.1.0 is not in the registry log: it comes from https://github.com/roc-lang/roc/releases/tag/0.1.0 and only its GitHub digest is checked.
-downloading 0.1.0 (95.0 MB)
 tln: error[integrity]: sha256 of 0.1.0 differs: expected 40f3e43f762dbf18597201739a6f645badcd05edbf9ea353805c5453a9336cfd, got b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78. Talon deleted the download.

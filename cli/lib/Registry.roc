@@ -274,4 +274,20 @@ Registry :: [].{
 		Ok(answer) => Ok(answer)
 		Err(BadJson(text)) => Err(Fail.new(Network, "the answer of the registry ${facts.origin} is not a closure answer: ${text}"))
 	}
+
+	## Slice 296 (Registry R-AP4, R-AP51, R-AP58; CLI R-T30 step 2): the 200 body of `GET /v1/artifacts/{hash}/compat`: `{runs, hints}`, the members of the closure answer of R-AP17 with their item types (`records.Closure.Run` and `Hint`).
+	## The reader is `records.Closure.decode_answer` (the same run decoding: `source`, `result`, a `null` `error_digest` is `Err(None)`), on the body with the other members of R-AP17 added empty. A body that is not an object, a missing `runs` or `hints`,
+	## a wrong type, an unknown `source` or `result`: `Err(BadJson(text))`. An unknown member is ignored (R-AP44).
+	compat_answer : Str -> Try({ runs : List(Wire.Run), hints : List(Wire.Hint) }, [BadJson(Str)])
+	compat_answer = |body| {
+		text = body.trim()
+		if !text.starts_with("{") {
+			Err(BadJson("the answer is not a JSON object"))
+		} else {
+			rest = text.drop_prefix("{").trim()
+			members = if (rest.starts_with("}")) rest else ",${rest}"
+			filled = "{\"artifacts\":[],\"releases\":[],\"epochs\":[],\"nearest\":[],\"log_size\":0,\"unknown\":[],\"checked\":[],\"repos\":[]${members}"
+			Wire.decode_answer(filled).map_ok(|answer| { runs: answer.runs, hints: answer.hints })
+		}
+	}
 }

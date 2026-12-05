@@ -1,0 +1,10 @@
+R-T30 R-T21 R-T17 R-NI17 (slice 296, Design Q698 items 3 and 4): `tln tool update foo` (`env:TALON_INTERACTIVE=0`, a terminal: the slice 294 frame lines are in `calls.log`). The home of `t30b` with 2 installed compilers, A = nightly-2026-10-14-38a3029 and C = nightly-2026-10-12-2664a27, and no default-roc (R-T17 order: A, then C).
+The new release foo 1.2.0 (bundle AuoS...) pins nightly-2026-10-11-1a2b3c4 (not installed). `compat.tsv` has a local pass of the closure (digest c67cd6...) with A and with C, so no registry request is sent (Q698: a local pass exists).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update foo` (no person) | Step 2 candidates: A, then C (local passes, R-T17 order). The build with A fails (`fx/probes` row 1): `<A>: build failed: type mismatch`, and the fail is recorded (one `db_write` of 1 row; tree.diff: the A row becomes `fail`). The build with C passes. The line `built with C (pin: ...)` comes after the build that passed, and there is no `built with` line for A (Q698 item 3). No download, no stop: exit 0 | R-T30, R-T21, R-NI17 |
+
+The pass of C is already a fact, so the run writes no row for it. Red today: the code prints `built with <A>` before the builds (stderr line 1) and then `built with <C>` before the second build.
+
+Slice 296: the facts read has 12 keys (6 for each of the 2 compiler ids: the host and other-target build keys and the check keys).

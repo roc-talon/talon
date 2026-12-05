@@ -38,6 +38,7 @@ db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing
 random
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $PROJECT/lib/main.roc $PROJECT/app/inner/main.roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc

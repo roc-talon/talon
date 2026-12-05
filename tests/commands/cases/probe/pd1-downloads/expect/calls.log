@@ -181,6 +181,7 @@ canonical $HOME/.cache $HOME/.cache/roc
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/.last-use
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-08-8c8c8c8/.last-use
+tty
 probes 3
   probe $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc nightly-2026-10-10-0e0e0e0 $HOME/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1

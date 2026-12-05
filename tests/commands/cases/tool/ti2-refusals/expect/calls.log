@@ -134,7 +134,7 @@ list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/toolchains
-db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=6
 list_dirs $HOME/.cache/roc/toolchains
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 canonical $HOME/.cache $HOME/.cache/roc
@@ -163,7 +163,7 @@ list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/toolchains
-db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=6
 clock
 platform
 read_files $HOME/.config/talon/config.toml

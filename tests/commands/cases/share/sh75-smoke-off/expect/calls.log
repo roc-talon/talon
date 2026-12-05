@@ -30,6 +30,7 @@ http_send POST http://127.0.0.1:9/v1/closure timeout=20
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.0.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.1, <0.2.0","series":"0.1"}],"hashes":["9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc
@@ -79,6 +80,7 @@ http_send POST http://127.0.0.1:9/v1/closure timeout=20
   <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=2.0.0, <3.0.0","series":"2"},{"group":"github.com/acme/parser/releases/download/{v}/","range":">=1.0.0, <2.0.0","series":"1"},{"group":"github.com/acme/pfx/releases/download/{v}/","range":">=0.1.1, <0.2.0","series":"0.1"}],"hashes":["9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK","7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21","EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc"]}
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=3
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/9LFkxQ6m3iAu5J8inRcoFjJRHZVevMogAyiPEhPZERUK/main.roc $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21/main.roc $HOME/.cache/roc/packages/EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc/main.roc

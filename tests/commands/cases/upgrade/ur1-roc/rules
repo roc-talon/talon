@@ -20,3 +20,5 @@ Run 17 (gap A8, `--json`, CI, only H installed, `upgrade roc`): N is downloaded 
 
 Slice 269c2 (Q269c2-3, D3): run 9 (`TALON_NIGHTLY=0`, a nightly pin) changed. The switch is set by the environment (a global setting), so `upgrade roc` keeps the pin: the note names `tln roc use <release>`, `nothing to change`, exit 0, no list read (before: exit 10).
 Slice 293 (Design Q694; R-NI5, R-NI6, R-NI12, R-DL3, R-DL8, R-IN3): a person is not asked for a compiler or Zig download any more. Where a comment of this case says "prompt", "Enter" or "the answer y" for such a download, read: no ask call, the answer line of R-NM6 on stderr, then the download (as with --yes). With no person and no answer, a download that the command does not name still stops with exit 13.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): one more `tty` call (R-DA11), the progress display (draw lines in calls.log), and the final line `✓ ...` (ASCII `ok`) in place of the R-NM6 answer line `downloading ...`. No other change.
+Slice 294 (re-bake 2, CLI R-HF1, R-DA11): the second TTY test of a command is gone (R-HF1: one test for each command). No other change.

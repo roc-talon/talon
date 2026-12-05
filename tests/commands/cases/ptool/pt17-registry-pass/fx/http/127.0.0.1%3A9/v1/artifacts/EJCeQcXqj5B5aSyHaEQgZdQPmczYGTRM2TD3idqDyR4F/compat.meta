@@ -1,0 +1,5 @@
+status 200
+header Content-Type: application/json
+header ETag: "c1"
+header Cache-Control: max-age=300
+require-none authorization

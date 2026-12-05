@@ -35,6 +35,7 @@ list_dirs $HOME1/.cache/roc/toolchains
 list_dirs $HOME1/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME1/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME1/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME1/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
+tty
 lock $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2 nowait: held
 list_dirs $HOME1/.cache/roc/toolchains
 random
@@ -43,6 +44,9 @@ make_dirs $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME1/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -112,6 +116,7 @@ list_dirs $HOME2/.cache/roc/toolchains
 list_dirs $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME2/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
+tty
 lock $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2 nowait: held
 list_dirs $HOME2/.cache/roc/toolchains
 random
@@ -120,6 +125,9 @@ make_dirs $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME2/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -206,11 +214,17 @@ write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $PROJECT/p2 nightly-2026-10-09-9d9d9d9 $HOME2/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME2/.cache ROC_CACHE_DIR=$HOME2/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/.last-use
 write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME2/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-11-1f1f1f1 $HOME2/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME2/.cache ROC_CACHE_DIR=$HOME2/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-11-1f1f1f1  0.0 s
+  |
 platform
 read_files $HOME2/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -219,6 +233,9 @@ write_atomic $HOME2/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME2/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-11-1f1f1f1 $HOME2/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/roc build main.roc --output=$HOME2/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME2/.cache ROC_CACHE_DIR=$HOME2/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-11-1f1f1f1  0.0 s
+  |
 db_write $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME2/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p2/main.roc
@@ -270,6 +287,9 @@ make_dirs $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME3/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -356,11 +376,17 @@ write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $PROJECT/p3 nightly-2026-10-09-9d9d9d9 $HOME3/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME3/.cache ROC_CACHE_DIR=$HOME3/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/.last-use
 write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME3/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-11-1f1f1f1 $HOME3/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME3/.cache ROC_CACHE_DIR=$HOME3/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-11-1f1f1f1  0.0 s
+  |
 platform
 read_files $HOME3/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -369,6 +395,9 @@ write_atomic $HOME3/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME3/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-11-1f1f1f1 $HOME3/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/roc build main.roc --output=$HOME3/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME3/.cache ROC_CACHE_DIR=$HOME3/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-11-1f1f1f1  0.0 s
+  |
 db_write $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME3/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p3/main.roc
@@ -410,6 +439,7 @@ list_dirs $HOME4/.cache/roc/toolchains
 list_dirs $HOME4/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME4/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME4/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME4/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
+tty
 lock $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2 nowait: held
 list_dirs $HOME4/.cache/roc/toolchains
 random
@@ -418,6 +448,9 @@ make_dirs $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME4/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -488,6 +521,7 @@ list_dirs $HOME5/.cache/roc/toolchains
 list_dirs $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=6
+tty
 lock $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2 nowait: held
 list_dirs $HOME5/.cache/roc/toolchains
 random
@@ -496,6 +530,9 @@ make_dirs $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME5/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -971,6 +1008,9 @@ make_dirs $HOME11/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abc
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME11/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME11/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME11/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME11/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME11/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -998,6 +1038,9 @@ make_dirs $HOME11/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abc
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME11/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-09-9d9d9d9/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz
 sha256_file $HOME11/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-09-9d9d9d9  73.9 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME11/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz -C $HOME11/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp --strip-components=1
 delete $HOME11/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz
@@ -1084,6 +1127,9 @@ make_dirs $HOME12/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abc
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME12/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2a2a2a2/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
 sha256_file $HOME12/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2a2a2a2  74.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME12/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz -C $HOME12/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp --strip-components=1
 delete $HOME12/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2a2a2a2.tar.gz
@@ -1111,6 +1157,9 @@ make_dirs $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abc
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-09-9d9d9d9/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz
 sha256_file $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-09-9d9d9d9  73.9 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz -C $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp --strip-components=1
 delete $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-09-9d9d9d9.tar.gz
@@ -1197,11 +1246,17 @@ write_atomic $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $PROJECT/p12 nightly-2026-10-09-9d9d9d9 $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME12/.cache ROC_CACHE_DIR=$HOME12/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME12/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/.last-use
 write_atomic $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME12/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-11-1f1f1f1 $HOME12/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME12/.cache ROC_CACHE_DIR=$HOME12/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-11-1f1f1f1  0.0 s
+  |
 platform
 read_files $HOME12/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc
 db_query $HOME12/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -1210,6 +1265,9 @@ write_atomic $HOME12/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME12/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-11-1f1f1f1 $HOME12/.cache/roc/toolchains/nightly-2026-10-11-1f1f1f1/roc build main.roc --output=$HOME12/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME12/.cache ROC_CACHE_DIR=$HOME12/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-11-1f1f1f1  0.0 s
+  |
 db_write $HOME12/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME12/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p12/main.roc
@@ -1307,6 +1365,7 @@ probes 2
 db_write $HOME14/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME14/.cache/roc/toolchains
 canonical $HOME14/.cache $HOME14/.cache/roc
+tty
 list_dirs $HOME14/.cache/roc/packages
 read_files $HOME14/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME14/.cache/roc/packages/7Yi5YQSjcPzatu6bRWkviUJX3szmPaeqtqVegv8nAvcb/main.roc
 random
@@ -1318,11 +1377,17 @@ write_atomic $HOME14/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $PROJECT/p14 nightly-2026-10-09-9d9d9d9 $HOME14/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME14/.cache ROC_CACHE_DIR=$HOME14/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME14/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 write_atomic $HOME14/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME14/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME14/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME14/.cache ROC_CACHE_DIR=$HOME14/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME14/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc
 db_query $HOME14/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -1331,6 +1396,9 @@ write_atomic $HOME14/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME14/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME14/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME14/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME14/.cache ROC_CACHE_DIR=$HOME14/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME14/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME14/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p14/main.roc
@@ -1382,6 +1450,7 @@ probes 2
 db_write $HOME15/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME15/.cache/roc/toolchains
 canonical $HOME15/.cache $HOME15/.cache/roc
+tty
 list_dirs $HOME15/.cache/roc/packages
 read_files $HOME15/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME15/.cache/roc/packages/7Yi5YQSjcPzatu6bRWkviUJX3szmPaeqtqVegv8nAvcb/main.roc
 random
@@ -1393,11 +1462,17 @@ write_atomic $HOME15/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $PROJECT/p15 nightly-2026-10-09-9d9d9d9 $HOME15/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME15/.cache ROC_CACHE_DIR=$HOME15/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME15/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 write_atomic $HOME15/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME15/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME15/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME15/.cache ROC_CACHE_DIR=$HOME15/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME15/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc
 db_query $HOME15/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -1406,6 +1481,9 @@ write_atomic $HOME15/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME15/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME15/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME15/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME15/.cache ROC_CACHE_DIR=$HOME15/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME15/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME15/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p15/main.roc
@@ -1539,6 +1617,7 @@ probes 2
 db_write $HOME16/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
 list_dirs $HOME16/.cache/roc/toolchains
 canonical $HOME16/.cache $HOME16/.cache/roc
+tty
 list_dirs $HOME16/.cache/roc/packages
 read_files $HOME16/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc $HOME16/.cache/roc/packages/5j7NUciLsYp9ZNkFHp8zL4Ru4HmRhVxEKuNAi4qLaXwj/main.roc
 random
@@ -1550,11 +1629,17 @@ write_atomic $HOME16/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $PROJECT/p16 nightly-2026-10-09-9d9d9d9 $HOME16/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME16/.cache ROC_CACHE_DIR=$HOME16/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME16/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/.last-use
 write_atomic $HOME16/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME16/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-10-0e0e0e0 $HOME16/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME16/.cache ROC_CACHE_DIR=$HOME16/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-10-0e0e0e0  0.0 s
+  |
 platform
 read_files $HOME16/.cache/roc/packages/3WL32QKgy9mMLXh1MZAsNz2KrWUuUdgExzB7ifuMGsaj/main.roc
 db_query $HOME16/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -1563,6 +1648,9 @@ write_atomic $HOME16/.cache/roc/toolchains/nightly-2026-10-09-9d9d9d9/.last-use
 probes 1
   probe $HOME16/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-10-0e0e0e0 $HOME16/.cache/roc/toolchains/nightly-2026-10-10-0e0e0e0/roc build main.roc --output=$HOME16/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME16/.cache ROC_CACHE_DIR=$HOME16/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-10-0e0e0e0  0.0 s
+  |
 db_write $HOME16/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME16/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p16/main.roc

@@ -110,6 +110,10 @@ ToolFlow :: [].{
 	log_check_for! : Fx, Args, ToolBuild.Facts, { registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]), rows : List(Release.Row) }, Str => Try({}, Fail)
 	log_check_for! = |fx, args, facts, via, url| LogCheck.tool!(fx, { roots: facts.roots, base: log_base(args, facts, via.registry), offline: args.offline, env: facts.env, config: via.log_key, name: facts.name, url, rows: via.rows })
 
+	## Slice 296 (R-T30 step 2, R-AP4): the registry of the compat read of the app hash: the registry of the setting (`log_base`), `Err(None)` for `direct` and with `--offline` (no request).
+	origin_for : Args, ToolBuild.Facts, Try({ text : Str, at : Str }, [Unset]) -> Try(Str, [None])
+	origin_for = |args, facts, registry| if (args.offline) Err(None) else log_base(args, facts, registry)
+
 	## Slice 261d: the registry of the list for the log check (`Err(None)` for `direct`).
 	log_base_for : Args, ToolBuild.Facts, Try({ text : Str, at : Str }, [Unset]) -> Try(Str, [None])
 	log_base_for = |args, facts, registry| log_base(args, facts, registry)
@@ -192,7 +196,8 @@ flow! = |fx, args, plan| {
 	# Slice 261d (Q261d-1): the log check of the release of the first app, before the platform fetch, the build and any write.
 	ToolFlow.log_check_for!(fx, args, facts, { registry: gathered.registry, log_key: gathered.log_key, rows: listed.rows }, bundle.url)?
 	check_platform!(fx, args, facts, bundle)?
-	compile!(fx, args, plan, facts, bundle)
+	# Slice 296 (R-T30 step 2, R-AP4): the registry of the compat read of the app hash.
+	compile!(fx, args, plan, { ..facts, origin: ToolFlow.origin_for(args, facts, gathered.registry) }, bundle)
 }
 
 # Steps 2 to 5: the machine, `tools.json`, `config.toml`, the full name, the binary name.
@@ -469,6 +474,7 @@ choose! = |fx, args, plan, facts, bundle| {
 		roc: plan.roc,
 		timeout: facts.probe_timeout,
 		selected: ToolFlow.selected_for!(fx, facts),
+		origin: facts.?origin ?? Err(None),
 	}
 	ToolCompilerFlow.choose!(fx, args, run, { build: |req| ToolBuild.attempt!(fx, args, facts, bundle, req) })
 }

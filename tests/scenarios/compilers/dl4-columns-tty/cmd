@@ -1,0 +1,43 @@
+# R-DA13 R-DA16 (slice 294, Design R-HF13, Q699): the width of the 1-row line comes from COLUMNS first, then from `stty size`, then 80. This case runs the real terminal test (RealFx `tty!`).
+# The fixtures are the ones of compilers/dl2-consent-tty. The download of the compiler A is slow (the fake server sends the 573 bytes in 4 parts, 600 ms between them), so the wait is longer than 1 s
+# and the 1-row line draws frames (R-DA11). The cmd runs `tln verify` under its own pseudo terminal with 80 columns (`stty size` gives 80) and COLUMNS=50 in the environment.
+# The frames depend on the time, so the cmd prints only facts of them: frames were drawn, and the widest frame row (the visible text between `\r` and the line end, with no escape sequence)
+# fits in 50 columns. A RealFx that does not read COLUMNS draws rows of 80 columns.
+D=$TALON_TEST_DIR
+A=nightly-2026-10-13-5349569
+echo "== R-DA13 R-DA16 (Design R-HF13): a terminal of 80 columns and COLUMNS=50: the frame rows fit in 50 columns."
+python3 -I - "$A" <<'PY'
+import fcntl, os, pty, re, select, struct, sys, termios
+pid, fd = pty.fork()
+if pid == 0:
+    attrs = termios.tcgetattr(0)
+    attrs[1] &= ~termios.OPOST
+    attrs[3] &= ~termios.ECHO
+    termios.tcsetattr(0, termios.TCSANOW, attrs)
+    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+    env = dict(os.environ, COLUMNS="50", TALON_INTERACTIVE="1", ROC_TOOLCHAIN=sys.argv[1])
+    os.execvpe("tln", ["tln", "verify"], env)
+os.write(fd, b"n\n")
+data = b""
+while True:
+    ready, _, _ = select.select([fd], [], [], 60)
+    if not ready:
+        os.kill(pid, 9)
+        break
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    data += part
+_, status = os.waitpid(pid, 0)
+rows = [re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", r) for r in re.split(r"[\r\n]", data.decode("utf-8", "replace"))]
+frames = [r for r in rows if "%" in r and not r.startswith("✓")]
+print("exit %d" % os.waitstatus_to_exitcode(status))
+print("frames drawn: %s" % ("yes" if frames else "no"))
+widest = max([len(r) for r in frames], default=0)
+print("widest frame row: %s" % ("fits in 50 columns" if 0 < widest <= 50 else "%d columns" % widest))
+print("frame row widths: %s" % " ".join(str(w) for w in sorted(set(len(r) for r in frames))))
+print("final line of the download: %s" % ("yes" if any(r.startswith("✓ roc " + sys.argv[1]) for r in rows) else "no"))
+PY

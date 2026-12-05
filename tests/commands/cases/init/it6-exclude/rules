@@ -4,3 +4,4 @@ x1j: the same with `--json`: the note is an entry of `data.notes` without the pr
 x2: no list: the start is 1.1.0, no note (the old behavior, R-IN1 unchanged).
 x3: a list with patterns of another owner and another repo of the owner (`other/*`, `acme/other`): no match, the start is 1.1.0, no note.
 x4: `acme/pfw` (1.1.0 old, 1.2.0 young), `acme/*`: the start is 1.2.0 and the fake unit check fails 1.2.0 on every compiler. The resolve moves the platform to 1.1.0 (R-IN2: `init` frees the platform when no version is named). The start release is not in the header at the end, so there is no note for it (R-C16: "when the resolve keeps the start release"). 1.1.0 is old, so there is no other note.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the progress display (draw lines in calls.log) of the probe rounds and downloads, with their final lines. No other change.

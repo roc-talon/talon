@@ -8,3 +8,4 @@ The three notes are in the stdout of the command (`note: ...`).
 Run 2 (q1j, `upgrade --dry-run --json`): the same three lines are in `notes` of the envelope (R-J3: no new field).
 Run 3 (q1u, `update`, no `talon.toml`): the old command has no lag notes (R-UP2 is for `upgrade`, R-UP10). The domain of `update` is the implied range, so json stays in the series 2 and the parser failure does not show.
 This case is a revert check target for the order and the text of the reasons. Slice 262b (R-UP1, Design Q642): the held line of the anchor core is `core: pinned to =1.0.0, held (tln upgrade core moves it)`.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): one more `tty` call: the run has a wait, and R-DA11 needs the terminal answer (the TTY test gives the width too, Design R-HF13). No other change.

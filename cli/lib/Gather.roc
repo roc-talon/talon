@@ -22,11 +22,12 @@ Gather :: [].{
 	## `id` is a release URL, or the absolute file of a path node. `path` is the file that was read.
 	Got : { id : Str, path : Str, text : Str }
 
-	get! : Fx, { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback }, List(Str) => Try(List(Got), Fail)
+	## Slice 294: `wait` goes to `Fetch.packages!` (the downloads draw). Left out: no drawing.
+	get! : Fx, { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, wait ?: { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } }, List(Str) => Try(List(Got), Fail)
 	get! = |fx, facts, ids| {
 		urls = ids.keep_if(|id| Ident.of_url(id).is_ok())
 		if !urls.is_empty() {
-			results = Fetch.packages!(fx, { roots: facts.roots, urls, offline: facts.offline, unbundler: Choose({ selected: facts.selected, none: facts.none }), downloader: facts.net.downloader })
+			results = Fetch.packages!(fx, { roots: facts.roots, urls, offline: facts.offline, unbundler: Choose({ selected: facts.selected, none: facts.none }), downloader: facts.net.downloader, wait: facts.?wait ?? no_wait })
 			for result in results {
 				match result {
 					Ok(_) => {}
@@ -53,9 +54,9 @@ Gather :: [].{
 
 	## Slice 206 (R-AL8, R-DI14): the facts of the ids, in the order of the ids. With `index` `Answer(a)`: an id that is a release URL whose hash has an artifact record in `a.answer` is `Record` (`ClosureIndex.header`), with no fetch and no read.
 	## The other ids go to one `get!` call, in their order, each as `Text`; when there is no other id, no call. With `Direct` or `Offline`: one `get!` call for all ids. The failure of `get!` is the failure.
-	facts! : Fx, { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, index : ClosureIndex.Source }, List(Str) => Try(List(Fact), Fail)
+	facts! : Fx, { roots : Roots, net : Net.Settings, offline : Bool, selected : Str, none : NoRank.Fallback, index : ClosureIndex.Source, wait ?: { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } }, List(Str) => Try(List(Fact), Fail)
 	facts! = |fx, facts, ids| {
-		settings = { roots: facts.roots, net: facts.net, offline: facts.offline, selected: facts.selected, none: facts.none }
+		settings = { roots: facts.roots, net: facts.net, offline: facts.offline, selected: facts.selected, none: facts.none, wait: facts.?wait ?? no_wait }
 		match facts.index {
 			Answer(a) => {
 				found = ids.map(|id| (id, ClosureIndex.header(a.answer, id)))
@@ -103,3 +104,7 @@ no_got = []
 
 no_facts : List(Gather.Fact)
 no_facts = []
+
+# Slice 294: no drawing.
+no_wait : { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) }
+no_wait = { quiet: Bool.True, json: Bool.False, bird: Bool.False, env: [] }

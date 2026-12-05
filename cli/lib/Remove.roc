@@ -12,6 +12,7 @@ import Out
 import Removal
 import Report
 import Resolve
+import WaitFlow
 
 ## The command `tln remove` (also `rm`, R-CM3, R-CM19): the wiring of a run, in direct style over `Fx` (TESTING.md 2.2, part C). It owns no decision: `Removal.opts` reads the flags,
 ## `Resolve.remove!` is the flow, `Removal.plan` and `Scan` decide, `Report.remove_data` makes the `data` of `--json`. `Run.run!` calls it for the command `remove`, after `Run.check_refs` (W1, W3).
@@ -87,6 +88,7 @@ flow! = |fx, args, opts| {
 			dry_run: opts.dry_run,
 			add: { as_platform: Bool.False, as_alias: Err(Unset), no_pin: Bool.False },
 			prompt: { mode: Mode.from_env({ env: Dict.from_list(start.env), json: args.json }), yes: args.yes, quiet: args.quiet, rename_keys: Err(NoFlag), allow_moves: Err(NoFlag) },
+			wait: WaitFlow.wait_of(args),
 			downloads: { auto: Consent.auto_install(start.env), allow: opts.allow_downloads, probe: Err(NoFlag), env: start.env },
 			probe: { no_probe: opts.no_probe, slots: opts.slots },
 		},

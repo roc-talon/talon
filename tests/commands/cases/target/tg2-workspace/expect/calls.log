@@ -32,6 +32,7 @@ list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/CiKgP43Nj834QRCmbhTodbVTpigtBDjALkKD4GJNcXvf/main.roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/FG1yMWqvarJRUzi5cvvPsHF41qEpRhcP4GeFou9TzCy6/main.roc
@@ -121,6 +122,7 @@ list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/CiKgP43Nj834QRCmbhTodbVTpigtBDjALkKD4GJNcXvf/main.roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/FG1yMWqvarJRUzi5cvvPsHF41qEpRhcP4GeFou9TzCy6/main.roc

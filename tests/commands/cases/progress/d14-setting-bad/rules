@@ -1,0 +1,2 @@
+R-DA12 CLI 6.1 (slice 294, Design Q699). The world of d1-download-line, with `progress = "fancy"` in config.toml: a warning, then the setting works as `auto`: the same frames and end line as d1-download-line. The text of the warning is a TW24 proposal: `warning: <path>:3: progress: must be auto, line or off; auto is used`.
+Red today: the warning `unknown key progress`, the answer line, no frame.

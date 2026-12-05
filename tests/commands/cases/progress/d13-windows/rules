@@ -1,0 +1,1 @@
+R-DA11 R-HF1 R-HF13 (slice 294, Design Q699; guard, green today). The world of roc/ri16-windows-zip (fx/platform os=windows, `roc install 0.1.0 --yes`), with a terminal, LANG=C.UTF-8, NO_COLOR=1, COLUMNS=80 and fake sizes. On Windows Talon draws nothing until the TTY test of R-HF1 is built there: no frame, the answer line `downloading 0.1.0 (92.9 MB)` stays.

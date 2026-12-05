@@ -15,7 +15,7 @@ import FakeJobs
 ## | `args` | One argument for each line | no arguments |
 ## | `cwd` | Slice 041: the sub directory of `project/` that `cwd!` gives (one word, no `/` at the start) | `project/` |
 ## | `env` | `NAME=value`, one for each line | no variables |
-## | `tty` | The lines `stdin=true`, `stderr=true` | both false |
+## | `tty` | The lines `stdin=true`, `stderr=true` (slice 294: `tty!` also gives the width, see `width`) | both false |
 ## | `clock` | Seconds since the epoch | 1792065600 |
 ## | `answers` | The reply of the n-th `ask!`, one for each line. An empty line is the reply Enter. | end of input |
 ## | `random` | The number of `random!` | 81985529216486895 (`0123456789abcdef` as a temp name) |
@@ -37,6 +37,8 @@ import FakeJobs
 ## | `treeinfo` | `denied <suffix>`, one for each line: `tree_info!` gives `Err(Denied)` for a path that ends with `<suffix>` (an item that cannot be measured, slice 029) | every path is measured |
 ## | `db` | Errors of `db_query!` and `db_write!` (slice 030), see `FakeDb.roc`: one rule for each line, `<n>: busy`, `<n>: failed <text>` or `<n>: version <k>` | every call works |
 ## | `locks` | `busy <name>` or `busy <name> creates:<path>`, one for each line: a lock whose item path ends with `/<name>` is held by another process. `lock!` with `NoWait` gives `Busy`. With `Wait` it gives `Held` (the other process lets go). With `creates:<path>` the fake makes that directory first (`{w}` is the case dir): the other process finished its work (slice 021, R-CC4 step 4). | no lock is held by another process |
+## | `width` | Slice 294 (R-DA13, Design R-HF13): the answer of the `stty size` part of `tty!` (one number of columns) | 80 |
+## | `progress` | Slice 294 (R-DA6, R-DA13): the fake sizes and times of a watched `spawn_all!` or `probes!`, see below | no tick |
 ##
 ## `http/` (slice 003): a route is the file `http/<host>/<path>` or, with a query, `http/<host>/<path>?<query>` (the query file first). File names in the repo: `?` is `%3F`, `:` is `%3A`, `\` is `%5C` and `%` is `%25` (Windows refuses `? :` and others in a name, so the file of `http/127.0.0.1:1/x?page=2` is `http/127.0.0.1%3A1/x%3Fpage=2`). The runner decodes the names when it copies the case (`decode_names` in `tests/lib.sh`, the one place of the rule), so this module sees the decoded names. The body is the
 ## file (slice 046: when the route is a directory, the file `<dir>/@`, for a URL that is also the parent of other routes). `<file>.meta` has the lines `status <n>`, `header <Name>: <value>`, `error timeout` and `error failed <text>` (a transport error). A route that has a
@@ -106,6 +108,22 @@ import FakeJobs
 ## as it is when the path exists (no symbolic links in a case). `write_atomic!` creates the missing parent directories (a
 ## decision of slice 002, the real `Fx` does the same). `delete!` removes real files and directories (a path that matches a line of `fx/delete` is left, see the table).
 ##
+## Slice 294 (CLI R-DA11 to R-DA16, Design Q697, Q699): the progress engine. The fake has the new `Fx` call `draw!`, the field `width` of the answer of `tty!`, the field `watch` of `spawn_all!` and of `probes!`, and the
+## field `ms` of a `spawn_all!` result (the code agent adds them to `cli/lib/Fx.roc`, `cli/lib/Probe.roc` stays, and `cli/RealFx.roc`; until then the L2 app does not build). The L2 cases of
+## `cases/progress/` expect these lines.
+##   - `tty!` gives `width` too (Design R-HF13: the width is read in the same `sh` call as the TTY test, once for each command): `COLUMNS` of `fx/env` when it is a number above 0, else the number
+##     of `fx/width`, else 80. The log line stays `tty` (no width line).
+##   - `draw!` (the frame write on stderr, `{ up : U64, rows : List(Str) }`: cursor up `up` rows, then each row as `\r<row>ESC[K`, a line end between two rows, none after the last): it writes nothing
+##     to `out/stderr`. The log has the line `draw up=<n>` and then one line for each row: `  | <row>`, or `  |` for an empty row. In a row, ESC is written `\e` (a color is `\e[38;5;99m`, its end `\e[0m`).
+##   - `progress` (the fake sizes and the fake clock of a watched call, the poll loop of R-DA5 and R-DA6): one rule for each line, 2 fields split by a TAB: a `needle` and a list split by a space of
+##     `<ms>=<bytes>` items (the time since the call started, the size of the temp file then; a probe has no file, so its bytes do not matter). A job gets the series of the first rule whose needle is in its
+##     arguments (a probe: in `<program> <args>`). Lines that start with `#` are comments.
+##     `spawn_all!` with `watch: Ok({ sizes, tick! })`: the fake answers the jobs from `jobs` as before (it logs them first), then calls `tick!` once for each `ms` of all the series, sorted, each once, with the
+##     size of each job (the last item at or before the tick; 0 before the first item, and 0 for a job with no rule). The fake reads no path of `sizes`. The `ms` of each result is the last time of its series
+##     (0 with none), with or without a watch.
+##     `probes!` with `watch: Ok({ tick! })`: after the probes (as before), one `tick!` with `ended: Err(Running)` for each time of the series of its probes, then one with `ended: Ok(<the outputs>)` at the last
+##     time (0 with none). A tick has no log line: the `draw` lines of the command show it. `watch: Err(None)` gets no tick.
+##
 ## Locks (slice 002): the fake makes no lock directory. It logs each `lock!` as `lock <item> <wait|nowait>: <held|busy>`
 ## and each `unlock!` as `unlock <item>`. An `ask!` while a lock is held (more `held` lines than `unlock` lines) adds the line
 ## `VIOLATION ask while a lock is held` to `calls.log` before the `ask` line (R-CC3 point 5). The expected `calls.log` of a
@@ -140,7 +158,10 @@ FakeFx :: [].{
 		tty!: || {
 			FakeBase.log!(w, "tty")
 			text = FakeBase.read_or_empty!("${w}/fx/tty")
-			{ stdin: FakeBase.lines(text).contains("stdin=true"), stderr: FakeBase.lines(text).contains("stderr=true") }
+			# Slice 294 (Design R-HF13): the width comes with the TTY test: `COLUMNS` of `fx/env` (a number above 0), else `fx/width` (the `stty size` part), else 80.
+			columns = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/env")).keep_if(|l| l.starts_with("COLUMNS=")).map(|l| U64.from_str(l.drop_prefix("COLUMNS=")) ?? 0).last() ?? 0
+			stty = U64.from_str(FakeBase.read_or_empty!("${w}/fx/width").trim()) ?? 0
+			{ stdin: FakeBase.lines(text).contains("stdin=true"), stderr: FakeBase.lines(text).contains("stderr=true"), width: if (columns > 0) columns else if (stty > 0) stty else 80 }
 		},
 		clock!: || {
 			FakeBase.log!(w, "clock")
@@ -192,6 +213,13 @@ FakeFx :: [].{
 			names.map(|name| have.contains(name))
 		},
 		spawn_all!: |batch| FakeJobs.spawn_all!(w, batch),
+		# Slice 294 (R-DA13): the frame write (the table above).
+		draw!: |frame| {
+			FakeBase.log!(w, "draw up=${frame.up.to_str()}")
+			for row in frame.rows {
+				FakeBase.log!(w, if (row.is_empty()) "  |" else "  | ${row.replace_each("\u(1b)", "\\e")}")
+			}
+		},
 		rename!: |move| FakeFiles.rename!(w, move),
 		make_dirs!: |dirs| FakeFiles.make_dirs!(w, dirs),
 		random!: || {

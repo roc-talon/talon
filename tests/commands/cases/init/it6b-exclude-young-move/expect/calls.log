@@ -85,6 +85,9 @@ probes 2
     env XDG_CACHE_HOME=$HOME6/.cache ROC_CACHE_DIR=$HOME6/.cache/roc TALON_IN_PROXY=1
   probe $HOME6/.cache/roc/packages/GAnwsoJBDc55uHeNe6gpMWsCUWRkREWwBrqYMpgeVETK nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME6/.cache ROC_CACHE_DIR=$HOME6/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked 2 items on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 db_write $HOME6/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME6/.cache/roc/talon/tmp/0123456789abcdef
 random
@@ -108,10 +111,16 @@ write_atomic $HOME6/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $PROJECT/x5 nightly-2026-10-09-9d9d9d9 /fake/bin/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME6/.cache ROC_CACHE_DIR=$HOME6/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-9d9d9d9  0.0 s
+  |
 write_atomic $HOME6/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME6/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME6/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc check main.roc timeout=9
     env XDG_CACHE_HOME=$HOME6/.cache ROC_CACHE_DIR=$HOME6/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 platform
 read_files $HOME6/.cache/roc/packages/Fe7fYntFqeAgVNhWempfobyNdQhqff6ScpAhib8Dq6Dp/main.roc
 db_query $HOME6/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
@@ -119,6 +128,9 @@ write_atomic $HOME6/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/.last-use
 probes 1
   probe $HOME6/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-12-2a2a2a2 $HOME6/.cache/roc/toolchains/nightly-2026-10-12-2a2a2a2/roc build main.roc --output=$HOME6/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=9
     env XDG_CACHE_HOME=$HOME6/.cache ROC_CACHE_DIR=$HOME6/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-12-2a2a2a2  0.0 s
+  |
 db_write $HOME6/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 delete $HOME6/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/x5/main.roc

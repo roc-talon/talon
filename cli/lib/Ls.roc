@@ -16,6 +16,7 @@ import Project
 import ResolveBase
 import ResolveLoad
 import Roots
+import WaitFlow
 
 ## The command `tln list` (also `ls`: R-CM9, R-CM19, R-H4, R-C8; slice 010). The wiring of a run, in direct style over `Fx` (TESTING.md 2.2 part C): `Listing` decides the text, `Walk` reads the closure.
 ## `Run.run!` calls it for the command `list`. The calls, in order (the L2 case `closure/cl1-flow` and the L3 case `list/ls1-list` fix them):
@@ -132,6 +133,7 @@ Ls :: [].{
 		dry_run: Bool.False,
 		add: { as_platform: Bool.False, as_alias: Err(Unset), no_pin: Bool.False },
 		prompt: { mode: Mode.from_env({ env: Dict.from_list(start.env), json: args.json }), yes: args.yes, quiet: args.quiet, rename_keys: Err(NoFlag), allow_moves: Err(NoFlag) },
+		wait: WaitFlow.wait_of(args),
 		downloads: { auto: Consent.auto_install(start.env), allow: Err(NoFlag), probe: Err(NoFlag), env: start.env },
 		probe: { no_probe: Bool.False, slots: Err(Unset) },
 	}

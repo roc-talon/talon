@@ -34,6 +34,7 @@ list_dirs $HOME/.cache/roc/toolchains
 read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=4
+tty
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-16-5e6f7a8 nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random

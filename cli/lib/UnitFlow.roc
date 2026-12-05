@@ -15,6 +15,7 @@ import Text
 import Units
 import Uses
 import header.Header
+import WaitFlow
 
 ## Command code (part C) of ladder step 1, the unit probes (slice 031, R-LD2, R-LD3, R-UM1, R-AL4, R-PP2 to R-PP4, R-P5). `Ladder.run!` and `Ladder.verify!` call it for each member. The pure decisions are in `Units` and `Uses`.
 ## The calls of the three rounds of one member, in order (the L2 cases `probe/un1-units` to `un3-verify-units` fix them):
@@ -49,6 +50,9 @@ UnitFlow :: [].{
 
 		## Slice 206e4 (R-SH3, Design Q543): the run that sent a closure query. The unit facts of each round of the ladder go into the share queue right after their write (`ShareRound.enqueue!`).
 		share : Try(Fail.Ran, [None]),
+
+		## Slice 294 (R-DA13, R-DA14): the look of the probe rounds of the ladder (`Off`: no drawing).
+		look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })],
 	}
 
 	## The result of round 1. `baseline` is the output of the baseline check. `count` is the number of probes that this command started, with this round. `facts` are the facts after this round. `failure` is the first unit probe with no fact.
@@ -56,11 +60,29 @@ UnitFlow :: [].{
 	First : { baseline : Probe.Output, count : U64, facts : List(Db.Fact), failure : Try(Fail, [None]), left : U64 }
 
 	## `.last-use` of the compilers (R-CC9: before a round starts), then the probes of the round. The compiler of the candidate is touched first, then the baseline compiler when it is another one (slice 026b).
-	probes! : Fx, { roots : Roots, now : U64, pool : U64, started : Start.Started, base : Start.Started, specs : List(Probe.Spec) } => List(Probe.Output)
+	## Slice 294 (R-DA13, R-DA14): `shown` draws the round (`WaitFlow.probes!`): the look and the subject, the compiler and the kind of each probe. Left out: no drawing.
+	probes! : Fx, { roots : Roots, now : U64, pool : U64, started : Start.Started, base : Start.Started, specs : List(Probe.Spec), shown ?: { look : [Off, Line({ ascii : Bool, color : Bool, width : U64 })], round : List({ subject : Str, compiler : Str, build : Bool }) } } => List(Probe.Output)
 	probes! = |fx, run| {
 		UnitFlow.touch!(fx, { roots: run.roots, now: run.now, started: run.started, base: run.base })
-		fx.probes!({ pool: run.pool, specs: run.specs })
+		match run.?shown {
+			Ok(shown) => WaitFlow.probes!(fx, shown.look, { pool: run.pool, specs: run.specs, round: shown.round })
+			Err(_) => fx.probes!({ pool: run.pool, specs: run.specs, watch: Err(None) })
+		}
 	}
+
+	## Slice 294 (R-DA14): the subject of a probe of a member: the package of a unit probe (its dir is the dir of the node), else the member file. `lead` is true for the first round (`first!`): its first probe is the baseline check,
+	## with the subject `baseline <file>`, so the two checks of a member (baseline and candidate) do not have the same label. A build has a weight above 1.
+	round_of : UnitFlow.Ctx, List(Probe.Spec), Bool -> List({ subject : Str, compiler : Str, build : Bool })
+	round_of = |ctx, specs, lead| specs.map_with_index(
+		|spec, i| {
+			file = Text.last_segment(ctx.member.file)
+			subject = match ctx.nodes.find_first(|node| spec.dir == Text.join(ctx.roots.pkgs, node.hash)) {
+				Ok(node) => if (node.version.is_empty()) node.name else "${node.name} ${node.version}"
+				Err(_) => if (lead and i == 0) "baseline ${file}" else file
+			}
+			{ subject, compiler: spec.compiler, build: spec.weight > 1 }
+		},
+	)
 
 	## Slice 264: the `.last-use` part of `probes!` (R-CC9), alone. `PickLoop` calls it before the fetch of the packages and then starts the probes with `fx.probes!`.
 	touch! : Fx, { roots : Roots, now : U64, started : Start.Started, base : Start.Started } => {}
@@ -89,7 +111,7 @@ UnitFlow :: [].{
 		entries = nodes.map2(unit_specs, |node, spec| { node, url: Units.url_of({ walked: ctx.walked, node }), spec, compiler: ctx.held })
 		fetching = ProbeFetch.run_of({ roots: ctx.roots, downloads: ctx.downloads, program: ctx.started.program })
 		ProbeFetch.fetch!(fx, fetching, entries)?
-		outputs = ProbeFetch.probes!(fx, fetching, |specs| UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs }), { lead: [run.baseline], entries })?
+		outputs = ProbeFetch.probes!(fx, fetching, |specs| UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs, shown: { look: ctx.look, round: UnitFlow.round_of(ctx, specs, Bool.True) } }), { lead: [run.baseline], entries })?
 		if (outputs.len() != 1 + nodes.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 		results = Units.results({ nodes, outputs: outputs.drop_first(1), nightly: ctx.started.id, compiler: ctx.held, pkgs })
 		_ = Facts.save!(fx, { roots: ctx.roots, rows: results.facts, existing: Replace })?
@@ -133,7 +155,7 @@ UnitFlow :: [].{
 			Ok(_) => {}
 			Err(Spent) => return Err(Units.spent({ max: ctx.probe.max, left: 0 }))
 		}
-		match UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs: [run.spec] }) {
+		match UnitFlow.probes!(fx, { roots: ctx.roots, now: ctx.now, pool: ctx.probe.slots, started: ctx.started, base: ctx.base, specs: [run.spec], shown: { look: ctx.look, round: UnitFlow.round_of(ctx, [run.spec], Bool.False) } }) {
 			[output] => Ok({ output, count: run.count + 1 })
 			_ => Err(Fail.new(Internal, "the probes gave no result for each probe"))
 		}

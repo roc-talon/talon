@@ -31,6 +31,7 @@ import Roots
 import Text
 import Toolchain
 import toml.Toml
+import WaitFlow
 
 ## The command `tln roc use <ref>` (slice 026b, CLI 6.6: R-CS1, R-U1 to R-U6, R-WS13, R-RP1; Design 7 R-PH8). Direct style over `Fx` (TESTING.md 2.2 part C): `Manage` and `Pin` decide, `Ladder.use!` runs the probes,
 ## this module orders the calls. `Run.tln!` calls it for the command `["roc", "use"]`. The calls, in order (the L2 cases `roc/us1-use`, `roc/us2-workspace` and the L3 case
@@ -134,10 +135,10 @@ RocUse :: [].{
 		var $downloads = 0
 		var $probes = 0
 		for id in candidates {
-			offer = RocInstall.offer_noted!(fx, { id, env: start.env, offline: args.offline, registry: First(args.registry) })?.offer
+			offer = RocInstall.offer_noted!(fx, { id, env: start.env, offline: args.offline, registry: First(args.registry), wait: RocInstall.wait_of(args) })?.offer
 			installs = install_all!(fx, args, ctx, { target: offer, id, rows, picked: Err(None) })?
-			$downloads = $downloads + installs
-			match Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: ResolveBase.ladder_downloads(request), cwd: request.?cwd ?? "", probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } }) {
+			$downloads = $downloads + installs.installed
+			match Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: { ..ResolveBase.ladder_downloads_in(request, loaded), look: installs.look }, cwd: request.?cwd ?? "", probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } }) {
 				Ok(ran) => {
 					$probes = $probes + members.fold(0, |total, m| total + if (m.kind == App) 3 else 2)
 					$won = Ok({ id, notes: ran.notes })
@@ -210,7 +211,7 @@ flow! = |fx, args, text| {
 	}
 	fallback = fallback!(fx, request, loaded)?
 	installed = Launch.toolchains_all!(fx, start.roots)
-	noted = named!(fx, { text, installed, env: start.env, offline: args.offline, flag: args.registry })?
+	noted = named!(fx, { text, installed, env: start.env, offline: args.offline, flag: args.registry, wait: RocInstall.wait_of(args) })?
 	target = noted.offer
 	# Slice 206g (R-IX4): the new compiler read the compiler list when it is a download or a step; the baselines then read the kept rows.
 	listed = match target {
@@ -238,7 +239,7 @@ flow! = |fx, args, text| {
 	ctx = { env: start.env, mode, offline: args.offline, auto, flag, yes: args.yes, quiet: args.quiet, installed, path_roc: compiler, registry: if (listed) Later(args.registry) else First(args.registry) }
 	installs = install_all!(fx, args, ctx, { target, id, rows: changes, picked: fallback.picked })?
 	members = changes.map(|r| use_member(loaded, r))
-	ran = Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: ResolveBase.ladder_downloads(request), cwd: request.?cwd ?? "", probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } })?
+	ran = Ladder.use!(fx, { roots: start.roots, now: start.now, path_roc: compiler, held: id, members, owners: [], downloads: { ..ResolveBase.ladder_downloads_in(request, loaded), look: installs.look }, cwd: request.?cwd ?? "", probe: { max: 100, timeout: 30, slots: 12, max_toolchains: 10 } })?
 	written = write!(fx, loaded, { id, rows: changes, toml })?
 	moved = written.keep_if(|file| file != root)
 	Ok({
@@ -249,7 +250,7 @@ flow! = |fx, args, text| {
 			_ => Err(None)
 		},
 		probes: members.fold(0, |total, m| total + if (m.kind == App) 3 else 2),
-		downloads: installs,
+		downloads: installs.installed,
 		built: members.any(|m| m.kind == App),
 		notes: ran.notes,
 		toolchain,
@@ -357,6 +358,7 @@ request_of = |args, start, facts| {
 	dry_run: Bool.False,
 	add: { as_platform: Bool.False, as_alias: Err(Unset), no_pin: Bool.False },
 	prompt: { mode: facts.mode, yes: args.yes, quiet: args.quiet, rename_keys: Err(NoFlag), allow_moves: Err(NoFlag) },
+	wait: WaitFlow.wait_of(args),
 	downloads: { auto: facts.auto, allow: facts.flag, probe: Err(NoFlag), env: start.env },
 	probe: { no_probe: Bool.False, slots: Err(Unset) },
 }
@@ -387,14 +389,14 @@ fallback! = |fx, request, loaded| {
 
 # Step 4, R-U2: the operand names an installed compiler (a unique prefix is expanded), else the compiler of `roc install` (`@latest`, a step, a new id).
 # R-C16: `note` is the note of `RocInstall.offer_noted!` (a step or `@latest` only).
-named! : Fx, { text : Str, installed : List(Str), env : List((Str, Str)), offline : Bool, flag : Try(Str, [Unset]) } => Try({ offer : Offered, note : Try(Str, [None]) }, Fail)
+named! : Fx, { text : Str, installed : List(Str), env : List((Str, Str)), offline : Bool, flag : Try(Str, [Unset]), wait : { quiet : Bool, json : Bool, bird : Bool } } => Try({ offer : Offered, note : Try(Str, [None]) }, Fail)
 named! = |fx, run| {
 	if run.text.starts_with("@") {
-		RocInstall.offer_noted!(fx, { id: run.text, env: run.env, offline: run.offline, registry: First(run.flag) })
+		RocInstall.offer_noted!(fx, { id: run.text, env: run.env, offline: run.offline, registry: First(run.flag), wait: run.wait })
 	} else {
 		match Nightlies.pick({ text: run.text, named: run.installed, auto: run.installed, base: Err(None) }) {
 			Ok(id) => Ok({ offer: Present({ id: id }), note: Err(None) })
-			Err(NoMatch(_)) => RocInstall.offer_noted!(fx, { id: run.text, env: run.env, offline: run.offline, registry: First(run.flag) })
+			Err(NoMatch(_)) => RocInstall.offer_noted!(fx, { id: run.text, env: run.env, offline: run.offline, registry: First(run.flag), wait: run.wait })
 			Err(error) => Err(Nightlies.failure(error))
 		}
 	}
@@ -432,8 +434,8 @@ ops_of = |row| match row.op {
 
 # Steps 7 and 8: the downloads, then the installs, the new compiler first. It gives the number of compilers that this run installed.
 # Slice 072e (R-U3, R-SO15): the pick (`run.picked`) is a baseline. It is first in the prompt and in the installs, and it becomes `default-roc` after its download.
-install_all! : Fx, Args, Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } => Try(U64, Fail)
-install_all! = |fx, args, ctx, run| {
+install_all! : Fx, Args, Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } => Try({ installed : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })] }, Fail)
+install_all! = |fx_in, args, ctx, run| {
 	baselines = missing_baselines(ctx, run)?
 	# Slice 269b3 (B10, R-DL5, us1-use p28): a missing release baseline would cost one GitHub request by its tag (RQ9 (a)). `TALON_AUTO_INSTALL=no` with no flag refuses it before that request.
 	match baselines.find_first(|id| PinOrder.is_stable(id)) {
@@ -445,7 +447,7 @@ install_all! = |fx, args, ctx, run| {
 	}
 	var $offers = no_offers
 	for id in baselines {
-		match RocInstall.offer!(fx, { id, env: ctx.env, offline: ctx.offline, registry: ctx.registry })? {
+		match RocInstall.offer!(fx_in, { id, env: ctx.env, offline: ctx.offline, registry: ctx.registry })? {
 			Download(offer) => {
 				$offers = $offers.append(Download(offer))
 			}
@@ -462,16 +464,39 @@ install_all! = |fx, args, ctx, run| {
 		Download(offer) => [Download(offer)]
 		Present(_) => []
 	}
-	all = picks.concat(new).concat(bases.drop_first(picks.len()))
-	sum = DownloadAsk.totals(all)
-	if $offers.is_empty() {
+	given = picks.concat(new).concat(bases.drop_first(picks.len()))
+	# Slice 294 (R-DA11, R-HF1): one look for all the downloads of the run: the look of the new compiler, else one `WaitFlow.look!`.
+	# The look is not known yet (`Ask`): the consent or the first download asks the terminal, once (R-HF1).
+	lazy = match run.target {
+		Download(d) => d.ctx.look
+		Present(_) => match given.keep_oks(
+			|o| match o {
+				Download(d) => Ok(d.ctx.progress)
+				Present(_) => Err(None)
+			},
+		).first() {
+			Ok(setting) => Ask(WaitFlow.facts(Ok(WaitFlow.wait_of(args)), setting, ctx.env))
+			Err(_) => Off
+		}
+	}
+	sum = DownloadAsk.totals(given)
+	said = if $offers.is_empty() {
 		match sum.ids {
-			[id] => RocInstall.ask_download!(fx, args, ctx.env, { id, size: sum.size })?
-			_ => {}
+			[id] => RocInstall.ask_download!(fx_in, args, ctx.env, { id, size: sum.size, look: lazy })?
+			_ => { look: lazy, fx: fx_in }
 		}
 	} else {
-		DownloadAsk.required!(fx, { auto: ctx.auto, mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: ctx.flag }, { all, first: DownloadAsk.totals(bases).ids.first() ?? "" })?
+		DownloadAsk.required!(fx_in, { auto: ctx.auto, mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: ctx.flag }, { all: given, first: DownloadAsk.totals(bases).ids.first() ?? "", look: lazy })?
 	}
+	seen = WaitFlow.resolve!(said.fx, if (sum.ids.is_empty()) Off else said.look)
+	look = seen.look
+	fx = seen.fx
+	all = given.map(
+		|o| match o {
+			Download(d) => Download({ ..d, ctx: { ..d.ctx, look } })
+			Present(p) => Present(p)
+		},
+	)
 	var $installed = 0
 	for offer in all {
 		match offer {
@@ -484,7 +509,13 @@ install_all! = |fx, args, ctx, run| {
 			Present(_) => {}
 		}
 	}
-	Ok($installed)
+	# Slice 294 (R-HF1): the look after the downloads goes to the ladder (`Unknown`: no download, so no terminal test).
+	known = match look {
+		Line(style) if !sum.ids.is_empty() => Line(style)
+		Off if !sum.ids.is_empty() => Off
+		_ => Unknown
+	}
+	Ok({ installed: $installed, look: known })
 }
 
 no_offers : List(Offered)

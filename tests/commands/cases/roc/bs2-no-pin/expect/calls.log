@@ -61,6 +61,9 @@ make_dirs $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-16-1df370f.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-16-1df370f/roc_nightly-linux_x86_64-2026-10-16-1df370f.tar.gz
 sha256_file $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-16-1df370f.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-16-1df370f  73.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-16-1df370f.tar.gz -C $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcdef.tmp --strip-components=1
 delete $HOME2/.cache/roc/toolchains/nightly-2026-10-16-1df370f.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-16-1df370f.tar.gz
@@ -143,6 +146,9 @@ make_dirs $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-15-38e6c42.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-15-38e6c42/roc_nightly-linux_x86_64-2026-10-15-38e6c42.tar.gz
 sha256_file $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-15-38e6c42.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-15-38e6c42  73.3 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-15-38e6c42.tar.gz -C $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42.0123456789abcdef.tmp --strip-components=1
 delete $HOME3/.cache/roc/toolchains/nightly-2026-10-15-38e6c42.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-15-38e6c42.tar.gz

@@ -81,6 +81,17 @@ Prompt := {
 		NonInteractive => Stop(Fail.new(Usage, "this command is a picker and needs interactive mode"))
 	}
 
+	## Slice 294 (R-DA14): the prompt of a download that draws its progress. The answer line of `Yes` is empty, so `ask!` prints none: the final line of the wait takes its place.
+	## `look` is the look of the wait (`Off`: the prompt as it is).
+	drawn : Prompt, [Off, Line({ ascii : Bool, color : Bool, width : U64 })] -> Prompt
+	drawn = |prompt, look| match look {
+		Off => prompt
+		Line(_) => {
+			line = prompt.answer_line
+			{ ..prompt, answer_line: |answer| if (answer == Yes) "" else line(answer) }
+		}
+	}
+
 	## Command code: ask one prompt. The caller computes the mode once (`Mode.from_env`) and passes the
 	## `mode` that comes back from the last call, so `fx.tty!` runs at most once in a command (R-HF1).
 	## It uses `decide`. For `NeedTty` it calls `fx.tty!`, then `Mode.with_tty`, then `decide` again.
@@ -99,8 +110,10 @@ Prompt := {
 		Use(answer) => {
 			# R-NM12: a Consent prompt that nobody answered gets No, and Talon writes no answer line.
 			unanswered_consent = is_consent(prompt) and facts.flag == Err(NoFlag)
-			if !unanswered_consent and Out.show(facts.quiet, Answer) {
-				fx.err!("${(prompt.answer_line)(answer)}\n")
+			# Slice 294 (R-DA14): an empty answer line prints nothing (`drawn`).
+			said = (prompt.answer_line)(answer)
+			if !unanswered_consent and Out.show(facts.quiet, Answer) and !said.is_empty() {
+				fx.err!("${said}\n")
 			}
 			Ok({ answer, mode: facts.mode })
 		}

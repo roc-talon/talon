@@ -77,6 +77,7 @@ real_fx = |args, token| Fx.{
 	exec_in!: exec_in!,
 	spawn_detached!: spawn_detached!,
 	windows!: windows!,
+	draw!: draw!,
 }
 
 ## Slice 050c, R-ST10: is this machine Windows (basic-cli `System.target!`).
@@ -84,6 +85,15 @@ windows! : () => Bool
 windows! = || match System.target!().os() {
 	Windows(_) => Bool.True
 	_ => Bool.False
+}
+
+## Slice 294 (CLI R-DA13): one frame on stderr, in one write: the cursor up `up` rows, then each row as `\r<row>ESC[K`, a line end between rows.
+draw! : { up : U64, rows : List(Str) } => {}
+draw! = |frame| {
+	esc = "\u(1b)"
+	head = if (frame.up > 0) "${esc}[${frame.up.to_str()}A" else ""
+	body = Str.join_with(frame.rows.map(|row| "\r${row}${esc}[K"), "\n")
+	_ = Stderr.write!("${head}${body}")
 }
 
 ## Slice 023, R-HF9: the program name as typed (basic-cli `Env.program_name!`). The empty text when the system does not tell.
@@ -160,22 +170,43 @@ cwd! = || match Env.cwd!() {
 
 ## R-HF1. Until basic-cli has `isatty`: one child with inherited stdin and stderr. `test -t` gives
 ## 0 for a terminal. The child writes `<stdin> <stderr>` to the captured stdout, as two exit codes.
-## On Windows Talon takes both as a terminal (R-HF1, CLI 4, R-NR1).
-tty! : () => { stdin : Bool, stderr : Bool }
+## Slice 294, Design R-HF13: the same child then writes the answer of `stty size` with the terminal (`<rows> <columns>`, empty when there is none).
+## The width is `COLUMNS` when it is a number above 0, else the columns of `stty size`, else 80.
+## On Windows Talon takes both as a terminal (R-HF1, CLI 4, R-NR1), and the width is `COLUMNS`, else 80.
+tty! : () => { stdin : Bool, stderr : Bool, width : U64 }
 tty! = || {
+	columns = match RealBase.env_all!().find_first(|(name, _)| name == "COLUMNS") {
+		Ok((_, text)) => U64.from_str(text.trim()) ?? 0
+		Err(_) => 0
+	}
 	match System.target!().os() {
-		Windows(_) => { stdin: Bool.True, stderr: Bool.True }
+		Windows(_) => { stdin: Bool.True, stderr: Bool.True, width: if (columns > 0) columns else 80 }
 		_ => {
-			cmd = RealBase.command("sh", ["-c", "test -t 0; i=$?; test -t 2; echo $i $?"], [])
+			cmd = RealBase.command("sh", ["-c", "test -t 0; i=$?; test -t 2; echo $i $?; { stty size </dev/tty; } 2>/dev/null"], [])
 				.stdin(Inherit)
 				.stderr(Inherit)
 				.stdout(Capture)
 			match cmd.run!() {
 				Ok(out) => {
-					text = Str.from_utf8_lossy(out.stdout_bytes).trim()
-					{ stdin: text.starts_with("0 "), stderr: text.ends_with(" 0") }
+					lines = Str.from_utf8_lossy(out.stdout_bytes).trim().split_on("\n")
+					first = (lines.first() ?? "").trim()
+					stty = match lines.get(1) {
+						Ok(line) => match line.trim().split_on(" ") {
+							[_, cols] => U64.from_str(cols) ?? 0
+							_ => 0
+						}
+						Err(_) => 0
+					}
+					width = if columns > 0 {
+						columns
+					} else if stty > 0 {
+						stty
+					} else {
+						80
+					}
+					{ stdin: first.starts_with("0 "), stderr: first.ends_with(" 0"), width }
 				}
-				Err(_) => { stdin: Bool.False, stderr: Bool.False }
+				Err(_) => { stdin: Bool.False, stderr: Bool.False, width: if (columns > 0) columns else 80 }
 			}
 		}
 	}
@@ -311,7 +342,7 @@ http_all! = |token, batch| {
 				}
 			}
 		}
-		results = RealJobs.run_jobs!(token, { jobs: $jobs, limit: batch.limit })
+		results = RealJobs.run_jobs!(token, { jobs: $jobs, limit: batch.limit, watch: Err(None) })
 		for file in $files {
 			_ = Path.delete!(Path.utf8(file))
 		}
@@ -349,7 +380,7 @@ curl_argv = |req, body_args| {
 }
 
 ## The answer of a `curl --include` child: the status line and the headers (a `1xx` block is skipped), then the body.
-curl_answer : { ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str } -> HttpAnswer
+curl_answer : { ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 } -> HttpAnswer
 curl_answer = |result| match result.ended {
 	NotStarted(text) => Err(Failed(text))
 	Signaled(_) => Err(Failed("curl was ended by a signal"))

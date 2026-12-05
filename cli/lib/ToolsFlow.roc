@@ -105,6 +105,7 @@ context! = |fx, args, cmd| {
 		min_age: Setting.pick({ flag: Err(Unset), env: Err(Unset), project: read.intent.resolution.min_release_age, user: config.min_release_age }) ?? 172800,
 		exclude: Age.join({ project: read.intent.resolution.min_release_age_exclude, user: config.min_release_age_exclude }),
 		probe_timeout: ToolBuild.probe_timeout(config),
+		registry: config.registry,
 		snapshot: snapshot_of(cmd, read.intent)?,
 		dry_run: cmd.dry_run,
 		allow: cmd.allow_downloads == Ok(Yes),

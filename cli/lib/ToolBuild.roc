@@ -22,6 +22,7 @@ import ToolCompiler
 import ToolCompilerFlow
 import ToolInstall
 import ToolsJson
+import WaitFlow
 
 ## Steps 7b and 10 to 13 of `tln tool install` (slice 047, cut from `ToolFlow` as the slice file plans): one build attempt, the install under the lock of `tools.json`, the check of the bin dir entry. Command code over `Fx`. `ToolFlow` gathers the facts and calls `ToolCompilerFlow.choose!` with `attempt!`, then `finish!`.
 ## The calls, in order: the rows 7b and 10 to 13 of the table of `ToolFlow`.
@@ -32,7 +33,9 @@ ToolBuild :: [].{
 
 	# What steps 2 to 5 found. `file` is the name of the binary file and of the bin dir entry (R-ST15).
 	## Slice 260 (Design Q639): `real` is the real clock (`Fx.clock!`), for the age of a cached release list page (R-DI2). A flow that does not set it uses `now`. `now` is `TALON_NOW` when it is set.
-	Facts : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, os : Setup.Os, bin : Str, target : Str, entries : List(ToolsJson.Entry), min_age : U64, exclude : List(Str), probe_timeout : U64, name : Str, key : Str, file : Str, selected : Str, real ?: U64 }
+	## Slice 294 (R-HF1): `look` is the look of the build when the command knows it already (several builds in one command ask the terminal once). Left out or `Unknown`: the build asks (`WaitFlow.look_read!`).
+	## Slice 296 (R-T30 step 2, R-AP4): `origin` is the registry of the compat read of the app hash (`ToolFlow.origin_for`). Left out or `Err(None)`: no read (`direct`, `--offline`, a git source).
+	Facts : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, os : Setup.Os, bin : Str, target : Str, entries : List(ToolsJson.Entry), min_age : U64, exclude : List(Str), probe_timeout : U64, name : Str, key : Str, file : Str, selected : Str, real ?: U64, look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64 })], origin ?: Try(Str, [None]) }
 
 	# The app that step 8 chose (slice 048: a release bundle or a git source). `version` is the text of the reports (`1.1.0`, `git main@dd03c09e`), `url` the bundle (for a git source the archive), `hash` the closure of the evidence (the hash of the bundle, or the commit),
 	# `dir` the dir that the build runs in, `source` and `path` what `tools.json` records, then the `roc:` pin, the platform entry and the hashes of the release URL entries of the header (D13).
@@ -59,6 +62,10 @@ ToolBuild :: [].{
 	}
 
 	# Slice 049 (`tln x`, R-X1): the attempt that option 2 passed, else one build with the chosen compiler. A `Pass` keeps its temp dir for the caller (`finish!` installs it, `XFlow` writes an `x` entry). An attempt that does not pass has deleted its temp dir (`attempt!`).
+	## Slice 294 (R-DA11, R-HF1): the look of a tool build: the flags of the command, the terminal (`tty!`) and the setting `progress`.
+	look_of! : Fx, Args, Facts => [Off, Line({ ascii : Bool, color : Bool, width : U64 })]
+	look_of! = |fx, args, facts| WaitFlow.look_read!(fx, WaitFlow.flags(Ok(WaitFlow.wait_of(args)), facts.env), facts.roots)
+
 	built! : Fx, Args, Facts, Bundle, ToolCompilerFlow.Chosen => Try(ToolCompiler.Attempt, Fail)
 	built! = |fx, args, facts, bundle, chosen| match chosen.passed {
 		Ok(layout) => Ok({ class: Pass, errors: [], layout })
@@ -222,7 +229,13 @@ build_in! = |fx, args, facts, run| {
 		Ok(_) => {}
 		Err(err) => return Err(Fail.new(Environment, "cannot make ${run.layout.temp}: ${Str.inspect(err)}"))
 	}
-	out = match fx.probes!({ pool: 12, specs: [spec] }) {
+	# Slice 294 (R-DA13, R-DA14): a tool build draws its 1-row line (`<name> on roc <id>`).
+	look = match facts.?look {
+		Ok(Line(style)) => Line(style)
+		Ok(Off) => Off
+		_ => ToolBuild.look_of!(fx, args, facts)
+	}
+	out = match WaitFlow.probes!(fx, look, { pool: 12, specs: [spec], round: [{ subject: facts.name, compiler: id, build: Bool.True }] }) {
 		[one] => one
 		_ => return Err(Fail.new(Internal, "probes! gave no result"))
 	}

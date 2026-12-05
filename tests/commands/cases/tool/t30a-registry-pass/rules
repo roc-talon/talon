@@ -1,0 +1,19 @@
+R-T30 R-T13 R-T14 R-T17 R-T21 R-NI8 R-EF1 R-EF3 R-AP4 R-IX2 R-SH3 R-SE8 (slice 296, Design Q696, Q698): step 2 of R-T30 with a registry (entry `commands`). `tln tool install` with the registry http://127.0.0.1:9 in config.toml (no TALON_LOG_KEY: no log check), `default-roc = A`
+(a compiler is selected, so the question has no line about the default), `share = false` (no share question, no queue), `[probe] timeout = 20`, a fake tty (a person), TALON_NOW=2026-10-15T12:00:00Z.
+Installed: A = nightly-2026-10-14-38a3029 and C = nightly-2026-10-05-aaaaaaa (R-T17 order: A, C). acme/x, acme/v, acme/z and acme/w pin nightly-2026-10-11-1a2b3c4, acme/y pins nightly-2026-10-12-2664a27: no pin is installed.
+`compat.tsv` has one local build pass of C for the closure of acme/z. The builds are the rows of `fx/probes` in order. The registry answers R-AP1 for each app, R-AP4 (`GET /v1/artifacts/{app hash}/compat`) for x, v and y, and 503 for w.
+The compat read goes through the read cache of the registry client (`RegistryCache.get!`, R-IX2: `list_dirs` of the `get` dir, the request, the copy). It comes after the query of the local facts and before any build, and it is sent only when
+no installed release has a local pass of the tool and at least one is installed (Q698).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x` | R-AP4 for x: a `bot` run that passes on C on the host target x64musl; for A a `bot` pass on the target `any` (a check, not the host) and hints 1 pass and 1 fail: A is not a candidate, C is. No check, no question: one build with C, recorded (one `db_write` of 1 row, R-T21). stderr: `platform`, `building ... with C`, then `built with C (pin: P)` after the build | R-T30, R-T13, R-T17, R-T21, R-EF3, R-AP4 |
+| 2 | `tool install acme/v` | R-AP4 for v: a `bot` run that passes from C to A: the candidates are A, then C (R-T17). The build with A fails (recorded, the line `A: build failed: type mismatch`), then the build with C passes (recorded) and installs. One `platform` line for the command (R-SE8). No question | R-T30 (Q698: built in turn), R-T21, R-SE8 |
+| 3 | `tool install acme/y` (answer `3`) | R-AP4 for y: hints on A with 2 passes and no fail or crash and no run: A is the only candidate. The build with A fails (recorded), no candidate is left: the question R-NI8 (the offer reads the compiler list of the registry, R-AP80). Option 2 names only C: A has a local fail of y now (Q698). `3`: exit 13 | R-T30, R-T21, R-T14, R-NI8 |
+| 4 | `tool install acme/z` | C has a local pass of z: no R-AP4 request (Q698). `built with C (pin: P)` before the build (as today), one build with C, no record (a local pass records no fact, R-T21) | R-T30, R-T13, R-T21 |
+| 5 | `tool install acme/w` (answer `3`) | R-AP4 for w answers 503: no copy, no warning, no stop. Only rank 1 counts and w has no local pass: the question (the list of the registry is read again from the kept copy: `?after=11`), option 2 names A and C. `3`: exit 13 | R-T30, R-NI8 |
+
+Run 3 ends with the text of Design Q698 for a cancel after a tried build (`Nothing was downloaded.`); run 5 built nothing and keeps `Nothing was downloaded and nothing was built.` The texts that the design does not give are proposals of slice 296 (TW24): the line of a failed step 2 build (the text of R-T20 for one release), the place of `built with` after a build that a registry pass selected.
+The question text and its option 2 line follow the example of R-T30 (`2) Try the installed compilers: <id>, <id>`).
+
+Slice 296 (the user decision on Q698 item 3): `built with <id> (pin: <pin>)` prints only after a build that passed, for local and registry candidates alike, so the line follows the `building` line (run 4).

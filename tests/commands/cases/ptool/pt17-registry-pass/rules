@@ -1,0 +1,6 @@
+R-PT6 R-T30 R-AP4 R-T21 R-NI17 (slice 296, Design Q696, Q698): the tools step of `tln install` (no person: no terminal in `fx/`) builds the project tool `y` (acme/yy 1.0.0, bundle EJCe...), which pins nightly-2026-10-12-2664a27 (not installed). The home of `pt2-install` with the registry http://127.0.0.1:9 and `share = false` in config.toml. Installed: nightly-2026-10-14-38a3029 (default-roc) and nightly-2026-10-16-9e9e9e9. No `compat.tsv`: no local fact.
+R-AP4 for the app hash answers a `bot` run that passes on nightly-2026-10-16-9e9e9e9 (the second release in R-T17 order) on the host target x64musl.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `install --frozen --file p10/main.roc` | Step 2: one `db_query` of the local facts (no pass), then one `GET /v1/artifacts/{hash}/compat` through the read cache (no installed release has a local pass, and a release is installed). The registry pass selects nightly-2026-10-16-9e9e9e9: no check of the installed compilers (no step 3) and no download. The build passes and is recorded (one `db_write` of 1 row). `built with ... (pin: ...)` follows the build. Exit 0 | R-PT6, R-T30, R-AP4, R-T21 |

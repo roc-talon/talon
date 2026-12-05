@@ -26,6 +26,7 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 random
 list_dirs $HOME/.cache/roc/packages
+tty
 write_atomic $HOME/.cache/roc/toolchains/git-5a5a5a5a/.last-use
 probes 1
   probe $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21 git-5a5a5a5a $HOME/.cache/roc/toolchains/git-5a5a5a5a/roc check main.roc timeout=30
@@ -55,6 +56,7 @@ list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
 random
 list_dirs $HOME/.cache/roc/packages
+tty
 write_atomic $HOME/.cache/roc/toolchains/git-5a5a5a5a/.last-use
 probes 1
   probe $HOME/.cache/roc/packages/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21 git-5a5a5a5a $HOME/.cache/roc/toolchains/git-5a5a5a5a/roc check main.roc timeout=30

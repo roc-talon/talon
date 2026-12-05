@@ -13,6 +13,7 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+tty
 lock $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c nowait: held
 list_dirs $HOME/.cache/roc/toolchains
 random
@@ -21,6 +22,9 @@ make_dirs $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcde
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-17-601b54c/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-17-601b54c  73.1 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz -C $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz
@@ -73,6 +77,9 @@ make_dirs $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-18-5349569/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
 sha256_file $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-18-5349569  73.0 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz -C $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp --strip-components=1
 delete $HOME2/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
@@ -115,6 +122,7 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME3/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME3/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME3/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+tty
 lock $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c nowait: held
 list_dirs $HOME3/.cache/roc/toolchains
 random
@@ -123,6 +131,9 @@ make_dirs $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-17-601b54c/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz
 sha256_file $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-17-601b54c  73.1 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz -C $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp --strip-components=1
 delete $HOME3/.cache/roc/toolchains/nightly-2026-10-17-601b54c.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-17-601b54c.tar.gz
@@ -190,6 +201,7 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME5/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
 db_write $HOME5/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=12
+tty
 lock $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569 nowait: held
 list_dirs $HOME5/.cache/roc/toolchains
 random
@@ -198,6 +210,9 @@ make_dirs $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcd
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-18-5349569/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
 sha256_file $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-18-5349569  73.0 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz -C $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp --strip-components=1
 delete $HOME5/.cache/roc/toolchains/nightly-2026-10-18-5349569.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-18-5349569.tar.gz

@@ -1,0 +1,2 @@
+R-DA11 R-DA14 (slice 294, Design Q697). The world of d1-download-line (UTF-8, NO_COLOR, COLUMNS=80, a terminal). The curl job fails (exit 22, 404) at 500 ms: no frame (under 1 s, R-DA11), and no end line (R-DA14: a failed wait erases its rows and ends with no final line; the erase is one empty row, also when no frame was drawn); the error follows as before (exit 15). The display is on (the R-DA11 conditions hold), so the R-NM6 answer line is not printed.
+Red today: the answer line on stderr, no erase.

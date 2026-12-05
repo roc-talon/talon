@@ -222,8 +222,8 @@ attested! = |fx, ctx, job| {
 
 # One `gh` run: one `spawn_all!` with limit 1.
 gh! : Fx, List(Str) => Try({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str }, Fail)
-gh! = |fx, argv| match fx.spawn_all!({ jobs: [{ argv, cwd: Err(Inherit) }], limit: 1 }) {
-	[done] => Ok(done)
+gh! = |fx, argv| match fx.spawn_all!({ jobs: [{ argv, cwd: Err(Inherit) }], limit: 1, watch: Err(None) }) {
+	[done] => Ok({ ended: done.ended, stdout: done.stdout, stderr_last: done.stderr_last })
 	_ => Err(Fail.new(Internal, "spawn_all! gave no result"))
 }
 
@@ -235,7 +235,7 @@ downloaded! = |fx, job| {
 		{ argv: Download.command({ program: job.program, url: job.sums_url, dest: job.sums_path }), cwd: Err(Inherit) },
 	]
 	id = "talon ${job.release.version}"
-	match fx.spawn_all!({ jobs, limit: 8 }) {
+	match fx.spawn_all!({ jobs, limit: 8, watch: Err(None) }) {
 		[bin, sums] => {
 			download_result(job.program, id, job.bin_url, bin)?
 			download_result(job.program, id, job.sums_url, sums)
@@ -244,7 +244,7 @@ downloaded! = |fx, job| {
 	}
 }
 
-download_result : Download.Program, Str, Str, { ended : Download.Ended, stdout : Str, stderr_last : Str } -> Try({}, Fail)
+download_result : Download.Program, Str, Str, { ended : Download.Ended, stdout : Str, stderr_last : Str, ms : U64 } -> Try({}, Fail)
 download_result = |program, id, url, done| {
 	failed = |outcome| Toolchain.download_failed({ id, url, program, ended: done.ended, outcome, last_line: done.stderr_last })
 	match Download.outcome({ program, ended: done.ended, last_line: done.stderr_last }) {
@@ -258,7 +258,7 @@ download_result = |program, id, url, done| {
 made_executable! : Fx, ToolBuild.Facts, Job => Try({}, Fail)
 made_executable! = |fx, facts, job| match TalonUpdate.chmod_command({ os: facts.os, file: job.lay.data_tmp }) {
 	Err(NotNeeded) => Ok({})
-	Ok(argv) => match fx.spawn_all!({ jobs: [{ argv, cwd: Err(Inherit) }], limit: 1 }) {
+	Ok(argv) => match fx.spawn_all!({ jobs: [{ argv, cwd: Err(Inherit) }], limit: 1, watch: Err(None) }) {
 		[done] => match done.ended {
 			Exited(0) => Ok({})
 			other => Err(Fail.new(Environment, "cannot make ${job.lay.data_tmp} executable: ${Str.inspect(other)}"))
@@ -273,7 +273,7 @@ started! = |fx, job| file_started!(fx, job.lay.data_tmp, job.release.version)
 
 # Step 9 and step 4f (R-S3): `<file> --version` of a prebuilt file, and of a source build before its install.
 file_started! : Fx, Str, Str => Try({}, Fail)
-file_started! = |fx, file, version| match fx.spawn_all!({ jobs: [{ argv: [file, "--version"], cwd: Err(Inherit) }], limit: 1 }) {
+file_started! = |fx, file, version| match fx.spawn_all!({ jobs: [{ argv: [file, "--version"], cwd: Err(Inherit) }], limit: 1, watch: Err(None) }) {
 	[done] => TalonUpdate.version_check({ version, ended: done.ended })
 	_ => Err(Fail.new(Internal, "spawn_all! gave no result"))
 }

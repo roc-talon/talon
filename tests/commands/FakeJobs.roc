@@ -63,8 +63,9 @@ FakeJobs :: [].{
 	sleep! : Str, U64 => {}
 	sleep! = |w, ms| FakeBase.log!(w, "sleep ${ms.to_str()}")
 
-	## The answer of the fake `spawn_all!` (see the table in `FakeFx.roc`).
-	spawn_all! : Str, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64 } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str })
+	## The answer of the fake `spawn_all!` (see the table in `FakeFx.roc`). Slice 294: a call with `watch` gets the ticks of `fx/progress` (`spawn_ticks!`), and `ms` of a job is the last time of its
+	## series (0 with none).
+	spawn_all! : Str, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
 	spawn_all! = |w, batch| {
 		FakeBase.log!(w, "spawn_all limit=${batch.limit.to_str()}")
 		rules = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/jobs")).keep_if(|l| !l.starts_with("#")).map(|l| l.split_on("\t"))
@@ -104,17 +105,48 @@ FakeJobs :: [].{
 					for item in made.split_on(";").keep_if(|m| m != "-" and !m.is_empty()) {
 						FakeBase.create_item!(item.replace_each("{cwd}", cwd).replace_each("{w}", w).replace_each("{out}", word_after(job.argv, "--output")).replace_each("{dir}", word_after(job.argv, "-C")))
 					}
-					{ ended: ended_of(code), stdout: if (out == "-") "" else out, stderr_last: if (err == "-") "" else err }
+					{ ended: ended_of(code), stdout: if (out == "-") "" else out, stderr_last: if (err == "-") "" else err, ms: series_end(progress_series!(w, text)) }
 				}
-				_ => { ended: Exited(99), stdout: "", stderr_last: "fake spawn_all: no rule for: ${text}" }
+				_ => { ended: Exited(99), stdout: "", stderr_last: "fake spawn_all: no rule for: ${text}", ms: series_end(progress_series!(w, text)) }
 			}
 			$results = $results.append(one)
+		}
+		match batch.watch {
+			Ok(watch) => {
+				tick! = watch.tick!
+				var $series = []
+				for job in batch.jobs {
+					$series = $series.append(progress_series!(w, Str.join_with(job.argv, " ")))
+				}
+				series = $series
+				for ms in tick_times(series) {
+					tick!({ ms, sizes: series.map(|items| size_at(items, ms)) })
+				}
+			}
+			Err(None) => {}
 		}
 		$results
 	}
 
+	## Slice 294: the series of `fx/progress` of a job or a probe: the items of the first rule whose needle is in `text` (none: empty).
+	progress_series! : Str, Str => List((U64, U64))
+	progress_series! = |w, text| {
+		rules = FakeBase.lines(FakeBase.read_or_empty!("${w}/fx/progress")).keep_if(|l| !l.starts_with("#") and !l.is_empty()).map(|l| l.split_on("\t"))
+		match rules.find_first(
+			|fields| match fields {
+				[needle, ..] => text.contains(needle)
+				_ => Bool.False
+			},
+		) {
+			Ok([_, items]) => items.split_on(" ").keep_if(|i| !i.is_empty()).map(progress_item)
+			_ => []
+		}
+	}
+
 	## The answer of the fake `probes!` (see the table in `FakeFx.roc`). Slice 031: a unit probe (a `check` in a dir under `/packages/`) is answered by `fx/units` and is not counted for the rows of `fx/probes`.
-	probes! : Str, { pool : U64, specs : List(Probe.Spec) } => List(Probe.Output)
+	## Slice 294: a call with `watch` gets one tick (`ended: Err(Running)`) for each time of the series of `fx/progress` of its probes (the needle is in `<program> <args>`), then one last tick
+	## at the last time (0 with none) with `ended: Ok(<the outputs>)`.
+	probes! : Str, { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output)
 	probes! = |w, round| {
 		specs = round.specs
 		FakeBase.log!(w, "probes ${specs.len().to_str()}${if (round.pool == 12) "" else " pool=${round.pool.to_str()}"}")
@@ -171,6 +203,21 @@ FakeJobs :: [].{
 			$results = $results.append(one)
 		}
 		run_hooks!(w, FakeBase.lines(FakeBase.read_or_empty!("${w}/out/calls.log")).keep_if(|l| l.starts_with("probes ")).len())
+		match round.watch {
+			Ok(watch) => {
+				tick! = watch.tick!
+				var $series = []
+				for spec in specs {
+					$series = $series.append(progress_series!(w, Str.join_with([spec.program].concat(spec.args), " ")))
+				}
+				times = tick_times($series)
+				for ms in times {
+					tick!({ ms, ended: Err(Running) })
+				}
+				tick!({ ms: times.last() ?? 0, ended: Ok($results) })
+			}
+			Err(None) => {}
+		}
 		$results
 	}
 
@@ -505,3 +552,22 @@ route_raw! = |w, method, url, request_headers| {
 		}
 	}
 }
+
+## Slice 294: one item `<ms>=<bytes>` of `fx/progress` (a bad number is 0).
+progress_item : Str -> (U64, U64)
+progress_item = |item| match item.split_first("=") {
+	Ok({ before, after }) => (U64.from_str(before) ?? 0, U64.from_str(after) ?? 0)
+	Err(_) => (0, 0)
+}
+
+## Slice 294: the times of all the series, sorted, each once.
+tick_times : List(List((U64, U64))) -> List(U64)
+tick_times = |series| series.join_map(|items| items.map(|(ms, _)| ms)).sort_with(|a, b| a.order_relative_to(b)).fold([], |acc, ms| if (acc.last() == Ok(ms)) acc else acc.append(ms))
+
+## Slice 294: the size of a series at a time: its last item at or before the time, else 0.
+size_at : List((U64, U64)), U64 -> U64
+size_at = |items, ms| items.keep_if(|(at, _)| at <= ms).last().map_ok(|(_, size)| size) ?? 0
+
+## Slice 294: the last time of a series (0 for none).
+series_end : List((U64, U64)) -> U64
+series_end = |items| items.last().map_ok(|(ms, _)| ms) ?? 0

@@ -1,0 +1,6 @@
+== R-DA13 R-DA16 (Design R-HF13): a terminal of 80 columns and COLUMNS=50: the frame rows fit in 50 columns.
+exit 0
+frames drawn: yes
+widest frame row: fits in 50 columns
+frame row widths: 50
+final line of the download: yes

@@ -144,6 +144,7 @@ write_atomic $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/Json.roc $HO
 delete $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/Old.roc $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/data.bin
 make_dirs $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json
 copy_file $PROJECT/p2/.talon/patches/json/data.bin $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/data.bin
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/A5mjBMEmXUyopxCqK98hNFTSoqxDvgHuGKrWQCoRodEb/main.roc $HOME/.cache/roc/packages/XGFCReCSJKdhrGKuNGpLhKKKMjCm8S7GaDcrM8rW3EW/main.roc
@@ -270,6 +271,7 @@ make_dirs $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json
 copy_file $PROJECT/p4/.talon/patches/json/data.bin $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/data.bin
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/A5mjBMEmXUyopxCqK98hNFTSoqxDvgHuGKrWQCoRodEb/main.roc $HOME/.cache/roc/packages/XGFCReCSJKdhrGKuNGpLhKKKMjCm8S7GaDcrM8rW3EW/main.roc
@@ -375,6 +377,7 @@ list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/XGFCReCSJKdhrGKuNGpLhKKKMjCm8S7GaDcrM8rW3EW/main.roc $HOME/.cache/roc/packages/A5mjBMEmXUyopxCqK98hNFTSoqxDvgHuGKrWQCoRodEb/main.roc
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/A5mjBMEmXUyopxCqK98hNFTSoqxDvgHuGKrWQCoRodEb/main.roc $HOME/.cache/roc/packages/XGFCReCSJKdhrGKuNGpLhKKKMjCm8S7GaDcrM8rW3EW/main.roc
@@ -500,6 +503,7 @@ make_dirs $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json
 copy_file $PROJECT/p8/.talon/patches/json/data.bin $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/data.bin
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/A5mjBMEmXUyopxCqK98hNFTSoqxDvgHuGKrWQCoRodEb/main.roc $HOME/.cache/roc/packages/XGFCReCSJKdhrGKuNGpLhKKKMjCm8S7GaDcrM8rW3EW/main.roc
@@ -579,6 +583,7 @@ make_dirs $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json
 copy_file $PROJECT/p9/.talon/patches/json/data.bin $HOME/.cache/roc/talon/tmp/patch-0123456789abcdef/json/data.bin
 list_dirs $HOME/.cache/roc/toolchains
 canonical $HOME/.cache $HOME/.cache/roc
+tty
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/A5mjBMEmXUyopxCqK98hNFTSoqxDvgHuGKrWQCoRodEb/main.roc $HOME/.cache/roc/packages/XGFCReCSJKdhrGKuNGpLhKKKMjCm8S7GaDcrM8rW3EW/main.roc

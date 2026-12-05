@@ -132,7 +132,7 @@ verified! = |fx, request, loaded, picked, decision, listed| {
 				replace,
 				owners: rows.map(|r| r.owner),
 				moved: rows.keep_if(|r| r.moved).map(|r| r.owner),
-				downloads: ResolveBase.ladder_downloads(request),
+				downloads: ResolveBase.ladder_downloads_in(request, loaded),
 				cwd: request.?cwd ?? "",
 				probe: ResolveBase.probe_settings(request, loaded),
 				no_probe: request.probe.no_probe,

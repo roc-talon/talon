@@ -276,7 +276,7 @@ resolve! = |fx, asked, loaded, built, start| {
 	held = if (request.no_check) Err(None) else probe.held.map_err(|_| None)
 	plan = match decision.held {
 		Ok(id) if free_nightly and !request.no_check => NightlyFlow.plan!(fx, request, loaded, settings, { held: id, snapshot })?
-		_ => { free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Err(None), fell: Err(None) }
+		_ => { free: Err(Held), releases: Err(NotRead), newest: Err(NoneKnown), optional: { ids: [], sizes: [] }, downloads: 0, note: Err(None), fell: Err(None), look: Unknown }
 	}
 	# Q1 of slice 039: the line that says why the nightly stays H.
 	notes = plan.note.map_ok(|text| [text]) ?? []
@@ -286,7 +286,8 @@ resolve! = |fx, asked, loaded, built, start| {
 	# Slice 206b (R-AP16): the window of the query is the held compiler. Slice 206e2 (R-AP16, R-CV1, Design Q489): the free nightly of `upgrade` with a registry list that was read has the `Free` window; an unread list keeps `Held`.
 	# The plan read the list (`releases` is `Ok`), so the later reads of the command use the kept file (R-IX4).
 	# R-RG9: a list read of the plan that fell back makes the run `direct`.
-	after_plan = ResolveBase.routed(request, plan.fell)
+	# Slice 294 (R-HF1): the look that the downloads of the plan know goes to the waits after it.
+	after_plan = { ..ResolveBase.routed(request, plan.fell), look: plan.look }
 	queried = match after_plan.registry {
 		Read(query) => {
 			window = match decision.held {

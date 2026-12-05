@@ -10,8 +10,10 @@ import RealLocks
 ## The poll loop writes the heartbeat of the locks that the process holds, as `lock!` does (R-CC12 point 3).
 RealJobs :: [].{
 
-	run_jobs! : Str, { jobs : List(Job), limit : U64 } => List(JobResult)
+	## Slice 294 (R-DA6, R-DA13): `ms` of a result is the time from the start of the call to the end of the child. With `watch`, the loop calls `tick!` about every 100 ms (5 polls of 20 ms) with the time and the size of each file of `sizes`.
+	run_jobs! : Str, { jobs : List(Job), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List(JobResult)
 	run_jobs! = |token, batch| {
+		started = now_ms!()
 		total = batch.jobs.len()
 		limit = if (batch.limit == 0) 1 else batch.limit
 		var $next = 0
@@ -26,7 +28,7 @@ RealJobs :: [].{
 							$running = $running.append({ index: $next, child })
 						}
 						Err(text) => {
-							$done = $done.append(($next, not_started(text)))
+							$done = $done.append(($next, not_started(text, now_ms!().minus_saturated(started))))
 						}
 					}
 					Err(_) => {}
@@ -38,14 +40,14 @@ RealJobs :: [].{
 				match entry.child.poll!() {
 					Ok(Finished(out)) => {
 						entry.child.close!() |> ignore
-						$done = $done.append((entry.index, job_result(out)))
+						$done = $done.append((entry.index, job_result(out, now_ms!().minus_saturated(started))))
 					}
 					Ok(_) => {
 						$still = $still.append(entry)
 					}
 					Err(err) => {
 						entry.child.close!() |> ignore
-						$done = $done.append((entry.index, not_started(Str.inspect(err))))
+						$done = $done.append((entry.index, not_started(Str.inspect(err), now_ms!().minus_saturated(started))))
 					}
 				}
 			}
@@ -55,6 +57,21 @@ RealJobs :: [].{
 				if $polls % 100 == 0 {
 					RealLocks.heartbeat!(token)
 				}
+				# About 10 ticks a second (R-DA13).
+				if $polls % 5 == 0 {
+					match batch.watch {
+						Ok(watch) => {
+							tick! = watch.tick!
+							ms = now_ms!().minus_saturated(started)
+							var $sizes = []
+							for path in watch.sizes {
+								$sizes = $sizes.append(file_size!(path))
+							}
+							tick!({ ms, sizes: $sizes })
+						}
+						Err(None) => {}
+					}
+				}
 				_ = Sleep.millis!(20)
 				$polls = $polls + 1
 			}
@@ -63,7 +80,7 @@ RealJobs :: [].{
 		batch.jobs.map_with_index(
 			|_, i| match finished.find_first(|(index, _)| index == i) {
 				Ok((_, result)) => result
-				Err(_) => not_started("not run")
+				Err(_) => not_started("not run", 0)
 			},
 		)
 	}
@@ -71,8 +88,10 @@ RealJobs :: [].{
 	## Slice 006. One child process for each probe, the stdin closed, the stdout and the stderr kept as text, a timeout
 	## that kills the child (`TimedOut`). The heartbeat of the held locks goes on while the probes run (R-CC12), as in `run_jobs!`.
 	## Slice 031 (R-PP6, R-PP7, R-PP5): the probes take slots from a pool of `round.pool` slots. A probe takes `spec.weight` slots (at least 1, at most the pool: a weight above the pool takes the whole pool). The probes start in the order of the list (FIFO): the next probe waits until its slots are free, and no probe behind it starts before it. A probe that hangs keeps its slots until its timeout kills it. The L3 case `fx/pl1-probe-pool` checks it.
-	probes! : Str, { pool : U64, specs : List(Probe.Spec) } => List(Probe.Output)
+	## Slice 294 (R-DA13, R-DA14): with `watch`, the loop calls `tick!` about every 100 ms with `ended: Err(Running)`, and once at the end with the outputs.
+	probes! : Str, { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output)
 	probes! = |token, round| {
+		started = now_ms!()
 		specs = round.specs
 		total = specs.len()
 		pool = if (round.pool == 0) 1 else round.pool
@@ -138,21 +157,38 @@ RealJobs :: [].{
 				if $polls % 100 == 0 {
 					RealLocks.heartbeat!(token)
 				}
+				if $polls % 5 == 0 {
+					match round.watch {
+						Ok(watch) => {
+							tick! = watch.tick!
+							tick!({ ms: now_ms!().minus_saturated(started), ended: Err(Running) })
+						}
+						Err(None) => {}
+					}
+				}
 				_ = Sleep.millis!(20)
 				$polls = $polls + 1
 			}
 		}
 		finished = $done
-		specs.map_with_index(
+		outputs = specs.map_with_index(
 			|_, i| match finished.find_first(|(index, _)| index == i) {
 				Ok((_, output)) => output
 				Err(_) => { ended: NotStarted("not run"), stdout: "", stderr: "" }
 			},
 		)
+		match round.watch {
+			Ok(watch) => {
+				tick! = watch.tick!
+				tick!({ ms: now_ms!().minus_saturated(started), ended: Ok(outputs) })
+			}
+			Err(None) => {}
+		}
+		outputs
 	}
 }
 
-JobResult : { ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str }
+JobResult : { ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 }
 
 Job : { argv : List(Str), cwd : Try(Str, [Inherit]) }
 
@@ -167,8 +203,19 @@ no_results = []
 ignore : Try(a, b) -> {}
 ignore = |_| {}
 
-not_started : Str -> JobResult
-not_started = |text| { ended: NotStarted(text), stdout: "", stderr_last: "" }
+not_started : Str, U64 -> JobResult
+not_started = |text, ms| { ended: NotStarted(text), stdout: "", stderr_last: "", ms }
+
+# Slice 294: the time in ms since the epoch (a difference of two calls is the time of a wait).
+now_ms! : () => U64
+now_ms! = || (Utc.now!().to_nanos_since_epoch() // 1_000_000).to_u64_wrap()
+
+# Slice 294 (R-DA6): the size of the temp file of a download, 0 when it does not exist yet.
+file_size! : Str => U64
+file_size! = |path| match Path.size_in_bytes!(Path.utf8(path)) {
+	Ok(bytes) => bytes
+	Err(_) => 0
+}
 
 # One child: no stdin, its stdout and stderr are captured.
 start_job! : Job => Try(Cmd.Child, Str)
@@ -187,8 +234,8 @@ start_job! = |job| match job.argv {
 	}
 }
 
-job_result : Cmd.Output -> JobResult
-job_result = |out| {
+job_result : Cmd.Output, U64 -> JobResult
+job_result = |out, ms| {
 	lines = Str.from_utf8_lossy(out.stderr_bytes).split_on("\n").map(|line| line.trim()).keep_if(|line| !line.is_empty())
 	{
 		ended: match out.status {
@@ -197,6 +244,7 @@ job_result = |out| {
 		},
 		stdout: Str.from_utf8_lossy(out.stdout_bytes),
 		stderr_last: lines.last() ?? "",
+		ms,
 	}
 }
 

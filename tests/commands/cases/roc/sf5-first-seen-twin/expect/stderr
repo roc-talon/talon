@@ -1,4 +1,3 @@
 tln: error[integrity]: the sha256 of nightly-2026-10-14-38a3029-safe for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not use this compiler. Select another compiler.
 warning: the sha256 of nightly-2026-10-14-38a3029 for linux_x86_64 changed: first seen cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc (github-digest), now b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78 (github-digest). Talon does not offer this compiler.
-downloading nightly-2026-10-14-38a3029-safe (73.1 MB)
 note: nightly-2026-10-14-38a3029-safe is installed and is not the default. To run -safe builds, set safe-roc = true in config.toml.

@@ -29,6 +29,7 @@ import Selector
 import Start
 import Text
 import Update
+import WaitFlow
 
 ## The command `tln init` (slice 041, R-CM1, CLI 5): a new app or package in the current directory, with the nightly as the `roc:` entry of the header and a CI file.
 ## It is direct style over `Fx` (TESTING.md 2.2, part C). `Init.read` and `Init.start` are the decisions (part A), `InitText` has the texts.
@@ -365,6 +366,7 @@ downloads_of = |args, env| {
 	quiet: args.quiet,
 	offline: args.offline,
 	env,
+	wait: WaitFlow.wait_of(args),
 }
 
 # The value of a flag that has one.

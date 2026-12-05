@@ -11,6 +11,7 @@ import Pin
 import Roots
 import Temp
 import Text
+import WaitFlow
 
 ## The package store and fetch (CLI 7.1, R-FE1 to R-FE10, R-DA4, R-DA7, R-HF4, R-HF5, R-CC11). The pure decisions are `plan` and
 ## the two failure texts. `packages!` is command code over `Fx` (TESTING.md 2.2, part C).
@@ -162,7 +163,9 @@ Fetch :: [].{
 	## | 8 | One `delete!` of the `temp` of each URL that got a `temp` (success or failure, question Q10). |
 	##
 	## An index page or a package needs no lock (R-CC11). There is no `ask!`. A failed URL does not stop the others.
-	packages! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] } => List(Try([Present, Fetched], Fail))
+	## Slice 294 (R-DA11, R-DA13, R-DA14): `wait` (`WaitFlow.Flags`) lets the downloads draw one display for all the packages (`WaitFlow.look_read!`, only when a download is pending). The final line comes after the downloads, before
+	## `roc unbundle`; a failed download erases the row. Left out: no drawing.
+	packages! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)], wait ?: { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } } => List(Try([Present, Fetched], Fail))
 	packages! = |fx, facts| {
 		hex = Temp.hex(fx.random!())
 		listing = match fx.list_dirs!([facts.roots.pkgs]) {
@@ -170,7 +173,15 @@ Fetch :: [].{
 			_ => []
 		}
 		start = facts.urls.map(|url| start_state(Fetch.plan({ roots: facts.roots, url, hex }), listing, facts.offline))
-		done = if (pending_plans(start).is_empty()) start else run!(fx, facts, start)
+		done = if pending_plans(start).is_empty() {
+			start
+		} else {
+			look = match facts.?wait {
+				Ok(given) => WaitFlow.look_read!(fx, given, facts.roots)
+				Err(_) => Off
+			}
+			run!(fx, { roots: facts.roots, urls: facts.urls, offline: facts.offline, unbundler: facts.unbundler, downloader: facts.downloader }, start, look)
+		}
 		done.map(final_result)
 	}
 }
@@ -249,8 +260,8 @@ fail_pending = |states, fail| states.map(
 )
 
 # Steps 4 to 8 of `packages!`: the program, the temp dirs, the downloads, the unbundles, the renames, the cleanup.
-run! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] }, List(State) => List(State)
-run! = |fx, facts, states| {
+run! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] }, List(State), [Off, Line({ ascii : Bool, color : Bool, width : U64 })] => List(State)
+run! = |fx, facts, states, look| {
 	found = match fx.programs!(["curl", "wget"]) {
 		[curl, wget] => { curl, wget }
 		_ => { curl: Bool.False, wget: Bool.False }
@@ -261,7 +272,7 @@ run! = |fx, facts, states| {
 			plans = pending_plans(states)
 			result = match fx.make_dirs!(plans.map(|p| p.temp)) {
 				Err(err) => fail_pending(states, Fail.new(Environment, "cannot make the temp dirs in ${facts.roots.pkgs}: ${Str.inspect(err)}"))
-				Ok(_) => states |> download!(fx, program, plans) |> unbundle!(fx, { roots: facts.roots, unbundler: facts.unbundler }) |> rename!(fx)
+				Ok(_) => states |> download!(fx, program, plans, look) |> unbundle!(fx, { roots: facts.roots, unbundler: facts.unbundler }) |> rename!(fx)
 			}
 			_ = fx.delete!(plans.map(|p| p.temp))
 			result
@@ -270,10 +281,25 @@ run! = |fx, facts, states| {
 }
 
 # Step 5: one `spawn_all!` with a job for each pending URL.
-download! : List(State), Fx, Download.Program, List(Fetch.Plan) => List(State)
-download! = |states, fx, program, plans| {
+# Slice 294 (R-DA13, R-DA14): one display for all the downloads, then the final line, or the erase when a download failed.
+download! : List(State), Fx, Download.Program, List(Fetch.Plan), [Off, Line({ ascii : Bool, color : Bool, width : U64 })] => List(State)
+download! = |states, fx, program, plans, look| {
 	jobs = plans.map(|p| { argv: Download.command({ program, url: p.url, dest: p.archive }), cwd: Err(Inherit) })
-	results = fx.spawn_all!({ jobs, limit: 8 })
+	items = plans.map(|p| { name: p.what, total: Err(Unknown), path: p.archive })
+	results = WaitFlow.downloads!(fx, look, { jobs, limit: 8, items })
+	all_done = results.all(|r| Download.outcome({ program, ended: r.ended, last_line: r.stderr_last }) == Done)
+	if look != Off {
+		if all_done {
+			name = match plans {
+				[one] => one.what
+				_ => "${plans.len().to_str()} packages"
+			}
+			ms = results.fold(0, |top, r| if (r.ms > top) r.ms else top)
+			WaitFlow.ended!(fx, look, Download({ name, done: WaitFlow.final_size!(fx, items.map(|i| { total: i.total, path: i.path })), total: Err(Unknown), ms }))
+		} else {
+			WaitFlow.erase!(fx, look)
+		}
+	}
 	news = plans.map2(
 		results,
 		|p, r| match Download.outcome({ program, ended: r.ended, last_line: r.stderr_last }) {
@@ -296,7 +322,7 @@ unbundle! = |states, fx, facts| {
 			Err(fail) => fail_pending(states, fail)
 			Ok(roc) => {
 				jobs = plans.map(|p| { argv: [roc, "unbundle", "${p.hash}.tar.zst"], cwd: Ok(p.temp) })
-				results = fx.spawn_all!({ jobs, limit: 8 })
+				results = fx.spawn_all!({ jobs, limit: 8, watch: Err(None) })
 				news = plans.map2(
 					results,
 					|p, r| match r.ended {

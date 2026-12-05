@@ -33,6 +33,7 @@ import SafeRoc
 import Temp
 import Text
 import Toolchain
+import WaitFlow
 import toml.Toml
 
 ## The command `tln roc install <id>` (also `tln roc i`, `tln roc add`: R-CM15, R-CM19, R-R8; slice 021). Direct style over `Fx` (TESTING.md 2.2 part C): `Toolchain` and `Nightlies` decide,
@@ -74,20 +75,36 @@ RocInstall :: [].{
 	## Steps 2 to 6 of the table. `id` is the text of the compiler (as `Toolchain.read` gives it for `roc install`: a full id, a prefix, `@latest`). `env` is the environment (`Fx.env_all!` of the caller). A failure is the failure of the step
 	## (as `run!` prints it): the usage, network, integrity, environment and consent failures of slices 020 and 021.
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list (`Nightlies.list_of!`). Left out: `Direct`. A compiler of a registry list gets `sha256_source` `registry` in `.talon.json`.
-	offer! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool } => Try(RocInstall.Offer, Fail)
+	offer! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } } => Try(RocInstall.Offer, Fail)
 	offer! = |fx, run| Ok(RocInstall.offer_noted!(fx, run)?.offer)
 
 	## R-C16 (slice 084): `offer!` with the note of a compiler that Talon selects by itself (`@latest`, `@+N`, `@-N`) when it is young and only a pattern of `min-release-age-exclude` keeps it visible. A text that names the compiler gets no note (R-NS4).
 	## The caller prints the note (`print_note!`) only when the selection changes something.
-	offer_noted! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
+	offer_noted! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
 	offer_noted! = |fx, run| {
 		got = RocInstall.offer_line!(fx, run, Any)?
 		Ok({ offer: got.offer, note: got.note })
 	}
 
 	## Slice 269c1 (RQ4 (a), Q648): `offer_noted!` with a line. `Stable` (`tln roc update stable`, with the text `@latest`): the release list is read whatever the default is, and only the release line is picked. `Any`: as `offer_noted!`. `times` (slice 269c1, Q648) are the `published_at` of the rows of the list (empty when no list was read), for the order of 2 nightlies of one day.
-	offer_line! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool }, [Any, Stable] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
+	offer_line! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } }, [Any, Stable] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
+
+	## Slice 294 (R-DA11, R-DA14): `wait` is given by a command that draws its download (its `--quiet`, `--json` and the bird word, `Args.bird_typed`). An offer that is a `Download` then gets the look of
+	## `Ask` with the facts (the setting `progress` of `config.toml`) in its `ctx`: no call here. The consent (`WaitFlow.drawn!`) or the download (`WaitFlow.resolve!`) asks the terminal, and the caller drops the answer line of R-NM6 when
+	## the look is not `Off`: the final line takes its place. No `wait`: the look is `Off`.
 	offer_line! = |fx, run, line| {
+		got = offer_found!(fx, run, line)?
+		match (got.offer, run.?wait) {
+			(Download(d), Ok(w)) => {
+				look = Ask({ quiet: w.quiet, json: w.json, env: run.env, setting: d.ctx.progress, bird: w.bird })
+				Ok({ ..got, offer: Download({ ..d, ctx: { ..d.ctx, look } }) })
+			}
+			_ => Ok(got)
+		}
+	}
+
+	offer_found! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } }, [Any, Stable] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
+	offer_found! = |fx, run, line| {
 		roots = Roots.of_run!(fx, run.env)?
 		real = fx.clock!()
 		now = match Clock.now({ talon_now: RocInstall.env_var(run.env, "TALON_NOW"), real }) {
@@ -167,7 +184,7 @@ RocInstall :: [].{
 		# Slice 269c3 (B13, RQ14 (a)): `lines` (the compiler of a `*` range that read both lists) reads both lists again, so a release of the pick needs no request by its tag.
 		lines_read = run.?lines ?? Bool.False
 		match list {
-			Direct if plain_name and PinOrder.is_stable(run.id) and !lines_read => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/roc", registry: Bool.False, switch, absent: Err(None) }))
+			Direct if plain_name and PinOrder.is_stable(run.id) and !lines_read => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/roc", registry: Bool.False, switch, absent: Err(None), progress: config.progress }))
 			_ => {}
 		}
 		# Slice 269b1 (B4; Q651 (E), Q650 D7): `@latest` in `direct` mode on the release line (`Nightlies.reads_releases`) reads the release list of `roc-lang/roc` too.
@@ -268,13 +285,13 @@ RocInstall :: [].{
 					Err(NotNamed) => warn_changed!(fx, found.changed)
 				}
 				match (absent, list) {
-					(Ok(_), Direct) => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/nightlies", registry: Bool.False, switch, absent }))
+					(Ok(_), Direct) => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo: "roc-lang/nightlies", registry: Bool.False, switch, absent, progress: config.progress }))
 					_ => {}
 				}
 				# Slice 269b (Q647, Q651 (D), Q650 D8, B5 to B8): a named full id that the registry list does not have comes from GitHub (`Nightlies.named_source`).
 				match list {
 					Registry(r) if plain_name and Nightlies.repo_of(run.id).is_ok() => match Nightlies.named_source({ id: run.id, list: Read(found.tags), seen: Bool.False, log: r.log, yanked: found.yanked })? {
-						Github(repo) => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo, registry: Bool.True, switch, absent }))
+						Github(repo) => return no_times(named_offer!(fx, { roots, env: run.env, id: run.id, offline: run.offline, system, now, real, repo, registry: Bool.True, switch, absent, progress: config.progress }))
 						Listed => {}
 					}
 					_ => {}
@@ -296,7 +313,7 @@ RocInstall :: [].{
 		# Slice 261d (R-LV1, R-LV8, Q261d): a compiler of a registry list is checked against the log before the prompt, the lock and the download.
 		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
 		item = Roots.item(roots, Item.Toolchain(id))
-		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user), first_seen: Err(None), github: Bool.False, for_run: Bool.False }
+		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
 		Ok({ offer: Download({ id, size: asset.size, ctx }), note, times })
 	}
 
@@ -471,15 +488,31 @@ RocInstall :: [].{
 	## Slice 037c and 039b (R-NI4, R-DL5, R-DL6): the fetch of one optional compiler of a probe search. `offer!`, then the answer line `Consent.optional_line` on stderr, then `install_offer!`.
 	## `Present`: another process installed the compiler, so no download was made.
 	## Slice 206e2: `list` as in `offer!`.
-	fetch_optional! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool } => Try([Present, Installed], Fail)
-	fetch_optional! = |fx, run| match RocInstall.offer!(fx, run)? {
-		Present(_) => Ok(Present)
-		Download(offer) => {
-			fx.err!("${Consent.optional_line({ id: offer.id, size: offer.size })}\n")
-			_ = RocInstall.install_offer!(fx, offer)?
-			Ok(Installed)
+	fetch_optional! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } } => Try([Present, Installed], Fail)
+	fetch_optional! = |fx, run| RocInstall.fetch_optional_seen!(fx, run, Ask(WaitFlow.facts(Err(MissingField), Off, run.env))).got
+
+	## Slice 294 (R-DA11, R-HF1): `fetch_optional!` in a loop of downloads. `given` is the look that the loop knows (`Ask`: not known yet, the look of the offer is used). The result has the look after the download and the `Fx`
+	## that keeps the answer of the terminal, for the next download and the next round: the terminal is asked once.
+	fetch_optional_seen! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } }, WaitFlow.Lazy => { got : Try([Present, Installed], Fail), fx : Fx, look : WaitFlow.Lazy }
+	fetch_optional_seen! = |fx, run, given| match RocInstall.offer!(fx, run) {
+		Err(fail) => { got: Err(fail), fx, look: given }
+		Ok(Present(_)) => { got: Ok(Present), fx, look: given }
+		Ok(Download(offer)) => {
+			lazy = match given {
+				Line(style) => Line(style)
+				Off => Off
+				Ask(_) => offer.ctx.look
+			}
+			seen = WaitFlow.resolve!(fx, lazy)
+			if (WaitFlow.known(seen.look) == Off) seen.fx.err!("${Consent.optional_line({ id: offer.id, size: offer.size })}\n")
+			got = RocInstall.install_offer!(seen.fx, { ..offer, ctx: { ..offer.ctx, look: seen.look } }).map_ok(|_| Installed)
+			{ got, fx: seen.fx, look: seen.look }
 		}
 	}
+
+	## Slice 294 (R-DA11): the `wait` of `offer_line!` for a command with these arguments (`WaitFlow.wait_of`).
+	wait_of : Args -> { quiet : Bool, json : Bool, bird : Bool }
+	wait_of = WaitFlow.wait_of
 
 	## Slice 045 and 062 (R-SO15): the default of the first compiler for the install of a git build (a user act).
 	first_default! : Fx, Roots, Str => Try([Set, Kept], Fail)
@@ -655,8 +688,8 @@ RocInstall :: [].{
 
 	## One child process (slice 045: shared with `GitInstall`). The result is `NotStarted` when the call gives none.
 	spawn_one! : Fx, { argv : List(Str), cwd : Try(Str, [Inherit]) }, U64 => { ended : Download.Ended, stdout : Str, stderr_last : Str }
-	spawn_one! = |fx, job, limit| match fx.spawn_all!({ jobs: [job], limit }) {
-		[done] => done
+	spawn_one! = |fx, job, limit| match fx.spawn_all!({ jobs: [job], limit, watch: Err(None) }) {
+		[done] => { ended: done.ended, stdout: done.stdout, stderr_last: done.stderr_last }
 		_ => { ended: NotStarted("no result"), stdout: "", stderr_last: "" }
 	}
 
@@ -691,11 +724,14 @@ RocInstall :: [].{
 	}
 
 	## Step 7, R-NI6: the download that the command names. No prompt in any mode (Design Q694): the answer line of R-NM6 on stderr (not with `--quiet`), so no `tty!` call. It runs before the lock (R-CC3 point 5).
-	ask_download! : Fx, Args, List((Str, Str)), { id : Str, size : U64 } => Try({}, Fail)
+	## Slice 294 (R-DA14): `look` is the look of the download wait: with drawing, the final line takes the place of the answer line. The result is the look (known after a yes, `WaitFlow.drawn!`) and the `Fx` that goes on.
+	ask_download! : Fx, Args, List((Str, Str)), { id : Str, size : U64, look : WaitFlow.Lazy } => Try({ look : WaitFlow.Lazy, fx : Fx }, Fail)
 	ask_download! = |fx, args, env, facts| {
 		mode = Mode.from_env({ env: Dict.from_list(env), json: args.json })
-		asked = Prompt.ask!(fx, Consent.roc_install(facts), { mode, yes: args.yes, quiet: args.quiet, flag: Ok(Yes) })?
-		if (asked.answer == Yes) Ok({}) else Err(Consent.roc_install_declined(facts.id))
+		decide = { mode, yes: args.yes, flag: Ok(Yes) }
+		seen = WaitFlow.drawn!(fx, facts.look, Consent.roc_install({ id: facts.id, size: facts.size }), decide)
+		asked = Prompt.ask!(seen.fx, seen.prompt, { mode, yes: args.yes, quiet: args.quiet, flag: Ok(Yes) })?
+		if (asked.answer == Yes) Ok({ look: seen.look, fx: seen.fx }) else Err(Consent.roc_install_declined(facts.id))
 	}
 
 	run! : Fx, Args => I32
@@ -722,7 +758,8 @@ Done : { id : Str, item : Str, how : [Installed, Present], default : [Set, Kept]
 # Slice 206e2 (R-CV5): `source` is the `sha256_source` of `.talon.json`.
 # Slice 269b (B7): `first_seen` is the R-CV6 row that `install_offer!` writes after the consent (a named compiler from GitHub that has no row yet). `github` is true for a named compiler that the registry does not list.
 # Slice 277b (Q277-9 (a)): `for_run` is true for an install for a run (the proxy, `roc update` under the setting): a twin then sets `default-roc` to its plain id. A named twin install (`false`) sets none.
-Ctx : { roots : Roots, net : Net.Settings, now : U64, published_at : U64, typed : Str, id : Str, item : Str, asset : Nightlies.Asset, sha : Str, system : Nightlies.Host, source : Db.Source, first_seen : Try(Db.Pinned, [None]), github : Bool, for_run : Bool }
+# Slice 294 (R-DA11 to R-DA14): `progress` is the setting of `config.toml`, `look` the look of the download wait (`Off` unless the caller gave `wait` to `offer_line!`; then `Ask` until the consent or the download, `WaitFlow.Lazy`).
+Ctx : { roots : Roots, net : Net.Settings, now : U64, published_at : U64, typed : Str, id : Str, item : Str, asset : Nightlies.Asset, sha : Str, system : Nightlies.Host, source : Db.Source, first_seen : Try(Db.Pinned, [None]), github : Bool, for_run : Bool, progress : [Auto, Line, Off], look : WaitFlow.Lazy }
 
 # Steps 2 to 12: `offer!`, the consent, `install_offer!`. `roc install` is a user act: it sets the default when none is set (R-SO15).
 flow! : Fx, Args, Str => Try(Done, Fail)
@@ -730,7 +767,7 @@ flow! = |fx, args, typed| {
 	env = fx.env_all!()
 	# Slice 277a (Q277-17 (a)): `X.Y.Z-safe` names a build that does not exist.
 	Pin.twin_refusal(typed, Install)?
-	noted = RocInstall.offer_noted!(fx, { id: typed, env, offline: args.offline, registry: First(args.registry) })?
+	noted = RocInstall.offer_noted!(fx, { id: typed, env, offline: args.offline, registry: First(args.registry), wait: RocInstall.wait_of(args) })?
 	match noted.offer {
 		Present(found) => {
 			roots = Roots.of_run!(fx, env)?
@@ -739,8 +776,8 @@ flow! = |fx, args, typed| {
 		}
 		Download(offer) => {
 			RocInstall.print_note!(fx, args.quiet, noted.note)
-			RocInstall.ask_download!(fx, args, env, { id: offer.id, size: offer.size })?
-			done = RocInstall.install_offer!(fx, offer)?
+			said = RocInstall.ask_download!(fx, args, env, { id: offer.id, size: offer.size, look: offer.ctx.look })?
+			done = RocInstall.install_offer!(said.fx, { ..offer, ctx: { ..offer.ctx, look: said.look } })?
 			Ok({ id: done.id, item: done.item, how: done.how, default: done.default, compat: done.compat, github: offer.ctx.github })
 		}
 	}
@@ -813,14 +850,39 @@ install! = |fx, ctx, dir| {
 }
 
 # Step 11: download, check, extract, chmod, compat id, `.talon.json` last.
+# Slice 294 (R-DA14, Design Q699): the wait of the download includes its sha256 check. The final line comes after the check passes, before the extract; a failure of the download or of the check erases the row.
 build! : Fx, Ctx, Toolchain.Plan, Download.Program => Try(Compat, Fail)
-build! = |fx, ctx, p, program| {
-	download!(fx, ctx, p, program)?
+build! = |fx_in, ctx_in, p, program| {
+	# Slice 294 (R-DA11, R-HF1): the look is known at the latest here, at the wait.
+	seen = WaitFlow.resolve!(fx_in, ctx_in.look)
+	fx = seen.fx
+	ctx = { ..ctx_in, look: seen.look }
+	look = WaitFlow.known(seen.look)
+	ms = match download!(fx, ctx, p, program) {
+		Ok(time) => time
+		Err(fail) => {
+			WaitFlow.erase!(fx, look)
+			return Err(fail)
+		}
+	}
 	got = match fx.sha256_file!(p.archive) {
 		Ok(digits) => digits
-		Err(err) => return Err(Fail.new(Environment, "cannot read ${p.archive}: ${Str.inspect(err)}"))
+		Err(err) => {
+			WaitFlow.erase!(fx, look)
+			return Err(Fail.new(Environment, "cannot read ${p.archive}: ${Str.inspect(err)}"))
+		}
 	}
-	Toolchain.check_download({ id: ctx.id, want: ctx.sha, got })?
+	match Toolchain.check_download({ id: ctx.id, want: ctx.sha, got }) {
+		Ok(_) => {}
+		Err(fail) => {
+			WaitFlow.erase!(fx, look)
+			return Err(fail)
+		}
+	}
+	items = [{ total: total_of(ctx.asset.size), path: p.archive }]
+	if look != Off {
+		WaitFlow.ended!(fx, look, Download({ name: "roc ${ctx.id}", done: WaitFlow.final_size!(fx, items), total: total_of(ctx.asset.size), ms }))
+	}
 	extract!(fx, ctx, p)?
 	set_executable!(fx, ctx, p)?
 	compat = learn_compat!(fx, ctx, p)?
@@ -834,12 +896,17 @@ build! = |fx, ctx, p, program| {
 	}
 }
 
-download! : Fx, Ctx, Toolchain.Plan, Download.Program => Try({}, Fail)
+# Slice 294 (R-DA6, R-DA13): the download draws its 1-row line when the look is not `Off`. The result is the time of the download in ms.
+download! : Fx, Ctx, Toolchain.Plan, Download.Program => Try(U64, Fail)
 download! = |fx, ctx, p, program| {
-	done = RocInstall.spawn_one!(fx, { argv: Download.command({ program, url: ctx.asset.url, dest: p.archive }), cwd: Err(Inherit) }, 8)
+	job = { argv: Download.command({ program, url: ctx.asset.url, dest: p.archive }), cwd: Err(Inherit) }
+	done = match WaitFlow.downloads!(fx, WaitFlow.known(ctx.look), { jobs: [job], limit: 8, items: [{ name: "roc ${ctx.id}", total: total_of(ctx.asset.size), path: p.archive }] }) {
+		[one] => one
+		_ => { ended: NotStarted("no result"), stdout: "", stderr_last: "", ms: 0 }
+	}
 	failed = |outcome| Toolchain.download_failed({ id: ctx.id, url: ctx.asset.url, program, ended: done.ended, outcome, last_line: done.stderr_last })
 	match Download.outcome({ program, ended: done.ended, last_line: done.stderr_last }) {
-		Done => Ok({})
+		Done => Ok(done.ms)
 		Http(status) => Err(failed(Http(status)))
 		Failed => Err(failed(Failed))
 	}
@@ -958,7 +1025,7 @@ with_compiler = |data| match data {
 # (`Nightlies.tag_release`: no asset is the text of `Toolchain.pick_failed`, exit 2), the digest (`Toolchain.require_digest`, exit 16), then the first-seen rows of the asset (`Facts.recorded!`):
 # a row with the source `registry` is the exit 16 of Q651 (D) (`registry` only), another sha256 is R-CV6 (exit 16), no row is the row that `install_offer!` writes after the consent.
 # Then the note of Q650 D9 on stderr when a registry is set (always: also with no terminal and with `--json`). The source of `.talon.json` is `github-digest`.
-named_offer! : Fx, { roots : Roots, env : List((Str, Str)), id : Str, offline : Bool, system : Nightlies.Host, now : U64, real : U64, repo : Str, registry : Bool, switch : { nightly : Bool, source : Pin.Source }, absent : Try(Fail, [None]) } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
+named_offer! : Fx, { roots : Roots, env : List((Str, Str)), id : Str, offline : Bool, system : Nightlies.Host, now : U64, real : U64, repo : Str, registry : Bool, switch : { nightly : Bool, source : Pin.Source }, absent : Try(Fail, [None]), progress : [Auto, Line, Off] } => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
 named_offer! = |fx, run| {
 	if (run.offline) return Err(Toolchain.offline_missing(run.id))
 	net = Net.from_env(run.env)
@@ -999,6 +1066,10 @@ named_offer! = |fx, run| {
 		fx.err!("${Nightlies.not_in_log(run.id)}\n")
 	}
 	item = Roots.item(run.roots, Item.Toolchain(run.id))
-	ctx = { roots: run.roots, net, now: run.now, published_at: release.published_at, typed: run.id, id: run.id, item, asset, sha, system: run.system, source: GithubDigest, first_seen: first, github: run.registry, for_run: Bool.False }
+	ctx = { roots: run.roots, net, now: run.now, published_at: release.published_at, typed: run.id, id: run.id, item, asset, sha, system: run.system, source: GithubDigest, first_seen: first, github: run.registry, for_run: Bool.False, progress: run.progress, look: Off }
 	Ok({ offer: Download({ id: run.id, size: asset.size, ctx }), note: Err(None) })
 }
+
+# Slice 294 (R-DA6): the total of a download. An asset size of 0 is not known.
+total_of : U64 -> Try(U64, [Unknown])
+total_of = |size| if (size == 0) Err(Unknown) else Ok(size)

@@ -252,7 +252,7 @@ removal_ladder! = |fx, request, loaded, member, facts| {
 	entries = ResolveBase.entries_after(member, []).keep_if(|e| !facts.aliases.contains(e.alias))
 	closures = ResolveBase.closure!(fx, request, { members: [{ file: member.file, entries }], known: [] })?
 	held = facts.decision.held ?? ""
-	downloads = ResolveBase.ladder_downloads(request)
+	downloads = ResolveBase.ladder_downloads_in(request, loaded)
 	# R-SO19, R-SO24 (slice 072e): `request.selected` is empty when the compiler is a pick. Its first probe is then the start of the pick (`Start.run_picked!`), which makes it the default.
 	loop = if (request.selected == "" and !held.is_empty()) { ..Ladder.no_loop, started: Ok(Start.run_picked!(fx, { roots: request.roots, path_roc: request.compiler, held, downloads })?) } else Ladder.no_loop
 	result = Ladder.run!(

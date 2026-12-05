@@ -2,3 +2,4 @@ Q650-D7 RQ14-a R-DI2 B4 (slice 269b1; mutant M9). TALON_REGISTRY=direct. RQ14 (a
 Run 1: the release list answers 500. D7 (a): the run goes on with the nightlies and a note (TW24 proposal: `note: the release list of roc-lang/roc cannot be read (<the failure text>): this run chooses from the nightlies only.`). The newest allowed nightly is installed.
 Run 2 (home2): the release list has a bad page: the same note with the BadPage text, the nightly list is not lost (F30, M9: a bad entry of one list does not fail the run).
 The order of the 2 list reads (nightlies first) is a proposal. Red today: no request to roc-lang/roc and no note.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the progress display (draw lines in calls.log) for each download with a terminal, and the final line `✓ ...` (ASCII `ok` with no UTF-8 locale) in place of the R-NM6 answer line `downloading ...`. No other change.

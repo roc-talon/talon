@@ -15,7 +15,7 @@ import Probe
 ## | `args!` | The arguments after the program name |
 ## | `env_all!` | All environment variables, as (name, value) pairs |
 ## | `cwd!` | The current directory, absolute |
-## | `tty!` | Which of stdin and stderr are a terminal (R-HF1) |
+## | `tty!` | Which of stdin and stderr are a terminal (R-HF1), and the width of the terminal in columns (slice 294, Design R-HF13: the same `sh` call) |
 ## | `clock!` | The real time, in seconds since the Unix epoch (UTC). `TALON_NOW` is not applied here. |
 ## | `read_files!` | Reads each path as UTF-8 text, in the order of the list |
 ## | `write_atomic!` | Writes each file with a temp file and a rename (R-CC1). It stops at the first error. |
@@ -52,11 +52,12 @@ import Probe
 ## | `exec_in!` | `exec!` in a given working directory (slice 057, R-RUN5, R-RUN8, R-RUN9: the steps of `tln run`) |
 ## | `spawn_detached!` | Starts a child that goes on after `tln` ends (slice 051, R-RM5: the cleanup of `tln tool remove talon` on Windows) |
 ## | `windows!` | Is this machine Windows (slice 050c, R-ST10: the sweep of `.del` files at each start of `tln` runs on Windows only) |
+## | `draw!` | One frame of the progress display on stderr (slice 294, CLI R-DA13) |
 Fx := {
 	args! : () => List(Str),
 	env_all! : () => List((Str, Str)),
 	cwd! : () => Str,
-	tty! : () => { stdin : Bool, stderr : Bool },
+	tty! : () => { stdin : Bool, stderr : Bool, width : U64 },
 	clock! : () => U64,
 	read_files! : List(Str) => List(Try(Str, [NotFound, Denied, Other(Str)])),
 	write_atomic! : List({ path : Str, content : Str }) => Try({}, { path : Str, err : [NotFound, Denied, Other(Str)] }),
@@ -74,11 +75,11 @@ Fx := {
 	http_all! : { requests : List({ method : [Get, Post, Put, Delete], url : Str, headers : List((Str, Str)), body : Str, timeout_s : U64 }), limit : U64, tmp_dir : Str } => List(Try({ status : U16, headers : List((Str, Str)), body : Str }, [Timeout, Failed(Str)])),
 	sleep! : U64 => {},
 	programs! : List(Str) => List(Bool),
-	spawn_all! : { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64 } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str }),
+	spawn_all! : { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 }),
 	rename! : { from : Str, to : Str } => Try({}, [NotFound, Exists, Denied, Other(Str)]),
 	make_dirs! : List(Str) => Try({}, [Denied, Other(Str)]),
 	random! : () => U64,
-	probes! : { pool : U64, specs : List(Probe.Spec) } => List(Probe.Output),
+	probes! : { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output),
 	copy_tree! : { from : Str, to : Str, skip : List(Str) } => Try({}, [NotFound, Exists, Denied, Other(Str)]),
 	platform! : () => { os : [Linux, Macos, Windows, Other(Str)], arch : [X64, Arm64, Other(Str)] },
 	sha256_file! : Str => Try(Str, [NotFound, Denied, Other(Str)]),
@@ -94,6 +95,7 @@ Fx := {
 	exec_in! : { argv : List(Str), env : List((Str, Str)), cwd : Str } => Try([Exited(I32), Signaled(I32)], [NotStarted(Str)]),
 	spawn_detached! : { argv : List(Str), env : List((Str, Str)) } => Try({}, [NotStarted(Str)]),
 	windows! : () => Bool,
+	draw! : { up : U64, rows : List(Str) } => {},
 }.{
 	args! : Fx => List(Str)
 	args! = |Fx.{ args!: f, .. }| f()
@@ -104,7 +106,7 @@ Fx := {
 	cwd! : Fx => Str
 	cwd! = |Fx.{ cwd!: f, .. }| f()
 
-	tty! : Fx => { stdin : Bool, stderr : Bool }
+	tty! : Fx => { stdin : Bool, stderr : Bool, width : U64 }
 	tty! = |Fx.{ tty!: f, .. }| f()
 
 	clock! : Fx => U64
@@ -183,7 +185,9 @@ Fx := {
 	## is its working directory (`Inherit`: the one of the process). The stdin of a child is closed. Each result is in the order of the jobs: `ended`,
 	## the stdout as text, and the last line of the stderr that is not empty (the empty text when there is none). `NotStarted(text)` is a child that
 	## could not start (the program is not on `PATH`, or `cwd` is missing).
-	spawn_all! : Fx, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64 } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str })
+	## Slice 294 (R-DA6, R-DA13): `ms` of a result is the time from the start of the call to the end of that child. `watch` `Ok({ sizes, tick! })`: about every 100 ms the poll loop calls `tick!` with the time since
+	## the call started and the size in bytes of each file of `sizes` (0 for a file that does not exist yet). `Err(None)`: no tick.
+	spawn_all! : Fx, { jobs : List({ argv : List(Str), cwd : Try(Str, [Inherit]) }), limit : U64, watch : Try({ sizes : List(Str), tick! : { ms : U64, sizes : List(U64) } => {} }, [None]) } => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
 	spawn_all! = |Fx.{ spawn_all!: f, .. }, batch| f(batch)
 
 	## `rename` of a file or a directory. `Exists`: the target is a directory that is not empty, or it exists and the system will not replace it (R-FE3: the
@@ -209,7 +213,8 @@ Fx := {
 	## order of the list, and starts a probe only when the weights of the running probes and its own weight are not more than `pool` (a probe with a weight above `pool` starts when no probe runs, and takes the whole
 	## pool). The next probe in the list waits, and no later probe starts before it. A probe that does not end keeps its slots until its `timeout` (R-PP5), and the others go on. The results are in the order of the
 	## list, never in the order of the ends (R-PP3). The `timeout` of a probe starts when the probe starts. The real `Fx` adds the weights and nothing else: it does not know what a check or a build is (TW4).
-	probes! : Fx, { pool : U64, specs : List(Probe.Spec) } => List(Probe.Output)
+	## Slice 294 (R-DA13, R-DA14): `watch` `Ok({ tick! })`: about every 100 ms the poll loop calls `tick!` with the time since the call started and `ended: Err(Running)`, and once at the end with `ended: Ok(<the outputs>)`. `Err(None)`: no tick.
+	probes! : Fx, { pool : U64, specs : List(Probe.Spec), watch : Try({ tick! : { ms : U64, ended : Try(List(Probe.Output), [Running]) } => {} }, [None]) } => List(Probe.Output)
 	probes! = |Fx.{ probes!: f, .. }, round| f(round)
 
 	## Copies the directory `from` and its content to `to` (slice 006, R-CC2: the temp copy of an app, `talon/tmp/<16hex>/`). It makes the parent dirs of `to`. A
@@ -308,6 +313,11 @@ Fx := {
 	## Slice 050c, R-ST10: true when the operating system is Windows. `Run.run!` calls it first in each start of `tln`, before any other call, to decide the sweep of the `.del` files. So the fake `Fx` does not write this call to `calls.log` (as `program_name!`): a start on Linux or macOS shows no new line. The same answer as `platform!` gives for `os`, in one call that has no `arch`. The real `Fx` has no Talon logic (TW4).
 	windows! : Fx => Bool
 	windows! = |Fx.{ windows!: f, .. }| f()
+
+	## Slice 294 (CLI R-DA13, Design Q699): one frame on stderr: the cursor goes up `up` rows, then each row is written as `\r<row>ESC[K`, with a line end between two rows and none after the last.
+	## The 1-row line has `up` 0. A final line is the row and an empty row (so it ends with a line end); an erase is one empty row. No cursor hide (R-HF8). It has no Talon logic (TW4).
+	draw! : Fx, { up : U64, rows : List(Str) } => {}
+	draw! = |Fx.{ draw!: f, .. }, frame| f(frame)
 
 	## R-CC3, R-CC5: `with_lock!` with `Wait` for a body that fails with a `Fail`. `Wait` never gives `Busy`, so `Busy` is a fault of Talon (kind `Internal`: `the lock of <item> was not taken`). The result is the result of `body!`.
 	locked! : Fx, Str, (() => Try(ok, Fail)) => Try(ok, Fail)

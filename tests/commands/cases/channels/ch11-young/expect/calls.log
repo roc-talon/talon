@@ -22,6 +22,9 @@ make_dirs $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298.0123456789abcdef.
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-03-1708298/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc reify-2026-11-03-1708298  73.4 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz -C $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/reify-2026-11-03-1708298.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz
@@ -56,6 +59,9 @@ make_dirs $HOME/.cache/roc/toolchains/reify-2026-11-09-5555555.0123456789abcdef.
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/reify-2026-11-09-5555555.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-09-5555555.tar.gz https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-09-5555555/roc_nightly-reify-linux_x86_64-2026-11-09-5555555.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/reify-2026-11-09-5555555.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-09-5555555.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc reify-2026-11-09-5555555  73.2 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/reify-2026-11-09-5555555.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-09-5555555.tar.gz -C $HOME/.cache/roc/toolchains/reify-2026-11-09-5555555.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/reify-2026-11-09-5555555.0123456789abcdef.tmp/roc_nightly-reify-linux_x86_64-2026-11-09-5555555.tar.gz

@@ -3,3 +3,4 @@ The release 0.1.0 of acme/mpf has one package asset, `engine-<E>.tar.zst`, a pla
 `--platform` takes the name as `add` reads a full name (R-IN1, Q560): `owner/repo/<shown>` is the prefixed package of the repo `acme/mpf`. The release list is the one of the repo `acme/mpf`, and the start release is the newest of the
 package `acme/mpf/engine` (a prefixed name keeps its own candidates, Q279-5). `main.roc` is the stub app of run 2 of it2 (`main! = || crash "write the app"`), and its `pf` entry is the URL `.../0.1.0/engine-<E>.tar.zst`.
 Red before 279c: `Init.start_url!` (Init.roc:193) refuses the name: `is not a platform name: use owner/repo`, exit 2.
+Slice 294 (re-bake; CLI R-DA11 to R-DA16, Design Q697, Q699, Q700): the progress display (draw lines in calls.log) of the probe rounds and downloads, with their final lines. No other change.

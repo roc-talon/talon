@@ -1,0 +1,2 @@
+# Slice 294 (R-DA6, R-DA13): the fake sizes of the download temp file. A rule: the needle, a TAB, then <ms>=<bytes> items (the table of tests/commands/FakeFx.roc).
+curl --fail	500=4100000 1000=8300000 2000=16600000 5072=42100000 6200=95016159

@@ -48,7 +48,7 @@ unpack! = |fx, run, dirs| {
 		Ok(_) => {}
 		Err(_) => return Err(Fail.new(Usage, "cannot read the bundle file ${run.path}"))
 	}
-	done = fx.spawn_all!({ jobs: [{ argv: [run.program, "unbundle", "${run.hash}.tar.zst"], cwd: Ok(dirs.temp) }], limit: 1 })
+	done = fx.spawn_all!({ jobs: [{ argv: [run.program, "unbundle", "${run.hash}.tar.zst"], cwd: Ok(dirs.temp) }], limit: 1, watch: Err(None) })
 	match done {
 		[{ ended: Exited(0), .. }] => {}
 		[r] => {

@@ -211,14 +211,14 @@ fetched! = |fx, args, facts| {
 # Slice 277b (Q277-13 (a)): `safe` is `Update(<source>)` for `roc update` under the setting: the install is the twin, and it is an install for a run (the default is the plain id).
 download! : Fx, Args, { env : List((Str, Str)), text : Str, installed : List(Str) }, [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] => Try(Fetched, Fail)
 download! = |fx, args, facts, safe| {
-	noted = RocInstall.offer_noted!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe })?
+	noted = RocInstall.offer_noted!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe, wait: RocInstall.wait_of(args) })?
 	match noted.offer {
 		Present(found) => Ok({ id: found.id, installed: Bool.False, compat: Err(Unknown), defaulted: Bool.False })
 		Download(offer) => {
 			# R-C16 (slice 084): the note comes before the download line. An installed compiler changes nothing: no note.
 			RocInstall.print_note!(fx, args.quiet, noted.note)
-			RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size })?
-			done = RocInstall.install_offer!(fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off } })?
+			said = RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size, look: offer.ctx.look })?
+			done = RocInstall.install_offer!(said.fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off, look: said.look } })?
 			Ok({ id: done.id, installed: done.how == Installed, compat: done.compat, defaulted: done.default == Set })
 		}
 	}
@@ -314,7 +314,7 @@ update_check = |facts| {
 # Step 4 of `roc update`: as `download!`, with the check of `update_check` between the pick and the install. `Kept(default)`: no install.
 update_fetch! : Fx, Args, { env : List((Str, Str)), text : Str, stable : Bool, check : Str, List({ id : Str, published_at : U64 }) -> [Take, Newest(Str)] }, [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] => Try([Got(Fetched), Kept(Str)], Fail)
 update_fetch! = |fx, args, facts, safe| {
-	noted = RocInstall.offer_line!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe }, if (facts.stable) Stable else Any)?
+	noted = RocInstall.offer_line!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe, wait: RocInstall.wait_of(args) }, if (facts.stable) Stable else Any)?
 	picked = match noted.offer {
 		Present(found) => found.id
 		Download(offer) => offer.id
@@ -326,8 +326,8 @@ update_fetch! = |fx, args, facts, safe| {
 			Download(offer) => {
 				# R-C16 (slice 084): the note comes before the download line. An installed compiler changes nothing: no note.
 				RocInstall.print_note!(fx, args.quiet, noted.note)
-				RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size })?
-				done = RocInstall.install_offer!(fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off } })?
+				said = RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size, look: offer.ctx.look })?
+				done = RocInstall.install_offer!(said.fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off, look: said.look } })?
 				Ok(Got({ id: done.id, installed: done.how == Installed, compat: done.compat, defaulted: done.default == Set }))
 			}
 		}

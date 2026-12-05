@@ -59,7 +59,13 @@ random
 list_dirs $HOME/.cache/roc/packages
 read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
 list_dirs $HOME/.cache/roc/toolchains
-db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/artifacts/AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc/compat
+  User-Agent: tln/0.0.2
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/artifacts/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/compat
+  User-Agent: tln/0.0.2
 list_dirs $HOME/.cache/roc/toolchains
 clock
 platform
@@ -141,6 +147,8 @@ read_files $HOME/.config/talon/config.toml
 unlock $HOME/.config/talon/config.toml
 rename $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27
 unlock $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27
+tty
+read_files $HOME/.config/talon/config.toml
 random
 list_dirs $HOME/.cache/roc/toolchains
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-11-1a2b3c4/.last-use
@@ -149,6 +157,9 @@ make_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 probes 1
   probe $HOME/.cache/roc/packages/AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc nightly-2026-10-11-1a2b3c4 $HOME/.cache/roc/toolchains/nightly-2026-10-11-1a2b3c4/roc build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/foo --no-cache timeout=3600
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built acme/foo on roc nightly-2026-10-11-1a2b3c4  0.0 s
+  |
 lock $HOME/.local/share/talon/tools.json nowait: held
 read_files $HOME/.local/share/talon/tools.json
 list_dirs $HOME/.local/bin
@@ -171,6 +182,9 @@ make_dirs $HOME/.cache/roc/talon/tmp/0123456789abcdef
 probes 1
   probe $HOME/.cache/roc/packages/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu nightly-2026-10-12-2664a27 $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27/roc build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/bar --no-cache timeout=3600
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built acme/bar on roc nightly-2026-10-12-2664a27  0.0 s
+  |
 lock $HOME/.local/share/talon/tools.json nowait: held
 read_files $HOME/.local/share/talon/tools.json
 list_dirs $HOME/.local/bin

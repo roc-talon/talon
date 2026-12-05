@@ -1,0 +1,2 @@
+env:TALON_SHARE_ASKED=1 probe json --range --probe-downloads --file p6/main.roc
+env:TALON_SHARE_ASKED=1 probe json --range --probe-downloads --file p6/main.roc

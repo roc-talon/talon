@@ -1,0 +1,13 @@
+== tool install acme/x
+installed x 1.0.0 (acme/x)
+exit 0
+== tool install acme/v
+installed v 1.0.0 (acme/v)
+exit 0
+== tool install acme/y
+exit 13
+== tool install acme/z
+installed z 1.0.0 (acme/z)
+exit 0
+== tool install acme/w
+exit 13

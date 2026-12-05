@@ -348,8 +348,8 @@ ended_text = |ended| match ended {
 }
 
 # One `spawn_all!` call, up to 4 at the same time. An empty batch makes no call (R-MX18 item 1).
-batch! : Fx, List(List(Str)) => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str })
-batch! = |fx, argvs| if (argvs.is_empty()) [] else fx.spawn_all!({ jobs: argvs.map(|argv| { argv, cwd: Err(Inherit) }), limit: 4 })
+batch! : Fx, List(List(Str)) => List({ ended : [Exited(I32), Signaled(I32), NotStarted(Str)], stdout : Str, stderr_last : Str, ms : U64 })
+batch! = |fx, argvs| if (argvs.is_empty()) [] else fx.spawn_all!({ jobs: argvs.map(|argv| { argv, cwd: Err(Inherit) }), limit: 4, watch: Err(None) })
 
 # The URL of the first release that is not withdrawn (R-AP2). `Warn` has the reason of the warning for that hash (a 4xx other than 429, R-MX18 item 14); `Stop` ends the run.
 release! : Fx, Run, Str => Try({ url : Str, repo : Str }, [Warn(Str), Stop(Fail)])

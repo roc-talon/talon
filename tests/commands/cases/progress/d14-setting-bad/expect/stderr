@@ -1,0 +1,2 @@
+warning: $HOME/.config/talon/config.toml:3: progress: must be auto, line or off; auto is used
+note: 0.1.0 is not in the registry log: it comes from https://github.com/roc-lang/roc/releases/tag/0.1.0 and only its GitHub digest is checked.

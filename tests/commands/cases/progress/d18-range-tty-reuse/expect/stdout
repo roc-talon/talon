@@ -1,0 +1,8 @@
+== env:TALON_SHARE_ASKED=1 probe json --range --probe-downloads --file p6/main.roc
+acme/json 2.1.0: no release of the compiler list has a real pass
+exit 12
+== env:TALON_SHARE_ASKED=1 probe json --range --probe-downloads --file p6/main.roc
+acme/json 2.1.0 passes on nightly-2026-10-07-7b7b7b7 .. nightly-2026-10-07-7b7b7b7
+  lower end: nightly-2026-10-07-7b7b7b7 (unknown)
+  upper end: nightly-2026-10-07-7b7b7b7 (real)
+exit 12

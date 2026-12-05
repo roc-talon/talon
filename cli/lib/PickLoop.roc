@@ -403,7 +403,7 @@ probe_round! = |fx, request, setup, probed, known, pairs| {
 	fetching = { roots: request.roots, offline: request.offline, downloader: request.net.downloader, program: started.program }
 	UnitFlow.touch!(fx, { roots: request.roots, now: request.now, started, base: started })
 	ProbeFetch.fetch!(fx, fetching, $entries)?
-	outputs = ProbeFetch.probes!(fx, fetching, |specs| fx.probes!({ pool: setup.settings.slots, specs }), { lead: [], entries: $entries })?
+	outputs = ProbeFetch.probes!(fx, fetching, |specs| fx.probes!({ pool: setup.settings.slots, specs, watch: Err(None) }), { lead: [], entries: $entries })?
 	if (outputs.len() != $specs.len()) return Err(Fail.new(Internal, "the probes gave no result for each probe"))
 	var $facts = []
 	var $failure = Err(None)

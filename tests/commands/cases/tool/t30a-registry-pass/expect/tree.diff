@@ -1,0 +1,236 @@
+--- home/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/main.roc
++++ home/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/main.roc
+@@ -0,0 +1,7 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst",
++	dep0: "https://github.com/acme/json/releases/download/2.1.0/3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm.tar.zst",
++	roc: "nightly-2026-10-11-1a2b3c4",
++}
++
++main! = |_args| Ok({})
+--- home/.cache/roc/packages/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/main.roc
++++ home/.cache/roc/packages/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/main.roc
+@@ -0,0 +1,7 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst",
++	dep0: "https://github.com/acme/json/releases/download/2.1.0/3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm.tar.zst",
++	roc: "nightly-2026-10-12-2664a27",
++}
++
++main! = |_args| Ok({})
+--- home/.cache/roc/packages/5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t/main.roc
++++ home/.cache/roc/packages/5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t/main.roc
+@@ -0,0 +1,7 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst",
++	dep0: "https://github.com/acme/json/releases/download/2.1.0/3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm.tar.zst",
++	roc: "nightly-2026-10-11-1a2b3c4",
++}
++
++main! = |_args| Ok({})
+--- home/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
++++ home/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
+@@ -0,0 +1,13 @@
++platform ""
++	requires {
++		main! : List(Str) => Try({}, [Exit(I32), ..])
++	}
++	exposes []
++	packages {}
++	provides { "roc_main": main_for_host! }
++	targets: {
++		x64mac: { inputs: ["libhost.a", app] },
++		arm64mac: { inputs: ["libhost.a", app] },
++		x64musl: { inputs: ["libhost.a", app] },
++		arm64musl: { inputs: ["libhost.a", app] },
++	}
+--- home/.cache/roc/packages/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU/main.roc
++++ home/.cache/roc/packages/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU/main.roc
+@@ -0,0 +1,7 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst",
++	dep0: "https://github.com/acme/json/releases/download/2.1.0/3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm.tar.zst",
++	roc: "nightly-2026-10-11-1a2b3c4",
++}
++
++main! = |_args| Ok({})
+--- home/.cache/roc/packages/Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa/main.roc
++++ home/.cache/roc/packages/Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa/main.roc
+@@ -0,0 +1,7 @@
++app [main!] {
++	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst",
++	dep0: "https://github.com/acme/json/releases/download/2.1.0/3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm.tar.zst",
++	roc: "nightly-2026-10-11-1a2b3c4",
++}
++
++main! = |_args| Ok({})
+--- home/.cache/roc/talon/compat.tsv
++++ home/.cache/roc/talon/compat.tsv
+@@ -1,2 +1,8 @@
+ format	1
++fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-05-aaaaaaa	x64musl	pass		0c301e195c2dfcdad80c2535b8eccebcde3f3400c467e3b3c142217f042aa626
++fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-05-aaaaaaa	x64musl	pass		37705cd3f1f4df35a63151d501ca4e118d02d9227ff6034cb90c5b01b2dca789
+ fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-05-aaaaaaa	x64musl	pass		ecddc5cc8b779664cd9e82d8e85a1ee4b3ad4e4e04c3ba954e8a0005ec6bddfc
++fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-14-38a3029	x64musl	fail		0c301e195c2dfcdad80c2535b8eccebcde3f3400c467e3b3c142217f042aa626
++fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-14-38a3029	x64musl	fail		b762db5042943bd0e6d9ecc2ac2c7e4da097b8f7f83bce738e4e3233a499598d
++pinned	nightly-2026-10-11-1a2b3c4	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
++pinned	nightly-2026-10-12-2664a27	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	registry
+--- home/.cache/roc/talon/index/github/acme/v/repo.json
++++ home/.cache/roc/talon/index/github/acme/v/repo.json
+@@ -0,0 +1 @@
++{"id":1,"full_name":"acme/v","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/w/repo.json
++++ home/.cache/roc/talon/index/github/acme/w/repo.json
+@@ -0,0 +1 @@
++{"id":1,"full_name":"acme/w","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/x/repo.json
++++ home/.cache/roc/talon/index/github/acme/x/repo.json
+@@ -0,0 +1 @@
++{"id":1,"full_name":"acme/x","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/y/repo.json
++++ home/.cache/roc/talon/index/github/acme/y/repo.json
+@@ -0,0 +1 @@
++{"id":2,"full_name":"acme/y","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/z/repo.json
++++ home/.cache/roc/talon/index/github/acme/z/repo.json
+@@ -0,0 +1 @@
++{"id":1,"full_name":"acme/z","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/06fbe3684fff20a54cedb4c71013ff94.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/06fbe3684fff20a54cedb4c71013ff94.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":3,"hash":"5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t","group":"github.com/acme/z/releases/download/{v}/","series":"1","version":"1.0.0","url":"https://github.com/acme/z/releases/download/1.0.0/5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t.tar.zst","tag":"1.0.0","roc_version":null,"repo":"acme/z","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/06fbe3684fff20a54cedb4c71013ff94.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/06fbe3684fff20a54cedb4c71013ff94.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/z/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":4,"hash":"4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d","group":"github.com/acme/v/releases/download/{v}/","series":"1","version":"1.0.0","url":"https://github.com/acme/v/releases/download/1.0.0/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.tar.zst","tag":"1.0.0","roc_version":null,"repo":"acme/v","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/v/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/57f43306901ff7c0d0f592fafde7f1c9.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/57f43306901ff7c0d0f592fafde7f1c9.json
+@@ -0,0 +1 @@
++{"hints":[{"crash_count":0,"fail_count":0,"hash":"4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu","nightly":"nightly-2026-10-14-38a3029","pass_count":2,"target":"x64musl"}],"runs":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/57f43306901ff7c0d0f592fafde7f1c9.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/57f43306901ff7c0d0f592fafde7f1c9.meta
+@@ -0,0 +1,3 @@
++url /v1/artifacts/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu/compat
++etag "c1"
++max-age 300
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":2,"hash":"4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu","group":"github.com/acme/y/releases/download/{v}/","series":"1","version":"1.0.0","url":"https://github.com/acme/y/releases/download/1.0.0/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu.tar.zst","tag":"1.0.0","roc_version":null,"repo":"acme/y","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/70c69d9335ff6dc00de731174f1baafa.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/y/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/7cc36a87acb97460df2f36bc8774f71d.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/7cc36a87acb97460df2f36bc8774f71d.json
+@@ -0,0 +1 @@
++{"hints":[{"crash_count":0,"fail_count":1,"hash":"EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU","nightly":"nightly-2026-10-14-38a3029","pass_count":1,"target":"x64musl"}],"runs":[{"error_digest":null,"from":"nightly-2026-10-05-aaaaaaa","hash":"EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU","result":"pass","source":"bot","target":"x64musl","to":"nightly-2026-10-05-aaaaaaa"},{"error_digest":null,"from":"nightly-2026-10-14-38a3029","hash":"EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU","result":"pass","source":"bot","target":"any","to":"nightly-2026-10-14-38a3029"}]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/7cc36a87acb97460df2f36bc8774f71d.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/7cc36a87acb97460df2f36bc8774f71d.meta
+@@ -0,0 +1,3 @@
++url /v1/artifacts/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU/compat
++etag "c1"
++max-age 300
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.json
+@@ -0,0 +1 @@
++{"hints":[],"runs":[{"error_digest":null,"from":"nightly-2026-10-05-aaaaaaa","hash":"4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d","result":"pass","source":"bot","target":"x64musl","to":"nightly-2026-10-14-38a3029"}]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.meta
+@@ -0,0 +1,3 @@
++url /v1/artifacts/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/compat
++etag "c1"
++max-age 300
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/c5d9487aa60e2c274b83d0988875dc93.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/c5d9487aa60e2c274b83d0988875dc93.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":5,"hash":"Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa","group":"github.com/acme/w/releases/download/{v}/","series":"1","version":"1.0.0","url":"https://github.com/acme/w/releases/download/1.0.0/Qvo1hhn2s2AjTeVZGsRwHQ2uUR86QtTzT8zjSSBVpwa.tar.zst","tag":"1.0.0","roc_version":null,"repo":"acme/w","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/c5d9487aa60e2c274b83d0988875dc93.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/c5d9487aa60e2c274b83d0988875dc93.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/w/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":1,"hash":"EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU","group":"github.com/acme/x/releases/download/{v}/","series":"1","version":"1.0.0","url":"https://github.com/acme/x/releases/download/1.0.0/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU.tar.zst","tag":"1.0.0","roc_version":null,"repo":"acme/x","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e2abab6cc8328fab14a0c8a59cf9683f.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/x/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+@@ -0,0 +1 @@
++{"format":1,"rows":[{"tag":"nightly-2026-10-11-1a2b3c4","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-11-1a2b3c4.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73600000,"published_at":1791730800000,"log_index":10},{"tag":"nightly-2026-10-12-2664a27","target":"linux_x86_64","asset_name":"roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","size":73700000,"published_at":1791817200000,"log_index":11}],"yanked":[]}
+--- home/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.local/bin/v
++++ home/.local/bin/v
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.local/bin/x
++++ home/.local/bin/x
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.local/bin/z
++++ home/.local/bin/z
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.local/share/talon/bin/v
++++ home/.local/share/talon/bin/v
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.local/share/talon/bin/x
++++ home/.local/share/talon/bin/x
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.local/share/talon/bin/z
++++ home/.local/share/talon/bin/z
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.local/share/talon/tools.json
++++ home/.local/share/talon/tools.json
+@@ -0,0 +1 @@
++{"format":1,"tools":{"x":{"name":"acme/x","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/x/releases/download/1.0.0/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"x":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}},"v":{"name":"acme/v","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/v/releases/download/1.0.0/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"v":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}},"z":{"name":"acme/z","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/z/releases/download/1.0.0/5v3ePfk4hs47DHKiXUGzcs32MpR2he8jTSeMu3xVy26t.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"z":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}}}}

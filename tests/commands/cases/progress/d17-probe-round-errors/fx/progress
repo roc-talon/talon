@@ -1,0 +1,2 @@
+# Slice 294 (R-DA13, R-DA14): the fake times of the probe round (a probe has no file: the bytes do not matter). Both probes end at 3.1 s.
+check main.roc	1500=0 3100=0

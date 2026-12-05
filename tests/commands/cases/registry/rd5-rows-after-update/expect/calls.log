@@ -30,6 +30,9 @@ make_dirs $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.0/roc-linux_x86_64-0.1.0.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc 0.1.0  95.0 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz -C $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz
@@ -72,6 +75,9 @@ make_dirs $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcde
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-12-2664a27/roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-12-2664a27  73.6 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz -C $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-12-2664a27.tar.gz

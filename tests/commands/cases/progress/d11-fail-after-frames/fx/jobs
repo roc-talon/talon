@@ -1,0 +1,2 @@
+# Slice 294 (R-DA14): the download fails (curl exit 22) after 2 s.
+curl --fail	22	-	curl: (22) The requested URL returned error: 404	-

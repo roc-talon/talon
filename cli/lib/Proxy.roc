@@ -29,6 +29,7 @@ import Roots
 import SafeRoc
 import Text
 import Toolchain
+import WaitFlow
 
 ## The `roc` proxy (CLI 6.2, R-PX1 to R-PX7; slice 023). `tln` runs as the proxy when its program name is `roc` (R-ST8): it selects the compiler (Resolution 13),
 ## writes the `.last-use` of the compiler (R-CC9) and runs it in place of itself (R-HF6: a child with the terminal of the process, the exit code passes through, R-E1).
@@ -313,10 +314,16 @@ install_missing! = |fx, run| {
 	auto = Consent.auto_install(run.env)
 	mode = Mode.from_env({ env: Dict.from_list(run.env), json: Bool.False })
 	first = Proxy.want({ id: run.id, auto, mode })
-	known = if (first == NeedTty) Mode.with_tty(mode, fx.tty!()) else mode
+	# R-HF1: one `tty!` call. Slice 294: the `Fx` that goes on has the answer, so the look of the download (R-DA11, R-DA15) asks no second time.
+	(asked, known) = if first == NeedTty {
+		tty = fx.tty!()
+		({ ..fx, tty!: || tty }, Mode.with_tty(mode, tty))
+	} else {
+		(fx, mode)
+	}
 	match Proxy.want({ id: run.id, auto, mode: known }) {
-		Install => offer_and_install!(fx, run, { mode: known, flag: Ok(Yes) })
-		Ask => offer_and_install!(fx, run, { mode: known, flag: Err(NoFlag) })
+		Install => offer_and_install!(asked, run, { mode: known, flag: Ok(Yes) })
+		Ask => offer_and_install!(asked, run, { mode: known, flag: Err(NoFlag) })
 		Refuse | NeedTty => if (run.mapped.is_ok()) Err(SafeRoc.missing({ id: run.id, rank: run.rank })) else Err(Proxy.missing({ id: run.id, rank: run.rank }))
 	}
 }
@@ -328,7 +335,7 @@ offer_and_install! = |fx, run, how| {
 		Ok(source) => Mapped(source)
 		Err(None) => Off
 	}
-	offered = RocInstall.offer!(fx, { id: run.id, env: run.env, offline: Bool.False, registry: if (run.rank == Range or run.rank == Picked) Later(Err(Unset)) else First(Err(Unset)), safe })?
+	offered = RocInstall.offer!(fx, { id: run.id, env: run.env, offline: Bool.False, registry: if (run.rank == Range or run.rank == Picked) Later(Err(Unset)) else First(Err(Unset)), safe, wait: { quiet: Bool.False, json: Bool.False, bird: Bool.False } })?
 	offered_install!(fx, run, how, offered)
 }
 
@@ -336,11 +343,12 @@ offered_install! : Fx, { id : Str, rank : Proxy.Rank, env : List((Str, Str)), ma
 offered_install! = |fx, run, how, offered| match offered {
 	Present(found) => Ok(found.id)
 	Download(offer) => {
-		prompt = Consent.proxy_download({ id: offer.id, source: source_text({ id: run.id, rank: run.rank }), size: offer.size })
-		asked = Prompt.ask!(fx, prompt, { mode: how.mode, yes: Bool.False, quiet: Bool.False, flag: how.flag })?
+		# Slice 294 (R-DA14, R-DA15): with drawing, the final line takes the place of the answer line.
+		seen = WaitFlow.drawn!(fx, offer.ctx.look, Consent.proxy_download({ id: offer.id, source: source_text({ id: run.id, rank: run.rank }), size: offer.size }), { mode: how.mode, yes: Bool.False, flag: how.flag })
+		asked = Prompt.ask!(seen.fx, seen.prompt, { mode: how.mode, yes: Bool.False, quiet: Bool.False, flag: how.flag })?
 		if asked.answer == Yes {
 			# Slice 277b (Q277-9 (a), Q277b-4 (a)): an install for a run sets `default-roc` to the plain id when none is set.
-			done = RocInstall.install_offer!(fx, { ..offer, ctx: { ..offer.ctx, for_run: Bool.True } })?
+			done = RocInstall.install_offer!(seen.fx, { ..offer, ctx: { ..offer.ctx, for_run: Bool.True, look: seen.look } })?
 			Ok(done.id)
 		} else {
 			Err(Consent.roc_install_declined(offer.id))

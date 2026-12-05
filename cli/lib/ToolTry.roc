@@ -1,3 +1,4 @@
+import Db
 import Facts
 import Fail
 import Fx
@@ -26,6 +27,43 @@ ToolTry :: [].{
 	Result : [Passed({ id : Str, layout : ToolInstall.Layout }), Failed(List(ToolCompiler.Tried))]
 
 	## Steps 1 to 5. `ids` are the `ToolCompiler.candidates` (in the order of R-T17). `Err(fail)` is the failure of a call (`Launch.program!`, `Facts.save!` with `TooNew`: exit 19, or a failed build call of the caller).
+	## Slice 296 (Design Q696, Q698; R-T30 step 2, R-T13, R-T21, R-SE8): the builds of the candidates of `ToolCompiler.known`, in turn, until one passes. The build of each is the build of the caller (`build`, as in step 4). For each candidate:
+	##
+	## | Rank | Before the build | Build passes | Build does not pass |
+	## | --- | --- | --- | --- |
+	## | `Local` | nothing | the line `ToolCompiler.built_line` (R-T13, TW24: only after a passed build), the result, no fact (R-T21: a release with a local pass records nothing) | one `Facts.save!` with `ToolCompiler.build_row` (a local fail now), the line `ToolCompiler.tried_text` (stage `Build`), the next candidate |
+	## | `Registry` | nothing | one `Facts.save!` with the row (R-T21), then the line `built_line`, the result | the same as `Local` |
+	##
+	## `first` of the first build is true (the caller prints the platform line once, R-SE8). `Failed`: no candidate built the app: `rows` are the rows of the failed builds (the caller adds them to its facts: `ToolCompiler.tryable` drops these releases), `built` is true when a build ran.
+	known! : Fx, ToolCompiler.Run, { known : List({ id : Str, rank : [Local, Registry] }), pin : Str, build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try([Passed({ id : Str, layout : ToolInstall.Layout }), Failed({ rows : List(Db.Fact), built : Bool })], Fail)
+	known! = |fx, run, step| {
+		var $rows = []
+		var $first = Bool.True
+		for candidate in step.known {
+			attempt = (step.build)({ id: candidate.id, first: $first })?
+			$first = Bool.False
+			match attempt.class {
+				Pass => {
+					if candidate.rank == Registry {
+						_ = save_build!(fx, run, { id: candidate.id, attempt })?
+					}
+					fx.err!("${ToolCompiler.built_line({ id: candidate.id, pin: step.pin })}\n")
+					return Ok(Passed({ id: candidate.id, layout: attempt.layout }))
+				}
+				class => {
+					match save_build!(fx, run, { id: candidate.id, attempt })? {
+						Ok(row) => {
+							$rows = $rows.append(row)
+						}
+						Err(None) => {}
+					}
+					fx.err!("${ToolCompiler.tried_text(ToolCompiler.tried_of({ id: candidate.id, stage: Build, class, errors: attempt.errors }))}\n")
+				}
+			}
+		}
+		Ok(Failed({ rows: $rows, built: !$first }))
+	}
+
 	installed! : Fx, ToolCompiler.Run, { ids : List(Str), build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try(ToolTry.Result, Fail)
 	installed! = |fx, run, tries| if tries.ids.is_empty() {
 		Ok(Failed([]))
@@ -38,7 +76,7 @@ ToolTry :: [].{
 			if one.passed {
 				attempt = (tries.build)({ id: one.id, first: $first })?
 				$first = Bool.False
-				save_build!(fx, run, { id: one.id, attempt })?
+				_ = save_build!(fx, run, { id: one.id, attempt })?
 				match attempt.class {
 					Pass => {
 						$found = Somebody({ id: one.id, layout: attempt.layout })
@@ -71,7 +109,7 @@ checked! = |fx, run, ids| {
 		$specs = $specs.append({ id, program })
 	}
 	env = Launch.child_env!(fx, run.roots, { opted_out: Bool.False })
-	outs = fx.probes!({ pool: 12, specs: $specs.map(|s| ToolCompiler.check_spec({ id: s.id, program: s.program, env, dir, timeout: run.timeout })) })
+	outs = fx.probes!({ pool: 12, specs: $specs.map(|s| ToolCompiler.check_spec({ id: s.id, program: s.program, env, dir, timeout: run.timeout })), watch: Err(None) })
 	var $rows = []
 	var $checks = []
 	var $at = 0
@@ -99,12 +137,12 @@ checked! = |fx, run, ids| {
 	Ok($checks)
 }
 
-# Step 4: the row of one build (no row with no platform hash).
-save_build! : Fx, ToolCompiler.Run, { id : Str, attempt : ToolCompiler.Attempt } => Try({}, Fail)
+# Step 4: the row of one build (no row with no platform hash). The result is the row that was saved.
+save_build! : Fx, ToolCompiler.Run, { id : Str, attempt : ToolCompiler.Attempt } => Try(Try(Db.Fact, [None]), Fail)
 save_build! = |fx, run, built| match ToolCompiler.build_row({ pf: run.pf, id: built.id, target: run.target, digest: ToolCompiler.digest({ bundle: run.bundle, hashes: run.hashes }), class: built.attempt.class, errors: built.attempt.errors }) {
 	Ok(row) => {
 		_ = Facts.save!(fx, { roots: run.roots, rows: [row], existing: Replace })?
-		Ok({})
+		Ok(Ok(row))
 	}
-	Err(_) => Ok({})
+	Err(_) => Ok(Err(None))
 }

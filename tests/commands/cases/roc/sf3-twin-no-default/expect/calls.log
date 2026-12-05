@@ -22,6 +22,9 @@ make_dirs $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe.0123456789
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029-safe.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-14-38a3029-safe/roc_nightly-linux_x86_64-2026-10-14-38a3029-safe.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029-safe.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-14-38a3029-safe  73.1 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029-safe.tar.gz -C $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029-safe.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029-safe.tar.gz

@@ -36,6 +36,9 @@ make_dirs $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcde
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz https://github.com/roc-lang/nightlies/releases/download/nightly-2026-10-14-38a3029/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz
+draw up=0
+  | \e[38;5;99mok\e[0m roc nightly-2026-10-14-38a3029  73.4 MB  0.0 s
+  |
 spawn_all limit=1
   job - tar -xf $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz -C $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcdef.tmp --strip-components=1
 delete $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029.0123456789abcdef.tmp/roc_nightly-linux_x86_64-2026-10-14-38a3029.tar.gz
@@ -68,16 +71,25 @@ write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
 probes 1
   probe $PROJECT/p6 nightly-2026-10-09-258ab27 $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked baseline main.roc on roc nightly-2026-10-09-258ab27  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-14-38a3029 $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc check main.roc timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m checked main.roc on roc nightly-2026-10-14-38a3029  0.0 s
+  |
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
 probes 1
   probe $HOME/.cache/roc/talon/tmp/0123456789abcdef nightly-2026-10-14-38a3029 $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc build main.roc --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/tln-probe.out --no-cache timeout=30
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+draw up=0
+  | \e[38;5;99mok\e[0m built main.roc on roc nightly-2026-10-14-38a3029  0.0 s
+  |
 delete $HOME/.cache/roc/talon/tmp/0123456789abcdef
 read_files $PROJECT/p6/main.roc
 write_atomic $PROJECT/p6/main.roc

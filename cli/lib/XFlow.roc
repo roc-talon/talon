@@ -190,7 +190,8 @@ newest_of = |picked| match picked.order.first() {
 # Step 6 (R-X1 to R-X3, R-CC2, R-CC11): the notes, the first app bundle, the platform, the compiler, the build, then the entry. No lock, no `tools.json`, no bin dir. The temp dir of the build goes also after a failure. The result is the binary of the new entry.
 build! : Fx, Args, XCmd.Plan, { facts : ToolBuild.Facts, picked : ToolInstall.Picked, newest : Index.Candidate, stale : List(Str), log : { registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]), rows : List(Release.Row) } } => Try(Str, Fail)
 build! = |fx, args, plan, run| {
-	facts = run.facts
+	# Slice 296 (R-T30 step 2, R-AP4): the registry of the compat read of the app hash.
+	facts = { ..run.facts, origin: ToolFlow.origin_for(args, run.facts, run.log.registry) }
 	ToolFlow.notes_for!(fx, args, facts, run.picked, run.newest)
 	bundle = ToolFlow.first_app_for!(fx, args, facts, run.picked.order)?
 	# Slice 261d (R-LV1, Q261d-1): the log check of the release of the first app, before the platform fetch and the build.

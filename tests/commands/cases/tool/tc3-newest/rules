@@ -11,3 +11,6 @@ The pin of each app is `nightly-2026-10-11-1a2b3c4` (not installed, in the night
 The unpack of the app bundle is not part of this rule: `Fetch.unbundler` (R-FE4) takes the newest installed compiler (A) when no `default-roc` names one.
 
 The note of rank 6 (R-SO24, manager answer Q2 of slice 080): a tool command that selects the compiler by rank 6 prints `note: default-roc is not set, so A, the newest installed compiler, is used. Run: tln setup, or tln roc default A` on stderr, one for each run (runs 1 and 3 here; run 2 has `ROC_TOOLCHAIN` and no note). The other tool cases that use rank 6 show it too.
+
+Slice 296 (Design Q696, R-T30 step 3, R-T14, R-NI8): a person is asked first. Runs 1 and 2 show the question R-NI8 after the evidence query and before any check (the offer of the pin: the compiler list moves from run 3 to run 1), with the options 1, 2 (A, B, C, D, the order of R-T17) and 3.
+`fx/answers` is `2` and `2`: the try then runs as before. A compiler is selected in both runs (rank 6 and rank 2), so the question has no line `It becomes the default compiler.`

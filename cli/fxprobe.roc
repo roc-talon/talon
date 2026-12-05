@@ -314,7 +314,7 @@ probe! = |fx, call, rest| match (call, rest) {
 	}
 	("spawn", [limit, cwd, .. as words]) => {
 		jobs = split_jobs(words).map(|argv| { argv, cwd: if (cwd == "-") Err(Inherit) else Ok(cwd) })
-		results = fx.spawn_all!({ jobs, limit: U64.from_str(limit) ?? 1 })
+		results = fx.spawn_all!({ jobs, limit: U64.from_str(limit) ?? 1, watch: Err(None) })
 		for (i, result) in results.map_with_index(|r, i| (i, r)) {
 			say!(fx, "job ${i.to_str()} ${Str.inspect(result.ended)} stdout=${Str.inspect(result.stdout)} stderr_last=${Str.inspect(result.stderr_last)}")
 		}
@@ -330,7 +330,7 @@ probe! = |fx, call, rest| match (call, rest) {
 	("lockspawn", [item, cwd, .. as words]) => match fx.lock!(item, NoWait) {
 		Held(lock) => {
 			say!(fx, "held ${item}")
-			results = fx.spawn_all!({ jobs: [{ argv: words, cwd: if (cwd == "-") Err(Inherit) else Ok(cwd) }], limit: 1 })
+			results = fx.spawn_all!({ jobs: [{ argv: words, cwd: if (cwd == "-") Err(Inherit) else Ok(cwd) }], limit: 1, watch: Err(None) })
 			for result in results {
 				say!(fx, "job 0 ${Str.inspect(result.ended)} stdout=${Str.inspect(result.stdout)} stderr_last=${Str.inspect(result.stderr_last)}")
 			}
@@ -652,7 +652,7 @@ show_probes! = |fx, pool, words| {
 			_ => Err(BadGroup)
 		},
 	)
-	results = fx.probes!({ pool, specs })
+	results = fx.probes!({ pool, specs, watch: Err(None) })
 	for (i, result) in results.map_with_index(|r, i| (i, r)) {
 		say!(fx, "probe ${i.to_str()} ${Str.inspect(result.ended)} stdout=${Str.inspect(result.stdout)} stderr=${Str.inspect(result.stderr)}")
 	}

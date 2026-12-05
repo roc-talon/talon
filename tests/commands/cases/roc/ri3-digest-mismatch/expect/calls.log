@@ -26,5 +26,7 @@ make_dirs $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz https://github.com/roc-lang/roc/releases/download/0.1.0/roc-linux_x86_64-0.1.0.tar.gz
 sha256_file $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp/roc-linux_x86_64-0.1.0.tar.gz
+draw up=0
+  |
 delete $HOME/.cache/roc/toolchains/0.1.0.0123456789abcdef.tmp $HOME/.cache/roc/talon/tmp/0123456789abcdef
 unlock $HOME/.cache/roc/toolchains/0.1.0

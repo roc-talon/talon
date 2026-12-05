@@ -1,0 +1,2 @@
+R-DA14 R-CV4 R-DA4 (slice 294, Design Q699). The world of roc/ri3-digest-mismatch (the real digest of the tag, so the sha256 of the fake download differs), with LANG=C.UTF-8, NO_COLOR=1, COLUMNS=80 and the fake sizes of d1-download-line. The wait of a download includes its sha256 check: the 4 frames, then `sha256_file`, then the mismatch is a failed wait: the row is erased, no end line, the error as before (exit 16). No answer line.
+Red today: the answer line on stderr, no frame.

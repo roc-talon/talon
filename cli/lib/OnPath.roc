@@ -39,7 +39,7 @@ OnPath :: [].{
 					}
 					Version(file) => {
 						$done = Bool.True
-						match fx.spawn_all!({ jobs: [{ argv: [file.path, "version"], cwd: Err(Inherit) }], limit: 1 }) {
+						match fx.spawn_all!({ jobs: [{ argv: [file.path, "version"], cwd: Err(Inherit) }], limit: 1, watch: Err(None) }) {
 							[ran] => match ran.ended {
 								NotStarted(_) => {}
 								_ => {

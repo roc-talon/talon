@@ -67,6 +67,15 @@ interactive() {
     [ -t 2 ] && (: </dev/tty) 2>/dev/null
 }
 
+# R-IS5 (Design Q699): the download of tln shows the progress bar of curl (`-#`, not silent) when stderr is a terminal.
+fetch_bar() { # fetch_bar <url> <file>
+    if [ -t 2 ] && command -v curl >/dev/null 2>&1; then
+        curl --proto '=https,file' --tlsv1.2 -fSL -# "$1" -o "$2"
+    else
+        fetch "$1" "$2"
+    fi
+}
+
 fetch() { # fetch <url> <file>
     if command -v curl >/dev/null 2>&1; then
         curl --proto '=https,file' --tlsv1.2 -fsSL "$1" -o "$2"
@@ -147,7 +156,7 @@ main() {
     else
         TMP=$(mktemp "$BIN/.tln.XXXXXX")
         say "downloading $URL/$ASSET"
-        fetch "$URL/$ASSET" "$TMP" || die "download failed: $URL/$ASSET" 15
+        fetch_bar "$URL/$ASSET" "$TMP" || die "download failed: $URL/$ASSET" 15
         got=$(sha256_of "$TMP")
         [ "$got" = "$want" ] || die "sha256 mismatch for $ASSET: expected $want, got $got" 16
         say "sha256 ok ($got)"
