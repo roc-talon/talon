@@ -94,7 +94,7 @@ Update :: [].{
 	begin! = |fx, args| Update.begin_toml!(fx, args).map_ok(|got| got.start)
 
 	## Slice 243: `begin!` and the text of the `talon.toml` of the project (`Install.begin_toml!`, no new call).
-	begin_toml! : Fx, Args => Try({ start : Start, toml : Try(Str, [NoToml]) }, Fail)
+	begin_toml! : Fx, Args => Try({ start : Start, toml : Try(Str, [NoToml]), source : Try(Str, [None]) }, Fail)
 	begin_toml! = |fx, args| {
 		got = Install.begin_toml!(fx, args)?
 		Install.check_member(Bool.False, got.start.project)?
@@ -127,7 +127,9 @@ Update :: [].{
 			shown.out!("dry run: nothing was written\n")
 		}
 		if args.json {
-			fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.data(outcome), rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell) }))
+			# R-PD19 (Design Q707): `init` (`hatch`) writes a new file and never adds a header, so its `data` has no `header_added`.
+			base = if (args.command == ["init"]) Report.data(outcome) else Report.install_data(outcome, done.header_added)
+			fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base, rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell) }))
 		}
 		# Slice 289 (R-SY3, R-SY29, R-SY30): `molt` names each moved entry by its alias, with the old and the new version, as the last lines.
 		# `init` (`hatch`) and `upgrade` print with this function too: only `update` gets the line.

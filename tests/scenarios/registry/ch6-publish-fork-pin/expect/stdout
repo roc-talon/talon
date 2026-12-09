@@ -1,0 +1,2 @@
+== env ACTIONS_ID_TOKEN_REQUEST_URL=http://127.0.0.1:$PORT/token?api-version=2.0 tln publish --registry http://127.0.0.1:$PORT --file p/main.roc
+exit 2

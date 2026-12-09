@@ -131,7 +131,8 @@ Project := {
 	}
 
 	## R-PD8 and R-TF5: the header of a project file. `NoHeader` (the file has no app, package or platform header):
-	## kind `Usage` (exit 2), message `<path> has no app, package or platform header`. A header that the parser cannot
+	## kind `Usage` (exit 2), message `<path> has no app, package or platform header`. Slice 299 (R-PD18, Design Q707): a file with no header
+	## that is a default app (`Project.is_default_app`) is `App`, as if it had the header `app [main!] {}`. A header that the parser cannot
 	## read: kind `Input` (exit 19), message `<path>:<line>: the header is not valid`. The line is 1-based, the line of
 	## the byte offset that `Header.parse` gives. The code uses `roc-app-header` (`Header.parse`).
 	check_header : { path : Str, text : Str } -> Try([App, Package, Platform], Fail)
@@ -141,11 +142,29 @@ Project := {
 			Package => Ok(Package)
 			Platform(_) => Ok(Platform)
 		}
-		Err(NoHeader) => Err(Fail.new(Usage, "${facts.path} has no app, package or platform header"))
+		Err(NoHeader) => if (Project.is_default_app(facts.text)) Ok(App) else Err(Fail.new(Usage, "${facts.path} has no app, package or platform header"))
 		Err(BadHeader({ offset })) => {
 			line = 1 + facts.text.to_utf8().sublist({ start: 0, len: offset }).keep_if(|b| b == 10).len()
 			Err(Fail.new(Input, "${facts.path}:${line.to_str()}: the header is not valid"))
 		}
+	}
+
+	## Slice 299 (R-PD18, R-PD8, Design Q707): the file is a default app. Use it only for a text that `Header.parse` gives `NoHeader`. The rules:
+	##
+	## | Case | Result |
+	## | --- | --- |
+	## | The first line that is not empty and not a comment starts with the word `module` | `Bool.False`: a module, also with `main!` (R-PD18) |
+	## | A line starts with `main!` in column 1, and after it and spaces or tabs comes `=` (a top-level declaration) | `Bool.True` |
+	## | Else (`main!` only in a comment, `main!` in the body of another declaration, which is indented, or `main` with no `!`) | `Bool.False` |
+	is_default_app : Str -> Bool
+	is_default_app = |text| {
+		lines = text.split_on("\n")
+		first = lines.find_first(|line| !is_blank_or_comment(line))
+		is_module = match first {
+			Ok(line) => line.starts_with("module") and !is_name_byte(line.drop_prefix("module").to_utf8().first() ?? ' ')
+			Err(_) => Bool.False
+		}
+		!is_module and lines.any(is_main_declaration)
 	}
 
 	## The search with effects (R-PD1 to R-PD8). `start` is the current directory. `file` is `--file` (relative to
@@ -404,3 +423,18 @@ read_text! = |fx, path| match fx.read_files!([path]) {
 	[Ok(text)] => Ok(text)
 	_ => Err(Fail.new(Environment, "cannot read ${path}"))
 }
+
+# Slice 299 (R-PD18): a line with only spaces, tabs or a `\r`, or a line that is a comment (`#` after optional spaces or tabs).
+is_blank_or_comment : Str -> Bool
+is_blank_or_comment = |line| {
+	rest = line.trim_start()
+	rest.is_empty() or rest == "\r" or rest.starts_with("#")
+}
+
+# Slice 299 (R-PD18): the line declares `main!` at the top level: `main!` in column 1, then optional spaces or tabs, then `=`.
+is_main_declaration : Str -> Bool
+is_main_declaration = |line| line.starts_with("main!") and line.drop_prefix("main!").trim_start().starts_with("=")
+
+# Slice 299 (R-PD18): a byte that can continue a name (`module` is a word only when no such byte follows it).
+is_name_byte : U8 -> Bool
+is_name_byte = |b| (b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9') or b == '_' or b == '!'

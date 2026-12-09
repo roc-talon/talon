@@ -1,0 +1,54 @@
+# R-CH6 R-CH9 R-CH14 R-SO1 R-SO17 R-RP2 R-PX4 (slice 301, Design Q708): the roc proxy reads a header pin of a user channel. The header `roc:` entry holds the tag text
+# nightly-reify-<date>-<sha>. Talon maps it to the channel by the tag-prefix nightly-reify-: the table of the project talon.toml first, then the tables of config.toml.
+# The store has 2 builds of the channel reify-nightly (tag-prefix nightly-reify-): R1 (reify-nightly-2026-11-24-5e1f0a2, the global default) and
+# R2 (reify-nightly-2026-11-30-dcc7c46). config.toml has the table. Each fake compiler writes one line to prog.log for each run. TALON_AUTO_INSTALL=no: no download.
+# R-SO8 R-PD7: each proxy run is `roc check main.roc`, so main.roc is the target file and the proxy reads its header pin (`roc version` has no target file). The proxy records the project (R-PD9).
+TLN=$(command -v tln)
+D=$TALON_TEST_DIR
+mkdir -p $D/launch
+cp "$TLN" $D/launch/roc
+L=$D/launch/roc
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+show() {
+    echo "-- compiler runs"
+    if [ -f $D/prog.log ]; then cat $D/prog.log; fi
+    rm -f $D/prog.log
+}
+
+echo "== R-CH6 R-SO1: p1 pins R2 in the header, and its talon.toml has the table. The proxy runs R2, not the default R1. No warning."
+(cd p1 && st $L check main.roc)
+show
+
+echo "== R-CH6 (Design Q616): p2 pins R2 in the header, and only config.toml has the table. The proxy runs R2 and prints one warning on stderr (TW24 proposal)."
+(cd p2 && st $L check main.roc)
+show
+
+echo "== R-CH6 R-CH8: p3 pins nightly-other-2026-11-30-dcc7c46. No table has the tag-prefix nightly-other-: exit 2, the unknown-channel text names other. No compiler runs."
+(cd p3 && st $L check main.roc)
+show
+
+echo "== R-SO17 R-CH14: p4 pins R2 in the header and =R1 in talon.toml: 2 different builds. No new rule: the proxy uses the header and runs R2."
+(cd p4 && st $L check main.roc)
+show
+
+# R-SO17 R-RP2 R-LF1: the commands of R-RP2 stop with exit 10, and install --frozen fails with exit 14. The texts are those of a nightly pin outside [toolchain] roc.
+st tln install --file p4/main.roc
+st tln install --frozen --file p4/main.roc
+show
+
+echo "== R-CH14: p5 pins R2 in the header and =R2 in talon.toml: the same build. The proxy runs R2."
+(cd p5 && st $L check main.roc)
+show
+
+# A second config dir: 2 tables have the tag-prefix nightly-reify-.
+mkdir -p $D/c2/talon
+cp $XDG_CONFIG_HOME/talon/config.toml $D/c2/talon/config.toml
+printf '\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify2"\ntag-prefix = "nightly-reify-"\n' >> $D/c2/talon/config.toml
+
+echo "== R-CH6: 2 tables of config.toml have the tag-prefix nightly-reify-, and p2 has no table: exit 2 (TW24 proposal). No compiler runs."
+(cd p2 && st env XDG_CONFIG_HOME=$D/c2 $L check main.roc)
+show
+
+echo "== R-CH6: the same config.toml, but the table of p1 has the tag-prefix: the project table comes first. The proxy runs R2."
+(cd p1 && st env XDG_CONFIG_HOME=$D/c2 $L check main.roc)
+show

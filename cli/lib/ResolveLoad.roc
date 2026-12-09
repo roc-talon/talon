@@ -1,3 +1,4 @@
+import Base
 import Channel
 import Compiler
 import ConfigToml
@@ -5,6 +6,7 @@ import Fail
 import Fx
 import Ident
 import Intent
+import Launch
 import Locked
 import NightlyPlan
 import Pin
@@ -14,6 +16,7 @@ import ResolveSelect
 import Roots
 import Text
 import Vars
+import toml.Toml
 
 ## The first steps of `install`, `update` and `verify` (slice 031b: split from `ResolveBase`): the load of the files, and the pin of the compiler.
 ResolveLoad :: [].{
@@ -136,6 +139,26 @@ ResolveLoad :: [].{
 			Ok(i) => i.intent
 			Err(_) => empty_intent({})?
 		}
+		# Slice 301 (R-CH6, R-CH8, R-CH11, Design Q708, Q616): a fork pin of a header needs a channel table with its tag-prefix (exit 2), and its trust (exit 19). A table only in `config.toml` is a warning.
+		# The installed list is read only when a member has a fork pin.
+		forked = checked.keep_oks(
+			|m| match m.locked.roc {
+				Ok(tag) if Channel.fork_name(tag).is_ok() => Ok((m.file, tag))
+				_ => Err(None)
+			},
+		)
+		if !forked.is_empty() {
+			installed = Launch.toolchains_all!(fx, request.roots)
+			project = $tomls.join_map(
+				|t| match Toml.parse(t.text) {
+					Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)
+					Err(_) => []
+				},
+			)
+			for (file, tag) in forked {
+				_ = Base.header_pin!(fx, { pin: Ok(tag), file, config: config.channels, project, installed })?
+			}
+		}
 		Ok({ members: checked, headers: $texts, tomls: $tomls, intent, config, version_file, selected: { id: request.compiler.map_ok(|found| found.id), from: Path } })
 	}
 
@@ -159,8 +182,10 @@ ResolveLoad :: [].{
 	decide = |request, loaded, role| {
 		settings = ResolveBase.settings_of(request, loaded)
 		# Slice 039 (Q3): the members of a free nightly can have different pins.
-		unified = NightlyPlan.unify({ members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc, changes: Bool.False }), free: request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Free })
-		Pin.decide({
+		# Slice 301 (R-CH6, R-SO17): a fork pin of a header is the build of its channel here; a failure names the pin text.
+		pairs = ResolveBase.fork_pairs(loaded)
+		unified = NightlyPlan.unify({ members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc.map_ok(|pin| ResolveBase.fork_build(pairs, pin)), changes: Bool.False }), free: request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Free })
+		decided = Pin.decide({
 			members: unified.members,
 			compiler: loaded.selected.id,
 			compiler_from: loaded.selected.from,
@@ -169,7 +194,8 @@ ResolveLoad :: [].{
 			req: loaded.intent.toolchain.roc,
 			nightly: settings.nightly,
 			no_check: request.no_check,
-		})
+		})?
+		Ok({ ..decided, outside: decided.outside.map_ok(|id| ResolveBase.fork_tag(pairs, id)) })
 	}
 
 	## R-SO19, R-SO23, R-SO24 (slice 072e): the files of the run with the picked compiler (`HeldRoc.picked!`) as the selected one. The rank is `Default`: the pick is the default compiler of the run, as the download sets it (R-SO15).

@@ -1,0 +1,10 @@
+== tln list
+$PROJECT/main.roc
+exit 0
+main.roc is not changed
+{"format":1,"projects":[{"path":"$PROJECT/main.roc","last_use":1792065600}]}
+== tln cache gc
+removed project $PROJECT/lib/main.roc
+exit 0
+{"format":1,"projects":[{"path":"$PROJECT/main.roc","last_use":1792065600}]}
+main.roc is not changed

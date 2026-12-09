@@ -1,0 +1,26 @@
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1796472000},{"path":"$PROJECT/p2/main.roc","last_use":1796472000},{"path":"$PROJECT/p3/main.roc","last_use":1796472000},{"path":"$PROJECT/p4/main.roc","last_use":1796472000}]}
+--- home/.cache/roc/toolchains/reify-nightly-2026-11-20-aaaaaaa/.last-use
++++ home/.cache/roc/toolchains/reify-nightly-2026-11-20-aaaaaaa/.last-use
+@@ -1 +0,0 @@
+-2026-11-25T00:00:00Z
+--- home/.cache/roc/toolchains/reify-nightly-2026-11-20-aaaaaaa/.talon.json
++++ home/.cache/roc/toolchains/reify-nightly-2026-11-20-aaaaaaa/.talon.json
+@@ -1 +0,0 @@
+-{"format":1,"id":"reify-nightly-2026-11-20-aaaaaaa","url":"https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-20-aaaaaaa/roc_nightly-reify-linux_x86_64-2026-11-20-aaaaaaa.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","sha256_source":"github-digest","typed":"reify-nightly","compat":null,"installed_at":"2026-11-20T12:00:00Z","published_at":"2026-11-20T10:00:00Z","channel":"reify-nightly","source":"Karakatiza666/roc-reify-nightlies"}
+\ No newline at end of file
+--- home/.cache/roc/toolchains/reify-nightly-2026-11-20-aaaaaaa/roc
++++ home/.cache/roc/toolchains/reify-nightly-2026-11-20-aaaaaaa/roc
+@@ -1,10 +0,0 @@
+-#!/bin/sh
+-# A fake compiler in the store: it writes one line for each run to prog.log (its id, the dir name of the run, the command), and passes check and build.
+-id=$(basename "$(dirname "$0")")
+-printf '%s cwd=%s %s\n' "$id" "$(basename "$PWD")" "$1" >> "$TALON_TEST_DIR/prog.log"
+-case "$1" in
+-check) echo "No errors found in 1ms for $2" ;;
+-build) printf '0 errors and 0 warnings found in 1ms while successfully building:\n\n    %s\n' "${3#--output=}" ;;
+-version) echo "Roc compiler version $id" ;;
+-esac
+-exit 0

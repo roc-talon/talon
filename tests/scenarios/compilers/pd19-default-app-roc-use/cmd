@@ -1,0 +1,25 @@
+# R-PD19 R-PD18 R-CS1 R-CH14 R-U3 R-H1 R-H6 R-RP1 (slice 299, Design Q707): `tln roc use` on a default app (no header, a top-level `main!`), with the real Fx. HOME has 3 compilers in the
+# store: O (nightly-2026-10-09-258ab27, the default of config.toml), N (nightly-2026-10-14-38a3029) and R (reify-2026-11-03-1708298, a build of the user channel reify, whose table is in config.toml).
+# Each fake compiler passes check and build. No download and no list request (no given/http). The projects have no pin, so the baseline runs on the default O.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+show() {
+    echo "-- compiler runs"
+    if [ -f $TALON_TEST_DIR/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $TALON_TEST_DIR/prog.log | sort; fi
+    rm -f $TALON_TEST_DIR/prog.log
+}
+
+# R-PD19 R-CS1 R-H6: a nightly pin goes in the header. The command first writes the line `app [main!] {}` and one empty line, then adds the entry `roc:` to that header. The other bytes
+# do not change. The command prints one line that names the new header (TW24 proposal of slice 299).
+st tln roc use nightly-2026-10-14-38a3029 --file nightly/main.roc
+show
+echo "== nightly/main.roc"
+cat nightly/main.roc
+
+# R-PD19 R-CH14 R-CH6 (slice 301, Design Q708): the channel reify has the tag-prefix nightly-reify-, so it is header-pinnable. The command writes the header pin
+# (the tag text nightly-reify-2026-11-03-1708298), so it first adds the line app [main!] {} and one empty line. talon.toml gets only the table [channels.reify].
+st tln roc use reify-2026-11-03-1708298 --file chan/main.roc
+show
+echo "== chan/main.roc"
+cat chan/main.roc
+echo "== chan/talon.toml"
+cat chan/talon.toml 2> /dev/null || echo "no talon.toml"

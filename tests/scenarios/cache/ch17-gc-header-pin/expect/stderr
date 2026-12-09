@@ -1,0 +1,4 @@
+warning: $PROJECT/p3/main.roc pins roc "nightly-other-2026-11-30-dcc7c46", but no compiler channel has the tag-prefix nightly-other-. GC keeps no compiler for this pin.
+warning: $PROJECT/p4/main.roc pins roc "nightly-twin-2026-11-22-1111111", but 2 compiler channels of config.toml have the tag-prefix nightly-twin-: fa, fb. GC keeps the build of each.
+warning: $PROJECT/p3/main.roc pins roc "nightly-other-2026-11-30-dcc7c46", but no compiler channel has the tag-prefix nightly-other-. GC keeps no compiler for this pin.
+warning: $PROJECT/p4/main.roc pins roc "nightly-twin-2026-11-22-1111111", but 2 compiler channels of config.toml have the tag-prefix nightly-twin-: fa, fb. GC keeps the build of each.

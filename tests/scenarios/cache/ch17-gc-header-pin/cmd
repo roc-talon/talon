@@ -1,0 +1,19 @@
+# R-CH17 R-CH6 R-GC5 R-GC6 R-GC9 R-PD12 (slice 301, Design Q708): `tln cache gc` keeps a user-channel build that an app header pins by its tag text. Talon maps the
+# tag text to the channel by the tag-prefix (the project table first, then config.toml). The store has the default O (nightly-2026-10-09-258ab27, used today) and 3
+# builds of the channel reify-nightly (tag-prefix nightly-reify-), each last used 10 days ago: R0 (reify-nightly-2026-11-20-aaaaaaa), R1 (reify-nightly-2026-11-24-5e1f0a2)
+# and R2 (reify-nightly-2026-11-30-dcc7c46). config.toml has gc-age = "7d". p1 pins R2 in its header and has the table in talon.toml. p2 pins R1 in its header, and only
+# config.toml has the table. p3 pins nightly-other-2026-11-30-dcc7c46, and no table has the tag-prefix nightly-other- (R-PD12, Design Q708): each run prints one
+# warning that names the project and the pin (TW24 proposal), keeps p3 in projects.json, keeps no build for that pin, and exits with 0.
+# p4 pins nightly-twin-2026-11-22-1111111, and 2 tables of config.toml (fa and fb) have the tag-prefix nightly-twin- (R-PD12, Design Q708): GC keeps the build of
+# each table (fa-2026-11-22-1111111 and fb-2026-11-22-1111111, both last used 10 days ago) and prints one warning in each run. The 4 projects were used today. No network.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+R=$XDG_CACHE_HOME/roc
+mkdir -p $R/talon
+printf '{"format":1,"projects":[{"path":"%s/p1/main.roc","last_use":1796472000},{"path":"%s/p2/main.roc","last_use":1796472000},{"path":"%s/p3/main.roc","last_use":1796472000},{"path":"%s/p4/main.roc","last_use":1796472000}]}\n' "$PWD" "$PWD" "$PWD" "$PWD" > $R/talon/projects.json
+
+echo "== R-CH17 R-GC11 R-PD12: a dry run. Only R0 is listed: the header pins keep R1, R2 and the 2 builds of p4."
+st tln cache gc --dry-run
+
+echo "== R-CH17 R-PD12: the real run removes R0. R1, R2, the 2 builds of p4 and O stay."
+st tln cache gc
+ls $R/toolchains

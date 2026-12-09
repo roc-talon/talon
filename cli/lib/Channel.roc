@@ -645,6 +645,73 @@ Channel :: [].{
 		}
 	}
 
+	## Slice 301 (R-CH14, R-CH6, R-CC6, Design Q708 item 2): the new text of the root `talon.toml` when an app pins a build of a header-pinnable channel in its header. The key `[toolchain] roc` goes when it names a user build
+	## (`=<id>` or `>=<id>`), and a `[toolchain]` that is empty after that goes too. The table of the channel that the pin leaves goes (`old`: the channel of the old header pin, or of the old key), when it is not the new one.
+	## The table `[channels.<name>]` is added at the end after a blank line, unless it is there (the empty text gives the table only). Every other byte stays. A text that is not TOML is a failure of kind `Input`.
+	header_use_edit : { path : Str, text : Str, table : Channel.Entry, old : Try(Str, [None]) } -> Try(Str, Fail)
+	header_use_edit = |facts| {
+		unkeyed = match Channel.unuse_key({ path: facts.path, text: facts.text })? {
+			Set(text) => text
+			Same => facts.text
+		}
+		key_channel = match pin_text(facts.text) {
+			Ok(value) => match user_range(value) {
+				Ok(range) => Ok(channel_of_range(range))
+				Err(_) => Err(None)
+			}
+			Err(_) => Err(None)
+		}
+		gone = [facts.old, key_channel].keep_oks(|name| name).keep_if(|name| name != facts.table.name)
+		dropped = gone.fold(unkeyed, |text, name| without_table(text, name))
+		has_table = match Toml.parse(dropped) {
+			Ok(doc) => Toml.get(doc, ["channels", facts.table.name]).is_ok()
+			Err(_) => Bool.False
+		}
+		if has_table {
+			Ok(dropped)
+		} else {
+			kept = trim_end_lines(dropped)
+			if (kept.is_empty()) Ok(table_text(facts.table)) else Ok("${kept}\n\n${table_text(facts.table)}")
+		}
+	}
+
+	## Slice 301 (R-CH14): the text without the table `[channels.<name>]` (its header, its keys and the blank lines before it). No such table: the text as it is.
+	drop_table : Str, Str -> Str
+	drop_table = |text, name| without_table(text, name)
+
+	## Slice 301 (R-CH14, Design Q708): back to a nightly from a header pin of a user channel. As `unuse_edit`, and the table of the channel of the old header pin (`old`) goes too. When the result has no key, the empty text stays a file.
+	header_unuse_edit : { path : Str, text : Str, old : Try(Str, [None]) } -> Try([Same, Set(Str)], Fail)
+	header_unuse_edit = |facts| {
+		first = match Channel.unuse_edit({ path: facts.path, text: facts.text })? {
+			Set(text) => text
+			Same => facts.text
+		}
+		done = match facts.old {
+			Ok(name) => without_table(first, name)
+			Err(None) => first
+		}
+		if (done == facts.text) Ok(Same) else Ok(Set(done))
+	}
+
+	## Slice 301 (R-CH14, Design Q708 item 2): the key `[toolchain] roc` goes when it names a user build, and a `[toolchain]` that is empty after that goes too. The channel tables stay. Any other value and no key are `Same`.
+	unuse_key : { path : Str, text : Str } -> Try([Same, Set(Str)], Fail)
+	unuse_key = |facts| match Toml.parse(facts.text) {
+		Err(TomlErr(e)) => Err(Fail.new(Input, "${facts.path}:${e.line.to_str()}: not valid TOML"))
+		Ok(doc) => match pin_text(facts.text) {
+			Ok(value) if user_range(value).is_ok() => match Toml.remove(doc, ["toolchain", "roc"]) {
+				Err(NoEntry) => Err(cannot_edit(facts.path))
+				Ok(done) => {
+					empty = match Toml.get(done, ["toolchain"]) {
+						Ok(Value.Table(t)) => t.is_empty()
+						_ => Bool.False
+					}
+					if (empty) Ok(Set(without_table_header(done.to_str(), "toolchain"))) else Ok(Set(done.to_str()))
+				}
+			}
+			_ => Ok(Same)
+		}
+	}
+
 	## Slice 243 (R-CH15, R-UP8, Design Q619 U2): `tln upgrade roc` for a pin. `text` is the value of `[toolchain] roc`; `newest` is the newest build of the channel that the switch and `min-release-age` allow. `=<user id>` gives `Move(newest)` when `Channel.user_order` puts `newest` after the pinned build, else `Same` (never down, never to another channel).
 	## `>=<user id>` works as a `>=nightly-...` range: it does not move. Every value that names no user build is `NotUser`.
 	pin_move : { text : Str, newest : Str, times : List({ id : Str, published_at : U64 }) } -> [NotUser, Same, Move(Str)]
@@ -654,6 +721,95 @@ Channel :: [].{
 			_ => Same
 		}
 		_ => NotUser
+	}
+
+	## Slice 301 (R-CH6, Design Q708): is a channel with this tag-prefix header-pinnable? The form is `nightly-<name>-`, with `<name>` = `[a-z][a-z0-9]*`. Only the form counts: no probe.
+	header_pinnable : Str -> Bool
+	header_pinnable = |prefix| {
+		inner = prefix.drop_prefix("nightly-").drop_suffix("-")
+		prefix.starts_with("nightly-") and prefix.ends_with("-") and fork_name_ok(inner) and prefix == "nightly-${inner}-"
+	}
+
+	## Slice 301 (R-CH6, R-CH8): the `<name>` of a pin text `nightly-<name>-<YYYY-MM-DD>-<sha>`. An official nightly, a release, an id and any other text are `NotFork`.
+	fork_name : Str -> Try(Str, [NotFork])
+	fork_name = |text| if text.starts_with("nightly-") {
+		match text.drop_prefix("nightly-").split_on("-") {
+			[name, year, month, day, sha] if fork_name_ok(name) => match Channel.date_of({ names: Bool.False }, year, month, day, sha) {
+				Ok(d) if d.month >= 1 and d.month <= 12 and d.day >= 1 and d.day <= 31 => Ok(name)
+				_ => Err(NotFork)
+			}
+			_ => Err(NotFork)
+		}
+	} else {
+		Err(NotFork)
+	}
+
+	## Slice 301 (R-CH6, R-SO10, Design Q708): the channel of a header pin, by its tag-prefix. The tables of the project `talon.toml` come first, then those of `config.toml`.
+	## The id is the tag text with the tag-prefix replaced by the channel name (R-CH5). `NoTable(<name>)`: no table has the tag-prefix (exit 2, the unknown-channel text).
+	## `TwoTables(<names>)`: 2 or more tables of `config.toml` have it and no project table has it (exit 2). A text that is not a fork pin is `NotFork`.
+	header_channel : { tag : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> [NotFork, Found({ table : Channel.Entry, id : Str, from : [Project, Config] }), NoTable(Str), TwoTables(List(Str))]
+	header_channel = |facts| match Channel.fork_name(facts.tag) {
+		Err(NotFork) => NotFork
+		Ok(name) => {
+			prefix = "nightly-${name}-"
+			id_for = |t| "${t.name}-${facts.tag.drop_prefix(prefix)}"
+			match facts.project.find_first(|t| t.tag_prefix == prefix) {
+				Ok(t) => Found({ table: t, id: id_for(t), from: Project })
+				Err(_) => match facts.config.keep_if(|t| t.tag_prefix == prefix) {
+					[] => NoTable(name)
+					[t] => Found({ table: t, id: id_for(t), from: Config })
+					many => TwoTables(many.map(|t| t.name))
+				}
+			}
+		}
+	}
+
+	## Slice 301 (R-CH6, R-CH14, R-CH15): the tag text that `roc use` and `upgrade roc` write in the header for the build `id` of the channel `table`: the tag-prefix and `<date>-<sha>`.
+	## A channel that is not header-pinnable is `NotPinnable` (its pin stays in `talon.toml`).
+	header_tag : { id : Str, table : Channel.Entry } -> Try(Str, [NotPinnable])
+	header_tag = |facts| {
+		start = "${facts.table.name}-"
+		if Channel.header_pinnable(facts.table.tag_prefix) and facts.id.starts_with(start) {
+			Ok("${facts.table.tag_prefix}${facts.id.drop_prefix(start)}")
+		} else {
+			Err(NotPinnable)
+		}
+	}
+
+	## Slice 301 (R-SO10, R-SO11, Design Q708 item 5): the id of the `roc` on `PATH`. A fork tag counts as the build of a channel only when a table of `config.toml` has its tag-prefix
+	## (one table; with 2 tables the build is not known). Else it is a local build: no compiler for rank 7. Any other id is as it is.
+	path_build : Str, List(Channel.Entry) -> Try(Str, [NoCompiler])
+	path_build = |id, config| match Channel.header_channel({ tag: id, config, project: [] }) {
+		NotFork => Ok(id)
+		Found(found) => Ok(found.id)
+		_ => Err(NoCompiler)
+	}
+
+	## Slice 301 (R-CH17, R-PD12, R-GC5, Design Q708): the builds that GC keeps for the header pin `tag` of the project file `path`. A fork pin keeps the build of its channel (`header_channel`).
+	## No table: no build, and one warning that names the project and the pin (GC goes on). 2 tables of `config.toml`: the build of each, and one warning that names the tables (R-PD12).
+	## A pin that is not a fork pin is not read here (`Manage.pinned_by` reads it).
+	gc_pin : { path : Str, tag : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> { ids : List(Str), warning : Try(Str, [None]) }
+	gc_pin = |facts| match Channel.header_channel({ tag: facts.tag, config: facts.config, project: facts.project }) {
+		NotFork => { ids: [], warning: Err(None) }
+		Found(found) => { ids: [found.id], warning: Err(None) }
+		TwoTables(names) => {
+			rest = match Channel.fork_name(facts.tag) {
+				Ok(name) => facts.tag.drop_prefix("nightly-${name}-")
+				Err(_) => ""
+			}
+			{ ids: names.map(|n| "${n}-${rest}"), warning: Ok("${facts.path} pins roc \"${facts.tag}\", but ${names.len().to_str()} compiler channels of config.toml have the tag-prefix ${facts.tag.drop_suffix(rest)}: ${Str.join_with(names, ", ")}. GC keeps the build of each.") }
+		}
+		NoTable(name) => { ids: [], warning: Ok("${facts.path} pins roc \"${facts.tag}\", but no compiler channel has the tag-prefix nightly-${name}-. GC keeps no compiler for this pin.") }
+	}
+
+	## Slice 301 (R-CH6, Design Q708): the exit 2 text when 2 or more tables of `config.toml` have the tag-prefix of a header pin and the project has none (TW24).
+	two_tables_text : { tag : Str, names : List(Str) } -> Str
+	two_tables_text = |facts| {
+		prefix = match Channel.fork_name(facts.tag) {
+			Ok(name) => "nightly-${name}-"
+			Err(_) => facts.tag
+		}
+		"the roc pin \"${facts.tag}\" has the tag-prefix ${prefix} of ${facts.names.len().to_str()} channels of config.toml: ${Str.join_with(facts.names, ", ")}. Add the table of its channel to talon.toml, or remove one: tln roc channel rm <name>"
 	}
 
 	## R-CH2: the built-in tables. Only `nightly` has one. A reserved name with no table (`stable`) gives `NotBuiltIn`.
@@ -696,6 +852,13 @@ Channel :: [].{
 		}
 		_ => Ok({})
 	}
+}
+
+# Slice 301 (R-CH6): the `<name>` of a header-pinnable tag-prefix: `[a-z][a-z0-9]*`.
+fork_name_ok : Str -> Bool
+fork_name_ok = |name| match name.to_utf8() {
+	[first, .. as rest] => is_lower(first) and rest.all(|b| is_lower(b) or is_digit(b))
+	[] => Bool.False
 }
 
 # Slice 242: the prefix in a tag that ends with `<date>-<sha>` (the ISO date). The prefix follows R-CH4, so it is never empty.

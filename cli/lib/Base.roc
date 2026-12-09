@@ -106,12 +106,13 @@ Base :: [].{
 
 	## Step 8 of `Proxy`, R-SO7, R-SO9, R-EV17: `select` with `path: Err(NoCompiler)`. A result `Installed` of a rank other than `Range` is the compiler. Else, and not `TALON_IN_PROXY=1`:
 	## `OnPath.file!` (`path_roc!` and the calls of slice 022b), then `select` again with the id of that file. `on_path` is the answer of `OnPath.file!` (`Err(NoCompiler)` when it was not called).
-	choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts } => { selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }
+	## Slice 301 (R-SO10): `channels` are the tables of `config.toml`, for a `PATH` roc that reports a fork tag.
+	choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, channels : List(Channel.Entry) } => { selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }
 	choose! = |fx, run| {
 		first = Base.select({ pin: run.pin, facts: run.facts })
 		on_path = match first {
 			Ok(sel) if sel.state == Installed and sel.rank != Range => Err(NoCompiler)
-			_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots)
+			_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots, run.channels)
 		}
 		selected = match on_path {
 			Ok(file) => Base.select({ pin: run.pin, facts: { ..run.facts, path: Ok(file.id) } })
@@ -154,7 +155,12 @@ Base :: [].{
 		first = Base.facts({ argument: Err(Unset), toolchain, loaded, env_nightly: Common.nightly_of(run.env), installed: run.installed, times })
 		# Slice 269c3 (B12, Q269c3-3 (a)): rank 6 with 2 installed nightlies of one day reads the times.
 		compiler = if (Compiler.newest_needs_times(first)) { ..first, times: Base.times!(fx, run.roots, run.installed) } else first
-		match Base.choose!(fx, { roots: run.roots, env: run.env, pin: loaded.pin, facts: compiler }).selected {
+		# Slice 301 (R-CH6): a fork pin is the id of its channel build. A pin that does not map stays as it is (no stop for a base).
+		pin = match Base.header_pin({ pin: loaded.pin, file: "", config: loaded.channels, project: loaded.project_channels, installed: run.installed }) {
+			Ok(done) => done.pin
+			Err(_) => loaded.pin
+		}
+		match Base.choose!(fx, { roots: run.roots, env: run.env, pin, facts: compiler, channels: loaded.channels }).selected {
 			Ok(sel) => Ok({ base: Ok(sel.id), hashes: loaded.hashes, range: Err(None) })
 			Err(NoCompiler) => Ok({ base: Err(None), hashes: loaded.hashes, range: Err(None) })
 			Err(NoneInRange) => Ok({ base: Err(None), hashes: loaded.hashes, range: loaded.req.map_err(|_| None) })
@@ -343,6 +349,47 @@ Base :: [].{
 			NoTable(name) => return Err(Fail.new(Usage, Channel.unknown_name_text(name)))
 		}
 		Ok({})
+	}
+
+	## Slice 301 (R-CH6, R-CH11, R-SO10, Design Q708, Q616): the build of a header pin. A fork pin `nightly-<name>-<date>-<sha>` maps to the id of its channel by the tag-prefix (`Channel.header_channel`).
+	##
+	## | Case | Result |
+	## | --- | --- |
+	## | No pin, or a pin that is not a fork pin | `Ok({ pin, warning: Err(None) })`, the pin as it is |
+	## | A project table has the tag-prefix | the id. A build that is not installed and whose channel has no table in `config.toml`: exit 19, the trust stop (R-CH11) |
+	## | Only `config.toml` has the table | the id, and the warning of Design Q616 (`file` is the name of the project file) |
+	## | No table | exit 2, the unknown-channel text (R-CH8) |
+	## | 2 tables of `config.toml`, none in the project | exit 2 (`Channel.two_tables_text`) |
+	header_pin : { pin : Try(Str, [NoPin]), file : Str, config : List(Channel.Entry), project : List(Channel.Entry), installed : List(Str) } -> Try({ pin : Try(Str, [NoPin]), warning : Try(Str, [None]) }, Fail)
+	header_pin = |run| match run.pin {
+		Err(NoPin) => Ok({ pin: run.pin, warning: Err(None) })
+		Ok(tag) => match Channel.header_channel({ tag, config: run.config, project: run.project }) {
+			NotFork => Ok({ pin: run.pin, warning: Err(None) })
+			NoTable(name) => Err(Fail.new(Usage, Channel.unknown_name_text(name)))
+			TwoTables(names) => Err(Fail.new(Usage, Channel.two_tables_text({ tag, names })))
+			Found(found) => {
+				trusted = run.config.any(|t| t.name == found.table.name) or run.installed.contains(found.id)
+				if !trusted {
+					said = Channel.trust_text(found.table)
+					Err(Fail.new(Input, "${said.message}\n${said.hint}"))
+				} else if found.from == Config {
+					Ok({ pin: Ok(found.id), warning: Ok("${Text.last_segment(run.file)} pins roc \"${tag}\", but talon.toml has no [channels.${found.table.name}] table. Other machines and CI cannot resolve the pin. Copy the table from config.toml to talon.toml.") })
+				} else {
+					Ok({ pin: Ok(found.id), warning: Err(None) })
+				}
+			}
+		}
+	}
+
+	## Slice 301: `header_pin` with its warning on stderr.
+	header_pin! : Fx, { pin : Try(Str, [NoPin]), file : Str, config : List(Channel.Entry), project : List(Channel.Entry), installed : List(Str) } => Try(Try(Str, [NoPin]), Fail)
+	header_pin! = |fx, run| {
+		done = Base.header_pin(run)?
+		match done.warning {
+			Ok(text) => fx.err!("warning: ${text}\n")
+			Err(None) => {}
+		}
+		Ok(done.pin)
 	}
 
 	## Slice 241: the tables `[channels.<name>]` of the root `talon.toml` that `load!` read.

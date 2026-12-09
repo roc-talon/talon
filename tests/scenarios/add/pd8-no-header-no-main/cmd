@@ -1,0 +1,5 @@
+# R-PD8 R-PD18 R-EC2 (slice 299, Design Q707): `tln add` on a project file with no header and no top-level `main!`. It is not a default app, so Talon stops with exit code 2 and the
+# text of today: `<path> has no app, package or platform header`. The file does not change, and no request is sent (no given/http).
+cp main.roc $TALON_TEST_DIR/main.roc.orig
+if tln add acme/util --no-check; then echo "exit 0"; else echo "exit $?"; fi
+cmp -s main.roc $TALON_TEST_DIR/main.roc.orig && echo "main.roc is not changed"

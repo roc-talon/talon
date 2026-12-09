@@ -103,21 +103,22 @@ ManageUse :: [].{
 	## | --- | --- |
 	## | `<talon.toml>` | first |
 	## | `  + [toolchain] roc: =<id>` or `  ~ [toolchain] roc: <old> -> =<id>` | `user` (a user-channel build is the pin) |
-	## | `  - [toolchain] roc: <old>` | not `user` |
+	## | `  - [toolchain] roc: <old>` | not `user`, and the file had the key (slice 301: a header pin of a user channel is not `user`; `id` is then its tag text) |
 	## | `  - [channels.<name>]`, `  + [channels.<name>]` | `removed`, then `added` |
 	## | `<file>` and `  - roc: <old>` | each member of `files` with a user pin; `  + roc: <id>` or `  ~ roc: <old> -> <id>` for a nightly |
 	## | `the roc pin is now =<id> (in talon.toml)` or `the roc pin is now <id>` | last |
 	use_toml_report : { id : Str, user : Bool, toml : { file : Str, old : Try(Str, [NoPin]), added : Try(Str, [None]), removed : Try(Str, [None]) }, files : List({ file : Str, previous : Try(Str, [NoPin]) }) } -> List(Str)
 	use_toml_report = |facts| {
+		# Slice 301 (R-CH14, Design Q708): with no old key (a header pin of a user channel moves), no `[toolchain] roc` line.
 		pin = if facts.user {
 			match facts.toml.old {
-				Ok(old) => "  ~ [toolchain] roc: ${old} -> =${facts.id}\n"
-				Err(NoPin) => "  + [toolchain] roc: =${facts.id}\n"
+				Ok(old) => ["  ~ [toolchain] roc: ${old} -> =${facts.id}\n"]
+				Err(NoPin) => ["  + [toolchain] roc: =${facts.id}\n"]
 			}
 		} else {
 			match facts.toml.old {
-				Ok(old) => "  - [toolchain] roc: ${old}\n"
-				Err(NoPin) => "  - [toolchain] roc\n"
+				Ok(old) => ["  - [toolchain] roc: ${old}\n"]
+				Err(NoPin) => []
 			}
 		}
 		gone = match facts.toml.removed {
@@ -142,21 +143,28 @@ ManageUse :: [].{
 			},
 		)
 		last = if (facts.user) "the roc pin is now =${facts.id} (in talon.toml)\n" else "the roc pin is now ${facts.id}\n"
-		[["${facts.toml.file}\n", pin], gone, new].join().concat(members.join()).append(last)
+		[["${facts.toml.file}\n"], pin, gone, new].join().concat(members.join()).append(last)
 	}
+
+	## Slice 299 (R-PD19, TW24 proposal): `lines` (of `use_report` or `use_toml_report`) with the line `<file>: added the header app [main!] {}` (`Locked.header_line`) before the line
+	## `<file>` of each file of `headers`, the member files that got the header.
+	with_header_lines : List(Str), List(Str) -> List(Str)
+	with_header_lines = |lines, headers| lines.join_map(
+		|line| match headers.find_first(|file| line == "${file}\n") {
+			Ok(file) => ["${Locked.header_line(file)}\n", line]
+			Err(_) => [line]
+		},
+	)
 
 	## R-J3, R-J4, R-OUT4 (slice 026b, a proposal): the `data` of `roc use --json`, the keys in this order: `id` (the new pin), `files` (an array of `{ "path", "previous" }`, `previous` is the old pin as text or `null`), `probes` (the number of `roc` runs), `downloads` (the compilers that this run downloaded),
 	## `check` (`"passed"`), `build` (`"passed"`, or `null` when no member is an app), `notes` (an array of texts).
 	use_data : { id : Str, files : List({ file : Str, previous : Try(Str, [NoPin]) }), probes : U64, downloads : U64, built : Bool, notes : List(Str) } -> JsonDoc
-	use_data = |facts| JsonDoc.Obj([
-		("id", JsonDoc.Text(facts.id)),
-		("files", JsonDoc.Arr(facts.files.map(|f| JsonDoc.Obj([("path", JsonDoc.Text(f.file)), ("previous", text_of(f.previous.map_err(|NoPin| None)))])))),
-		("probes", JsonDoc.Num(facts.probes.to_i64_wrap())),
-		("downloads", JsonDoc.Num(facts.downloads.to_i64_wrap())),
-		("check", JsonDoc.Text("passed")),
-		("build", if (facts.built) JsonDoc.Text("passed") else JsonDoc.Null),
-		("notes", JsonDoc.Arr(facts.notes.map(|n| JsonDoc.Text(n)))),
-	])
+	use_data = |facts| data_of(facts, Err(None))
+
+	## Slice 299 (R-PD19, R-J3, Design Q707): `use_data` with the key `header_added` (true or false, the name is a TW24 proposal) after `files`. `added` is true when a member
+	## got the header `app [main!] {}`. `roc use` and `upgrade roc` use it.
+	use_data_header : { id : Str, files : List({ file : Str, previous : Try(Str, [NoPin]) }), probes : U64, downloads : U64, built : Bool, notes : List(Str) }, Bool -> JsonDoc
+	use_data_header = |facts, added| data_of(facts, Ok(added))
 }
 
 # R-U1: the operand names a git, link or copy build.
@@ -171,3 +179,23 @@ text_of = |id| match id {
 	Ok(text) => JsonDoc.Text(text)
 	Err(None) => JsonDoc.Null
 }
+
+# The `data` of `roc use`. `header` is the value of `header_added`, `Err(None)` for no such key (slice 299).
+data_of : { id : Str, files : List({ file : Str, previous : Try(Str, [NoPin]) }), probes : U64, downloads : U64, built : Bool, notes : List(Str) }, Try(Bool, [None]) -> JsonDoc
+data_of = |facts, header| JsonDoc.Obj(
+	[
+		("id", JsonDoc.Text(facts.id)),
+		("files", JsonDoc.Arr(facts.files.map(|f| JsonDoc.Obj([("path", JsonDoc.Text(f.file)), ("previous", text_of(f.previous.map_err(|NoPin| None)))])))),
+	].concat(
+		match header {
+			Ok(added) => [("header_added", JsonDoc.Flag(added))]
+			Err(None) => []
+		},
+	).concat([
+		("probes", JsonDoc.Num(facts.probes.to_i64_wrap())),
+		("downloads", JsonDoc.Num(facts.downloads.to_i64_wrap())),
+		("check", JsonDoc.Text("passed")),
+		("build", if (facts.built) JsonDoc.Text("passed") else JsonDoc.Null),
+		("notes", JsonDoc.Arr(facts.notes.map(|n| JsonDoc.Text(n)))),
+	]),
+)

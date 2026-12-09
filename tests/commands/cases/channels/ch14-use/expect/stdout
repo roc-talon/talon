@@ -9,7 +9,7 @@ $PROJECT/p1/main.roc
 the roc pin is now =reify-2026-11-03-1708298 (in talon.toml)
 exit 0
 == roc use reify-2026-11-03-1708298 --file p2/main.roc --json
-{"schema":1,"command":"roc use","ok":true,"data":{"id":"reify-2026-11-03-1708298","files":[{"path":"$PROJECT/p2/talon.toml","previous":null},{"path":"$PROJECT/p2/main.roc","previous":"nightly-2026-10-09-258ab27"}],"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
+{"schema":1,"command":"roc use","ok":true,"data":{"id":"reify-2026-11-03-1708298","files":[{"path":"$PROJECT/p2/talon.toml","previous":null},{"path":"$PROJECT/p2/main.roc","previous":"nightly-2026-10-09-258ab27"}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
 exit 0
 == env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27 roc use reify-2026-11-03-1708298 --file p5/main.roc
 check: passed

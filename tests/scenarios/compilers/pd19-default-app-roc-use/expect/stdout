@@ -1,0 +1,49 @@
+== tln roc use nightly-2026-10-14-38a3029 --file nightly/main.roc
+check: passed
+build: passed
+$PROJECT/nightly/main.roc: added the header app [main!] {}
+$PROJECT/nightly/main.roc
+  + roc: nightly-2026-10-14-38a3029
+the roc pin is now nightly-2026-10-14-38a3029
+exit 0
+-- compiler runs
+nightly-2026-10-09-258ab27 cwd=nightly check
+nightly-2026-10-14-38a3029 cwd=<copy> build
+nightly-2026-10-14-38a3029 cwd=<copy> check
+== nightly/main.roc
+app [main!] { roc: "nightly-2026-10-14-38a3029" }
+
+# a script with no header
+
+main! = |_args| {
+	echo!("hi\n")
+	Ok({})
+}
+== tln roc use reify-2026-11-03-1708298 --file chan/main.roc
+check: passed
+build: passed
+$PROJECT/chan/talon.toml
+  + [channels.reify]
+$PROJECT/chan/main.roc: added the header app [main!] {}
+$PROJECT/chan/main.roc
+  + roc: nightly-reify-2026-11-03-1708298
+the roc pin is now nightly-reify-2026-11-03-1708298
+exit 0
+-- compiler runs
+nightly-2026-10-09-258ab27 cwd=chan check
+reify-2026-11-03-1708298 cwd=<copy> build
+reify-2026-11-03-1708298 cwd=<copy> check
+== chan/main.roc
+app [main!] { roc: "nightly-reify-2026-11-03-1708298" }
+
+# a script with no header
+
+main! = |_args| {
+	echo!("hi\n")
+	Ok({})
+}
+== chan/talon.toml
+[channels.reify]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"

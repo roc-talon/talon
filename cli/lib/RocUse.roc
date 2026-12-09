@@ -85,7 +85,11 @@ RocUse :: [].{
 	## | 3 | `platform!`, `Nightlies.list_channel!` (direct, the `source` of the table: R-CH16). `Toolchain.range_pick` over `>=<held>` with the switch and `min-release-age`. No build, or the build is not later than `held` (`Channel.pin_move`): `Newest(held)`, nothing else is done |
 	## | 4 | The offer of the new build, the installed list, `install_all!` (the consent, the download), then `Ladder.use!` for every member: the baseline check on `held`, the candidate check and the build on the new build (R-U3, R-H6: a new error is exit 11 and nothing is written) |
 	## | 5 | Under no lock (R-CC7): `write!` of the root `talon.toml` with `Channel.use_edit`. A dry run writes nothing |
-	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : Str, dry_run : Bool } => Try([Newest(Str), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]) })], Fail)
+	##
+	## Slice 301 (R-CH6, R-CH14, R-CH15, Design Q708): `held` is `Key(<id>)` for the key of `talon.toml`, or `Header(<tag>)` for a fork pin of the header (`Base.header_pin` maps it to its build, before any request).
+	## When every member is an app and the channel is header-pinnable, the pin goes in the header as tag text: the members get the edit `Pin(<tag>)` in the check, the key goes from `talon.toml`.
+	## With no newer build, an old key still moves to the header, with no check (`Newest` with the lines of the move). `lines` are the output lines of a header move (no last `the roc pin is now` line).
+	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str)], dry_run : Bool } => Try([Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })], Fail)
 	upgrade_user! = |fx, args, start, run| {
 		toolchain = Compiler.toolchain_of(start.env)?
 		compiler = Install.compiler!(fx, start.roots, Bool.False)
@@ -94,28 +98,70 @@ RocUse :: [].{
 		auto = Consent.auto_install(start.env)
 		request = request_of(args, start, { compiler, toolchain, flag, mode, auto })
 		loaded = ResolveLoad.load!(fx, request)?
-		table = match user_table(loaded, run.held)? {
+		# Slice 301: the fork pins of the headers (the installed list is read first only when a member has one).
+		forked = loaded.members.any(
+			|m| match m.locked.roc {
+				Ok(pin) => Channel.fork_name(pin).is_ok()
+				Err(NoPin) => Bool.False
+			},
+		)
+		known = if (forked) Launch.toolchains_all!(fx, start.roots) else []
+		pins = header_pins(loaded, known)?
+		held = match run.held {
+			Key(id) => id
+			Header(tag) => pin_build(pins, tag)
+		}
+		table = match user_table(loaded, held)? {
 			Ok(found) => found
-			Err(NotUser) => return Err(Fail.new(Internal, "${run.held} is not a user-channel build"))
+			Err(NotUser) => return Err(Fail.new(Internal, "${held} is not a user-channel build"))
+		}
+		how = how_of(loaded, { id: held, user: Ok(table), old: pins.channel })
+		header = match how {
+			Header(_, _) => Bool.True
+			_ => Bool.False
+		}
+		tag_of = |id| if (header) Channel.header_tag({ id, table }) ?? id else id
+		root = toml_path(request.project, loaded)
+		rows_for = |id| loaded.members.map(
+			|m| {
+				file: m.file,
+				baseline: held,
+				previous: if (header) m.locked.roc else Err(NoPin),
+				op: if (header and m.locked.roc != Ok(tag_of(id))) Ok(Pin(tag_of(id))) else Err(Same),
+			},
+		)
+		# Slice 301 (Design Q708): no newer build. A header move of an old key still happens, with no check.
+		newest! = |_| {
+			if !header {
+				return Ok(Newest(held, { lines: [], added: Bool.False }))
+			}
+			toml = toml_plan(loaded, { path: root, id: held, how })
+			edits = rows_for(held).keep_if(|r| r.op.is_ok())
+			if toml.is_err() and edits.is_empty() {
+				return Ok(Newest(tag_of(held), { lines: [], added: Bool.False }))
+			}
+			written = if (run.dry_run) [] else write!(fx, loaded, { id: held, rows: edits, toml })?
+			report = header_lines(loaded, { tag: tag_of(held), root, toml, rows: edits, written })
+			Ok(Newest(tag_of(held), report))
 		}
 		settings = ResolveBase.settings_of(request, loaded)
 		system = Toolchain.host(fx.platform!())?
 		listed = Nightlies.list_channel!(fx, { net: start.net, roots: start.roots, now: start.real, offline: args.offline, host: system, channel: table })?
 		if (listed.source == Missing) return Err(Toolchain.offline_no_list({}))
 		times = listed.releases.map(|r| { id: r.id, published_at: r.published_at })
-		picked = Toolchain.range_pick({ releases: listed.releases, req: AtLeast(run.held), now: start.now, min_age: settings.min_age, snapshot: Err(None), nightly: settings.nightly, exclude: settings.exclude })
+		picked = Toolchain.range_pick({ releases: listed.releases, req: AtLeast(held), now: start.now, min_age: settings.min_age, snapshot: Err(None), nightly: settings.nightly, exclude: settings.exclude })
 		_ = match picked {
 			Ok(id) => id
 			Err(NoneKnown) => if settings.nightly {
-				return Ok(Newest(run.held))
+				return newest!({})
 			} else {
 				return Err(Fail.new(NoTuple, "no build of channel ${table.name} is allowed, and nightly is false (set by ${Pin.source_text(settings.nightly_from)})"))
 			}
 		}
 		# R-SP12 (slice 243, user decision of 2026-11-12): the candidates are the builds of the channel later than `held` that the switch and `min-release-age` allow (`>=<held>`), newest first, at most `max_toolchains` of them.
 		# The first one that passes the check loop is the answer. A build that fails with a new error (kind `AppError`) is dropped and the next one is tried; any other failure stops the command.
-		allowed = Toolchain.range_allowed({ releases: listed.releases, req: AtLeast(run.held), now: start.now, min_age: settings.min_age, snapshot: Err(None), nightly: settings.nightly, exclude: settings.exclude }).map(|r| r.id)
-		later = allowed.keep_if(|each| Channel.user_order(each, run.held, times) == Ok(After))
+		allowed = Toolchain.range_allowed({ releases: listed.releases, req: AtLeast(held), now: start.now, min_age: settings.min_age, snapshot: Err(None), nightly: settings.nightly, exclude: settings.exclude }).map(|r| r.id)
+		later = allowed.keep_if(|each| Channel.user_order(each, held, times) == Ok(After))
 		by_newest = later.sort_with(
 			|a, b| match Channel.user_order(a, b, times) {
 				Ok(After) => Before
@@ -124,17 +170,16 @@ RocUse :: [].{
 			},
 		)
 		candidates = by_newest.take_first(try_limit)
-		if (candidates.is_empty()) return Ok(Newest(run.held))
-		root = toml_path(request.project, loaded)
+		if (candidates.is_empty()) return newest!({})
 		installed = Launch.toolchains_all!(fx, start.roots)
-		rows = loaded.members.map(|m| { file: m.file, baseline: run.held, previous: Err(NoPin), op: Err(Same) })
 		ctx = { env: start.env, mode, offline: args.offline, auto, flag, yes: args.yes, quiet: args.quiet, installed, path_roc: compiler, registry: First(args.registry) }
-		members = rows.map(|r| use_member(loaded, r))
 		var $won = no_win
 		var $why = no_why
 		var $downloads = 0
 		var $probes = 0
 		for id in candidates {
+			rows = rows_for(id)
+			members = rows.map(|r| use_member(loaded, r))
 			offer = RocInstall.offer_noted!(fx, { id, env: start.env, offline: args.offline, registry: First(args.registry), wait: RocInstall.wait_of(args) })?.offer
 			installs = install_all!(fx, args, ctx, { target: offer, id, rows, picked: Err(None) })?
 			$downloads = $downloads + installs.installed
@@ -162,32 +207,58 @@ RocUse :: [].{
 				return Ok(Kept({ note: Err(None) }))
 			}
 		}
-		toml = match toml_plan(loaded, { path: root, id: chosen.id, user: Ok(table) }) {
-			Ok(plan) => plan
-			Err(Same) => return Ok(Newest(run.held))
+		toml = toml_plan(loaded, { path: root, id: chosen.id, how })
+		edits = rows_for(chosen.id).keep_if(|r| r.op.is_ok())
+		if toml.is_err() and edits.is_empty() {
+			return Ok(Newest(tag_of(held), { lines: [], added: Bool.False }))
 		}
-		written = if (run.dry_run) [] else write!(fx, loaded, { id: chosen.id, rows: [], toml: Ok(toml) })?
-		skipped = Err(None)
+		written = if (run.dry_run) [] else write!(fx, loaded, { id: chosen.id, rows: edits, toml })?
+		members = rows_for(chosen.id).map(|r| use_member(loaded, r))
+		report = if (header) Ok(header_lines(loaded, { tag: tag_of(chosen.id), root, toml, rows: edits, written })) else Err(None)
 		Ok(
 			Moved({
-				id: chosen.id,
-				old: toml.old ?? "",
+				id: tag_of(chosen.id),
+				old: match toml {
+					Ok(plan) => plan.old ?? ""
+					Err(Same) => ""
+				},
 				file: root,
-				written: written.contains(root),
+				written: !written.is_empty(),
 				probes: $probes,
 				downloads: $downloads,
 				built: members.any(|m| m.kind == App),
 				notes: chosen.notes,
-				skipped,
+				skipped: Err(None),
+				lines: match report {
+					Ok(r) => Ok(r.lines)
+					Err(None) => Err(None)
+				},
+				added: match report {
+					Ok(r) => r.added
+					Err(None) => Bool.False
+				},
 			}),
 		)
 	}
 }
 
+# Slice 301 (R-CH14, R-CH15, TW24): the lines of a header move of `upgrade roc`: the lines of `roc use` (`ManageUse.use_toml_report` with the tag text, `with_header_lines`) without the last line. A dry run writes nothing,
+# so the lines name the files that the run would write. `added` is true when a member got the header `app [main!] {}` (R-PD19).
+header_lines : ResolveBase.Loaded, { tag : Str, root : Str, toml : Try(TomlPlan, [Same]), rows : List(ManageUse.UseRow), written : List(Str) } -> { lines : List(Str), added : Bool }
+header_lines = |loaded, run| {
+	files = run.rows.map(|r| { file: r.file, previous: r.previous })
+	lines = match run.toml {
+		Ok(plan) => ManageUse.use_toml_report({ id: run.tag, user: Bool.False, toml: { file: run.root, old: plan.old, added: plan.added, removed: plan.removed }, files })
+		Err(Same) => ManageUse.use_report({ id: run.tag, files })
+	}
+	headers = run.rows.keep_if(|r| Locked.adds_header({ text: ResolveBase.loaded_text(loaded, r.file), ops: ops_of(r) })).map(|r| r.file)
+	{ lines: ManageUse.with_header_lines(lines.drop_last(1), headers), added: !headers.is_empty() }
+}
+
 Offered : RocInstall.Offer
 
 # What the output needs. `written` has the files in the order of the write.
-Done : { id : Str, written : List({ file : Str, previous : Try(Str, [NoPin]) }), toml : Try({ file : Str, old : Try(Str, [NoPin]), added : Try(Str, [None]), removed : Try(Str, [None]), user : Bool }, [None]), probes : U64, downloads : U64, built : Bool, notes : List(Str), toolchain : Try(Str, [Unset]) }
+Done : { id : Str, written : List({ file : Str, previous : Try(Str, [NoPin]) }), toml : Try({ file : Str, old : Try(Str, [NoPin]), added : Try(Str, [None]), removed : Try(Str, [None]), user : Bool }, [None]), probes : U64, downloads : U64, built : Bool, notes : List(Str), toolchain : Try(Str, [Unset]), headers : List(Str) }
 
 # The facts that steps 7 and 8 share.
 Context : { env : List((Str, Str)), mode : Mode, offline : Bool, auto : [Ask, Yes, No], flag : Try(Answer, [NoFlag]), yes : Bool, quiet : Bool, installed : List(Str), path_roc : Try({ id : Str, path : Str }, [NoCompiler]), registry : [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))] }
@@ -225,14 +296,22 @@ flow! = |fx, args, text| {
 	ManageUse.use_pinnable(id)?
 	user = user_table(loaded, id)?
 	gate!(fx, request, loaded, { target, id, installed })?
-	rows = ManageUse.use_plan({ id, members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc }), fallback: fallback.id })?
+	# Slice 301 (R-CH6, R-CH14, Design Q708): the fork pins of the headers map to the builds of their channels (the baselines), and an app pins a header-pinnable channel in its header with the tag text.
+	pins = header_pins(loaded, installed)?
+	how = how_of(loaded, { id, user, old: pins.channel })
+	shown_id = match how {
+		Header(table, _) => Channel.header_tag({ id, table }) ?? id
+		_ => id
+	}
+	planned = ManageUse.use_plan({ id: shown_id, members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc }), fallback: fallback.id })?
+	rows = planned.map(|r| { ..r, baseline: pin_build(pins, r.baseline) })
 	# Slice 243 (R-CH14): the root `talon.toml` of the run: a user build goes in; a nightly takes a user pin out.
 	root = toml_path(request.project, loaded)
-	toml = toml_plan(loaded, { path: root, id, user })
+	toml = toml_plan(loaded, { path: root, id, how })
 	# A user build is a change for every member (the compiler of the project changes), a nightly only for a member with an edit.
 	changes = if (user.is_ok()) rows else rows.keep_if(|r| r.op.is_ok())
 	if rows.keep_if(|r| r.op.is_ok()).is_empty() and toml.is_err() {
-		return Ok({ id, written: [], toml: Err(None), probes: 0, downloads: 0, built: Bool.False, notes: [], toolchain })
+		return Ok({ id: shown_id, written: [], toml: Err(None), probes: 0, downloads: 0, built: Bool.False, notes: [], toolchain, headers: [] })
 	}
 	# R-C16 (slice 084): `roc use` writes a pin, so a young compiler that only a pattern kept is a new choice, also when it is installed. A pin that equals it changes nothing (the return above): no note.
 	RocInstall.print_note!(fx, args.quiet, noted.note)
@@ -243,10 +322,10 @@ flow! = |fx, args, text| {
 	written = write!(fx, loaded, { id, rows: changes, toml })?
 	moved = written.keep_if(|file| file != root)
 	Ok({
-		id,
+		id: shown_id,
 		written: moved.map(|file| { file, previous: changes.find_first(|r| r.file == file).map_ok(|r| r.previous) ?? Err(NoPin) }),
 		toml: match toml {
-			Ok(plan) if written.contains(root) => Ok({ file: root, old: plan.old, added: plan.added, removed: plan.removed, user: user.is_ok() })
+			Ok(plan) if written.contains(root) => Ok({ file: root, old: plan.old, added: plan.added, removed: plan.removed, user: is_user(how) })
 			_ => Err(None)
 		},
 		probes: members.fold(0, |total, m| total + if (m.kind == App) 3 else 2),
@@ -254,6 +333,8 @@ flow! = |fx, args, text| {
 		built: members.any(|m| m.kind == App),
 		notes: ran.notes,
 		toolchain,
+		# Slice 299 (R-PD19): the members that got the header `app [main!] {}`. A user-channel build in `talon.toml` writes no header entry, so it adds no header (R-CH14); a header pin does (slice 301).
+		headers: moved.keep_if(|file| changes.any(|r| r.file == file and Locked.adds_header({ text: ResolveBase.loaded_text(loaded, file), ops: ops_of(r) }))),
 	})
 }
 
@@ -262,13 +343,7 @@ user_table : ResolveBase.Loaded, Str -> Try(Try(Channel.Entry, [NotUser]), Fail)
 user_table = |loaded, id| match Channel.user_parts(id) {
 	Err(_) => Ok(Err(NotUser))
 	Ok(parts) => {
-		project = loaded.tomls.join_map(
-			|t| match Toml.parse(t.text) {
-				Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)
-				Err(_) => []
-			},
-		)
-		match Channel.table_for({ name: parts.name, config: loaded.config.channels, project }) {
+		match Channel.table_for({ name: parts.name, config: loaded.config.channels, project: project_tables(loaded) }) {
 			Config(t) => Ok(Ok(t))
 			Project(t) => {
 				said = Channel.trust_text(t)
@@ -290,46 +365,124 @@ toml_path = |project, loaded| {
 }
 
 # Slice 243 (R-CH14): the edit of the root `talon.toml`. `Err(Same)`: no edit. A user build sets `[toolchain] roc = "=<id>"` (and the table); a nightly takes out a pin of a user build.
-# `old` is the text of `[toolchain] roc` before, `added` and `removed` are the channel tables that the edit adds and removes (for the output).
-TomlPlan : { old : Try(Str, [NoPin]), added : Try(Str, [None]), removed : Try(Str, [None]), table : Try(Channel.Entry, [NotUser]), path : Str }
+# `old` is the text of `[toolchain] roc` before when the edit removes or replaces it, `added` and `removed` are the channel tables that the edit adds and removes (for the output).
+# Slice 301 (R-CH14, Design Q708): `how` is the kind of the edit. `User(table, old)`: the pin goes in `talon.toml`. `Header(table, old)`: the pin goes in the header, the key goes, the table goes in. `Back(old)`: a nightly.
+# `old` is the channel of the old header pin, whose table goes when the pin leaves that channel.
+How : [User(Channel.Entry, Try(Str, [None])), Header(Channel.Entry, Try(Str, [None])), Back(Try(Str, [None]))]
 
-toml_plan : ResolveBase.Loaded, { path : Str, id : Str, user : Try(Channel.Entry, [NotUser]) } -> Try(TomlPlan, [Same])
+TomlPlan : { old : Try(Str, [NoPin]), added : Try(Str, [None]), removed : Try(Str, [None]), how : How, path : Str }
+
+is_user : How -> Bool
+is_user = |how| match how {
+	User(_, _) => Bool.True
+	_ => Bool.False
+}
+
+toml_plan : ResolveBase.Loaded, { path : Str, id : Str, how : How } -> Try(TomlPlan, [Same])
 toml_plan = |loaded, run| {
 	text = ResolveBase.loaded_text(loaded, run.path)
-	old = Channel.pin_text(text).map_err(|None| NoPin)
+	key = Channel.pin_text(text).map_err(|None| NoPin)
 	tables = match Toml.parse(text) {
 		Ok(doc) => Channel.read(doc, text).tables.map(|t| t.name)
 		Err(_) => []
 	}
-	old_channel = match old {
+	key_channel = match key {
 		Ok(value) => match Channel.user_range(value) {
 			Ok(Exactly(bound)) | Ok(AtLeast(bound)) => Channel.user_parts(bound).map_ok(|p| p.name).map_err(|_| None)
 			Err(_) => Err(None)
 		}
 		Err(_) => Err(None)
 	}
-	dropped = match old_channel {
-		Ok(name) if tables.contains(name) => Ok(name)
-		_ => Err(None)
+	user_key = match key {
+		Ok(value) if Channel.user_range(value).is_ok() => Ok(value)
+		_ => Err(NoPin)
 	}
-	match run.user {
-		Ok(table) => {
-			edited = Channel.use_edit({ path: run.path, text, id: run.id, table })
-			removed = match dropped {
-				Ok(name) if name != table.name => Ok(name)
-				_ => Err(None)
-			}
-			match edited {
-				Ok(new) if new != text => Ok({ old, added: if (tables.contains(table.name)) Err(None) else Ok(table.name), removed, table: run.user, path: run.path })
-				_ => Err(Same)
-			}
+	gone = |keep| [key_channel, old_of(run.how)].keep_oks(|name| name).keep_if(|name| tables.contains(name) and Ok(name) != keep).first().map_err(|_| None)
+	match toml_edit({ path: run.path, text, id: run.id, how: run.how }) {
+		Ok(new) if new != text => match run.how {
+			User(table, _) => Ok({ old: key, added: if (tables.contains(table.name)) Err(None) else Ok(table.name), removed: gone(Ok(table.name)), how: run.how, path: run.path })
+			Header(table, _) => Ok({ old: user_key, added: if (tables.contains(table.name)) Err(None) else Ok(table.name), removed: gone(Ok(table.name)), how: run.how, path: run.path })
+			Back(_) => Ok({ old: user_key, added: Err(None), removed: gone(Err(None)), how: run.how, path: run.path })
 		}
-		Err(NotUser) => match Channel.unuse_edit({ path: run.path, text }) {
-			Ok(Set(_)) => Ok({ old, added: Err(None), removed: dropped, table: run.user, path: run.path })
-			_ => Err(Same)
-		}
+		_ => Err(Same)
 	}
 }
+
+# Slice 301: the channel of the old header pin of an edit.
+old_of : How -> Try(Str, [None])
+old_of = |how| match how {
+	User(_, old) => old
+	Header(_, old) => old
+	Back(old) => old
+}
+
+# Slice 301 (R-CH14, Design Q708): the new text of the root `talon.toml` for `how`. A user build in `talon.toml` also drops the table of the channel of an old header pin that it leaves.
+toml_edit : { path : Str, text : Str, id : Str, how : How } -> Try(Str, Fail)
+toml_edit = |run| match run.how {
+	User(table, old) => {
+		edited = Channel.use_edit({ path: run.path, text: run.text, id: run.id, table })?
+		match old {
+			Ok(name) if name != table.name => Ok(Channel.drop_table(edited, name))
+			_ => Ok(edited)
+		}
+	}
+	Header(table, old) => Channel.header_use_edit({ path: run.path, text: run.text, table, old })
+	Back(old) => match Channel.header_unuse_edit({ path: run.path, text: run.text, old })? {
+		Set(new) => Ok(new)
+		Same => Ok(run.text)
+	}
+}
+
+# Slice 301 (R-CH6, R-CH14): the kind of the edit of `roc use`. A build of a header-pinnable channel goes in the header when every member is an app (or a default app, R-PD18); a package or a platform keeps the pin in `talon.toml`.
+how_of : ResolveBase.Loaded, { id : Str, user : Try(Channel.Entry, [NotUser]), old : Try(Str, [None]) } -> How
+how_of = |loaded, run| match run.user {
+	Ok(table) => {
+		apps = !loaded.members.is_empty() and loaded.members.all(|m| m.locked.kind == App)
+		if (apps and Channel.header_tag({ id: run.id, table }).is_ok()) Header(table, run.old) else User(table, run.old)
+	}
+	Err(NotUser) => Back(run.old)
+}
+
+# Slice 301 (R-CH6, R-CH11, R-CH8): the fork pins of the headers of the members. `pairs` are the pin texts with their build ids (`pin_build`); `channel` is the channel of the first fork pin.
+# A pin with no table, or of 2 tables of `config.toml`, is exit 2; a build that is not installed with its table only in the project is exit 19 (`Base.header_pin`).
+header_pins : ResolveBase.Loaded, List(Str) -> Try({ pairs : List((Str, Str)), channel : Try(Str, [None]) }, Fail)
+header_pins = |loaded, installed| {
+	project = project_tables(loaded)
+	found = loaded.members.map_try(
+		|m| match m.locked.roc {
+			Ok(tag) => {
+				done = Base.header_pin({ pin: Ok(tag), file: m.file, config: loaded.config.channels, project, installed })?
+				match done.pin {
+					Ok(id) if id != tag => Ok(Ok((tag, id)))
+					_ => Ok(Err(None))
+				}
+			}
+			Err(NoPin) => Ok(Err(None))
+		},
+	)?
+	pairs = found.keep_oks(|pair| pair)
+	channel = match pairs.first() {
+		Ok((tag, _)) => match Channel.header_channel({ tag, config: loaded.config.channels, project }) {
+			Found(f) => Ok(f.table.name)
+			_ => Err(None)
+		}
+		Err(_) => Err(None)
+	}
+	Ok({ pairs, channel })
+}
+
+# Slice 301: the build id of a pin text of `header_pins` (any other text as it is).
+pin_build : { pairs : List((Str, Str)), channel : Try(Str, [None]) }, Str -> Str
+pin_build = |pins, text| pins.pairs.find_first(|(tag, _)| tag == text).map_ok(|(_, id)| id) ?? text
+
+# Slice 301: the channel tables of the root `talon.toml` that `load!` read.
+project_tables : ResolveBase.Loaded -> List(Channel.Entry)
+project_tables = |loaded| loaded.tomls.join_map(
+	|t| match Toml.parse(t.text) {
+		Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)
+		Err(_) => []
+	},
+)
 
 # The `ResolveBase.Request` that `load!`, `select!` and `ladder_downloads` read.
 request_of : Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { compiler : Try({ id : Str, path : Str }, [NoCompiler]), toolchain : Try(Str, [Unset]), flag : Try(Answer, [NoFlag]), mode : Mode, auto : [Ask, Yes, No] } -> ResolveBase.Request
@@ -556,13 +709,7 @@ write! = |fx, loaded, run| {
 				Ok(p) => p
 				Err(Same) => return Err(Fail.new(Internal, "${path}: no edit"))
 			}
-			new = match plan.table {
-				Ok(table) => Channel.use_edit({ path, text: now, id: run.id, table })?
-				Err(NotUser) => match Channel.unuse_edit({ path, text: now })? {
-					Set(text) => text
-					Same => now
-				}
-			}
+			new = toml_edit({ path, text: now, id: run.id, how: plan.how })?
 			$files = $files.append({ path, read, now, spans_read: Channel.use_spans(read), spans_now: Channel.use_spans(now) })
 			$edited = $edited.append({ path, now, new })
 		} else {
@@ -590,7 +737,7 @@ print! = |fx, shown, args, done| {
 		Ok(toml) => ManageUse.use_toml_report({ id: done.id, user: toml.user, toml: { file: toml.file, old: toml.old, added: toml.added, removed: toml.removed }, files: done.written })
 		Err(None) => ManageUse.use_report({ id: done.id, files: done.written })
 	}
-	for line in lines {
+	for line in ManageUse.with_header_lines(lines, done.headers) {
 		shown.out!(line)
 	}
 	note = match done.toolchain {
@@ -605,7 +752,7 @@ print! = |fx, shown, args, done| {
 			Ok(toml) => [{ file: toml.file, previous: toml.old }].concat(done.written)
 			Err(None) => done.written
 		}
-		data = ManageUse.use_data({ id: done.id, files: listed, probes: done.probes, downloads: done.downloads, built: done.built, notes: done.notes.concat(note) })
+		data = ManageUse.use_data_header({ id: done.id, files: listed, probes: done.probes, downloads: done.downloads, built: done.built, notes: done.notes.concat(note) }, !done.headers.is_empty())
 		fx.out!(Out.json_ok({ command: args.typed, data }))
 	}
 }

@@ -4,6 +4,7 @@ import Add
 import Age
 import Answer
 import BuildTarget
+import Channel
 import Closure
 import ClosureRequest
 import ClosureIndex
@@ -45,6 +46,7 @@ import Toolchain
 import Vars
 import Walk
 import WaitFlow
+import toml.Toml
 
 ## The types and the helpers that the flows of `Resolve` share: `Request`, the load of the files, the pin and snapshot checks, the read of the releases, the edits of a header (slice 010 split of `Resolve`).
 ResolveBase :: [].{
@@ -439,6 +441,35 @@ ResolveBase :: [].{
 			Err(failed) => Err(Fail.new(Environment, "cannot write ${failed.path}"))
 		}
 	}
+
+	## Slice 301 (R-CH6, R-SO17, Design Q708): the fork pins of the headers of the members (`nightly-<name>-<date>-<sha>`) with the builds that they name, by the tag-prefix (`Channel.header_channel`: the tables of
+	## the root `talon.toml` first, then those of `config.toml`). A pin that maps to no build is not here (`ResolveLoad.load!` stops on it first).
+	fork_pairs : Loaded -> List((Str, Str))
+	fork_pairs = |loaded| {
+		project = loaded.tomls.join_map(
+			|t| match Toml.parse(t.text) {
+				Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)
+				Err(_) => []
+			},
+		)
+		loaded.members.keep_oks(
+			|m| match m.locked.roc {
+				Ok(tag) => match Channel.header_channel({ tag, config: loaded.config.channels, project }) {
+					Found(found) => Ok((tag, found.id))
+					_ => Err(None)
+				}
+				Err(NoPin) => Err(None)
+			},
+		)
+	}
+
+	## Slice 301: the build of a pin text (`fork_pairs`). Any other text is as it is.
+	fork_build : List((Str, Str)), Str -> Str
+	fork_build = |pairs, text| pairs.find_first(|(tag, _)| tag == text).map_ok(|(_, id)| id) ?? text
+
+	## Slice 301 (R-SO17, R-RP2): the pin text of a build of `fork_pairs`, for the texts of a failure. Any other id is as it is.
+	fork_tag : List((Str, Str)), Str -> Str
+	fork_tag = |pairs, id| pairs.find_first(|(_, built)| built == id).map_ok(|(tag, _)| tag) ?? id
 
 	# The text that the first read gave (`""` for a `talon.toml` that was not there).
 	loaded_text : Loaded, Str -> Str

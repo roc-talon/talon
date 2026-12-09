@@ -1,0 +1,35 @@
+# R-CH15 R-CH14 R-CH6 R-UP8 R-RP1 (slice 301, Design Q708 item 2): `tln upgrade roc` with a user-channel pin, with the real Fx and the fake release list of the channel
+# (given/http). The list has R1 (nightly-reify-2026-11-24-5e1f0a2) and R2 (nightly-reify-2026-11-30-dcc7c46). Both are installed (ids reify-nightly-2026-11-24-5e1f0a2 and
+# reify-nightly-2026-11-30-dcc7c46), and O (nightly-2026-10-09-258ab27) is the default. Each fake compiler passes check and build. No download.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+show() {
+    echo "-- compiler runs"
+    if [ -f $TALON_TEST_DIR/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $TALON_TEST_DIR/prog.log | sort; fi
+    rm -f $TALON_TEST_DIR/prog.log
+}
+
+# R-CH15 R-CH6: p1 pins R1 in the header. The pin moves to the newest build of the same channel, R2, and stays in the header as tag text.
+st tln upgrade roc --file p1/main.roc
+show
+echo "== p1/main.roc"; head -1 p1/main.roc
+
+# R-CH14 R-CH15 (Design Q708 item 2): p2 is an old project with [toolchain] roc = "=R1". The baseline runs on R1. upgrade roc moves the pin to the header, removes
+# the key, and removes the empty [toolchain]. The table stays. The output lines are a TW24 proposal.
+st tln upgrade roc --file p2/main.roc
+show
+echo "== p2/main.roc"; head -1 p2/main.roc
+echo "== p2/talon.toml"; cat p2/talon.toml
+
+# R-CH15: p3 pins R2 in the header, the newest build of the channel. No change (TW24 proposal: the line names the tag text of the pin).
+st tln upgrade roc --file p3/main.roc
+show
+
+# R-CH14 R-CH15 (Design Q708): p4 is an old project with [toolchain] roc = "=R2", the newest build. upgrade roc moves the key to the header also with no newer build:
+# it prints that the build is the newest and changes only the pin place, with no check (TW24 proposal for the lines).
+st tln upgrade roc --file p4/main.roc
+show
+echo "== p4/main.roc"; head -1 p4/main.roc
+echo "== p4/talon.toml"; cat p4/talon.toml
+
+# The index pages are not part of the check.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

@@ -1,0 +1,17 @@
+default-roc = "nightly-2026-10-09-258ab27"
+gc-age = "7d"
+
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+
+[channels.fa]
+shape = "github-release"
+source = "Karakatiza666/roc-fa"
+tag-prefix = "nightly-twin-"
+
+[channels.fb]
+shape = "github-release"
+source = "Karakatiza666/roc-fb"
+tag-prefix = "nightly-twin-"

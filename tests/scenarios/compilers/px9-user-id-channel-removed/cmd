@@ -1,0 +1,14 @@
+# R-CH5 R-CH13 (slice 300): an installed user-channel build stays selectable by its id after its channel is removed. config.toml has no channels table. The proxy runs the build from the default, from `roc +<id>` and from ROC_TOOLCHAIN.
+# R-SO9: the PATH roc is rank 7, and it is read only when no higher rank selects a compiler. The build is installed, so there is no roc call (no expect/roc.log).
+TLN=$(command -v tln)
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/$ID/roc
+mkdir -p $D/launch
+cp "$TLN" $D/launch/roc
+L=$D/launch/roc
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st $L version
+st $L +$ID version
+st env ROC_TOOLCHAIN=$ID $L version

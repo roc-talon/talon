@@ -1,0 +1,26 @@
+# R-PD18 R-PD19 R-PD8 R-H1 R-LF4 R-AD1 R-PD9 R-J3 (slice 299, Design Q707): `tln add` on a default app, on the real binary, the fake GitHub (given/http) and the fake roc. main.roc and
+# json/main.roc have no header and a top-level `main!` (roc builds them with the built-in Echo platform). --no-check: no probe, so the case shows only the header write.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+cp main.roc $TALON_TEST_DIR/main.roc.orig
+
+# R-PD19: a refusal before the write (no release matches 9.9.9): exit 2, the file does not change, and the line of the new header is not printed.
+st tln add acme/util@9.9.9 --no-check
+cmp -s main.roc $TALON_TEST_DIR/main.roc.orig && echo "main.roc is not changed"
+
+# R-PD19 R-LF4: --dry-run writes no file, so main.roc gets no header. It prints the same line as the real run (TW24 proposal of slice 299).
+st tln add acme/util --no-check --dry-run
+cmp -s main.roc $TALON_TEST_DIR/main.roc.orig && echo "main.roc is not changed"
+
+# R-PD19 R-H1: the real run first writes the line `app [main!] {}` and one empty line as line 1 and 2, then adds the entry to that header. The other bytes of the file do not change.
+# The command prints one line that names the new header (TW24 proposal of slice 299). No talon.toml: no selector (R-AD24).
+st tln add acme/util --no-check
+test ! -e talon.toml && echo "no talon.toml"
+echo "== the file"
+cat main.roc
+
+# R-PD19 R-J3: --json has the boolean data field header_added (TW24 proposal of slice 299), true when the command added the header. Only this field is checked here.
+if tln add acme/util --no-check --file json/main.roc --json > $TALON_TEST_DIR/json.out; then echo "json: exit 0"; else echo "json: exit $?"; fi
+grep -o '"header_added":[a-z]*' $TALON_TEST_DIR/json.out || echo "no header_added field"
+head -n 1 json/main.roc
+# The index pages are not part of the check: the tree diff shows the project files and projects.json (R-PD9) only.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

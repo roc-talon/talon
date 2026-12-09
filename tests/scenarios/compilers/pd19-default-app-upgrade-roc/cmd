@@ -1,0 +1,12 @@
+# R-PD19 R-PD18 R-H1 R-H6 (slice 299, Design Q707): `tln upgrade roc` on a default app (no header, a top-level `main!`), with the real Fx and the fake release list (given/http).
+# HOME has 2 compilers in the store: O (nightly-2026-10-09-258ab27, the default of config.toml) and N (nightly-2026-10-14-38a3029, the newest of the list). Each fake compiler passes
+# check and build, so no download. The app has no pin: the baseline runs on O. The command writes the pin N, so it first writes the line `app [main!] {}` and one empty line,
+# then adds the entry `roc:`. The other bytes do not change. It prints one line that names the new header (TW24 proposal of slice 299).
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st tln upgrade roc
+echo "-- compiler runs"
+if [ -f $TALON_TEST_DIR/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $TALON_TEST_DIR/prog.log | sort; fi
+echo "== the file"
+cat main.roc
+# The index pages are not part of the check.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

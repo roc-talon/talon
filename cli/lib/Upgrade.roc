@@ -5,6 +5,7 @@ import Common
 import Fail
 import Fx
 import JsonDoc
+import Locked
 import NightlyPlan
 import ManageUse
 import Opts
@@ -55,6 +56,36 @@ Upgrade :: [].{
 		Ok({ opts: opts })
 	}
 
+	## Slice 243, slice 301 (R-CH15, R-CH6): the user pin that `tln upgrade roc` moves. `Key(<id>)`: `[toolchain] roc = "=<user id>"` of the root `talon.toml`. Else `Header(<tag>)`: a fork pin of the header of the project file.
+	## Any other pin is `Err(None)` (the nightly way).
+	user_held : { toml : Try(Str, [NoToml]), source : Try(Str, [None]), file : Str } -> Try([Key(Str), Header(Str)], [None])
+	user_held = |facts| {
+		key = match facts.toml {
+			Ok(text) => match Channel.pin_text(text) {
+				Ok(value) => match Channel.user_range(value) {
+					Ok(Exactly(id)) => Ok(Key(id))
+					_ => Err(None)
+				}
+				Err(_) => Err(None)
+			}
+			Err(NoToml) => Err(None)
+		}
+		header = match facts.source {
+			Ok(text) => match Locked.read({ path: facts.file, text }) {
+				Ok(locked) => match locked.roc {
+					Ok(pin) if Channel.fork_name(pin).is_ok() => Ok(Header(pin))
+					_ => Err(None)
+				}
+				Err(_) => Err(None)
+			}
+			Err(None) => Err(None)
+		}
+		match key {
+			Ok(found) => Ok(found)
+			Err(None) => header
+		}
+	}
+
 	## The exit code of the command. `Upgrade.read` first (a failure is printed as `Common.failed!` does). Then the steps of `Update.run!` (`Install.begin!`, `Install.check_member`, `Known.record!`, `Compiler.toolchain_of`, `Install.compiler!`)
 	## and `Resolve.install!` with `command: Upgrade`, `frozen: Bool.False`, `add` with no platform and no alias. The prints are the ones of `Update.run!`.
 	run! : Fx, Args => I32
@@ -65,16 +96,11 @@ Upgrade :: [].{
 			got = Update.begin_toml!(shown, args)
 			begun = got.map_ok(|g| g.start)
 			# Slice 243 (R-CH15): `tln upgrade roc` on `[toolchain] roc = "=<user id>"` runs the check loop over the builds of that channel and writes talon.toml.
+			# Slice 301 (R-CH6, R-CH15, Design Q708): a fork pin `nightly-<name>-<date>-<sha>` in the header of the project file is a user pin too (the text of the file is from the search, no new call).
 			held_user = match got {
-				Ok(g) if opts.names == ["roc"] => match g.toml {
-					Ok(text) => match Channel.pin_text(text) {
-						Ok(value) => match Channel.user_range(value) {
-							Ok(Exactly(id)) => Ok(id)
-							_ => Err(None)
-						}
-						Err(_) => Err(None)
-					}
-					Err(NoToml) => Err(None)
+				Ok(g) if opts.names == ["roc"] => match Upgrade.user_held({ toml: g.toml, source: g.source, file: g.start.project.file ?? "" }) {
+					Ok(held) => Ok(held)
+					Err(None) => Err(None)
 				}
 				_ => Err(None)
 			}
@@ -108,20 +134,24 @@ Upgrade :: [].{
 }
 
 # Slice 243 (R-CH15, TW24 proposal): the lines of `tln upgrade roc` on a user pin. `Newest`: `<id> is the newest`. A move: the root `talon.toml` and `  ~ [toolchain] roc: =<old> -> =<new>`, then `resolved at <time>, <n> probes` (and `dry run: nothing was written`).
-# With `--json` the human text goes to stderr and stdout is the envelope; `data` is the `data` of `roc use`.
-print_user! : Fx, Fx, Args, U64, [Newest(Str), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]) })] => {}
+# With `--json` the human text goes to stderr and stdout is the envelope; `data` is the `data` of `roc use`. Slice 299 (R-PD19): this way writes only `talon.toml`, so `header_added` is false.
+print_user! : Fx, Fx, Args, U64, [Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })] => {}
 print_user! = |fx, shown, args, now, done| match done {
-	Newest(id) => {
+	Newest(id, moved) => {
 		shown.out!("${id} is the newest\n")
+		# Slice 301 (Design Q708): an old key moves to the header also with no newer build.
+		for line in moved.lines {
+			shown.out!(line)
+		}
 		if args.json {
-			fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("id", JsonDoc.Text(id)), ("changed", JsonDoc.Flag(Bool.False))]) }))
+			fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("id", JsonDoc.Text(id)), ("changed", JsonDoc.Flag(!moved.lines.is_empty())), ("header_added", JsonDoc.Flag(moved.added))]) }))
 		}
 	}
 	Kept(_) => {
 		# As `upgrade roc` when no later nightly works (ur5-optional): the note, `nothing to change`, exit 0.
 		shown.out!("nothing to change\n")
 		if args.json {
-			fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("changed", JsonDoc.Flag(Bool.False)), ("notes", JsonDoc.Arr([]))]) }))
+			fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("changed", JsonDoc.Flag(Bool.False)), ("header_added", JsonDoc.Flag(Bool.False)), ("notes", JsonDoc.Arr([]))]) }))
 		}
 	}
 	Moved(moved) => {
@@ -129,15 +159,25 @@ print_user! = |fx, shown, args, now, done| match done {
 			Ok(text) => shown.out!("note: ${text}\n")
 			Err(None) => {}
 		}
-		shown.out!("${moved.file}\n")
-		shown.out!("  ~ [toolchain] roc: ${moved.old} -> =${moved.id}\n")
+		match moved.lines {
+			# Slice 301 (R-CH14, R-CH15): a header pin of a user channel: the lines of the header move.
+			Ok(lines) => {
+				for line in lines {
+					shown.out!(line)
+				}
+			}
+			Err(None) => {
+				shown.out!("${moved.file}\n")
+				shown.out!("  ~ [toolchain] roc: ${moved.old} -> =${moved.id}\n")
+			}
+		}
 		shown.out!("${Report.resolved_line({ at: Clock.format_utc(now), log: Err(None), probes: moved.probes })}\n")
 		if !moved.written {
 			shown.out!("dry run: nothing was written\n")
 		}
 		if args.json {
 			files = if (moved.written) [{ file: moved.file, previous: Ok(moved.old) }] else []
-			fx.out!(Out.json_ok({ command: args.typed, data: ManageUse.use_data({ id: moved.id, files, probes: moved.probes, downloads: moved.downloads, built: moved.built, notes: moved.notes }) }))
+			fx.out!(Out.json_ok({ command: args.typed, data: ManageUse.use_data_header({ id: moved.id, files, probes: moved.probes, downloads: moved.downloads, built: moved.built, notes: moved.notes }, moved.added) }))
 		}
 	}
 }

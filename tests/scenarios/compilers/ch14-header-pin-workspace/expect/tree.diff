@@ -1,0 +1,49 @@
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/ws1/apps/a/main.roc","last_use":1796472000},{"path":"$PROJECT/ws1/apps/b/main.roc","last_use":1796472000},{"path":"$PROJECT/ws2/apps/a/main.roc","last_use":1796472000},{"path":"$PROJECT/ws2/libs/l/main.roc","last_use":1796472000}]}
+--- home/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
+@@ -0,0 +1 @@
++2026-12-05T12:00:00Z
+--- home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
++++ home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
+@@ -0,0 +1 @@
++2026-12-05T12:00:00Z
+--- project/ws1/apps/a/main.roc
++++ project/ws1/apps/a/main.roc
+@@ -1,3 +1,3 @@
+-app [main!] {}
++app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
+ 
+ main! = |_args| Ok({})
+--- project/ws1/apps/b/main.roc
++++ project/ws1/apps/b/main.roc
+@@ -1,3 +1,3 @@
+-app [main!] {}
++app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
+ 
+ main! = |_args| Ok({})
+--- project/ws1/talon.toml
++++ project/ws1/talon.toml
+@@ -1,2 +1,7 @@
+ [workspace]
+ members = ["apps/*/main.roc"]
++
++[channels.reify-nightly]
++shape = "github-release"
++source = "Karakatiza666/roc-reify-nightlies"
++tag-prefix = "nightly-reify-"
+--- project/ws2/talon.toml
++++ project/ws2/talon.toml
+@@ -1,2 +1,10 @@
+ [workspace]
+ members = ["apps/a/main.roc", "libs/l/main.roc"]
++
++[toolchain]
++roc = "=reify-nightly-2026-11-30-dcc7c46"
++
++[channels.reify-nightly]
++shape = "github-release"
++source = "Karakatiza666/roc-reify-nightlies"
++tag-prefix = "nightly-reify-"

@@ -52,7 +52,7 @@ InstallFlow :: [].{
 
 	## Slice 073: what `install_with!` gives. `tools` are the rows of the tools step (`[]` for no step or no entry): `--json` puts them in `data.tools` (`ToolsPlan.with_tools`). `Report.Outcome` does not hold them.
 	## Slice 206e4 (R-SH4, R-AP30): `ran` is the run that sent a closure query (`ShareHook.ran_of`): the index notes and the send of the share queue at the end of the command. `Err(None)`: no request.
-	Done : { outcome : Report.Outcome, tools : List(ToolsStep.JsonRow), ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]) }
+	Done : { outcome : Report.Outcome, tools : List(ToolsStep.JsonRow), ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]), header_added : Bool }
 
 	## Slice 056 (R-PT5 to R-PT7, D2, D16): `install!` with the tools step. `tools` is `Ok(args)` for the commands that run it (`Resolve.install_with!`: `tln install`, `tln update`, `tln upgrade`), `Err(None)` for the other callers. The step runs after the header flow and has
 	## the phase `Install` (no names), `Frozen` (`--frozen`: after the line `the header satisfies talon.toml`). The line `nothing to change` is printed once, at the end, and only when neither the header nor the tools change (D16): while the tools step runs, the header flow gets an `Fx` that drops it.
@@ -161,18 +161,18 @@ run! = |fx, asked, tools, fresh| {
 	if request.frozen {
 		frozen!(fx, request, loaded, built, decision, plan.phase.is_ok())?
 		step = tools_after!(fx, tools, { request, loaded, phase: plan.phase, keys: plan.keys })?
-		Ok({ outcome: InstallPlan.idle(request, request.now), tools: step.rows, ran: Err(None), fell: Err(None) })
+		Ok({ outcome: InstallPlan.idle(request, request.now), tools: step.rows, ran: Err(None), fell: Err(None), header_added: Bool.False })
 	} else {
 		header = match plan.phase {
 			Ok(_) => { ..fx, out!: |text| if (text == "nothing to change\n") {} else fx.out!(text) }
 			Err(None) => fx
 		}
-		outcome = if (plan.header) resolve!(header, plan.request, loaded, built, { decision, fresh, range_note: start.range_note }).map_err(|fail| AuditResolve.explain(fail, { project: plan.request.project, loaded }))? else { outcome: InstallPlan.idle(plan.request, request.now), ran: Err(None), fell: Err(None) }
+		outcome = if (plan.header) resolve!(header, plan.request, loaded, built, { decision, fresh, range_note: start.range_note }).map_err(|fail| AuditResolve.explain(fail, { project: plan.request.project, loaded }))? else { outcome: InstallPlan.idle(plan.request, request.now), ran: Err(None), fell: Err(None), header_added: Bool.False }
 		step = tools_after!(fx, tools, { request, loaded, phase: plan.phase, keys: plan.keys })?
 		if plan.phase.is_ok() and !step.changed and !header_changed(outcome.outcome) {
 			fx.out!("nothing to change\n")
 		}
-		Ok({ outcome: outcome.outcome, tools: step.rows, ran: outcome.ran, fell: outcome.fell })
+		Ok({ outcome: outcome.outcome, tools: step.rows, ran: outcome.ran, fell: outcome.fell, header_added: outcome.header_added })
 	}
 }
 
@@ -239,7 +239,7 @@ frozen! = |fx, request, loaded, built, decision, with_tools| {
 }
 
 # `install`, `update` and `add`: the steps of the flow in the slice file.
-resolve! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, { decision : Pin.Decision, fresh : Bool, range_note : Try(Str, [None]) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]) }, Fail)
+resolve! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, { decision : Pin.Decision, fresh : Bool, range_note : Try(Str, [None]) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]), header_added : Bool }, Fail)
 resolve! = |fx, asked, loaded, built, start| {
 	decision = start.decision
 	settings = ResolveBase.settings_of(asked, loaded)
@@ -314,6 +314,7 @@ resolve! = |fx, asked, loaded, built, start| {
 		outcome: { ..outcome, notes: pin_notes.concat(notes).concat(outcome.notes) },
 		ran: ended.ran,
 		fell: ResolveBase.fell_of(ready.request),
+		header_added: ended.header_added,
 	})
 }
 
@@ -362,7 +363,7 @@ log_check! = |fx, request, loaded, scoped, edits, ran, found| {
 
 # R-AL6, R-PH13 (slice 036b): the ladder runs on the tuple of the pick. A failure of the ladder that is about the tuple (`Fail.again`) goes back to the oracle loop as a conflict, on the releases that the ladder blames (all of the tuple when it names none).
 # The next tuple is picked with the facts that the command has. The line `note: tuple dropped: ...` says it (a proposal, TW24). `seen` are the lines before the ladder that the command printed for the tuples before (Q7: a line prints once). When no other tuple exists, the failure of the command is the first failure of the ladder.
-attempts! : Fx, ResolveBase.Request, Loaded, PickFlow.Ready, { picked : ResolveBase.Picked, first : Try(Fail, [None]), seen : List(Str), downloads : U64, fresh : Bool } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]) }, Fail)
+attempts! : Fx, ResolveBase.Request, Loaded, PickFlow.Ready, { picked : ResolveBase.Picked, first : Try(Fail, [None]), seen : List(Str), downloads : U64, fresh : Bool } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), header_added : Bool }, Fail)
 attempts! = |fx, request, loaded, ready, run| {
 	picked = run.picked
 	match finish!(fx, request, loaded, picked.facts, picked.chosen, picked.moves, picked.probed, { seen: run.seen, nightly: picked.nightly, downloads: run.downloads, fresh: run.fresh, found: picked.found }) {
@@ -404,7 +405,7 @@ smoke_domain = |probed, fail| match (probed.domain, probed.listed, fail.smoke) {
 }
 
 # Q7 (slice 036b2): a line before the ladder that an earlier tuple printed (`seen`) is not printed again.
-finish! : Fx, ResolveBase.Request, Loaded, Finish, List(Pick.Chosen), List(Consent.Move), ResolveBase.Probed, { seen : List(Str), nightly : Try(Str, [None]), downloads : U64, fresh : Bool, found : List(ResolveBase.Candidates) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]) }, Fail)
+finish! : Fx, ResolveBase.Request, Loaded, Finish, List(Pick.Chosen), List(Consent.Move), ResolveBase.Probed, { seen : List(Str), nightly : Try(Str, [None]), downloads : U64, fresh : Bool, found : List(ResolveBase.Candidates) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), header_added : Bool }, Fail)
 finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 	seen = after.seen
 	scoped = facts.scoped
@@ -434,8 +435,10 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 	adds = wants.map2(want_chosen, |w, c| (w, c)).map_try(|(w, c)| InstallPlan.add_edit(loaded.members, w, c))?
 	plan = InstallPlan.fresh_plan(request, loaded, facts.prepared.rows, fresh_chosen)?
 	changes = sets.concat(adds.join_map(|a| a)).concat(plan.edits)
-	unified = NightlyFlow.unify(request, loaded.members.map(|m| { file: m.file, pin: m.locked.roc, changes: changes.any(|e| e.file == m.file) }))
-	decision = Pin.decide({
+	# Slice 301 (R-CH6, R-SO17): a fork pin of a header is the build of its channel (`ResolveBase.fork_pairs`); a failure names the pin text.
+	forks = ResolveBase.fork_pairs(loaded)
+	unified = NightlyFlow.unify(request, loaded.members.map(|m| { file: m.file, pin: m.locked.roc.map_ok(|pin| ResolveBase.fork_build(forks, pin)), changes: changes.any(|e| e.file == m.file) }))
+	decided = Pin.decide({
 		members: unified.members,
 		compiler: loaded.selected.id,
 		compiler_from: loaded.selected.from,
@@ -445,6 +448,7 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 		nightly: ResolveBase.settings_of(request, loaded).nightly,
 		no_check: request.no_check,
 	})?
+	decision = { ..decided, outside: decided.outside.map_ok(|id| ResolveBase.fork_tag(forks, id)) }
 	# Slice 039 (R-RP1): a free nightly that moved writes the new pin to each member that does not have it. Else the pin of `Pin.decide` (R-RP3).
 	# Slice 039c (R-RP4): a held move of the nightly (the row `roc` of the moves) writes the new pin with the other moves.
 	moved = match moves.find_first(|m| m.alias == "roc") {
@@ -556,12 +560,14 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 			ran: ran_done,
 		},
 	)
+	# Slice 299 (R-PD19, R-J3): the `--json` field `header_added`.
+	header_added = InstallWrite.header_added(loaded, edits, touched)
 	# Slice 218 (R-SM1): the builds of ladder step 3 go to the run for the smoke build before the send.
 	sent = ran.map_ok(|found| { ..found, built: done.built, audit, owners })
 	# The failure of a later step still has the run (`attempts!`): the notes are printed already.
 	match log_of(request) {
-		Ok(n) => Ok({ outcome: { ..outcome, at: if (facts.snapshot.is_ok()) outcome.at else LogSnapshot.at_text(n), log: Ok(n) }, ran: sent })
-		Err(None) => Ok({ outcome, ran: sent })
+		Ok(n) => Ok({ outcome: { ..outcome, at: if (facts.snapshot.is_ok()) outcome.at else LogSnapshot.at_text(n), log: Ok(n) }, ran: sent, header_added })
+		Err(None) => Ok({ outcome, ran: sent, header_added })
 	}
 }
 

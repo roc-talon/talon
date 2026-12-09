@@ -91,7 +91,7 @@ ToolFlow :: [].{
 	selected_for! = |fx, facts| {
 		env = toolchain_env(facts.env)
 		newest = if (env.is_empty() and facts.selected.is_empty()) newest_of!(fx, facts) else ""
-		path = if (env.is_empty() and facts.selected.is_empty() and newest.is_empty()) OnPath.file!(fx, facts.roots).map_ok(|found| found.id) else Err(NoCompiler)
+		path = if (env.is_empty() and facts.selected.is_empty() and newest.is_empty()) OnPath.file!(fx, facts.roots, []).map_ok(|found| found.id) else Err(NoCompiler)
 		ToolCompiler.selected_of({ env, default: if (newest.is_empty()) facts.selected else newest, path })
 	}
 

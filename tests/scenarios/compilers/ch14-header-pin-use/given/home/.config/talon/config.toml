@@ -1,0 +1,11 @@
+default-roc = "nightly-2026-10-09-258ab27"
+
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+
+[channels.mine]
+shape = "github-release"
+source = "Karakatiza666/roc-mine"
+tag-prefix = "fork-"

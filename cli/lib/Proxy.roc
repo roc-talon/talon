@@ -226,20 +226,23 @@ go! = |fx| {
 		return Err(Patched.stale_fail({ entries: loaded.patch.stale, by: Proxy }))
 	}
 	# R-SO24 case 3: the list is always read, as rank 6 can take the newest installed compiler.
-	# Slice 241 (R-CH7, R-CH13): a pin `=<user id>` or `>=<user id>` sees the installed user builds.
-	installed = if (Channel.user_range(loaded.req_text).is_ok()) Launch.toolchains_all!(fx, roots) else Launch.toolchains!(fx, roots)
+	# Slice 241 (R-CH7, R-CH13), slice 300 (R-CH5, R-CH13): the list has the installed user builds, always. A user id in `roc +<id>`, `ROC_TOOLCHAIN`, `default-roc` or a pin `=<user id>` or `>=<user id>` is then `Installed`.
+	# Rank 4 (`Pin.admits`) and rank 6 (`Pin.selectable`) never pick a user build, so a run with no user id is the same.
+	installed = Launch.toolchains_all!(fx, roots)
 	ranged_times = if (loaded.req.is_ok() and !installed.is_empty()) Base.times!(fx, roots, installed) else []
 	# Slice 269c3 (B12, R-SO24, Q269c3-3 (a)): rank 6 with no `default-roc` and 2 installed nightlies of one day reads the times too (one `read_files!`, the same place).
 	first = Base.facts({ argument: split.argument, toolchain, loaded, env_nightly: Common.nightly_of(env), installed, times: ranged_times })
 	times = if (Compiler.newest_needs_times(first)) Base.times!(fx, roots, installed) else ranged_times
 	# Slice 241 (R-CH6, R-CH11, Design Q615 item 2): the trust of the pin, before any request and before the consent. Not for `roc +<id>` or `ROC_TOOLCHAIN` (they select before the range).
+	# Slice 301 (R-CH6, R-CH11, Design Q708): a fork pin of the header is the id of its channel build, before the trust of `[toolchain] roc`. Not for `roc +<id>` or `ROC_TOOLCHAIN`.
+	pin = if (early) loaded.pin else Base.header_pin!(fx, { pin: loaded.pin, file: Base.project_files(found).first() ?? "", config: loaded.channels, project: loaded.project_channels, installed })?
 	if !early {
 		Base.pin_trust!(fx, { text: loaded.req_text, installed, times, config: loaded.channels, project: loaded.project_channels })?
 	}
 	facts = { ..first, times }
 	# Slice 277b (Q277-1 (a)): the setting `safe-roc`. An early run reads no `config.toml`, and its ranks 1 and 2 are never mapped (Q277-2 (b)).
 	safe = SafeRoc.switch({ env: SafeRoc.env_of(env), config: loaded.config_safe })
-	picked = choose!(fx, { roots, env, pin: loaded.pin, facts, safe })?
+	picked = choose!(fx, { roots, env, pin, facts, safe, channels: loaded.channels })?
 	on_path = picked.on_path
 	selected = picked.selected
 	known = installed
@@ -274,12 +277,12 @@ go! = |fx| {
 
 # Slice 277b (Q277-5 (a)): step 8 (`Base.choose!`) with the map of the setting. The map is made before the `PATH` check, so a mapped twin that is not installed asks for the `roc` on `PATH`
 # as any missing compiler does, and a `PATH` compiler (rank 7) is mapped too: the `PATH` file never runs under the setting.
-choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, safe : { on : Bool, source : SafeRoc.Source } } => Try({ selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }, Fail)
+choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, safe : { on : Bool, source : SafeRoc.Source }, channels : List(Channel.Entry) } => Try({ selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }, Fail)
 choose! = |fx, run| {
 	first = mapped_try!(fx, run.safe, run.facts.installed, Base.select({ pin: run.pin, facts: run.facts }))?
 	on_path = match first {
 		Ok(sel) if sel.state == Installed and sel.rank != Range => Err(NoCompiler)
-		_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots)
+		_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots, run.channels)
 	}
 	selected = match on_path {
 		Ok(file) => mapped_try!(fx, run.safe, run.facts.installed, Base.select({ pin: run.pin, facts: { ..run.facts, path: Ok(file.id) } }))?

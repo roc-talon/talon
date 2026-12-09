@@ -1,0 +1,17 @@
+# R-PD18 R-PD8 R-PD9 R-PD13 R-CM9 (slice 299, Design Q707): commands that only read work on a default app (no header, a top-level `main!`). Talon reads it as `app [main!] {}`: no
+# platform entry, no packages, no pin. They change no project file. lib/main.roc has no header and no `main!`: it is not a default app.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+P=$XDG_CACHE_HOME/roc/talon/projects.json
+cp main.roc $TALON_TEST_DIR/main.roc.orig
+
+# R-PD18: `tln list` gives the list of an app with no entries, exit 0. R-PD9: it records the project file in projects.json, as for an app.
+st tln list
+cmp -s main.roc $TALON_TEST_DIR/main.roc.orig && echo "main.roc is not changed"
+cat $P 2> /dev/null || echo "no projects.json"
+
+# R-PD13 R-PD18: GC keeps the entry of a default app (it is an app), and removes the entry of a file with no header and no `main!`. Both last uses are TALON_NOW, so the age does not apply.
+mkdir -p "$(dirname "$P")"
+printf '{"format":1,"projects":[{"path":"%s/lib/main.roc","last_use":1792065600},{"path":"%s/main.roc","last_use":1792065600}]}\n' "$PWD" "$PWD" > $P
+st tln cache gc
+cat $P 2> /dev/null || echo "no projects.json"
+cmp -s main.roc $TALON_TEST_DIR/main.roc.orig && echo "main.roc is not changed"

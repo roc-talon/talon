@@ -1,3 +1,4 @@
+import Channel
 import Fail
 import Ident
 import Pin
@@ -54,6 +55,8 @@ Locked := {
 	read_checked = |facts| {
 		kind = Project.check_header(facts).map_err(|fail| Header(fail))?
 		match Header.parse(facts.text) {
+			# Slice 299 (R-PD18): `check_header` accepted a text with no header only as a default app, read as `app [main!] {}`.
+			Err(NoHeader) => Ok({ kind, rows: [], roc: Err(NoPin) })
 			Ok(header) => {
 				entries = header.entries()
 				roc = match entries.find_first(|e| e.name == "roc") {
@@ -62,7 +65,8 @@ Locked := {
 						place = "${facts.path}:${line_of(facts.text, e.span.start).to_str()}"
 						# Slice 277a (F4, Q277-11 (a)): roc reads only the plain id, so a twin is never a pin.
 						if (Pin.plain_of(e.value).is_ok()) return Err(BadPin(Fail.new(Input, "${place}: the roc pin ${e.value} names a -safe build, and roc reads only the plain id. Pin ${Pin.plain_of(e.value) ?? ""}. To run the -safe build, set safe-roc = true in config.toml.")))
-						if (!Pin.is_id(e.value)) return Err(BadPin(Fail.new(Input, "${facts.path}:${line_of(facts.text, e.span.start).to_str()}: the roc pin ${e.value} is not a full compiler id")))
+						# Slice 301 (R-CH6, Design Q708): a fork pin `nightly-<name>-<date>-<sha>` is a pin too. The channel mapping (`Channel.header_channel`) gives its build.
+						if (!Pin.is_id(e.value) and Channel.fork_name(e.value).is_err()) return Err(BadPin(Fail.new(Input, "${facts.path}:${line_of(facts.text, e.span.start).to_str()}: the roc pin ${e.value} is not a full compiler id")))
 						Ok(e.value)
 					}
 					Err(_) => Err(NoPin)
@@ -71,6 +75,19 @@ Locked := {
 			}
 			Err(_) => Err(Header(Fail.new(Internal, "${facts.path}: the header changed while it was read")))
 		}
+	}
+
+	## Slice 301 (R-CH6, R-PUB4 item 13, TW24): the exit 2 text of `tln publish` for a fork pin `tag` in the header of `path` (`text` is the file, for the line of the `roc:` entry; no entry gives line 1).
+	fork_pin_text : { path : Str, text : Str, tag : Str } -> Str
+	fork_pin_text = |facts| {
+		line = match Header.parse(facts.text) {
+			Ok(header) => match header.entries().find_first(|e| e.name == "roc") {
+				Ok(e) => line_of(facts.text, e.span.start)
+				Err(_) => 1
+			}
+			Err(_) => 1
+		}
+		"${facts.path}:${line.to_str()}: the roc pin ${facts.tag} is a build of a user channel: it is local only, and the registry refuses it. A package pins a user channel in talon.toml (tln roc use)."
 	}
 
 	## The path entries of the header: the `value` of each `Path` row, in source order. The command reads the header of each of these files
@@ -89,8 +106,40 @@ Locked := {
 	## | `Add` of an alias that is in the header (or `roc`) | `<alias> is already in the header` |
 	## | A value that the span edit cannot write (`"`, `\`, `$`, a line break) | `<url> cannot be written to a header` |
 	## | A header that does not parse | The failure of `read` |
+	##
+	## Slice 299 (R-PD19, R-H1, Design Q707): when the text is a default app (`Locked.adds_header`), the edit first writes the line `app [main!] {}` and one empty line
+	## before the first byte (`Locked.with_header`), then applies the ops to that text. An edit with no ops adds no header.
 	edit : { path : Str, text : Str, ops : List(Op) } -> Try(Str, Fail)
-	edit = |facts| facts.ops.fold_try(facts.text, |text, op| apply_op(facts.path, text, op))
+	edit = |facts| {
+		start = if (Locked.adds_header({ text: facts.text, ops: facts.ops })) Locked.with_header(facts.text) else facts.text
+		facts.ops.fold_try(start, |text, op| apply_op(facts.path, text, op))
+	}
+
+	## Slice 299 (R-PD19, Design Q707): the edit of the ops adds the header `app [main!] {}`: there is at least one op, and the text has no header and is a
+	## default app (`Project.is_default_app`, R-PD18). A command uses it for the line `<path>: added the header app [main!] {}` and for the `--json` field `header_added`.
+	adds_header : { text : Str, ops : List(Op) } -> Bool
+	adds_header = |facts| {
+		no_header = match Header.parse(facts.text) {
+			Err(NoHeader) => Bool.True
+			_ => Bool.False
+		}
+		!facts.ops.is_empty() and no_header and Project.is_default_app(facts.text)
+	}
+
+	## Slice 299 (R-PD19, R-H1): the text with the line `app [main!] {}` and one empty line before its first byte. The 2 new line ends are the line end of the
+	## first line of the text: `\r\n` when it ends with `\r\n`, else `\n` (also for a text with no line end). The other bytes do not change.
+	with_header : Str -> Str
+	with_header = |text| {
+		end = match text.split_first("\n") {
+			Ok({ before, .. }) if before.ends_with("\r") => "\r\n"
+			_ => "\n"
+		}
+		"app [main!] {}${end}${end}${text}"
+	}
+
+	## Slice 299 (R-PD19, TW24 proposal of the slice): the line that names the new header of `path`, with no line end.
+	header_line : Str -> Str
+	header_line = |path| "${path}: added the header app [main!] {}"
 
 	## R-CC7: the text of each span that the ops change, cut from `text`, in the order of the ops: the value of the entry for `Set`, `Replace` and `Remove`
 	## (`""` when the entry is not there), `""` for `Add` of a new alias, the value of the `roc:` entry for `Pin` (`""` when there is none). The command

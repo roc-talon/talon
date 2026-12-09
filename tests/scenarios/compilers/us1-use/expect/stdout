@@ -35,7 +35,7 @@ last use of N: 2026-10-22T12:00:00Z, last use of O: 2026-10-22T12:00:00Z
 requests for compilers: 1, downloads: 2
 == R-J3 R-OUT4 R-U3: --json, both compilers are installed now (no download, no list request). The human text is on stderr, stdout is only the envelope.
 == tln roc use nightly-2026-10-14-38a3029 --file p2/main.roc --json
-{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p2/main.roc","previous":"nightly-2026-10-09-258ab27"}],"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
+{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p2/main.roc","previous":"nightly-2026-10-09-258ab27"}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
 exit 0
 -- compiler runs
 nightly-2026-10-09-258ab27 cwd=p2 check main.roc n=2 XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1

@@ -1,0 +1,32 @@
+== tln add acme/util@9.9.9 --no-check
+exit 2
+main.roc is not changed
+== tln add acme/util --no-check --dry-run
+check: skipped
+$PROJECT/main.roc: added the header app [main!] {}
+$PROJECT/main.roc
+  + util: acme/util 1.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+main.roc is not changed
+== tln add acme/util --no-check
+check: skipped
+$PROJECT/main.roc: added the header app [main!] {}
+$PROJECT/main.roc
+  + util: acme/util 1.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+exit 0
+no talon.toml
+== the file
+app [main!] { util: "https://github.com/acme/util/releases/download/1.1.0/FaSACze7PmHRTFb729jy9fkoZS2rNK2RretLTUpxLB51.tar.zst" }
+
+# a script with no header
+
+main! = |_args| {
+	echo!("hi\n")
+	Ok({})
+}
+json: exit 0
+"header_added":true
+app [main!] { util: "https://github.com/acme/util/releases/download/1.1.0/FaSACze7PmHRTFb729jy9fkoZS2rNK2RretLTUpxLB51.tar.zst" }

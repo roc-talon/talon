@@ -251,8 +251,12 @@ expect {
 }
 
 # R-PD8 R-TF5: the header of the project file. An app, a package and a platform header are accepted (the platform text is
-# the head of the header of basic-cli 0.25.0). A file with no header (a module, or an app with no header) is a usage
+# the head of the header of basic-cli 0.25.0). A file with no header and no top-level `main!` (a module, an empty file) is a usage
 # failure (exit 2). A header that does not parse is an input failure (exit 19) with the file and the 1-based line.
+# R-PD18 R-PD8 (slice 299, Design Q707): a file with no header and a top-level declaration `main!` is a default app. Talon reads it as an
+# app (`app [main!] {}`), so the result is `App`. Comments and other declarations before `main!` do not change this. A `main!` that is
+# only in a comment, a `main!` inside the body of another declaration (not top-level), and a `main` with no `!` do not make a default app.
+# R-PD18: a `module [...]` header with a `main!` declaration is a module, not a default app (exit 2).
 expect {
 	pf_header = "## A native platform.\nplatform \"\"\n\trequires {\n\t\tmain! : List(Str) => Try({}, [Exit(I32), ..])\n\t}\n\texposes [Cmd, Env, Path]\n\tpackages {\n\t\t# the shared types\n\t\thttp: \"https://github.com/roc-lang/http/releases/download/1.0.0/6ZUwqYhCS8PU9Mo6MF7oV82ET2o7KYb57CLKDq4cq4sS.tar.zst\",\n\t}\n\tprovides { \"roc_main\": main_for_host! }\n\thosted {\n\t\t\"hosted_cmd_run\": Host.cmd_run!,\n\t}\n"
 	check = |text| Project.check_header({ path: "/p/main.roc", text }).map_err(|f| Fail.line(f))
@@ -262,7 +266,13 @@ expect {
 		("package [Parser, Utf8] {}\n", Ok(Package)),
 		(pf_header, Ok(Platform)),
 		("module [helper]\n\nhelper = 1\n", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
-		("main! = |_| Ok({})\n", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
+		("main! = |_| Ok({})\n", Ok(App)),
+		("# a script\n\ngreeting = \"hi\"\n\nmain! = |_args| {\n\techo!(greeting)\n\tOk({})\n}\n", Ok(App)),
+		("main! : List(Str) => Try({}, _)\nmain! = |_| Ok({})\n", Ok(App)),
+		("# main! = |_| Ok({})\nhelper = 1\n", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
+		("helper = |_| {\n\tmain! = |_| Ok({})\n\tmain!\n}\n", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
+		("main = |_| Ok({})\n", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
+		("module [main!]\n\nmain! = |_| Ok({})\n", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
 		("", Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
 		("# note\n\napp [main!] { pf: oops }\nmain! = |_| Ok({})\n", Err("tln: error[input]: /p/main.roc:3: the header is not valid")),
 	]

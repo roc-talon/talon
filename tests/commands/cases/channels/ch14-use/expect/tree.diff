@@ -39,7 +39,7 @@
 +[channels.reify]
 +shape = "github-release"
 +source = "Karakatiza666/roc-reify-nightlies"
-+tag-prefix = "nightly-reify-"
++tag-prefix = "reify-"
 --- project/p2/main.roc
 +++ project/p2/main.roc
 @@ -2,7 +2,6 @@
@@ -60,7 +60,7 @@
 +[channels.reify]
 +shape = "github-release"
 +source = "Karakatiza666/roc-reify-nightlies"
-+tag-prefix = "nightly-reify-"
++tag-prefix = "reify-"
 --- project/p3/main.roc
 +++ project/p3/main.roc
 @@ -2,6 +2,7 @@
@@ -81,7 +81,7 @@
 -[channels.reify]
 -shape = "github-release"
 -source = "Karakatiza666/roc-reify-nightlies"
--tag-prefix = "nightly-reify-"
+-tag-prefix = "reify-"
 --- project/p4/talon.toml
 +++ project/p4/talon.toml
 @@ -1,5 +1,5 @@
@@ -112,7 +112,7 @@
 +[channels.reify]
 +shape = "github-release"
 +source = "Karakatiza666/roc-reify-nightlies"
-+tag-prefix = "nightly-reify-"
++tag-prefix = "reify-"
 --- project/p6/main.roc
 +++ project/p6/main.roc
 @@ -2,7 +2,6 @@
@@ -132,4 +132,4 @@
 +[channels.reify]
 +shape = "github-release"
 +source = "Karakatiza666/roc-reify-nightlies"
-+tag-prefix = "nightly-reify-"
++tag-prefix = "reify-"

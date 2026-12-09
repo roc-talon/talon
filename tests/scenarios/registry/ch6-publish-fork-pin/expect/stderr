@@ -1,0 +1,2 @@
+warning: no probe facts for 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq: run tln probe --range <bundle file> before tln publish
+tln: error[usage]: $PROJECT/p/main.roc:2: the roc pin nightly-reify-2026-11-30-dcc7c46 is a build of a user channel: it is local only, and the registry refuses it. A package pins a user channel in talon.toml (tln roc use).

@@ -1,0 +1,2 @@
+[workspace]
+members = ["apps/a/main.roc", "libs/l/main.roc"]

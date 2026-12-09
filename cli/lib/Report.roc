@@ -72,6 +72,7 @@ Report :: [].{
 	## | `probes` | `probes` (number) |
 	## | `downloads` | `downloads` (number): the compilers that this command downloaded, 1 after one download and 0 with none (slice 025, answer Q7 of the review) |
 	## | `dry_run` | `dry_run` (true or false) |
+	## | `header_added` | Slice 299: only in `install_data` (R-PD19) |
 	## | `check` | `"passed"`, `"skipped"` or null for `NotRun` |
 	## | `build` | the same. `"skipped"` for `build` has 2 reasons: `--no-check` (`check` is `"skipped"` too) and a recorded pass (`check` is `"passed"`) |
 	## | `added` | a list of `{ "alias", "name", "version" }` |
@@ -88,15 +89,32 @@ Report :: [].{
 			Ok(n) => [("log_size", Num(n.to_i64_wrap()))]
 			Err(None) => []
 		}
-		JsonDoc.Obj([("snapshot", Text(o.at))].concat(log).concat(rest_of(o)))
+		JsonDoc.Obj([("snapshot", Text(o.at))].concat(log).concat(rest_of(o, Err(None))))
 	}
 
-	# The keys of `data` after `snapshot` and `log_size`.
-	rest_of : Outcome -> List((Str, JsonDoc))
-	rest_of = |o| [
+	## Slice 299 (R-PD19, R-J3, Design Q707): `data` with the key `header_added` (true or false, the name is a TW24 proposal) after `dry_run`. `added` is true when the run added the
+	## header `app [main!] {}` to a default app (also planned, with `--dry-run`). `install`, `add`, `update` and `upgrade` use it. `verify` writes no header, so it uses `data`.
+	install_data : Outcome, Bool -> JsonDoc
+	install_data = |o, added| {
+		log = match o.log {
+			Ok(n) => [("log_size", Num(n.to_i64_wrap()))]
+			Err(None) => []
+		}
+		JsonDoc.Obj([("snapshot", Text(o.at))].concat(log).concat(rest_of(o, Ok(added))))
+	}
+
+	# The keys of `data` after `snapshot` and `log_size`. `header` is the value of `header_added`, `Err(None)` for no such key.
+	rest_of : Outcome, Try(Bool, [None]) -> List((Str, JsonDoc))
+	rest_of = |o, header| [
 		("probes", Num(o.probes.to_i64_wrap())),
 		("downloads", Num(o.downloads.to_i64_wrap())),
 		("dry_run", Flag(o.dry_run)),
+	].concat(
+		match header {
+			Ok(added) => [("header_added", Flag(added))]
+			Err(None) => []
+		},
+	).concat([
 		("check", step_doc(o.check)),
 		("build", step_doc(o.build)),
 		("added", Arr(o.added.map(entry_doc))),
@@ -124,7 +142,7 @@ Report :: [].{
 		("renamed", Arr(o.renamed.map(|r| Obj([("path", Text(r.path)), ("from", Text(r.from)), ("to", Text(r.to))])))),
 		("notes", Arr(o.notes.map(|n| Text(n)))),
 		("written", Arr(o.written.map(|w| Text(w)))),
-	]
+	])
 
 	## One entry that `tln remove` took out of a header (slice 008). `kind` is `Release` (`name` is the full name, `version` is `Ok(<version>)`), `Path` or
 	## `Foreign` (`name` is the value of the entry, `version` is `Err(None)`).

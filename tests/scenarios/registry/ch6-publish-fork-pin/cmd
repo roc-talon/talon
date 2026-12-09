@@ -1,0 +1,9 @@
+# R-CH6 R-PUB4 R-CH16 (slice 301, Design Q708 item 4): `tln publish` refuses a header with a user-channel pin. The package header of p/main.roc holds the tag text
+# nightly-reify-2026-11-30-dcc7c46 (written by hand: Talon writes a package pin in talon.toml). config.toml has the table of reify-nightly (tag-prefix nightly-reify-).
+# Talon reads the header at the API check (R-PUB4 item 13), before the token request: exit 2, the text names the pin (TW24 proposal). The registry and the token
+# endpoint are the fake server. The GitHub release read and the group read are answered; the token route and the publish route have no file, so the request log
+# shows that neither is sent.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st env ACTIONS_ID_TOKEN_REQUEST_URL="$TALON_HTTP/token?api-version=2.0" tln publish --registry $TALON_HTTP --file p/main.roc
+# The cache of the group read has the port of the server in its name: not part of the check.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

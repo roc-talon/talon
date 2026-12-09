@@ -1,0 +1,140 @@
+== tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+check: passed
+build: passed
+$PROJECT/app/talon.toml
+  + [channels.reify-nightly]
+$PROJECT/app/main.roc
+  + roc: nightly-reify-2026-11-30-dcc7c46
+the roc pin is now nightly-reify-2026-11-30-dcc7c46
+exit 0
+-- compiler runs
+nightly-2026-10-09-258ab27 cwd=app check
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+== app/main.roc
+app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
+== app/talon.toml
+[toolchain]
+nightly = true
+
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+== tln roc use nightly-2026-10-14-38a3029 --file app/main.roc
+check: passed
+build: passed
+$PROJECT/app/talon.toml
+  - [channels.reify-nightly]
+$PROJECT/app/main.roc
+  ~ roc: nightly-reify-2026-11-30-dcc7c46 -> nightly-2026-10-14-38a3029
+the roc pin is now nightly-2026-10-14-38a3029
+exit 0
+-- compiler runs
+nightly-2026-10-14-38a3029 cwd=<copy> build
+nightly-2026-10-14-38a3029 cwd=<copy> check
+reify-nightly-2026-11-30-dcc7c46 cwd=app check
+== app/main.roc
+app [main!] { roc: "nightly-2026-10-14-38a3029" }
+== app/talon.toml
+[toolchain]
+nightly = true
+== tln roc use reify-nightly-2026-11-30-dcc7c46 --file old/main.roc
+check: passed
+build: passed
+$PROJECT/old/talon.toml
+  - [toolchain] roc: =reify-nightly-2026-11-24-5e1f0a2
+$PROJECT/old/main.roc
+  + roc: nightly-reify-2026-11-30-dcc7c46
+the roc pin is now nightly-reify-2026-11-30-dcc7c46
+exit 0
+-- compiler runs
+reify-nightly-2026-11-24-5e1f0a2 cwd=old check
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+== old/main.roc
+app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
+== old/talon.toml
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+== tln roc use mine-2026-11-30-1234567 --file fork/main.roc
+check: passed
+build: passed
+$PROJECT/fork/talon.toml
+  + [toolchain] roc: =mine-2026-11-30-1234567
+  + [channels.mine]
+the roc pin is now =mine-2026-11-30-1234567 (in talon.toml)
+exit 0
+-- compiler runs
+mine-2026-11-30-1234567 cwd=<copy> build
+mine-2026-11-30-1234567 cwd=<copy> check
+nightly-2026-10-09-258ab27 cwd=fork check
+== fork/main.roc
+app [main!] {}
+== fork/talon.toml
+[toolchain]
+roc = "=mine-2026-11-30-1234567"
+
+[channels.mine]
+shape = "github-release"
+source = "Karakatiza666/roc-mine"
+tag-prefix = "fork-"
+== tln roc use reify-nightly-2026-11-30-dcc7c46 --file pkg/main.roc
+check: passed
+$PROJECT/pkg/talon.toml
+  + [toolchain] roc: =reify-nightly-2026-11-30-dcc7c46
+  + [channels.reify-nightly]
+the roc pin is now =reify-nightly-2026-11-30-dcc7c46 (in talon.toml)
+exit 0
+-- compiler runs
+nightly-2026-10-09-258ab27 cwd=pkg check
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+== pkg/main.roc
+package [Lib] {}
+== pkg/talon.toml
+[toolchain]
+roc = "=reify-nightly-2026-11-30-dcc7c46"
+
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+== tln roc use reify-nightly-2026-11-30-dcc7c46 --file dflt/main.roc
+check: passed
+build: passed
+$PROJECT/dflt/talon.toml
+  + [channels.reify-nightly]
+$PROJECT/dflt/main.roc: added the header app [main!] {}
+$PROJECT/dflt/main.roc
+  + roc: nightly-reify-2026-11-30-dcc7c46
+the roc pin is now nightly-reify-2026-11-30-dcc7c46
+exit 0
+-- compiler runs
+nightly-2026-10-09-258ab27 cwd=dflt check
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
+reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+== dflt/main.roc
+app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
+== dflt/talon.toml
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+== tln roc use nightly-2026-10-14-38a3029 --file bare/main.roc
+check: passed
+build: passed
+$PROJECT/bare/talon.toml
+  - [channels.reify-nightly]
+$PROJECT/bare/main.roc
+  ~ roc: nightly-reify-2026-11-30-dcc7c46 -> nightly-2026-10-14-38a3029
+the roc pin is now nightly-2026-10-14-38a3029
+exit 0
+-- compiler runs
+nightly-2026-10-14-38a3029 cwd=<copy> build
+nightly-2026-10-14-38a3029 cwd=<copy> check
+reify-nightly-2026-11-30-dcc7c46 cwd=bare check
+== bare/main.roc
+app [main!] { roc: "nightly-2026-10-14-38a3029" }
+bare/talon.toml stays: 0 bytes

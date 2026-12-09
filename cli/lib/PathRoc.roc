@@ -12,6 +12,7 @@
 ## The launcher test (R-SO9): a file of `found` is the launcher when its size is the size of `exe` and its sha256 is the sha256 of `exe`. The first file that is not the launcher is
 ## the compiler of rank 7. A file with another size than `exe` is not hashed (it cannot be equal). Each file is hashed once: a row of the cache is valid when `path`, `size` and `mtime`
 ## are all equal to the file. `roc version` runs once for each binary, on the first file that is not the launcher, and the id stays in the row.
+import Channel
 import Compiler
 import JsonDoc
 
@@ -239,7 +240,8 @@ upsert = |entries, file, change| {
 # R-SO10, R-SO11: a local build is no compiler for rank 7.
 usable : [NotRun, NoId, Id(Str)] -> Try(Str, [NoCompiler])
 usable = |id| match id {
-	Id(text) => if (Compiler.kind(text) == Local) Err(NoCompiler) else Ok(text)
+	# Slice 301 (R-SO10, Design Q708 item 5): a fork tag goes on: `OnPath.file!` maps it by the tables of `config.toml` (`Channel.path_build`).
+	Id(text) => if (Compiler.kind(text) == Local and Channel.fork_name(text).is_err()) Err(NoCompiler) else Ok(text)
 	_ => Err(NoCompiler)
 }
 

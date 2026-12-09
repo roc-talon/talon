@@ -6,7 +6,7 @@ $PROJECT/p1/main.roc
 the roc pin is now nightly-2026-10-14-38a3029
 exit 0
 == roc use nightly-2026-10-14-38a3029 --file p3/main.roc --json
-{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p3/main.roc","previous":"nightly-2026-10-09-258ab27"}],"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
+{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p3/main.roc","previous":"nightly-2026-10-09-258ab27"}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
 exit 0
 == roc use nightly-2026-10-14-38a3029 --file p4/main.roc
 check: passed
@@ -72,7 +72,7 @@ exit 0
 == env:TALON_AUTO_INSTALL=no env:HOME={w}/home9 roc use nightly-2026-10-14-38a3029 --file p17/main.roc
 exit 13
 == env:CI=true env:HOME={w}/home7 roc use nightly-2026-10-14-38a3029 --file p18/main.roc --allow-downloads --json
-{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p18/main.roc","previous":"nightly-2026-10-09-258ab27"}],"probes":2,"downloads":1,"check":"passed","build":null,"notes":[]},"error":null}
+{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p18/main.roc","previous":"nightly-2026-10-09-258ab27"}],"header_added":false,"probes":2,"downloads":1,"check":"passed","build":null,"notes":[]},"error":null}
 exit 0
 == env:HOME={w}/home10 env:ROC_TOOLCHAIN=nightly-2026-10-14-38a3029 roc use nightly-2026-10-14-38a3029 --file p19/main.roc
 check: passed
@@ -116,7 +116,7 @@ $PROJECT/p25/main.roc
 the roc pin is now nightly-2026-10-14-38a3029
 exit 0
 == env:ROC_TOOLCHAIN=nightly-2026-October-14-38a3029 roc use nightly-2026-10-14-38a3029 --file p26/main.roc --json
-{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p26/main.roc","previous":null}],"probes":3,"downloads":0,"check":"passed","build":"passed","notes":["ROC_TOOLCHAIN is nightly-2026-October-14-38a3029. It has a higher priority than the new pin nightly-2026-10-14-38a3029, so it still selects the compiler. The pin is used when ROC_TOOLCHAIN is not set."]},"error":null}
+{"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-2026-10-14-38a3029","files":[{"path":"$PROJECT/p26/main.roc","previous":null}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":["ROC_TOOLCHAIN is nightly-2026-October-14-38a3029. It has a higher priority than the new pin nightly-2026-10-14-38a3029, so it still selects the compiler. The pin is used when ROC_TOOLCHAIN is not set."]},"error":null}
 exit 0
 == env:ROC_TOOLCHAIN=nightly-2026-10-09-258ab27 roc use nightly-2026-10-14-38a3029 --file p23/main.roc
 the roc pin is already nightly-2026-10-14-38a3029 in every member. Nothing was written.

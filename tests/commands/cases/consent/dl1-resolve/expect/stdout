@@ -79,7 +79,7 @@ $PROJECT/u16/main.roc
 resolved at 2026-10-22T12:00:00Z, 6 probes
 exit 0
 == env:CI=true update json --file u17/main.roc --allow-downloads --json
-{"schema":1,"command":"update","ok":true,"data":{"snapshot":"2026-10-22T12:00:00Z","probes":6,"downloads":1,"dry_run":false,"check":"passed","build":"passed","added":[],"moved":[{"alias":"json","from":{"name":"acme/json","version":"2.0.0"},"to":{"name":"acme/json","version":"2.2.0"}}],"kept":[],"pinned":null,"toml":[],"renamed":[],"notes":[],"written":["$PROJECT/u17/main.roc"]},"error":null}
+{"schema":1,"command":"update","ok":true,"data":{"snapshot":"2026-10-22T12:00:00Z","probes":6,"downloads":1,"dry_run":false,"header_added":false,"check":"passed","build":"passed","added":[],"moved":[{"alias":"json","from":{"name":"acme/json","version":"2.0.0"},"to":{"name":"acme/json","version":"2.2.0"}}],"kept":[],"pinned":null,"toml":[],"renamed":[],"notes":[],"written":["$PROJECT/u17/main.roc"]},"error":null}
 exit 0
 == env:CI=true env:TALON_AUTO_INSTALL=yes add acme/json@^2.1 --file u18/main.roc
 check: passed

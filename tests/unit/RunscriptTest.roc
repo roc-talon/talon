@@ -430,11 +430,11 @@ expect {
 		and edges_view([nd("a", ["m.roc"], "[run]\nafter = [\"../nope\"]\n"), nd("b", ["m.roc"], "")], []) == Err("19 /r/w/a/talon.toml: run.after names '../nope', which is not a node of the workspace (a directory with a talon.toml and a member file)")
 		and edges_view([nd("a", ["m.roc"], "[run]\nafter = [\"..\"]\n")], []) == Err("19 /r/w/a/talon.toml: run.after names '..', which is not a node of the workspace (a directory with a talon.toml and a member file)")
 		and edges_view([nd("a", ["m.roc"], "[run]\nafter = [\"../b\"]\n"), nd("b", ["m.roc"], "")], [("a/m.roc", hdr(["x: \"../b/m.roc\""]))]) == Ok("a -path-> b, a -after-> b")
-		and edges_view([nd("a", ["m.roc"], "")], [("a/m.roc", "main! = |_args| Ok({})\n")]) == Err("2 /r/w/a/m.roc has no app, package or platform header")
+		and edges_view([nd("a", ["m.roc"], "")], [("a/m.roc", "helper = 1\n")]) == Err("2 /r/w/a/m.roc has no app, package or platform header")
 		and edges_view([nd("a", ["m.roc"], "")], [("a/m.roc", "app [main!] {\n\tpf: platform\n")]) == Err("2 /r/w/a/m.roc:3: the header is not valid")
 		and edges_view([nd("a", ["m.roc"], ""), nd("b", ["m.roc"], "")], [("a/m.roc", hdr(["u: \"../b/Util.roc\""]))]) == Ok("a -path-> b")
 		and edges_view([nd("a", ["m.roc"], ""), nd("b", ["m.roc"], "")], [("a/m.roc", hdr(["u: \"../b/sub/x.roc\""]))]) == Ok("")
-		and edges_view([nd("a", ["m.roc"], "[run]\nafter = [\"../nope\"]\n")], [("a/m.roc", "main! = |_args| Ok({})\n")]) == Err("2 /r/w/a/m.roc has no app, package or platform header")
+		and edges_view([nd("a", ["m.roc"], "[run]\nafter = [\"../nope\"]\n")], [("a/m.roc", "helper = 1\n")]) == Err("2 /r/w/a/m.roc has no app, package or platform header")
 		and RunEach.header_paths(nodes) == ["/r/w/libs/core/main.roc", "/r/w/workers/api/extra.roc", "/r/w/workers/api/main.roc", "/r/w/workers/ledger/main.roc", "/r/w/workers/web/main.roc"]
 }
 

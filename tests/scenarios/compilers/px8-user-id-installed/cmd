@@ -1,0 +1,18 @@
+# R-CH5 R-PX2 R-PX4 (slice 300, bug: the proxy refused an installed user-channel compiler): the id of an installed user-channel build is the value of default-roc, of `roc +<id>` and of ROC_TOOLCHAIN. The directory has no project pin on a user id. The proxy runs the build, with no consent error.
+# R-SO9: the PATH roc is rank 7, and it is read only when no higher rank selects a compiler. The build is installed, so there is no roc call (no expect/roc.log).
+# The channel table is in config.toml. The fake compiler prints its id, its arguments and the variables of the proxy.
+TLN=$(command -v tln)
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/$ID/roc
+mkdir -p $D/launch
+cp "$TLN" $D/launch/roc
+L=$D/launch/roc
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+echo "== R-CH5: the id is the global default (default-roc)."
+st $L version
+echo "== R-CH5: the id is the argument of roc +<id>."
+st $L +$ID version
+echo "== R-CH5: the id is ROC_TOOLCHAIN."
+st env ROC_TOOLCHAIN=$ID $L version

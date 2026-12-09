@@ -1,3 +1,4 @@
+import Channel
 import Fx
 import PathRoc
 import Roots
@@ -8,8 +9,9 @@ OnPath :: [].{
 
 	## Slice 023: the id of the `roc` on `PATH` and the path of its file, as `PATH` wrote it. The loop does what `PathRoc.step` says. The cache `path-roc.json` is read when a `roc` file is on `PATH`,
 	## and written when `PathRoc.save` says so (R-CC1, no lock: D7). A hash that fails ends the walk with no compiler. A job that cannot start leaves no row (N6).
-	file! : Fx, Roots => Try({ id : Str, path : Str }, [NoCompiler])
-	file! = |fx, roots| {
+	## Slice 301 (R-SO10, R-SO11): `config` are the channel tables of `config.toml`. A fork tag is the build of the channel of its tag-prefix, else no compiler (`Channel.path_build`).
+	file! : Fx, Roots, List(Channel.Entry) => Try({ id : Str, path : Str }, [NoCompiler])
+	file! = |fx, roots, config| {
 		facts = fx.path_roc!()
 		if (facts.found.is_empty()) return Err(NoCompiler)
 		cache = Roots.item(roots, PathRocJson)
@@ -67,7 +69,10 @@ OnPath :: [].{
 			}
 			Skip => {}
 		}
-		$result
+		match $result {
+			Ok(found) => Channel.path_build(found.id, config).map_ok(|id| { ..found, id })
+			Err(e) => Err(e)
+		}
 	}
 }
 

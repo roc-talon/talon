@@ -48,6 +48,10 @@ InstallWrite :: [].{
 		header_files = loaded.members.keep_if(|m| edits.any(|e| e.file == m.file)).map(|m| m.file)
 		for path in header_files {
 			if touched.contains(path) {
+				# Slice 299 (R-PD19): the line of the new header comes before the lines of the file, also with `--dry-run`.
+				if InstallWrite.adds_header(loaded, edits, path) {
+					fx.out!("${Locked.header_line(path)}\n")
+				}
 				fx.out!("${path}\n")
 				for e in edits.keep_if(|e| e.file == path) {
 					fx.out!("  ${e.line}\n")
@@ -69,6 +73,14 @@ InstallWrite :: [].{
 			}
 		}
 	}
+
+	## Slice 299 (R-PD19, Design Q707): the edits of `path` add the header `app [main!] {}` to its text of the first read (`Locked.adds_header`).
+	adds_header : Loaded, List(Edit), Str -> Bool
+	adds_header = |loaded, edits, path| Locked.adds_header({ text: ResolveBase.loaded_text(loaded, path), ops: edits.keep_if(|e| e.file == path).map(|e| e.op) })
+
+	## Slice 299 (R-PD19, R-J3): the `--json` field `header_added`: the edits of a file in `touched` (written, or planned with `--dry-run`) add the header.
+	header_added : Loaded, List(Edit), List(Str) -> Bool
+	header_added = |loaded, edits, touched| touched.any(|path| InstallWrite.adds_header(loaded, edits, path))
 
 	# R-SP16, R-SP17, R-SP26, R-NI3: the report of the moves on stderr, then the prompt. It is the last step before the write. `--dry-run` asks nothing. No: exit 13.
 	confirm_moves! : Fx, ResolveBase.Request, List(Consent.Move) => Try({}, Fail)

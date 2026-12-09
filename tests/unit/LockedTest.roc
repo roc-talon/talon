@@ -36,7 +36,7 @@ shown_row = |row| {
 
 # R-H4 R-H7 R-H8 R-PD8 R-TF5 R-C4: the header as the lock. The rows are the entries of the dependency record, in source order, with no `roc:` entry (it is the pin). A row is a release
 # (`Ident.of_url`), a path (no `://`: R-H7, the command reads that header later), or foreign (a URL that Talon cannot identify: R-H4). A package header is read as an app header is (R-H8).
-# A platform header gives its `packages` record. No header is a usage failure and a header that does not parse is an input failure with the line (as `Project.check_header`).
+# A platform header gives its `packages` record. No header (and no top-level `main!`: slice 299, R-PD8) is a usage failure and a header that does not parse is an input failure with the line (as `Project.check_header`).
 expect {
 	read_app = Locked.read({ path: "/p/main.roc", text: app_text })
 	app_view = match read_app {
@@ -74,7 +74,7 @@ expect {
 	plat_want = Ok((Platform, [("json", json1, Bool.False, "release someone/roc-json 2.1.0 2")]))
 	dbg plat_view
 
-	none_view = match Locked.read({ path: "/p/x.roc", text: "main! = |_| Ok({})\n" }) {
+	none_view = match Locked.read({ path: "/p/x.roc", text: "helper = |_| Ok({})\n" }) {
 		Ok(_) => "ok"
 		Err(e) => e.line()
 	}
@@ -84,6 +84,38 @@ expect {
 	}
 	dbg [none_view, bad_view]
 	app_view == app_want and pkg_view == pkg_want and plat_view == plat_want and none_view == "tln: error[usage]: /p/x.roc has no app, package or platform header" and bad_view == "tln: error[input]: /p/y.roc:3: the header is not valid"
+}
+
+# R-PD18 R-PD19 R-H1 R-PD8 (slice 299, Design Q707): a default app (no header, a top-level `main!`). `read` gives it as the app `app [main!] {}`: kind `App`, no rows, no pin.
+# An edit with ops first writes the line `app [main!] {}` and one empty line before the first byte of the file, then applies the ops to that text. So the result is equal to
+# the edit of the text with that line already in it, and the other bytes of the file do not change. The list is always `[main!]`. An edit with no ops writes no header
+# entry, so it adds no header: the text does not change. A file with no header and no `main!` stays a usage failure, also for `edit`.
+# R-PD19: the 2 new line ends are the line end of the first line of the file: CRLF when it ends with `\r\n`, else LF. A file with no line end gets LF.
+expect {
+	body = "# a script\n\nmain! = |_args| {\n\techo!(\"hi\")\n\tOk({})\n}\n"
+	with_header = "app [main!] {}\n\n${body}"
+	body_crlf = body.replace_each("\n", "\r\n")
+	no_end = "main! = |_args| Ok({})"
+	edit = |text, ops| Locked.edit({ path: "/p/main.roc", text, ops }).map_err(|e| e.line())
+	read_view = match Locked.read({ path: "/p/main.roc", text: body }) {
+		Ok(l) => Ok((l.kind, l.rows.map(shown_row), l.roc))
+		Err(e) => Err(e.line())
+	}
+	read_want = Ok((App, [], Err(NoPin)))
+	add = [Add({ alias: "http", url: http1, is_platform: Bool.False })]
+	rows = [
+		("add: the exact bytes", edit(body, add), Ok("app [main!] { http: \"${http1}\" }\n\n${body}")),
+		("add: as the edit of the text with the header line", edit(body, add), edit(with_header, add)),
+		("pin: as the edit of the text with the header line", edit(body, [Pin(n2)]), edit(with_header, [Pin(n2)])),
+		("add and pin: as the edit of the text with the header line", edit(body, [Add({ alias: "json", url: json1, is_platform: Bool.False }), Pin(n2)]), edit(with_header, [Add({ alias: "json", url: json1, is_platform: Bool.False }), Pin(n2)])),
+		("a CRLF file: the 2 new line ends are CRLF", edit(body_crlf, add), Ok("app [main!] { http: \"${http1}\" }\r\n\r\n${body_crlf}")),
+		("a file with no line end: the 2 new line ends are LF", edit(no_end, add), Ok("app [main!] { http: \"${http1}\" }\n\n${no_end}")),
+		("no ops: no header is added", edit(body, []), Ok(body)),
+		("no header and no main!: a usage failure", edit("helper = 1\n", add), Err("tln: error[usage]: /p/main.roc has no app, package or platform header")),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg (read_view, bad)
+	read_view == read_want and bad == []
 }
 
 # R-H1 R-H2 R-H3 R-H4 R-H6 R-H8 R-H9 R-RP3 R-CC7 R-RV5: the span edits. Each edit changes only its own bytes: comments, order, tabs, spaces inside an entry, the keyword `platform`, the line ends and the file

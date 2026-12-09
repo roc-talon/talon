@@ -343,7 +343,7 @@ program_of! = |fx, facts| match facts.unbundler {
 	Program(roc) => Ok(roc)
 	Choose({ selected, none }) => {
 		installed = Launch.toolchains!(fx, facts.roots)
-		path = if (installed.any(Pin.selectable)) Err(NoCompiler) else OnPath.file!(fx, facts.roots)
+		path = if (installed.any(Pin.selectable)) Err(NoCompiler) else OnPath.file!(fx, facts.roots, [])
 		# Slice 269c3 (B12, Q269c3-3 (a)): the times only for 2 installed nightlies of one day, and only when the selected compiler is not installed (row 1 needs no order).
 		times = if (installed.contains(selected)) [] else Launch.newest_times!(fx, facts.roots, installed)
 		match Fetch.unbundler({ selected, installed, path, times }) {

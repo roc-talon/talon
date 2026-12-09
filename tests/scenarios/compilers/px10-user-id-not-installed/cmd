@@ -1,0 +1,8 @@
+# R-CH5 R-PX4 (slice 300, control): the id of a user channel that is NOT installed (the dir is not in toolchains/) still gives the stop: exit 13, no compiler runs. This case is green now and must stay green after the fix.
+TLN=$(command -v tln)
+D=$TALON_TEST_DIR
+mkdir -p $D/launch
+cp "$TLN" $D/launch/roc
+L=$D/launch/roc
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st $L version

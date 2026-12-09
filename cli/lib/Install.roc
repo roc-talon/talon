@@ -77,15 +77,16 @@ Install :: [].{
 	begin! = |fx, args| Install.begin_toml!(fx, args).map_ok(|got| got.start)
 
 	## Slice 086: `begin!` and the text of the `talon.toml` of the project (`Project.find_text!`, no new call).
-	begin_toml! : Fx, Args => Try({ start : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, toml : Try(Str, [NoToml]) }, Fail)
+	## Slice 301 (R-CH6, R-CH14): `source` is the text of the project file (`Project.find_source!`, no new call), for a fork pin in its header (`tln upgrade roc`).
+	begin_toml! : Fx, Args => Try({ start : { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, toml : Try(Str, [NoToml]), source : Try(Str, [None]) }, Fail)
 	begin_toml! = |fx, args| {
 		got = Install.begin_loose!(fx, args)?
 		found = got.found?
-		Ok({ start: { env: got.env, roots: got.roots, net: got.net, now: got.now, real: got.real, cwd: got.cwd, project: found.project }, toml: found.text })
+		Ok({ start: { env: got.env, roots: got.roots, net: got.net, now: got.now, real: got.real, cwd: got.cwd, project: found.project }, toml: found.text, source: found.source })
 	}
 
 	## Slice 056 (Q3 of the review): the calls of `begin!`, but a failure of the search for the project file is the field `project`, not the failure of the run (`add --tool` makes `talon.toml` in `cwd` when `ToolsPlan.no_project` is true for it). `cwd` is the answer of the one `cwd!` call.
-	begin_loose! : Fx, Args => Try({ env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Try(Project, Fail), found : Try({ project : Project, text : Try(Str, [NoToml]) }, Fail) }, Fail)
+	begin_loose! : Fx, Args => Try({ env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Try(Project, Fail), found : Try({ project : Project, text : Try(Str, [NoToml]), source : Try(Str, [None]) }, Fail) }, Fail)
 	begin_loose! = |fx, args| {
 		env = fx.env_all!()
 		roots = Roots.of_run!(fx, env)?
@@ -97,7 +98,7 @@ Install :: [].{
 			Err(_) => ""
 		}
 		cwd = fx.cwd!()
-		found = Project.find_text!(fx, { start: cwd, file: args.file, home })
+		found = Project.find_source!(fx, { start: cwd, file: args.file, home })
 		Ok({ env, roots, net, now, real: times.real, cwd, project: found.map_ok(|f| f.project), found })
 	}
 
@@ -133,7 +134,7 @@ Install :: [].{
 
 	## Slice 023: `on_path!` with the path of the compiler file (rank 7, R-SO9), as `PATH` wrote it. The proxy runs this file (R-PX2). The calls are those of `on_path!`. Not for `--frozen`.
 	on_path_file! : Fx, Roots => Try({ id : Str, path : Str }, [NoCompiler])
-	on_path_file! = |fx, roots| OnPath.file!(fx, roots)
+	on_path_file! = |fx, roots| OnPath.file!(fx, roots, [])
 
 	# Step 7, R-SO22: the `roc` on `PATH` (not for `--frozen`). `ROC_TOOLCHAIN` is read apart (`Compiler.toolchain_of`, no `Fx` call) and needs no installed compiler here:
 	# the first probe checks it (`Compiler.require`).
@@ -203,7 +204,7 @@ print! = |fx, shown, args, opts, done| {
 		shown.out!("dry run: nothing was written\n")
 	}
 	if args.json {
-		fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.data(outcome), rows: done.tools }), done.ran), done.fell) }))
+		fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.install_data(outcome, done.header_added), rows: done.tools }), done.ran), done.fell) }))
 	}
 	# Slice 289 (R-SY1, R-SY29, R-SY30): `snatch` names each new or moved entry by its alias, as the last lines.
 	if Bird.themed(args) {

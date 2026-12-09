@@ -2,6 +2,7 @@ import records.Index as WireIndex
 import records.Release
 import Args
 import Bird
+import Channel
 import Common
 import Compiler
 import Db
@@ -16,6 +17,7 @@ import Install
 import Item
 import JsonDoc
 import Launch
+import Locked
 import Net
 import Nightlies
 import Pin
@@ -146,7 +148,7 @@ one! = |fx, args, facts| {
 		Err(Foreign) => return Err(Fail.new(Internal, "the asset URL ${url} is not a package URL"))
 	}
 	found = facts!(fx, { roots: facts.roots, run, listed: facts.listed }, hash)?
-	check!(fx, args, { roots: facts.roots, origin: run.origin, setting: run.setting, url })
+	check!(fx, args, { roots: facts.roots, origin: run.origin, setting: run.setting, url })?
 	token = match facts.token {
 		Ok(t) => t
 		Err(None) => token!(fx, run)?
@@ -237,9 +239,10 @@ twin_tags! = |fx, run, roots| {
 }
 
 # Step 5b (slice 222): the API check. It never stops and never changes the exit code (R-PU39). Notes and the warning go to stderr.
-check! : Fx, Args, { roots : Roots, origin : Str, setting : Str, url : Str } => {}
+# Slice 301 (R-CH6, R-PUB4 item 13, Design Q708): the one stop of the check: a user-channel pin in the header of the project file (exit 2, before the token request).
+check! : Fx, Args, { roots : Roots, origin : Str, setting : Str, url : Str } => Try({}, Fail)
 check! = |fx, args, run| match Ident.of_url(run.url) {
-	Err(Foreign) => {}
+	Err(Foreign) => Ok({})
 	Ok(ident) => {
 		form = ident.group.form
 		match group!(fx, run, form) {
@@ -248,7 +251,8 @@ check! = |fx, args, run| match Ident.of_url(run.url) {
 				Err(NoPrevious) => fx.err!("note: ${PublishCheck.first_note({ form, version: ident.version })}\n")
 				Ok(prev) => match bump!(fx, args, { old: prev.url, version: ident.version, roots: run.roots }) {
 					Err(why) => fx.err!("note: ${PublishCheck.unavailable({ reason: why })}\n")
-					Ok(done) => match PublishCheck.report({ verdict: done.verdict, old: prev.version, version: ident.version, timeout: done.timeout }) {
+					Ok(ForkPin(fail)) => return Err(fail)
+					Ok(Ran(done)) => match PublishCheck.report({ verdict: done.verdict, old: prev.version, version: ident.version, timeout: done.timeout }) {
 						Err(Silent) => {}
 						Ok(line) => match line.kind {
 							Warning => fx.err!("warning: ${line.text}\n")
@@ -258,6 +262,7 @@ check! = |fx, args, run| match Ident.of_url(run.url) {
 				}
 			}
 		}
+		Ok({})
 	}
 }
 
@@ -282,10 +287,22 @@ group! = |fx, run, form| {
 
 # Step 5b (c) to (e): the project file, the compiler of `tln probe` (`Install.begin!`, `Install.compiler!`, `ResolveLoad.prepared!`, `ResolveBase.check_pin`, `HeldRoc.held!`), one `roc bump` probe. `Err(reason)` is a reason of `PublishCheck.unavailable`.
 # A pin that is not installed is an optional download: `Start.run!` only with `--probe-downloads` or `--yes` (Q523). `publish` never prompts. No `Known.record!`: `publish` does not write `projects.json`.
-bump! : Fx, Args, { old : Str, version : Str, roots : Roots } => Try({ verdict : PublishCheck.Verdict, timeout : U64 }, Str)
+bump! : Fx, Args, { old : Str, version : Str, roots : Roots } => Try([Ran({ verdict : PublishCheck.Verdict, timeout : U64 }), ForkPin(Fail)], Str)
 bump! = |fx, args, run| {
-	start = Install.begin!(fx, args).map_err(|_| "no project file")?
+	begun = Install.begin_toml!(fx, args).map_err(|_| "no project file")?
+	start = begun.start
 	file = start.project.file.map_err(|_| "no project file")?
+	# Slice 301 (R-CH6, R-PUB4 item 13, Design Q708): a fork pin `nightly-<name>-<date>-<sha>` in the header of the project file stops the publish, before the compiler and the token (the text of the file is from the search, no new call).
+	match begun.source {
+		Ok(text) => match Locked.read({ path: file, text }) {
+			Ok(locked) => match locked.roc {
+				Ok(tag) if Channel.fork_name(tag).is_ok() => return Ok(ForkPin(Fail.new(Usage, Locked.fork_pin_text({ path: file, text, tag }))))
+				_ => {}
+			}
+			Err(_) => {}
+		}
+		Err(None) => {}
+	}
 	toolchain = Compiler.toolchain_of(start.env).map_err(|fail| first_line(fail.message))?
 	compiler = Install.compiler!(fx, start.roots, Bool.False)
 	wanted = args.yes or args.options.any(|(name, _)| name == "--probe-downloads")
@@ -326,7 +343,7 @@ bump! = |fx, args, run| {
 		weight: Probe.weight(Check),
 	}
 	match UnitFlow.probes!(fx, { roots: request.roots, now: request.now, pool: probe.slots, started, base: started, specs: [spec] }) {
-		[output] => Ok({ verdict: PublishCheck.verdict({ ended: output.ended, stdout: output.stdout, stderr: output.stderr }), timeout: probe.timeout })
+		[output] => Ok(Ran({ verdict: PublishCheck.verdict({ ended: output.ended, stdout: output.stdout, stderr: output.stderr }), timeout: probe.timeout }))
 		_ => Err("the probes gave no result")
 	}
 }

@@ -10,6 +10,7 @@ import Item
 import Gc
 import IndexQuery
 import Known
+import Locked
 import Net
 import Manage
 import Out
@@ -23,6 +24,7 @@ import Text
 import ToolsHeld
 import Trash
 import XCache
+import toml.Toml
 
 ## `tln cache gc` (slice 028 part 1, CLI 6.3, R-GC5, R-GC6, R-GC9, R-GC11, R-CC2, R-CC10, R-PD12, R-PD13). Direct style over `Fx` (TESTING.md 2.2 part C): `Gc` decides, this module orders the calls.
 ## `Run.tln!` calls `run!` for the command `["cache", "gc"]`. Slice 028b adds the new `Fx` call `tree_info!` and the steps 5b, 6b, 8 (more decisions) and 10 (more paths): the L2 cases `gc/gc1-select` and `gc/gc3-caches` and the L3 case `cache/gc1-real` fix them. The calls, in order (the L2 cases `gc/gc1-select` and `gc/gc2-busy` and the L3 case `cache/gc1-real` fix them):
@@ -113,7 +115,7 @@ work! = |fx, roots, clocks, plan, registry| {
 	known = known_projects!(fx, roots, { now: clocks.now, age })?
 	protected = protect!(fx, roots, { live: known.live, entries })
 	projects = known.live.map(|project| project.path)
-	pinned = toml_pins!(fx, registry.home, known.live)
+	pinned = toml_pins!(fx, registry.home, known.live).concat(header_pins!(fx, registry.home, known.live, config.channels))
 	paths = ids.join_map(|id| [Roots.item(roots, ToolchainMeta(id)), Roots.item(roots, ToolchainLastUse(id))])
 	reads = if (ids.is_empty()) [] else fx.read_files!(paths)
 	found = Manage.found_of(ids, reads)
@@ -247,6 +249,44 @@ toml_pins! = |fx, home, live| {
 			Err(_) => Err(None)
 		},
 	)
+}
+
+# Slice 301 (R-CH17, R-PD12, Design Q708): the user-channel builds that the header pins of the live projects keep. A fork pin maps by its tag-prefix: the tables of the root `talon.toml` of the project first, then those of `config.toml`.
+# A pin with no table prints one warning and keeps nothing. GC does not stop on one project.
+header_pins! : Fx, Str, List(Gc.Project), List(Channel.Entry) => List(Str)
+header_pins! = |fx, home, live, config| {
+	var $ids = []
+	for project in live {
+		tag = match project.text {
+			Ok(text) => match Locked.read({ path: project.path, text }) {
+				Ok(locked) => match locked.roc {
+					Ok(pin) if Channel.fork_name(pin).is_ok() => Ok(pin)
+					_ => Err(None)
+				}
+				Err(_) => Err(None)
+			}
+			Err(_) => Err(None)
+		}
+		match tag {
+			Ok(pin) => {
+				tables = match RocInstall.root_toml!(fx, { start: Text.dir_of(project.path), home }) {
+					Ok(found) => match Toml.parse(found.text) {
+						Ok(doc) => Channel.entries(Channel.read(doc, found.text).tables)
+						Err(_) => []
+					}
+					Err(NoProject) => []
+				}
+				kept = Channel.gc_pin({ path: project.path, tag: pin, config, project: tables })
+				match kept.warning {
+					Ok(text) => fx.err!("warning: ${text}\n")
+					Err(None) => {}
+				}
+				$ids = $ids.concat(kept.ids)
+			}
+			Err(None) => {}
+		}
+	}
+	$ids
 }
 
 # Step 9, R-CC10: each compiler under its own lock with `NoWait`. A busy lock skips it. The result lists are in the order of `ids`.

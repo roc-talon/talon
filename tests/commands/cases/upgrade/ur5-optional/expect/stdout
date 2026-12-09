@@ -44,7 +44,7 @@ nothing to change
 dry run: nothing was written
 exit 0
 == env:CI=true env:HOME={w}/home10 upgrade roc --probe-downloads --json --file p10/main.roc
-{"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":7,"downloads":1,"dry_run":false,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-11-1f1f1f1","toml":[],"renamed":[],"notes":["roc nightly-2026-10-12-2a2a2a2 is not used, nightly-2026-10-11-1f1f1f1 is chosen: jx 1.0.0 fails the unit check on nightly-2026-10-12-2a2a2a2"],"written":["$PROJECT/p10/main.roc"]},"error":null}
+{"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":7,"downloads":1,"dry_run":false,"header_added":false,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-11-1f1f1f1","toml":[],"renamed":[],"notes":["roc nightly-2026-10-12-2a2a2a2 is not used, nightly-2026-10-11-1f1f1f1 is chosen: jx 1.0.0 fails the unit check on nightly-2026-10-12-2a2a2a2"],"written":["$PROJECT/p10/main.roc"]},"error":null}
 exit 0
 == env:HOME={w}/home11 upgrade roc --file p11/main.roc
 note: roc nightly-2026-10-12-2a2a2a2 is not used, nightly-2026-10-09-9d9d9d9 is chosen: jx 1.0.0 fails the unit check on nightly-2026-10-12-2a2a2a2

@@ -1,0 +1,21 @@
+== tln upgrade roc
+check: passed
+build: passed
+$PROJECT/main.roc: added the header app [main!] {}
+$PROJECT/main.roc
+  + roc: nightly-2026-10-14-38a3029
+resolved at 2026-10-22T12:00:00Z, 3 probes
+exit 0
+-- compiler runs
+nightly-2026-10-09-258ab27 cwd=project check
+nightly-2026-10-14-38a3029 cwd=<copy> build
+nightly-2026-10-14-38a3029 cwd=<copy> check
+== the file
+app [main!] { roc: "nightly-2026-10-14-38a3029" }
+
+# a script with no header
+
+main! = |_args| {
+	echo!("hi\n")
+	Ok({})
+}

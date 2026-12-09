@@ -79,7 +79,7 @@ $PROJECT/p6/main.roc
 resolved at 2026-10-15T12:00:00Z, 2 probes
 exit 0
 == upgrade --dry-run --json --file p8/main.roc
-{"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":2,"downloads":0,"dry_run":true,"check":"passed","build":"skipped","added":[],"moved":[{"alias":"json","from":{"name":"acme/json","version":"2.1.0"},"to":{"name":"acme/json","version":"3.0.2"}},{"alias":"pf","from":{"name":"acme/pfx","version":"0.1.0"},"to":{"name":"acme/pfx","version":"0.2.1"}}],"kept":[],"pinned":null,"toml":[{"path":"$PROJECT/p8/talon.toml","key":"json","value":"^3.0"},{"path":"$PROJECT/p8/talon.toml","key":"pf","value":"0.2.*"}],"renamed":[],"notes":["platform changes: acme/pfx 0.1.0 -> acme/pfx 0.2.1"],"written":[]},"error":null}
+{"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":2,"downloads":0,"dry_run":true,"header_added":false,"check":"passed","build":"skipped","added":[],"moved":[{"alias":"json","from":{"name":"acme/json","version":"2.1.0"},"to":{"name":"acme/json","version":"3.0.2"}},{"alias":"pf","from":{"name":"acme/pfx","version":"0.1.0"},"to":{"name":"acme/pfx","version":"0.2.1"}}],"kept":[],"pinned":null,"toml":[{"path":"$PROJECT/p8/talon.toml","key":"json","value":"^3.0"},{"path":"$PROJECT/p8/talon.toml","key":"pf","value":"0.2.*"}],"renamed":[],"notes":["platform changes: acme/pfx 0.1.0 -> acme/pfx 0.2.1"],"written":[]},"error":null}
 exit 0
 == upgrade json --file p9/main.roc
 note: talon.toml: json: the range does not admit 3.0.2, change it by hand

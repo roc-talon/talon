@@ -1,0 +1,10 @@
+#!/bin/sh
+# A fake compiler in the store: it writes one line for each run to prog.log (its id, the dir name of the run, the command), and passes check and build.
+id=$(basename "$(dirname "$0")")
+printf '%s cwd=%s %s\n' "$id" "$(basename "$PWD")" "$1" >> "$TALON_TEST_DIR/prog.log"
+case "$1" in
+check) echo "No errors found in 1ms for $2" ;;
+build) printf '0 errors and 0 warnings found in 1ms while successfully building:\n\n    %s\n' "${3#--output=}" ;;
+version) echo "Roc compiler version $id" ;;
+esac
+exit 0
