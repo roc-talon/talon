@@ -2,6 +2,8 @@
 # tag text to the channel by the tag-prefix (the project table first, then config.toml). The store has the default O (nightly-2026-10-09-258ab27, used today) and 3
 # builds of the channel reify-nightly (tag-prefix nightly-reify-), each last used 10 days ago: R0 (reify-nightly-2026-11-20-aaaaaaa), R1 (reify-nightly-2026-11-24-5e1f0a2)
 # and R2 (reify-nightly-2026-11-30-dcc7c46). config.toml has gc-age = "7d". p1 pins R2 in its header and has the table in talon.toml. p2 pins R1 in its header, and only
+# The record of R0 names the asset of linux_arm64, a name that the runner does not change on another host (tests/lib.sh alias_in), so the size of R0 (1045 bytes, 1.0 KB)
+# is the same on each host. The size text is decimal (ToolchainReport), and the name macos_apple_silicon made it 1.1 KB on macOS.
 # config.toml has the table. p3 pins nightly-other-2026-11-30-dcc7c46, and no table has the tag-prefix nightly-other- (R-PD12, Design Q708): each run prints one
 # warning that names the project and the pin (TW24 proposal), keeps p3 in projects.json, keeps no build for that pin, and exits with 0.
 # p4 pins nightly-twin-2026-11-22-1111111, and 2 tables of config.toml (fa and fb) have the tag-prefix nightly-twin- (R-PD12, Design Q708): GC keeps the build of
