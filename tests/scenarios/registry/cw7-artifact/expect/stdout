@@ -8,11 +8,13 @@ header Content-Type: application/json
 header Cache-Control: max-age=60
 header ETag: "a1"
 require-none authorization
-require user-agent: tln/0.0.2
+require user-agent: tln/<tln-version>
 diff of the body (real <, fake >):
 8d7
 < "ingest"
-11a11
+12c11
+< "owner_changed":null
+---
 > "oidc"
 404: 404
 content-type: application/problem+json

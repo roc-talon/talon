@@ -6,7 +6,7 @@ fake meta:
 status 200
 header Content-Type: application/json
 header Cache-Control: no-store
-require user-agent: tln/0.0.2
+require user-agent: tln/<tln-version>
 require cache-control: no-cache
 require-none authorization
 {"log_size":5,"members":3,"missing":["3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3","4Ss5JMkXAD9Z7cktFEdrqeMuT6jGMF1pVozTyPHZ6zT4"],"sweep":null}
