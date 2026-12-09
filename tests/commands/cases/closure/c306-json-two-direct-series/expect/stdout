@@ -1,0 +1,13 @@
+== list --json --file u1/main.roc
+{"schema":1,"command":"list","ok":true,"data":{"members":[{"file":"$PROJECT/u1/main.roc","packages":[{"alias":"pf","name":"acme/pfx","version":"0.1.0","kind":"release","id":"https://github.com/acme/pfx/releases/download/0.1.0/6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL.tar.zst","direct":true,"via":null,"raised":null,"foreign":false,"platform":true,"patched":false},{"alias":"json","name":"acme/json","version":"2.0.0","kind":"release","id":"https://github.com/acme/json/releases/download/2.0.0/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21.tar.zst","direct":true,"via":null,"raised":null,"foreign":false,"platform":false,"patched":false},{"alias":"json1","name":"acme/json","version":"1.0.0","kind":"release","id":"https://github.com/acme/json/releases/download/1.0.0/6YDbkoGx563V1f4fA8LPLJmyRNnBCPoa6fJTLBBhuWZ1.tar.zst","direct":true,"via":null,"raised":null,"foreign":false,"platform":false,"patched":false}],"links":[{"from":null,"alias":"pf","to":"https://github.com/acme/pfx/releases/download/0.1.0/6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL.tar.zst"},{"from":null,"alias":"json","to":"https://github.com/acme/json/releases/download/2.0.0/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21.tar.zst"},{"from":null,"alias":"json1","to":"https://github.com/acme/json/releases/download/1.0.0/6YDbkoGx563V1f4fA8LPLJmyRNnBCPoa6fJTLBBhuWZ1.tar.zst"}],"series":[]}]},"error":null}
+exit 0
+== why json1 --file u1/main.roc
+$PROJECT/u1/main.roc
+  acme/json 1.0.0 (direct)
+    json1
+exit 0
+== why json --file u1/main.roc
+$PROJECT/u1/main.roc
+  acme/json 2.0.0 (direct)
+    json
+exit 0

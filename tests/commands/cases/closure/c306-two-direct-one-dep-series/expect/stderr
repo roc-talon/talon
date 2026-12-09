@@ -1,0 +1,1 @@
+warning: acme/json has 3 series in the closure: 2 via json, 1 via json1, 3 via parser. The types of the 3 series are different types.

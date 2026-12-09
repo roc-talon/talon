@@ -1,0 +1,1 @@
+Slice 306. R-C8 R-CM9 R-H4 Q713 (6): 2 series of acme/json (2.0.0 as `json`, 1.0.0 as `json1`) are 2 direct entries of the app header, and no dependency names another series. `tln list` prints no R-C8 warning. The list is on stdout. Red before 306: stderr has `warning: acme/json has 2 series in the closure: 2 via json, 1 via json1. ...`.

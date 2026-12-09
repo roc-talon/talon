@@ -124,7 +124,7 @@ Closure :: [].{
 	failure : Problem -> Fail
 	failure = |problem| Fail.new(NoTuple, problem_text(problem))
 
-	## R-C8: the packages with 2 series or more among the rows. One entry for each `form` with 2 or more distinct `series` of `Release` rows, in the order of the first row of the form. `name` is the `name` of the
+	## R-C8: the packages with 2 series or more among the rows, unless every series has a direct row (Q713 (6), Q714: a series that is direct and also comes through a dependency is direct). One entry for each `form` with 2 or more distinct `series` of `Release` rows, in the order of the first row of the form. `name` is the `name` of the
 	## first row. `series` has one entry for each series (the order of the rows): `via` is the `alias` of a direct row, else the `via` of the row.
 	clashes : List(Row) -> List({ name : Str, series : List({ series : Str, via : Str }) })
 	clashes = |rows| {
@@ -135,7 +135,9 @@ Closure :: [].{
 				of_form = releases.keep_if(|r| r.form == form)
 				series = of_form.map(|r| r.series).fold([], |found, one| if (found.contains(one)) found else found.append(one))
 				first = of_form.first() ? |_| NoClash
-				if series.len() < 2 {
+				# Q713 (6), Q714: a series with a direct row counts as direct. No clash when every series of the form is direct.
+				all_direct = series.all(|one| of_form.any(|r| r.series == one and r.direct))
+				if series.len() < 2 or all_direct {
 					Err(NoClash)
 				} else {
 					Ok({ name: first.name, series: of_form.map(|r| { series: r.series, via: if (r.direct) r.alias else r.via ?? "" }) })

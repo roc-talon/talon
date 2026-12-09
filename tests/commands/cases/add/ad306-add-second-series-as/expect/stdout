@@ -1,0 +1,13 @@
+== add acme/json@1 --as json1 --no-check --file u1/main.roc
+check: skipped
+$PROJECT/u1/main.roc
+  + json1: acme/json 1.1.0
+$PROJECT/u1/talon.toml: json1 = "^1"
+resolved at 2026-10-15T12:00:00Z, 0 probes
+exit 0
+== list --file u1/main.roc
+$PROJECT/u1/main.roc
+  pf     acme/pfx 0.1.0   direct
+  json   acme/json 2.0.0  direct
+  json1  acme/json 1.1.0  direct
+exit 0

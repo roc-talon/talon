@@ -1,0 +1,1 @@
+Slice 306. R-AD19 R-AD23 R-AD26 R-I9 R-C8 Q713 (6), Q11: the header has `json` = acme/json 2.0.0. `tln add acme/json@1 --as json1` adds a second entry for the other series (R-I9 refuses a second entry only for the same group), then `tln list` prints the 2 direct entries and no R-C8 warning. The check of Q713 (6) "not checked in the code".

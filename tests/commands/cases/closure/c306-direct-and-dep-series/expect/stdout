@@ -1,0 +1,7 @@
+== list --file u1/main.roc
+$PROJECT/u1/main.roc
+  pf      acme/pfx 0.1.0     direct
+  json    acme/json 2.0.0    direct
+  json1   acme/json 1.0.0    direct
+  parser  acme/parser 1.0.0  direct
+exit 0

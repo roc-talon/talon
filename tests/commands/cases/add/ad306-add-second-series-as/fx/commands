@@ -1,0 +1,2 @@
+add acme/json@1 --as json1 --no-check --file u1/main.roc
+list --file u1/main.roc

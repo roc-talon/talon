@@ -1,0 +1,1 @@
+Slice 306. R-C8 Q714 (Q1 ruling): json 2.0.0 and json1 1.0.0 are direct entries, and parser 1.0.0 also names json 1.0.0 (the same release as json1). A series that is a direct entry and is also reached through a dependency is direct: no R-C8 warning. Red before 306: the warning is printed.

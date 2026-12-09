@@ -1,0 +1,3 @@
+list --json --file u1/main.roc
+why json1 --file u1/main.roc
+why json --file u1/main.roc

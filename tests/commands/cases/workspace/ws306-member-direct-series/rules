@@ -1,0 +1,1 @@
+Slice 306. R-C8 R-WS1 Q714 (Q4 ruling): a workspace with 2 members. Member a has json 2.0.0 and json1 1.0.0 as entries of its own app header: direct for a, no warning. Member b has json 2.0.0 direct and json 1.0.0 only through parser: the warning stays for b. Red before 306: a also warns.

@@ -1,0 +1,1 @@
+Slice 306. R-C8 Q714 (Q3 ruling), R-CM9, R-J2, R-J3: 2 direct series. `list --json`: data.series is [] (no clash), data.packages has both series, stderr is empty. `tln why` shows no R-C8 clash today and none after (guard). Red before 306: the warning line on stderr and the clash in data.series.

@@ -449,3 +449,55 @@ expect {
 		_ => Bool.False
 	}
 }
+
+# Slice 306. R-C8 R-CM9 Q713 (6): no clash when every series of the form is a direct entry of the header (the user added them on purpose, for a move in steps). `direct` is `via == Err(None)`.
+expect {
+	crow = |name, form, series, alias, via| {
+		id: "${name}${series}",
+		kind: Release,
+		alias,
+		name,
+		form,
+		version: "${series}.0.0",
+		series,
+		direct: via == Err(None),
+		via,
+		raised: Err(None),
+		is_platform: Bool.False,
+	}
+	json = "github.com/acme/json/releases/download/{v}/"
+	xml = "github.com/acme/xml/releases/download/{v}/"
+	two_direct = [crow("acme/json", json, "2", "json", Err(None)), crow("acme/json", json, "1", "json1", Err(None))]
+	three_direct = [crow("acme/json", json, "3", "json3", Err(None)), crow("acme/json", json, "2", "json", Err(None)), crow("acme/json", json, "1", "json1", Err(None))]
+	# xml has 2 direct series (no clash), json has a dep-only series (a clash): the clash of json stays, and only it.
+	mixed_forms = [crow("acme/xml", xml, "1", "xml", Err(None)), crow("acme/json", json, "2", "json", Err(None)), crow("acme/xml", xml, "2", "xml2", Err(None)), crow("acme/json", json, "1", "j1", Ok("parser"))]
+	bad = [("2 direct", Closure.clashes(two_direct)), ("3 direct", Closure.clashes(three_direct))].keep_if(|(_, got)| got != [])
+	bad_notes = [("2 direct", Closure.notes(two_direct)), ("3 direct", Closure.notes(three_direct))].keep_if(|(_, got)| got != [])
+	dbg bad
+	dbg bad_notes
+	names = |rows| Closure.clashes(rows).map(|c| c.name)
+	bad == [] and bad_notes == [] and names(mixed_forms) == ["acme/json"] and Closure.notes(mixed_forms).len() == 1
+}
+
+# Slice 306. R-C8 R-CM9 Q713 (6), guard (green before 306): the warning stays when at least one series of the form has no direct row (it comes only through a dependency).
+expect {
+	crow = |name, form, series, alias, via| {
+		id: "${name}${series}",
+		kind: Release,
+		alias,
+		name,
+		form,
+		version: "${series}.0.0",
+		series,
+		direct: via == Err(None),
+		via,
+		raised: Err(None),
+		is_platform: Bool.False,
+	}
+	json = "github.com/acme/json/releases/download/{v}/"
+	two_direct_one_dep = [crow("acme/json", json, "2", "json", Err(None)), crow("acme/json", json, "1", "json1", Err(None)), crow("acme/json", json, "3", "j3", Ok("parser"))]
+	one_direct_one_dep = [crow("acme/json", json, "2", "json", Err(None)), crow("acme/json", json, "1", "j1", Ok("parser"))]
+	two_dep = [crow("acme/json", json, "2", "j2", Ok("a")), crow("acme/json", json, "1", "j1", Ok("b"))]
+	names = |rows| Closure.clashes(rows).map(|c| c.name)
+	names(two_direct_one_dep) == ["acme/json"] and names(one_direct_one_dep) == ["acme/json"] and names(two_dep) == ["acme/json"] and Closure.notes(two_direct_one_dep).len() == 1 and Closure.notes(one_direct_one_dep).len() == 1
+}

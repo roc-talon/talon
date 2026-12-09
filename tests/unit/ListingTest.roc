@@ -153,3 +153,12 @@ expect {
 		{ id: json, kind: Release, alias: "json", name: "acme/json", form: "", version: "2.1.0", series: "2", direct: Bool.True, via: Err(None), raised: Err(None), is_platform: Bool.False },
 	).render().contains("patched")
 }
+
+# Slice 306. R-C8 R-CM9 Q714 (Q3): `data.series` has the clashes of R-C8, so 2 direct series are no clash: `series` is `[]`, and `packages` still has both rows (2 direct rows of one form).
+expect {
+	row = |id, alias, version, series| { id, kind: Release, alias, name: "acme/json", form: "f", version, series, direct: Bool.True, via: Err(None), raised: Err(None), is_platform: Bool.False }
+	two_rows = { rows: [row("a1", "json", "2.0.0", "2"), row("a2", "json1", "1.0.0", "1")], links: [] }
+	got = Listing.data([{ file: "/a.roc", walked: two_rows, patched: [] }]).render()
+	dbg got
+	got.ends_with("],\"links\":[],\"series\":[]}]}") and got.contains("\"alias\":\"json\"") and got.contains("\"alias\":\"json1\"")
+}
