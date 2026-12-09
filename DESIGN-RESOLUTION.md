@@ -714,7 +714,7 @@ R-SO9: Rank 7 is the first `roc` on `PATH` that is not the Talon launcher (CLI 6
 | # | Id | Talon does |
 | --- | --- | --- |
 | R-SO10 | A nightly tag or a release | The binary counts as an installed compiler with that id, also for ranks 1 to 4. So a pin that names it needs no download. A tag `nightly-<name>-<date>-<sha>` counts in the same way, as the build of a user channel with the mapped channel id, only when `config.toml` has a `[channels.*]` table with the `tag-prefix` `nightly-<name>-` (trust, CLI R-CH11; Design Q708). |
-| R-SO11 | Another id (for example `debug-<sha>`) | It is a local build: Talon never writes it as a `roc:` pin (CLI 6.6, R-R4), and R-H6 keeps the old pin. A fork tag `nightly-<name>-...` with no such table in `config.toml` is also a local build (Design Q708). |
+| R-SO11 | Another id (for example `debug-<sha>`) | It is a local build: Talon never writes it as a `roc:` pin (CLI 6.6, R-R4), and R-H6 keeps the old pin. A fork tag `nightly-<name>-...` with no such table in `config.toml` is also a local build (Design Q708). A fork tag whose `tag-prefix` is in 2 tables of `config.toml` is a local build too. |
 
 | # | Case | Talon does |
 | --- | --- | --- |
