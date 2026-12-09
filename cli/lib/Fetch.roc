@@ -342,8 +342,9 @@ program_of! : Fx, { roots : Roots, unbundler : Fetch.Unbundler } => Try(Str, Fai
 program_of! = |fx, facts| match facts.unbundler {
 	Program(roc) => Ok(roc)
 	Choose({ selected, none }) => {
-		installed = Launch.toolchains!(fx, facts.roots)
-		path = if (installed.any(Pin.selectable)) Err(NoCompiler) else OnPath.file!(fx, facts.roots, [])
+		installed = Launch.toolchains_all!(fx, facts.roots)
+		# Slice 304 (R-FE4 row 1, R-SO7): an installed selected compiler (also a user-channel build) decides, so `PATH` is not read.
+		path = if (installed.contains(selected) or installed.any(Pin.selectable)) Err(NoCompiler) else OnPath.file!(fx, facts.roots, { config: [], project: [] })
 		# Slice 269c3 (B12, Q269c3-3 (a)): the times only for 2 installed nightlies of one day, and only when the selected compiler is not installed (row 1 needs no order).
 		times = if (installed.contains(selected)) [] else Launch.newest_times!(fx, facts.roots, installed)
 		match Fetch.unbundler({ selected, installed, path, times }) {

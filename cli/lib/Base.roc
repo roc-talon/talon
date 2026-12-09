@@ -107,12 +107,13 @@ Base :: [].{
 	## Step 8 of `Proxy`, R-SO7, R-SO9, R-EV17: `select` with `path: Err(NoCompiler)`. A result `Installed` of a rank other than `Range` is the compiler. Else, and not `TALON_IN_PROXY=1`:
 	## `OnPath.file!` (`path_roc!` and the calls of slice 022b), then `select` again with the id of that file. `on_path` is the answer of `OnPath.file!` (`Err(NoCompiler)` when it was not called).
 	## Slice 301 (R-SO10): `channels` are the tables of `config.toml`, for a `PATH` roc that reports a fork tag.
-	choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, channels : List(Channel.Entry) } => { selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }
+	## Slice 302 (Design Q709 ruling Q2, Q711): `project` are the tables of the root `talon.toml`, looked up first (`OnPath.file!`).
+	choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, channels : List(Channel.Entry), project : List(Channel.Entry) } => { selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }
 	choose! = |fx, run| {
 		first = Base.select({ pin: run.pin, facts: run.facts })
 		on_path = match first {
 			Ok(sel) if sel.state == Installed and sel.rank != Range => Err(NoCompiler)
-			_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots, run.channels)
+			_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots, { config: run.channels, project: run.project })
 		}
 		selected = match on_path {
 			Ok(file) => Base.select({ pin: run.pin, facts: { ..run.facts, path: Ok(file.id) } })
@@ -160,7 +161,7 @@ Base :: [].{
 			Ok(done) => done.pin
 			Err(_) => loaded.pin
 		}
-		match Base.choose!(fx, { roots: run.roots, env: run.env, pin, facts: compiler, channels: loaded.channels }).selected {
+		match Base.choose!(fx, { roots: run.roots, env: run.env, pin, facts: compiler, channels: loaded.channels, project: loaded.project_channels }).selected {
 			Ok(sel) => Ok({ base: Ok(sel.id), hashes: loaded.hashes, range: Err(None) })
 			Err(NoCompiler) => Ok({ base: Err(None), hashes: loaded.hashes, range: Err(None) })
 			Err(NoneInRange) => Ok({ base: Err(None), hashes: loaded.hashes, range: loaded.req.map_err(|_| None) })
@@ -379,6 +380,17 @@ Base :: [].{
 				}
 			}
 		}
+	}
+
+	## Slice 302 (R-SO10, Design Q711): the build of a fork pin that `header_pin` does not trust (its table is only in the project, and it is not installed). `Err(None)` for any other pin.
+	## The proxy then asks for the `roc` on `PATH`: when it is that build, the pin needs no R-CH11 stop (the caller adds its id to `installed`).
+	untrusted_pin : { pin : Try(Str, [NoPin]), config : List(Channel.Entry), project : List(Channel.Entry), installed : List(Str) } -> Try(Str, [None])
+	untrusted_pin = |run| match run.pin {
+		Ok(tag) => match Channel.header_channel({ tag, config: run.config, project: run.project }) {
+			Found(found) if !(run.config.any(|t| t.name == found.table.name) or run.installed.contains(found.id)) => Ok(found.id)
+			_ => Err(None)
+		}
+		Err(NoPin) => Err(None)
 	}
 
 	## Slice 301: `header_pin` with its warning on stderr.

@@ -1,0 +1,10 @@
+# R-PH8 R-RP3 R-SO10 (slice 302, Design Q709 ruling Q4): only `roc use` and `upgrade roc` write the pin of a PATH fork roc. `tln add` uses the PATH roc (reify-nightly build, one table in config.toml)
+# for its checks, and writes the new entry, but no `roc:` entry in the header and no talon.toml. (With an official PATH nightly, `add` writes the roc: entry, R-RP3: slice 007.) Only the facts are
+# printed, not the probe lines. The fake GitHub (given/http) has acme/util. The store is empty.
+D=$TALON_TEST_DIR
+if tln add acme/util > $D/st.out 2> $D/st.err; then echo "exit 0"; else echo "exit $?"; fi
+echo "entries util: $(grep -c 'util:' main.roc), entries roc: $(grep -c 'roc:' main.roc)"
+if [ -e talon.toml ]; then echo "talon.toml exists"; else echo "no talon.toml"; fi
+if [ "$(grep -c '^check' $D/roc.log)" -ge 1 ]; then echo "the PATH roc ran check: at least 1"; else echo "the PATH roc ran no check"; fi
+rm -f $D/roc.log
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

@@ -1,3 +1,4 @@
+import Channel
 import Compiler
 import Consent
 import DownloadAsk
@@ -63,8 +64,12 @@ NightlyFlow :: [].{
 			Ok(found) => [found.id]
 			Err(NoCompiler) => []
 		}
-		installed = Launch.toolchains!(fx, request.roots).concat(on_path)
-		NightlyPlan.movable({ releases: run.releases, req: ctx.loaded.intent.toolchain.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed })
+		# Slice 303b (R-RP4, Design Q709 item 6): one `list_dirs!` call. A user build of the channel of H that is newer than H is a value too (R-CH13). A build of another channel never is (R-CH9).
+		all = Launch.toolchains_all!(fx, request.roots)
+		installed = all.keep_if(|id| Channel.user_parts(id).is_err()).concat(on_path)
+		official = NightlyPlan.movable({ releases: run.releases, req: ctx.loaded.intent.toolchain.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed })
+		newer = all.keep_if(|id| Channel.user_order(id, run.held, []) == Ok(After))
+		official.concat(newer.keep_if(|id| !official.contains(id)))
 	}
 
 	## `held` is H, the compiler of the header (`Pin.Decision.held`). `snapshot` is the time of `--snapshot` (R-C7). The steps and the prompt table are in the comment above.

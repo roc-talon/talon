@@ -6,9 +6,11 @@ exit 0
 == $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
-== R-SO11 R-CH11: config.toml has no table. The PATH roc is a local build. The pin of q1 is not installed, and only the project has the table: exit 19, the trust stop, before any request.
+== R-SO10 R-CH6 R-CH11 (R-SO10, Q711): config.toml has no table, and the project talon.toml of q1 has it. The PATH roc counts as the build reify-nightly-2026-11-30-dcc7c46, the build of the pin: the proxy runs the PATH roc.
 == env XDG_CONFIG_HOME=$WORK/c0 $WORK/launch/roc check main.roc
-exit 19
-== R-SO11 (Design Q708): 2 tables of config.toml have the tag-prefix of the PATH roc, so it is a local build. The pin of q1 maps to reify-nightly by its project table, and that build is not installed: exit 13 (TALON_AUTO_INSTALL=no), the PATH roc does not run.
+No errors found in 1ms for main.roc
+exit 0
+== R-SO10 R-CH6 (R-SO10, Q711): 2 tables of config.toml have the tag-prefix of the PATH roc, and the project talon.toml of q1 has the table reify-nightly. The project is looked up first: the PATH roc counts as reify-nightly-2026-11-30-dcc7c46, and the proxy runs it.
 == env XDG_CONFIG_HOME=$WORK/c2 $WORK/launch/roc check main.roc
-exit 13
+No errors found in 1ms for main.roc
+exit 0

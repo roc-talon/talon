@@ -1,0 +1,5 @@
+~ core: acme/core 1.0.0 -> 1.2.0 (held): lib 1.0.0 needs core >= 1.2.0
+  writes $PROJECT/p1/main.roc
+~ roc: roc nightly-reify-2026-10-09-9d9d9d9 -> nightly-reify-2026-10-10-0e0e0e0 (held): core 1.2.0 fails the unit check on nightly-reify-2026-10-09-9d9d9d9
+  writes $PROJECT/p1/main.roc
+moved the held variables core, roc

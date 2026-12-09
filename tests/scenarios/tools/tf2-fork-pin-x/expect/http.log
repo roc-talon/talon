@@ -1,0 +1,5 @@
+GET /api/repos/acme/fork/releases?per_page=100 200
+GET /dl/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst 200
+GET /dl/acme/fork/releases/download/1.0.1/EWtArddRM9xqWbiPrnSGsv9hBP7rLzYECpeiArgw8aBK.tar.zst 200
+GET /dl/acme/fork/releases/download/1.0.2/Eoxq8g5wX8z9f375FZna4wbVLV7gc5knVHb6mdtNjkcD.tar.zst 200
+GET /dl/acme/fork/releases/download/1.0.3/B7XwuiDaQ4JECokXwcWkyHiCBToxgaCbLH1hvAtDg5qt.tar.zst 200

@@ -1,0 +1,22 @@
+-- 1: install with the installed build; tools.json records its id (R-T5).
+== tln tool install acme/fork@1.0.3
+installed fork 1.0.3 (acme/fork)
+exit 0
+"nightly":"reify-nightly-2026-11-30-dcc7c46"
+-- 2: rebuild: the same sources, the compiler of tools.json (the build id is mapped to the installed build, no download, R-NI17).
+== tln tool rebuild
+rebuilt fork 1.0.3 (acme/fork) with reify-nightly-2026-11-30-dcc7c46
+exit 0
+"nightly":"reify-nightly-2026-11-30-dcc7c46"
+-- 3: update of an unchanged release: nothing to build.
+== tln tool update fork
+fork 1.0.3 is up to date
+exit 0
+-- 4: the build is not installed (the store dir is moved away): rebuild is refused with the not-installed text, exit 13. No build, no download (Q709). tools.json does not change.
+== tln tool rebuild
+exit 13
+"nightly":"reify-nightly-2026-11-30-dcc7c46"
+-- 5: --allow-downloads and --yes and TALON_AUTO_INSTALL=yes do not change it.
+== env TALON_AUTO_INSTALL=yes tln tool rebuild --allow-downloads --yes
+exit 13
+builds: 2

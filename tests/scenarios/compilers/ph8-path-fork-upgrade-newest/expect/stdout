@@ -1,0 +1,10 @@
+== tln upgrade roc --file app/main.roc
+nothing to change
+exit 0
+== tln upgrade roc --file pkg/main.roc
+nothing to change
+exit 0
+== app/main.roc
+app [main!] {}
+== pkg/talon.toml has no toolchain key
+0

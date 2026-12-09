@@ -9,9 +9,17 @@ OnPath :: [].{
 
 	## Slice 023: the id of the `roc` on `PATH` and the path of its file, as `PATH` wrote it. The loop does what `PathRoc.step` says. The cache `path-roc.json` is read when a `roc` file is on `PATH`,
 	## and written when `PathRoc.save` says so (R-CC1, no lock: D7). A hash that fails ends the walk with no compiler. A job that cannot start leaves no row (N6).
-	## Slice 301 (R-SO10, R-SO11): `config` are the channel tables of `config.toml`. A fork tag is the build of the channel of its tag-prefix, else no compiler (`Channel.path_build`).
-	file! : Fx, Roots, List(Channel.Entry) => Try({ id : Str, path : Str }, [NoCompiler])
-	file! = |fx, roots, config| {
+	## Slice 301 (R-SO10, R-SO11): `tables` are the channel tables of the project `talon.toml` (`project`) and of `config.toml` (`config`). A fork tag is the build of the channel of its tag-prefix,
+	## else no compiler (`Channel.path_build`; slice 302: the project tables first).
+	file! : Fx, Roots, { config : List(Channel.Entry), project : List(Channel.Entry) } => Try({ id : Str, path : Str }, [NoCompiler])
+	file! = |fx, roots, tables| match OnPath.found!(fx, roots) {
+		Ok(found) => Channel.path_build({ id: found.id, config: tables.config, project: tables.project }).map_ok(|id| { ..found, id })
+		Err(e) => Err(e)
+	}
+
+	## Slice 302: the calls of `file!`, with the id as the `roc` on `PATH` reports it: a fork tag is not mapped (the caller maps it with `Channel.path_build`).
+	found! : Fx, Roots => Try({ id : Str, path : Str }, [NoCompiler])
+	found! = |fx, roots| {
 		facts = fx.path_roc!()
 		if (facts.found.is_empty()) return Err(NoCompiler)
 		cache = Roots.item(roots, PathRocJson)
@@ -69,10 +77,7 @@ OnPath :: [].{
 			}
 			Skip => {}
 		}
-		match $result {
-			Ok(found) => Channel.path_build(found.id, config).map_ok(|id| { ..found, id })
-			Err(e) => Err(e)
-		}
+		$result
 	}
 }
 

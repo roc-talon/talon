@@ -100,7 +100,8 @@ ToolTry :: [].{
 # Steps 1 to 3: the programs, the one round of checks, the rows of the checks. A result has its id, `passed` (the check passed) and `tried` (the record of a check that did not pass).
 checked! : Fx, ToolCompiler.Run, List(Str) => Try(List({ id : Str, passed : Bool, tried : ToolCompiler.Tried }), Fail)
 checked! = |fx, run, ids| {
-	installed = Launch.toolchains!(fx, run.roots)
+	# Slice 304 (R-CH6): an id can be a user-channel build.
+	installed = Launch.toolchains_all!(fx, run.roots)
 	var $specs = []
 	dir = Roots.item(run.roots, Item.Package(run.bundle))
 	for id in ids {

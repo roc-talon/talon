@@ -1,0 +1,23 @@
+# R-PH8 R-CH6 R-CH14 R-SO10 R-SO11 R-PD19 R-PD18 R-RP1 R-H1 (slice 302, Design Q708 item 5): `tln roc use` with a PATH roc that reports a fork tag, with the real Fx and the fake roc of the runner.
+# The PATH roc reports nightly-reify-2026-11-30-dcc7c46 (given/version.stdout) and passes check and build. config.toml has the table reify-nightly (tag-prefix nightly-reify-) and no default-roc,
+# so rank 7 (the PATH roc) selects the compiler. The store is empty (with an installed compiler, rank 6 would select it before the PATH roc). TALON_AUTO_INSTALL=no: no download. The projects have no roc: entry and no talon.toml. Only the PATH roc is a compiler.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+show() {
+    echo "-- runs of the roc on PATH"
+    for w in version check build; do echo "$w: $(if [ -f $D/roc.log ]; then grep -c "^$w" $D/roc.log; else echo 0; fi)"; done
+    rm -f $D/roc.log
+}
+
+# R-PH8 R-CH6 R-CH14 R-SO10: the ref is the build that the PATH roc is (id reify-nightly-2026-11-30-dcc7c46). It counts as installed (R-SO10), so there is no download. The header gets the tag
+# text, and talon.toml gets the table (no [toolchain] roc key). The output lines are the lines of slice 301 (ch14-header-pin-use).
+st tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+show
+echo "== app/main.roc"; head -1 app/main.roc
+echo "== app/talon.toml"; cat app/talon.toml
+
+# R-PH8 R-PD19 R-PD18: a default app. The header is added first (slice 299), then the entry roc: with the tag text. talon.toml has only the table.
+st tln roc use reify-nightly-2026-11-30-dcc7c46 --file dflt/main.roc
+show
+echo "== dflt/main.roc"; head -1 dflt/main.roc
+echo "== dflt/talon.toml"; cat dflt/talon.toml

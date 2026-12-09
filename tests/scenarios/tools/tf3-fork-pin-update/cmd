@@ -1,0 +1,30 @@
+# R-CH6 R-CH9 R-T5 R-T25 R-NI17 R-DL1 R-SO10 (slice 304, Design Q709): `tln tool update` of a tool whose new release has a fork tag in its header `roc:` entry. acme/forku 1.0.0 has the official pin nightly-2026-10-14-38a3029,
+# 1.1.0 and 1.2.0 have nightly-reify-2026-11-30-dcc7c46 (given/http, made by research/tool-fork-pin/mk-tool-pin.sh). The store has the official fake compiler and the fork fake build. config.toml has the table reify-nightly (tag-prefix nightly-reify-).
+# TALON_NOW=2026-12-05T12:00:00Z. The case deletes the package cache and the list pages at the end (a short expect/tree.diff).
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+J=$XDG_DATA_HOME/talon/tools.json
+T=$HOME/.cache/roc/toolchains
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/*/roc
+
+echo "-- 1: forku 1.0.0 has the official pin, so it is built with the official compiler."
+st tln tool install acme/forku@1.0.0
+echo "-- 2: the update to 1.2.0, whose header has the fork tag (R-CH6, Q709): the tag is mapped to the channel and the installed fork build builds it. The consent step has no download (R-NI17: nothing is missing). tools.json records the fork build as the compiler (R-T5)."
+st tln tool update forku
+cat $J
+cat $D/build.log
+
+echo "-- 3: the fork build is not installed (the store dir is moved away) and forku goes back to 1.0.0 (official pin, built with the official compiler)."
+mv $T/$ID $D/away
+st tln tool install acme/forku@1.0.0
+echo "-- 4: the update to 1.2.0 needs the fork build, which is not installed: the existing not-installed text with the build id (a TW24 proposal), exit 13. No build, no download (Q709), tools.json does not change."
+st tln tool update forku
+echo "-- 5: --allow-downloads, --yes and TALON_AUTO_INSTALL=yes do not change the answer (R-NI17 is for an official compiler)."
+st env TALON_AUTO_INSTALL=yes tln tool update forku --allow-downloads --yes
+cat $J
+echo "builds: $(wc -l < $D/build.log)"
+echo "requests that are not for acme/forku: $(grep -vc 'acme/forku' $D/http.log || true)"
+mv $D/away $T/$ID
+rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index

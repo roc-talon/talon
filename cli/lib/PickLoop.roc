@@ -1,3 +1,4 @@
+import Channel
 import records.Closure as Wire
 import Add
 import BuildTarget
@@ -488,11 +489,25 @@ rekey = |probed, old, id| if old == id {
 wide! : Fx, ResolveBase.Request, PickLoop.Input, ResolveBase.Probed => Try(ResolveBase.Probed, Fail)
 wide! = |fx, request, input, probed| {
 	held = probed.compiler ?? ""
-	releases = match probed.listed {
+	official = match probed.listed {
 		Ok(list) => list
 		Err(NotRead) => PickLoop.releases!(fx, request)
 	}
-	next = { ..probed, listed: Ok(releases) }
+	next = { ..probed, listed: Ok(official) }
+	# Slice 303b (R-RP4, Design Q709 item 6): H is a user build (not in the official list): D is the installed builds of its channel, oldest first (R-CH9: no order across channels).
+	releases = if Channel.user_parts(held).is_ok() and !official.any(|r| r.id == held) {
+		Launch.toolchains_all!(fx, request.roots)
+			.keep_if(|id| Channel.user_order(id, held, []) != Err(NoOrder))
+			.sort_with(
+				|a, b| match Channel.user_order(a, b, []) {
+					Ok(order) => order
+					Err(NoOrder) => Same
+				},
+			)
+			.map(|id| { id, published_at: 0, asset: Err(NoAsset) })
+	} else {
+		official
+	}
 	if releases.any(|r| r.id == held) {
 		keys = domain_keys(input, releases, probed.looked)
 		rows = Facts.load!(fx, { roots: request.roots, keys })?

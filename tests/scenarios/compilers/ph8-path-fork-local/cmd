@@ -1,0 +1,19 @@
+# R-PH8 R-SO11 R-SO10 R-CH6 (slice 302, Design Q708 item 5, Design Q709 ruling Q2): a PATH roc that reports a fork tag is a local build when no table (project talon.toml and config.toml) has its
+# tag-prefix, or when 2 tables of config.toml have it and the project has none. It is no compiler for rank 7, so `roc use` and `upgrade roc` never write its tag and never run it (roc.log has
+# only the `version` call). The commands then take the other way of R-SO14: a pick from the list of official nightlies (given/http), which has no archive in this case, so the download fails
+# (exit 15). This case is a guard: it is green with the code of slice 301 and must stay green. The text of stderr is not part of the case: each step prints only the kind of its error.
+# The PATH roc reports nightly-reify-2026-11-30-dcc7c46. The store is empty. c0 is a config dir with no table. c2 is a config dir with 2 tables (reify-nightly and reify2) of tag-prefix nightly-reify-.
+D=$TALON_TEST_DIR
+st() { echo "== $*"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; echo "exit $rc"; sed -n 's/^tln: error\[\([a-z_]*\)\].*/error kind: \1/p' $D/st.err; }
+mkdir -p $D/c0/talon $D/c2/talon
+cp $XDG_CONFIG_HOME/talon/config.toml $D/c2/talon/config.toml
+printf '\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify2"\ntag-prefix = "nightly-reify-"\n' >> $D/c2/talon/config.toml
+echo "== R-SO11: no table"
+st env XDG_CONFIG_HOME=$D/c0 tln roc use nightly-2026-10-14-38a3029 --file app/main.roc
+st env XDG_CONFIG_HOME=$D/c0 tln upgrade roc --file app/main.roc
+echo "== R-SO11 (Design Q708): 2 tables"
+st env XDG_CONFIG_HOME=$D/c2 tln roc use nightly-2026-10-14-38a3029 --file app/main.roc
+st env XDG_CONFIG_HOME=$D/c2 tln upgrade roc --file app/main.roc
+echo "== calls of the PATH roc"; cat $D/roc.log
+echo "== app/main.roc"; head -1 app/main.roc
+[ -f app/talon.toml ] && echo "app/talon.toml exists" || echo "no app/talon.toml"

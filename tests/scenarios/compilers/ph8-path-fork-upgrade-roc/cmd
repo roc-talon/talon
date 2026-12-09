@@ -1,0 +1,29 @@
+# R-PH8 R-CH15 R-CH6 R-CH14 R-DL1 (slice 302, Design Q709 ruling Q3): `tln upgrade roc` with no pin and a PATH fork roc, as with an official PATH nightly. The PATH roc reports
+# nightly-reify-2026-11-24-5e1f0a2 (R1) and counts as the build reify-nightly-2026-11-24-5e1f0a2 (the table is in config.toml and in the project talon.toml). The store is empty. The fake list
+# (given/http) has R1 and R2 (nightly-reify-2026-11-30-dcc7c46, the newest). Its archive is in given/http/dl (hand made, 585 bytes; its roc passes check and build, and writes prog.log).
+# TALON_AUTO_INSTALL=yes: the download of R2 needs no answer. The baseline runs on the PATH roc. The command moves to R2 and writes its tag: in the app header; for a package in the key of talon.toml.
+# The store is cleared before each step, so that the PATH roc is the only compiler at the start (an installed compiler would win, rank 6). The lines are a TW24 proposal.
+# The count of probes is not part of this case (the text `<n> probes`).
+D=$TALON_TEST_DIR
+st() { echo "== $*"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; cat $D/st.err >&2; echo "exit $rc"; }
+show() {
+    echo "-- compiler runs"
+    if [ -f $D/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $D/prog.log | awk '{print $1, $2, $3}' | sort; fi
+    rm -f $D/prog.log
+    echo "-- roc on PATH"
+    for w in version check build; do echo "$w: $(grep -c "^$w" $D/roc.log)"; done
+    rm -f $D/roc.log
+}
+echo "== R-CH15 Q709 Q3: an app moves to R2, the tag text in the header"
+st tln upgrade roc --file app/main.roc
+show
+echo "== app/main.roc"; head -1 app/main.roc
+echo "== app/talon.toml has no toolchain key"; { grep -c toolchain app/talon.toml || true; }
+rm -rf "$HOME/.cache/roc/toolchains"
+echo "== Q709 Q1 Q3: a package moves to R2, the key in talon.toml, no pin in the header"
+st tln upgrade roc --file pkg/main.roc
+show
+echo "== pkg/main.roc"; head -1 pkg/main.roc
+echo "== pkg/talon.toml"; grep '^roc' pkg/talon.toml
+rm -rf "$HOME/.cache/roc/toolchains"
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

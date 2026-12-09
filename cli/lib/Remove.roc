@@ -60,7 +60,7 @@ flow! = |fx, args, opts| {
 	Install.check_member(Bool.True, start.project)?
 	Known.record!(fx, { roots: start.roots, files: Install.canonical_files!(fx, start.project), now: start.now })?
 	toolchain = Compiler.toolchain_of(start.env)?
-	compiler = Install.compiler!(fx, start.roots, Bool.False)
+	compiler = Install.compiler!(fx, start.roots, Ok(start.project), Bool.False)
 	Resolve.remove!(
 		fx,
 		{

@@ -1,0 +1,4 @@
+exit 0
+entries util: 1, entries roc: 0
+no talon.toml
+the PATH roc ran check: at least 1

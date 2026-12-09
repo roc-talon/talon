@@ -126,7 +126,7 @@ run! = |fx, args, cmd, kind| {
 	}
 	jobs = jobs_of(items)
 	result = match consent!(fx, args, base, jobs.map(|j| j.id)) {
-		Ok(_) => build_all!(fx, args, items, { kind, base, installed: installed.concat(ToolUpdate.downloads({ pins: jobs.map(|j| j.id), installed })) })
+		Ok(_) => build_all!(fx, args, items, { kind, base, installed: installed.concat(ToolUpdate.downloads_for({ pins: jobs.map(|j| j.id), installed, config: [], project: [] }).downloads) })
 		Err(fail) => Err(fail)
 	}
 	clean!(fx, jobs)
@@ -149,9 +149,10 @@ evidenced! : Fx, Kind, ToolBuild.Facts, List(Item) => Try((List(Item), List(Str)
 evidenced! = |fx, kind, base, items| {
 	jobs = jobs_of(items)
 	if (kind == Rebuild or jobs.is_empty()) return Ok((items, []))
-	installed = Launch.toolchains!(fx, base.roots)
+	# Slice 304 (R-CH6, R-NI17): the user-channel builds too. A job of a user build (the plan mapped its pin) is never a download, so it has no step 2.
+	installed = Launch.toolchains_all!(fx, base.roots)
 	ids = ToolCompiler.candidates(installed)
-	missing = |job| !ToolUpdate.downloads({ pins: [job.id], installed }).is_empty()
+	missing = |job| !ToolUpdate.downloads_for({ pins: [job.id], installed, config: [], project: [] }).downloads.is_empty()
 	closure = |job| { pf: ToolBuild.pf_hash(job.bundle), target: job.facts.target }
 	pending = jobs.keep_if(missing)
 	if (pending.is_empty()) return Ok((items, installed))
@@ -204,6 +205,8 @@ rebuild_item! : Fx, Args, ToolBuild.Facts, ToolsJson.Tool => Try(Item, Fail)
 rebuild_item! = |fx, args, facts, tool| {
 	origin = ToolUpdate.origin(tool)?
 	entry_check!(fx, facts)?
+	# Slice 304 (R-CH6, R-T7, Design Q710 (3)): a recorded user-channel build must be installed (no download).
+	id = compiler_of!(fx, facts, tool.nightly)?
 	(bundle, temp) = match origin {
 		Bundle(rel) => {
 			got = ToolFlow.bundle_for!(fx, args, facts, { version: ToolManage.source_text(tool), url: rel.url, hash: rel.hash })?
@@ -217,7 +220,8 @@ rebuild_item! = |fx, args, facts, tool| {
 			(made.bundle, Ok(made.temp))
 		}
 	}
-	platform_item!(fx, args, { tool, facts, bundle, id: tool.nightly, temp, known: [] })
+	job = { tool, facts, bundle, id, temp, known: [] }
+	platform_item!(fx, args, job)
 }
 
 # Step 2a, `update` (R-T24): the way of the tool says what to ask.
@@ -251,7 +255,7 @@ release_item! = |fx, args, facts, tool| {
 	ToolFlow.notes_for!(fx, args, facts, picked, newest)
 	entry_check!(fx, facts)?
 	bundle = ToolFlow.first_app_for!(fx, args, facts, picked.order)?
-	id = pin_of(tool, bundle)?
+	id = compiler_of!(fx, facts, pin_of(tool, bundle)?)?
 	platform_item!(fx, args, { tool, facts, bundle, id, temp: Err(None), known: [] })
 }
 
@@ -275,7 +279,11 @@ branch_item! = |fx, args, facts, tool| {
 	entry_check!(fx, facts)?
 	made = git_source!(fx, facts, tool, { owner, repo, sha })?
 	job = { tool, facts, bundle: made.bundle, id: "", temp: Ok(made.temp), known: [] }
-	match pin_of(tool, made.bundle) {
+	mapped = match pin_of(tool, made.bundle) {
+		Ok(pin) => compiler_of!(fx, facts, pin)
+		Err(fail) => Err(fail)
+	}
+	match mapped {
 		Ok(id) => platform_item!(fx, args, { ..job, id })
 		Err(fail) => {
 			clean!(fx, [job])
@@ -292,6 +300,14 @@ pin_of : ToolsJson.Tool, ToolBuild.Bundle -> Try(Str, Fail)
 pin_of = |tool, bundle| match bundle.pin {
 	Ok(id) => Ok(id)
 	Err(NoPin) => Err(ToolInstall.no_pin({ name: tool.name, version: bundle.version }))
+}
+
+# Slice 304 (R-CH6, R-T5, Design Q709 (5), Q710 (3)): the compiler of a build for the pin `pin` (the header pin of an update, the recorded compiler of a rebuild). A fork tag or a user id: the installed build
+# (`ToolCompilerFlow.user_build!`), or its stop. Any other pin as it is (no call).
+compiler_of! : Fx, ToolBuild.Facts, Str => Try(Str, Fail)
+compiler_of! = |fx, facts, pin| match ToolCompilerFlow.user_build!(fx, { roots: facts.roots, env: facts.env, pin: Ok(pin) })? {
+	Build(id) => Ok(id)
+	Official => Ok(pin)
 }
 
 # R-ST6, R-ST11: the bin dir entry must be a file that tln wrote. The text has no `--as` (Q-U3).
@@ -327,7 +343,8 @@ platform_item! = |fx, args, job| match ToolFlow.platform_for!(fx, args, job.fact
 consent! : Fx, Args, ToolBuild.Facts, List(Str) => Try({}, Fail)
 consent! = |fx, args, base, pins| {
 	if (pins.is_empty()) return Ok({})
-	installed = Launch.toolchains!(fx, base.roots)
+	# Slice 304 (R-CH6, R-NI17): the user-channel builds too (never a download).
+	installed = Launch.toolchains_all!(fx, base.roots)
 	consent_with!(fx, args, base, { pins, installed })
 }
 
@@ -335,7 +352,13 @@ consent! = |fx, args, base, pins| {
 consent_with! : Fx, Args, ToolBuild.Facts, { pins : List(Str), installed : List(Str) } => Try({}, Fail)
 consent_with! = |fx, args, base, have| {
 	installed = have.installed
-	ids = ToolUpdate.downloads({ pins: have.pins, installed })
+	# Slice 304 (R-CH6, R-NI17, R-DL1, Design Q709 (5)): a user-channel build is never downloaded for a tool. The plan maps each fork tag, so only a build that is gone since then is `missing`.
+	found = ToolUpdate.downloads_for({ pins: have.pins, installed, config: [], project: [] })
+	match found.missing {
+		[id, ..] => return Err(ToolInstall.fork_missing(id))
+		[] => {}
+	}
+	ids = found.downloads
 	if (ids.is_empty()) return Ok({})
 	mode = Mode.from_env({ env: Dict.from_list(base.env), json: args.json })
 	decide = |at| ToolUpdate.want({ ids, auto: Consent.auto_install(base.env), yes: args.yes or args.options.any(|(name, _)| name == "--allow-downloads"), mode: at })

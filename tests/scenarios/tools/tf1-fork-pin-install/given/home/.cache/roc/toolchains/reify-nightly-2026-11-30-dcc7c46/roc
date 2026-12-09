@@ -1,0 +1,11 @@
+#!/bin/sh
+# The fake compiler of the slice 304 cases (Design Q709): the fork build (header pin nightly-reify-2026-11-30-dcc7c46) and the official nightly. `roc unbundle` goes to the `roc` on PATH (roc.tsv: `unbundle*  real`).
+# `roc build main.roc --opt=speed --output=<file>`: it logs its id, the package dir and the arguments to build.log, and writes a shell script to <file> that prints the repo and the version of the bundle (the comment line of main.roc).
+[ "$1" = unbundle ] && exec roc "$@"
+id=$(basename "$(dirname "$0")")
+for a in "$@"; do case $a in --output=*) out=${a#--output=} ;; esac; done
+echo "$id $PWD $*" >> "$TALON_TEST_DIR/build.log"
+what=$(sed -n 's/^# //p' main.roc)
+printf '#!/bin/sh\necho "ran: %s args: $*"\nexit 3\n' "$what" > "$out"
+chmod +x "$out"
+printf '0 errors and 0 warnings found in 12ms while successfully building:\n\n    %s\n' "$out"

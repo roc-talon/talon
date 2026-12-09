@@ -1,0 +1,28 @@
+# R-CH6 R-CH8 R-X1 R-T25 (slice 304, Design Q710 (1)): a fork tag in a tool header, and no table has the tag-prefix nightly-reify-: exit 2 with the unknown-channel text (R-CH8, names `reify`), as for a project header pin.
+# config.toml has only default-roc, the store has the official fake compiler, there is no project talon.toml. acme/fork 1.0.x and acme/forku 1.2.0 have the pin nightly-reify-2026-11-30-dcc7c46, forku 1.0.0 has the official pin.
+# Runs 1, 2, 4: tool install, x, tool update. Run 5: 2 tables of config.toml have the tag-prefix (R-CH6): exit 2 with the two-tables text. TALON_NOW=2026-12-05T12:00:00Z.
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+B=$HOME/.local/bin
+J=$XDG_DATA_HOME/talon/tools.json
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/*/roc
+
+echo "-- 1: tool install, no table: exit 2, unknown-channel text. Nothing is built (the app is not built) and tools.json is not written."
+st tln tool install acme/fork@1.0.0
+echo "-- 2: x, the same."
+st tln x acme/fork@1.0.0 -- a
+echo "-- 3: forku 1.0.0 has the official pin: it is built with the official compiler."
+st tln tool install acme/forku@1.0.0
+echo "-- 4: tool update to 1.2.0 (fork tag), no table: exit 2, tools.json does not change."
+st tln tool update forku
+grep -o '"version":"[^"]*"' $J
+echo "-- 5: 2 tables of config.toml have the tag-prefix nightly-reify- and there is no project table: exit 2 (R-CH6)."
+mkdir -p $D/c2/talon
+cp $XDG_CONFIG_HOME/talon/config.toml $D/c2/talon/config.toml
+printf '\n[channels.reify-nightly]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify-nightlies"\ntag-prefix = "nightly-reify-"\n\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify2"\ntag-prefix = "nightly-reify-"\n' >> $D/c2/talon/config.toml
+st env XDG_CONFIG_HOME=$D/c2 tln tool install acme/fork@1.0.1
+echo "builds: $(wc -l < $D/build.log)"
+rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index $HOME/.local $XDG_DATA_HOME/talon

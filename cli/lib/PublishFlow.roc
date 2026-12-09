@@ -304,7 +304,7 @@ bump! = |fx, args, run| {
 		Err(None) => {}
 	}
 	toolchain = Compiler.toolchain_of(start.env).map_err(|fail| first_line(fail.message))?
-	compiler = Install.compiler!(fx, start.roots, Bool.False)
+	compiler = Install.compiler!(fx, start.roots, Ok(start.project), Bool.False)
 	wanted = args.yes or args.options.any(|(name, _)| name == "--probe-downloads")
 	flagged = ProbeFlow.request_of(args, { allow: if (wanted) Ok(Yes) else Err(NoFlag), probe: Err(NoFlag), slots: Err(Unset), none: Stop }, start, { toolchain, compiler })
 	# Q542: with no flag the consent is `No` for the whole run, so a range with no installed compiler is refused before any request (`ResolveSelect.ranged!`), and the refusal is read as the note of Q542.
@@ -326,7 +326,7 @@ bump! = |fx, args, run| {
 	# `Path` and the newest installed compiler (rank 6: `default-roc` is not set, `ResolveSelect` listed the toolchains) are installed by definition.
 	rank6 = prepared.decision.held_from == Default and prepared.loaded.config.default_roc == Err(Unset)
 	if !wanted and prepared.decision.held_from != Path and !rank6 {
-		installed = Launch.toolchains!(fx, request.roots)
+		installed = Launch.toolchains_all!(fx, request.roots)
 		if Compiler.find({ id: held, installed, path: request.compiler }) == Err(Missing) {
 			return Err("the compiler ${held} is not installed (pass --probe-downloads to install it)")
 		}

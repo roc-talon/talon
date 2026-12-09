@@ -1,0 +1,18 @@
+-- 1: the build is installed (R-CH6, Q709): the tag is mapped to the channel and the fork build builds the app (R-T12). The app runs with the words after -- and its exit code is the exit code of tln (R-X4). The build has an entry in the x cache (R-X2).
+== tln x acme/fork@1.0.0 -- a
+ran: acme/fork 1.0.0 args: a
+exit 3
+x: 1 entries
+reify-nightly-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2 build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/fork --no-cache
+-- 2: the build is not installed (the store dir is moved away): the existing not-installed text with the build id (a TW24 proposal), exit 13. Nothing is built, nothing is run, nothing is downloaded (Q709). The x cache has no new entry.
+== tln x acme/fork@1.0.1 -- b
+exit 13
+x: 1 entries
+-- 3: --yes does not change the answer.
+== tln x acme/fork@1.0.2 --yes -- c
+exit 13
+-- 4: TALON_AUTO_INSTALL=yes and --roc pinned do not change it either.
+== env TALON_AUTO_INSTALL=yes tln x acme/fork@1.0.3 --roc pinned -- d
+exit 13
+x: 1 entries, builds: 1
+requests that are not for acme/fork: 0

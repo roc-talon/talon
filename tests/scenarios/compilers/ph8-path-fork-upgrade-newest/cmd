@@ -1,0 +1,9 @@
+# R-PH8 R-CH15 R-UP8 (slice 302, Design Q709 ruling Q3): `tln upgrade roc` with no pin and a PATH fork roc that is the newest build of its channel. As with an official PATH nightly that is the
+# newest, the command prints `nothing to change` and writes nothing: no header pin, no key. The PATH roc reports nightly-reify-2026-11-30-dcc7c46 (R2, the newest of the fake list in given/http).
+# The table is in config.toml and in the project talon.toml. The store is empty. No compiler runs (roc.log has only the call `version`). The text is a TW24 proposal (the text of the official case).
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st tln upgrade roc --file app/main.roc
+st tln upgrade roc --file pkg/main.roc
+echo "== app/main.roc"; head -1 app/main.roc
+echo "== pkg/talon.toml has no toolchain key"; { grep -c toolchain pkg/talon.toml || true; }
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

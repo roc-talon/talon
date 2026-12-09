@@ -1,0 +1,18 @@
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/app/main.roc","last_use":1796472000}]}
+--- project/app/main.roc
++++ project/app/main.roc
+@@ -1,3 +1,3 @@
+-app [main!] {}
++app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
+ 
+ main! = |_args| Ok({})
+--- project/app/talon.toml
++++ project/app/talon.toml
+@@ -0,0 +1,4 @@
++[channels.reify-nightly]
++shape = "github-release"
++source = "Karakatiza666/roc-reify-nightlies"
++tag-prefix = "nightly-reify-"

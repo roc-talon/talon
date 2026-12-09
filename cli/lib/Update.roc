@@ -106,9 +106,16 @@ Update :: [].{
 	## Slice 072e (R-IN2, R-IN4): `fresh` is true for `init`: the header is new, so the pin of the held compiler is a change of the run (`InstallFlow.install_fresh!`).
 	## `fixed` are the aliases that are never movable (R-SP23, R-IN10).
 	resolve! : Fx, Args, Opts, Start, { command : [Update, Upgrade], names : List(Str), fixed : List(Str), fresh : Bool } => Try(InstallFlow.Done, Fail)
-	resolve! = |fx, args, opts, start, which| {
+	resolve! = |fx, args, opts, start, which| Update.resolve_with!(fx, args, opts, start, which, Ask)
+
+	## Slice 302: `resolve!` with the compiler of rank 7 that the caller has already asked for (`Known`, the answer of `Install.compiler!`), so its calls are not made twice. `Ask`: as `resolve!`.
+	resolve_with! : Fx, Args, Opts, Start, { command : [Update, Upgrade], names : List(Str), fixed : List(Str), fresh : Bool }, [Ask, Known(Try({ id : Str, path : Str }, [NoCompiler]))] => Try(InstallFlow.Done, Fail)
+	resolve_with! = |fx, args, opts, start, which, known| {
 		toolchain = Compiler.toolchain_of(start.env)?
-		compiler = Install.compiler!(fx, start.roots, Bool.False)
+		compiler = match known {
+			Known(found) => found
+			Ask => Install.compiler!(fx, start.roots, Ok(start.project), Bool.False)
+		}
 		asked = request_of(args, opts, start, { command: which.command, names: which.names, fixed: which.fixed, compiler, toolchain })
 		# Slice 206g (Design Q560): `init` (`fresh`) reads the registry setting for the compiler list only (`InstallFlow.compilers_only`).
 		request = asked

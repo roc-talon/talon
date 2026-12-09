@@ -1,0 +1,18 @@
+-- 1: tool install, no table: exit 2, unknown-channel text. Nothing is built (the app is not built) and tools.json is not written.
+== tln tool install acme/fork@1.0.0
+exit 2
+-- 2: x, the same.
+== tln x acme/fork@1.0.0 -- a
+exit 2
+-- 3: forku 1.0.0 has the official pin: it is built with the official compiler.
+== tln tool install acme/forku@1.0.0
+installed forku 1.0.0 (acme/forku)
+exit 0
+-- 4: tool update to 1.2.0 (fork tag), no table: exit 2, tools.json does not change.
+== tln tool update forku
+exit 2
+"version":"1.0.0"
+-- 5: 2 tables of config.toml have the tag-prefix nightly-reify- and there is no project table: exit 2 (R-CH6).
+== env XDG_CONFIG_HOME=$WORK/c2 tln tool install acme/fork@1.0.1
+exit 2
+builds: 1

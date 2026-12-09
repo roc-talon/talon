@@ -161,7 +161,7 @@ compilers_of! = |fx, ctx, files| {
 			(Err(NoPin), Err(NoPin), Ok(id)) => (Ok(id), Env)
 			(Err(NoPin), Err(NoPin), Err(Unset)) => {
 				if !$asked {
-					$request = { ..$request, compiler: Install.compiler!(fx, ctx.request.roots, Bool.False) }
+					$request = { ..$request, compiler: Install.compiler!(fx, ctx.request.roots, Ok(ctx.request.project), Bool.False) }
 					$asked = Bool.True
 				}
 				match ResolveSelect.peek_rank!(fx, $request, ctx.loaded) {

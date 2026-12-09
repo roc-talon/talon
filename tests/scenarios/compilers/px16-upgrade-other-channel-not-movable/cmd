@@ -1,0 +1,10 @@
+# R-RP4 R-CH5 R-CH13 R-CH9 R-UP13 (slice 303b, Design Q709, guard): a build of ANOTHER channel is never a movable value. The pin is R1 = reify-nightly-2026-10-09-9d9d9d9 (tag text nightly-reify-2026-10-09-9d9d9d9).
+# Installed: R1, and X = other-nightly-2026-10-10-0e0e0e0, a newer build of the channel other-nightly (the table is in config.toml). The world is the world of px15-upgrade-user-movable (the unit check of core 1.2.0 fails on R1 only).
+# X is no value, so the nightly stays R1 and no tuple exists: the second search finds nothing, exit 10 (as run 7 of the L2 case upgrade/ur6-moves), nothing is written. Green today, and it must stay green after the fix of px15.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+show() { echo "-- compiler runs"; if [ -f $TALON_TEST_DIR/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $TALON_TEST_DIR/prog.log | sort; fi; rm -f $TALON_TEST_DIR/prog.log; }
+chmod +x $HOME/.cache/roc/toolchains/*/roc
+st tln upgrade jb --allow-moves --file p1/main.roc
+show
+echo "== p1/main.roc"; head -6 p1/main.roc | tail -1
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

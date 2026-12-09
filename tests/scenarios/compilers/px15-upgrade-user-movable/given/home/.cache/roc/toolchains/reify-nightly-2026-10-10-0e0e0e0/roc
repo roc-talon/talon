@@ -1,0 +1,15 @@
+#!/bin/sh
+# A fake compiler in the store: it writes one line for each run to prog.log (its id, the dir name of the run, the command). The unit check of the package 31QG... (core 1.2.0) fails on the compiler H (the id in the file `h-id` of the case dir) only.
+id=$(basename "$(dirname "$0")")
+printf '%s cwd=%s %s\n' "$id" "$(basename "$PWD")" "$1" >> "$TALON_TEST_DIR/prog.log"
+case "$1" in
+check)
+	if [ "$id" = "$(cat "$TALON_TEST_DIR/h-id")" ] && [ "$(basename "$PWD")" = 31QGBxcxY74xADaqfgtBFgCp3EQhCTVoYtoJqL9LxVrV ]; then
+		printf '── ✗ type mismatch ────────────────────────────────────────────────── main.roc:3:1\n\nfake error of %s\n\n── 1 error and 0 warnings ───────────────────────────────────────────── main.roc\n' "$id" >&2
+		exit 1
+	fi
+	echo "No errors found in 1ms for $2" ;;
+build) printf '0 errors and 0 warnings found in 1ms while successfully building:\n\n    %s\n' "${3#--output=}" ;;
+version) echo "Roc compiler version $id" ;;
+esac
+exit 0

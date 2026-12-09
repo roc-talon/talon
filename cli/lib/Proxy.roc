@@ -235,14 +235,28 @@ go! = |fx| {
 	times = if (Compiler.newest_needs_times(first)) Base.times!(fx, roots, installed) else ranged_times
 	# Slice 241 (R-CH6, R-CH11, Design Q615 item 2): the trust of the pin, before any request and before the consent. Not for `roc +<id>` or `ROC_TOOLCHAIN` (they select before the range).
 	# Slice 301 (R-CH6, R-CH11, Design Q708): a fork pin of the header is the id of its channel build, before the trust of `[toolchain] roc`. Not for `roc +<id>` or `ROC_TOOLCHAIN`.
-	pin = if (early) loaded.pin else Base.header_pin!(fx, { pin: loaded.pin, file: Base.project_files(found).first() ?? "", config: loaded.channels, project: loaded.project_channels, installed })?
+	# Slice 302 (R-SO10, Design Q711): a fork pin whose table is only in the project, and whose build is not installed, is trusted when the `roc` on `PATH` is that build (no R-CH11 stop).
+	# The `PATH` roc is asked for here only then, and `choose!` reuses the answer.
+	early_path = if early {
+		Err(Ask)
+	} else {
+		match Base.untrusted_pin({ pin: loaded.pin, config: loaded.channels, project: loaded.project_channels, installed }) {
+			Ok(_) => Ok(if (Base.in_proxy(env)) Err(NoCompiler) else OnPath.file!(fx, roots, { config: loaded.channels, project: loaded.project_channels }))
+			Err(None) => Err(Ask)
+		}
+	}
+	path_ids = match early_path {
+		Ok(Ok(file)) => [file.id]
+		_ => []
+	}
+	pin = if (early) loaded.pin else Base.header_pin!(fx, { pin: loaded.pin, file: Base.project_files(found).first() ?? "", config: loaded.channels, project: loaded.project_channels, installed: installed.concat(path_ids) })?
 	if !early {
 		Base.pin_trust!(fx, { text: loaded.req_text, installed, times, config: loaded.channels, project: loaded.project_channels })?
 	}
 	facts = { ..first, times }
 	# Slice 277b (Q277-1 (a)): the setting `safe-roc`. An early run reads no `config.toml`, and its ranks 1 and 2 are never mapped (Q277-2 (b)).
 	safe = SafeRoc.switch({ env: SafeRoc.env_of(env), config: loaded.config_safe })
-	picked = choose!(fx, { roots, env, pin, facts, safe, channels: loaded.channels })?
+	picked = choose!(fx, { roots, env, pin, facts, safe, channels: loaded.channels, project: loaded.project_channels, known: early_path })?
 	on_path = picked.on_path
 	selected = picked.selected
 	known = installed
@@ -277,12 +291,15 @@ go! = |fx| {
 
 # Slice 277b (Q277-5 (a)): step 8 (`Base.choose!`) with the map of the setting. The map is made before the `PATH` check, so a mapped twin that is not installed asks for the `roc` on `PATH`
 # as any missing compiler does, and a `PATH` compiler (rank 7) is mapped too: the `PATH` file never runs under the setting.
-choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, safe : { on : Bool, source : SafeRoc.Source }, channels : List(Channel.Entry) } => Try({ selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }, Fail)
+choose! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]), facts : Compiler.Facts, safe : { on : Bool, source : SafeRoc.Source }, channels : List(Channel.Entry), project : List(Channel.Entry), known : Try(Try({ id : Str, path : Str }, [NoCompiler]), [Ask]) } => Try({ selected : Try(Base.Selected, [NoCompiler, NoneInRange]), on_path : Try({ id : Str, path : Str }, [NoCompiler]) }, Fail)
 choose! = |fx, run| {
 	first = mapped_try!(fx, run.safe, run.facts.installed, Base.select({ pin: run.pin, facts: run.facts }))?
 	on_path = match first {
 		Ok(sel) if sel.state == Installed and sel.rank != Range => Err(NoCompiler)
-		_ => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots, run.channels)
+		_ => match run.known {
+			Ok(answer) => answer
+			Err(Ask) => if (Base.in_proxy(run.env)) Err(NoCompiler) else OnPath.file!(fx, run.roots, { config: run.channels, project: run.project })
+		}
 	}
 	selected = match on_path {
 		Ok(file) => mapped_try!(fx, run.safe, run.facts.installed, Base.select({ pin: run.pin, facts: { ..run.facts, path: Ok(file.id) } }))?

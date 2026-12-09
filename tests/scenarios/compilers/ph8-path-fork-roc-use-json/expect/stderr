@@ -1,0 +1,7 @@
+check: passed
+build: passed
+$PROJECT/app/talon.toml
+  + [channels.reify-nightly]
+$PROJECT/app/main.roc
+  + roc: nightly-reify-2026-11-30-dcc7c46
+the roc pin is now nightly-reify-2026-11-30-dcc7c46

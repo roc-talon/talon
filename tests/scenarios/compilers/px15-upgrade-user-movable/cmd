@@ -1,0 +1,13 @@
+# R-RP4 R-SP16 R-SP23 R-SP24 R-CH5 R-CH13 R-CH15 R-UP13 (slice 303b, Design Q709, user ruling): in `tln upgrade <package>` (a held move, R-RP4) the nightly is a movable variable. Its values are the allowed installed compilers
+# that are not older than H. When the pin H is a build of a user channel, a NEWER INSTALLED build of the SAME channel is a value. The world is run 2 of the L2 case upgrade/ur6-moves: libc needs core 1.2.0, the header holds core 1.0.0,
+# and the unit check of core 1.2.0 fails on H only. The pin is R1 = reify-nightly-2026-10-09-9d9d9d9 (tag text nightly-reify-2026-10-09-9d9d9d9, a build of [channels.reify-nightly]). R2 = reify-nightly-2026-10-10-0e0e0e0 is installed.
+# The held move takes core to 1.2.0 and the nightly to R2 (the nearest newer build: the same tuple as ur6-moves). The expected files are the files of the same run with official ids (an L3 twin with the ids nightly-2026-10-09-9d9d9d9
+# and nightly-2026-10-10-0e0e0e0, which was run and passes today), with the ids written as in the case ch15-header-pin-upgrade: the tag text in the header and in the `~ roc:` line (TW24 proposal), the id in the store.
+# `Launch.toolchains!` (no user build) makes R2 no value, so today the command stops with exit 10 (no tuple). expect/facts.tsv and expect/http.log are not given: the rows of a user build in compat.db and the list reads of the channel are for the code agent.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+show() { echo "-- compiler runs"; if [ -f $TALON_TEST_DIR/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $TALON_TEST_DIR/prog.log | sort; fi; rm -f $TALON_TEST_DIR/prog.log; }
+chmod +x $HOME/.cache/roc/toolchains/*/roc
+st tln upgrade jb --allow-moves --file p1/main.roc
+show
+echo "== p1/main.roc"; head -6 p1/main.roc | tail -1
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

@@ -1,4 +1,5 @@
 import AuditResolve
+import Channel
 import Args
 import Bird
 import Clock
@@ -20,6 +21,8 @@ import InstallFlow
 import Resolve
 import Roots
 import ShareHook
+import Text
+import toml.Toml
 import ToolsStep
 import WaitFlow
 
@@ -134,12 +137,52 @@ Install :: [].{
 
 	## Slice 023: `on_path!` with the path of the compiler file (rank 7, R-SO9), as `PATH` wrote it. The proxy runs this file (R-PX2). The calls are those of `on_path!`. Not for `--frozen`.
 	on_path_file! : Fx, Roots => Try({ id : Str, path : Str }, [NoCompiler])
-	on_path_file! = |fx, roots| OnPath.file!(fx, roots, [])
+	on_path_file! = |fx, roots| OnPath.file!(fx, roots, { config: [], project: [] })
 
 	# Step 7, R-SO22: the `roc` on `PATH` (not for `--frozen`). `ROC_TOOLCHAIN` is read apart (`Compiler.toolchain_of`, no `Fx` call) and needs no installed compiler here:
 	# the first probe checks it (`Compiler.require`).
-	compiler! : Fx, Roots, Bool => Try({ id : Str, path : Str }, [NoCompiler])
-	compiler! = |fx, roots, frozen| if (frozen) Err(NoCompiler) else Install.on_path_file!(fx, roots)
+	# Slice 302 (R-PH8, R-SO10, R-SO11, Design Q709 ruling Q2): a fork tag `nightly-<name>-<date>-<sha>` is the build of the channel of its tag-prefix (`Channel.path_build`): the tables of the root
+	# `talon.toml` of `project` first, then those of `config.toml`. Only for a fork tag: one more `read_files!` of these 2 files (a missing file has no table). Else no compiler.
+	compiler! : Fx, Roots, Try(Project, [None]), Bool => Try({ id : Str, path : Str }, [NoCompiler])
+	compiler! = |fx, roots, project, frozen| if frozen {
+		Err(NoCompiler)
+	} else {
+		match OnPath.found!(fx, roots) {
+			Ok(found) if Channel.fork_name(found.id).is_ok() => {
+				tables = path_tables!(fx, roots, project)
+				Channel.path_build({ id: found.id, config: tables.config, project: tables.project }).map_ok(|id| { ..found, id })
+			}
+			other => other
+		}
+	}
+}
+
+# Slice 302 (Design Q709 ruling Q2): the channel tables of the root `talon.toml` of the project (the workspace root, else the `talon.toml` of the project) and of `config.toml`. One `read_files!`.
+path_tables! : Fx, Roots, Try(Project, [None]) => { config : List(Channel.Entry), project : List(Channel.Entry) }
+path_tables! = |fx, roots, project| {
+	toml = match project {
+		Ok(p) => match p.workspace {
+			Ok(ws) => [Text.join(ws.root, "talon.toml")]
+			Err(Standalone) => match p.toml {
+				Ok(path) => [path]
+				Err(NoToml) => []
+			}
+		}
+		Err(None) => []
+	}
+	config_path = Roots.item(roots, Config)
+	read = fx.read_files!(toml.append(config_path))
+	tables_of = |result| match result {
+		Ok(text) => match Toml.parse(text) {
+			Ok(doc) => Channel.entries(Channel.read(doc, text).tables)
+			Err(_) => []
+		}
+		Err(_) => []
+	}
+	{
+		project: if (toml.is_empty()) [] else tables_of(read.first() ?? Err(NotFound)),
+		config: tables_of(read.last() ?? Err(NotFound)),
+	}
 }
 
 # Steps 2 to 8: the environment, the project, the record, the compiler, and `Resolve.install!`.
@@ -155,7 +198,7 @@ flow! = |fx, args, opts| {
 	Install.check_member(!opts.names.is_empty(), project)?
 	Known.record!(fx, { roots, files: Install.canonical_files!(fx, project), now })?
 	toolchain = Compiler.toolchain_of(env)?
-	compiler = Install.compiler!(fx, roots, opts.frozen)
+	compiler = Install.compiler!(fx, roots, Ok(project), opts.frozen)
 	Resolve.install_with!(
 		fx,
 		{

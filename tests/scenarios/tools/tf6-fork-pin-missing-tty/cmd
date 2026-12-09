@@ -1,0 +1,21 @@
+# R-CH6 R-T16 R-T30 R-NI8 R-DL1 R-X1 (slice 304, Design Q710 (2)): the fork build reify-nightly-2026-11-30-dcc7c46 is not installed (the table is in config.toml), and the official fake compiler nightly-2026-10-14-38a3029 is.
+# Talon tries no other installed compiler (no ladder of R-T30, not even with --roc installed) and shows no prompt of R-NI8: exit 13 with the not-installed text. The fake compiler logs every call to build.log (a check or a build): the log must not exist.
+# This case has the tag tty: the cmd runs under a pseudo terminal, stdout and stderr are one stream (expect/stderr is empty). given/answers has the answer 1 (the download of R-NI8 option 1) for a prompt that must not come.
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+B=$HOME/.local/bin
+J=$XDG_DATA_HOME/talon/tools.json
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/*/roc
+
+echo "-- 1: tool install."
+st tln tool install acme/fork@1.0.0
+echo "-- 2: x."
+st tln x acme/fork@1.0.0 -- a
+echo "-- 3: --roc installed asks for the installed compilers, and Q710 (2) says that Talon tries none for a fork tag."
+st tln tool install acme/fork@1.0.0 --roc installed
+if [ -f $D/build.log ]; then echo "compiler calls: $(wc -l < $D/build.log)"; else echo "compiler calls: 0"; fi
+ls -A $B 2>&1 | sed -e 's/^ls: //'
+rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index

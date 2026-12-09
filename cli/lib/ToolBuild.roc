@@ -220,7 +220,8 @@ build_in! = |fx, args, facts, run| {
 			fx.err!("${line}\n")
 		}
 	}
-	installed = Launch.toolchains!(fx, facts.roots)
+	# Slice 304 (R-CH6): the compiler can be a user-channel build.
+	installed = Launch.toolchains_all!(fx, facts.roots)
 	program = Launch.program!(fx, { roots: facts.roots, id, installed, path: Err(NoCompiler) })?
 	Launch.touch!(fx, facts.roots, { id, now: facts.now })
 	env = Launch.child_env!(fx, facts.roots, { opted_out: Bool.False })

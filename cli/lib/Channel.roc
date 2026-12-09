@@ -778,11 +778,35 @@ Channel :: [].{
 
 	## Slice 301 (R-SO10, R-SO11, Design Q708 item 5): the id of the `roc` on `PATH`. A fork tag counts as the build of a channel only when a table of `config.toml` has its tag-prefix
 	## (one table; with 2 tables the build is not known). Else it is a local build: no compiler for rank 7. Any other id is as it is.
-	path_build : Str, List(Channel.Entry) -> Try(Str, [NoCompiler])
-	path_build = |id, config| match Channel.header_channel({ tag: id, config, project: [] }) {
-		NotFork => Ok(id)
+	## Slice 302 (Design Q709 ruling Q2): the tables of the project `talon.toml` (`project`) come first, then those of `config.toml`, as for the header pin of R-CH6. A table only in the project counts:
+	## no list and no download is needed, so R-CH11 does not apply.
+	path_build : { id : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> Try(Str, [NoCompiler])
+	path_build = |facts| match Channel.header_channel({ tag: facts.id, config: facts.config, project: facts.project }) {
+		NotFork => Ok(facts.id)
 		Found(found) => Ok(found.id)
 		_ => Err(NoCompiler)
+	}
+
+	## Slice 302 (R-PH8, R-CH6, R-SO11, Design Q709 rulings Q1 and Q2): what `roc use` and `upgrade roc` write for the held id of the `roc` on `PATH` (the id after `path_build`).
+	## `Header(text)`: the `roc:` entry of the header. A nightly or a release (each kind of file), or, in an app, the tag text (`header_tag`) of a build of a header-pinnable channel.
+	## `Key(id)`: `[toolchain] roc = "=<id>"` of the root `talon.toml`. A channel build in a package or a platform, and a build of a channel that is not header-pinnable.
+	## `NotWritten`: a channel build that no table names (the project tables first, then `config.toml`), or a local id.
+	path_pin : { id : Str, config : List(Channel.Entry), project : List(Channel.Entry), kind : [App, Package, Platform] } -> [Header(Str), Key(Str), NotWritten]
+	path_pin = |facts| match Channel.user_parts(facts.id) {
+		Ok(parts) => {
+			table = match facts.project.find_first(|t| t.name == parts.name) {
+				Ok(t) => Ok(t)
+				Err(_) => facts.config.find_first(|t| t.name == parts.name)
+			}
+			match table {
+				Err(_) => NotWritten
+				Ok(t) => match (facts.kind, Channel.header_tag({ id: facts.id, table: t })) {
+					(App, Ok(tag)) => Header(tag)
+					_ => Key(facts.id)
+				}
+			}
+		}
+		Err(NotUser) => if (Channel.parse_id(facts.id).is_ok() or plain_release(facts.id)) Header(facts.id) else NotWritten
 	}
 
 	## Slice 301 (R-CH17, R-PD12, R-GC5, Design Q708): the builds that GC keeps for the header pin `tag` of the project file `path`. A fork pin keeps the build of its channel (`header_channel`).
@@ -862,6 +886,13 @@ fork_name_ok = |name| match name.to_utf8() {
 }
 
 # Slice 242: the prefix in a tag that ends with `<date>-<sha>` (the ISO date). The prefix follows R-CH4, so it is never empty.
+# Slice 302 (R-PH8): a release id `X.Y.Z` (3 numbers, no pre-release and no build part), as `PinOrder.is_release` (this module cannot import it).
+plain_release : Str -> Bool
+plain_release = |id| match id.split_on(".") {
+	[a, b, c] => [a, b, c].all(|part| !part.is_empty() and part.to_utf8().all(is_digit))
+	_ => Bool.False
+}
+
 prefix_in_tag : Str -> Try(Str, [NoPrefix])
 prefix_in_tag = |tag| {
 	parts = tag.split_on("-")

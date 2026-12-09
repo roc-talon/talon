@@ -148,7 +148,8 @@ ResolveLoad :: [].{
 			},
 		)
 		if !forked.is_empty() {
-			installed = Launch.toolchains_all!(fx, request.roots)
+			# Slice 302 (R-SO10, Design Q711): the build that the `roc` on `PATH` is counts as installed, so its project table needs no R-CH11 stop.
+			installed = Launch.toolchains_all!(fx, request.roots).concat(request.compiler.map_ok(|found| [found.id]) ?? [])
 			project = $tomls.join_map(
 				|t| match Toml.parse(t.text) {
 					Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)

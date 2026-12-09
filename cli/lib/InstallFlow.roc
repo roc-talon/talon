@@ -1,11 +1,13 @@
 import AuditResolve
 import AuditTypes
 import Compiler
+import Channel
 import Closure
 import Consent
 import Db
 import Fail
 import Frozen
+import toml.Toml
 import Fx
 import HeldRoc
 import IndexQuery
@@ -464,6 +466,14 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 		Err(Same) => decision.writes.map(|w| { file: w.file, op: Pin(w.id), line: "+ roc: ${w.id}", did: Pinned(w.id) })
 	}
 	edits = changes.concat(pins)
+	# Slice 303b (R-CH15): a user build is written, and named in the report, as the tag text of its header pin. The ladder and the log check use the id.
+	written_edits = edits.map(
+		|e| match e.op {
+			Pin(id) => { ..e, op: Pin(header_text(loaded, id)), line: e.line.replace_each(id, header_text(loaded, id)), did: Pinned(header_text(loaded, id)) }
+			_ => e
+		},
+	)
+	shown_moves = moves.map(|m| if (m.alias == "roc") { ..m, from: header_text(loaded, m.from), to: header_text(loaded, m.to), why: m.why.replace_each(m.from, header_text(loaded, m.from)) } else m)
 	rewrites = Lags.rewrites({ members: loaded.members, moves: InstallPlan.moves_of(request, scoped, var_chosen, facts.asked) })
 	pairs = InstallPlan.pairs_of(request, loaded.members, scoped, facts.asked)?.concat(rewrites).concat(plan.pairs)
 	for note in plan.notes.keep_if(|n| !seen.contains("note: ${n}")) {
@@ -515,10 +525,10 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 			scoped,
 			news,
 			chosen,
-			moves,
+			moves: shown_moves,
 			probed,
 			checked,
-			edits,
+			edits: written_edits,
 			pairs,
 			renames: facts.renames,
 			closures,
@@ -552,7 +562,7 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 				Err(None) => request.now
 			},
 			touched,
-			edits,
+			edits: written_edits,
 			pairs,
 			renames: facts.renames,
 			kept,
@@ -561,7 +571,7 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 		},
 	)
 	# Slice 299 (R-PD19, R-J3): the `--json` field `header_added`.
-	header_added = InstallWrite.header_added(loaded, edits, touched)
+	header_added = InstallWrite.header_added(loaded, written_edits, touched)
 	# Slice 218 (R-SM1): the builds of ladder step 3 go to the run for the smoke build before the send.
 	sent = ran.map_ok(|found| { ..found, built: done.built, audit, owners })
 	# The failure of a later step still has the run (`attempts!`): the notes are printed already.
@@ -590,6 +600,24 @@ log_of = |request| match (request.index, request.registry) {
 		Ok(LogSnapshot.printed({ snapshot: user, first: a.answer }))
 	}
 	_ => Err(None)
+}
+
+# Slice 303b (R-CH15): the tag text of the build `id` of a header-pinnable user channel, else the id. The tables of the project come first, then those of `config.toml`.
+header_text : Loaded, Str -> Str
+header_text = |loaded, id| match Channel.user_parts(id) {
+	Err(NotUser) => id
+	Ok(parts) => {
+		project = loaded.tomls.join_map(
+			|t| match Toml.parse(t.text) {
+				Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)
+				Err(_) => []
+			},
+		)
+		match project.concat(loaded.config.channels).find_first(|t| t.name == parts.name) {
+			Ok(table) => Channel.header_tag({ id, table }) ?? id
+			Err(_) => id
+		}
+	}
 }
 
 # The ladder, the report of the moves, the write of the files and the rebase of the patches (slice 043: split from `finish!` so that the temp dirs of `PatchApply` are deleted also after a failure, R-CC2).

@@ -1,0 +1,14 @@
+default-roc = "reify-nightly-2026-10-09-9d9d9d9"
+
+[probe]
+timeout = 9
+
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+
+[channels.other-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-other-nightlies"
+tag-prefix = "nightly-other-"

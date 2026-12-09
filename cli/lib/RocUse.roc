@@ -89,15 +89,40 @@ RocUse :: [].{
 	## Slice 301 (R-CH6, R-CH14, R-CH15, Design Q708): `held` is `Key(<id>)` for the key of `talon.toml`, or `Header(<tag>)` for a fork pin of the header (`Base.header_pin` maps it to its build, before any request).
 	## When every member is an app and the channel is header-pinnable, the pin goes in the header as tag text: the members get the edit `Pin(<tag>)` in the check, the key goes from `talon.toml`.
 	## With no newer build, an old key still moves to the header, with no check (`Newest` with the lines of the move). `lines` are the output lines of a header move (no last `the roc pin is now` line).
-	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str)], dry_run : Bool } => Try([Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })], Fail)
+	##
+	## Slice 302 (R-PH8, R-CH15, Design Q709 rulings Q1 and Q3): `Path(<id>)` is a project with no pin whose compiler is the `roc` on `PATH`, a channel build (`compiler`: the answer of `Install.compiler!` that the caller
+	## already has). When the members have a pin, or ranks 4 to 6 select another compiler (`ResolveSelect.peek!`), the result is `NotPath` and the caller goes the nightly way. The move writes what `Channel.path_pin` says:
+	## the tag text in the header of an app, else the key of `talon.toml`. With no newer build the result is `Kept` (`nothing to change`), and nothing is written.
+	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], dry_run : Bool } => Try([NotPath, Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })], Fail)
 	upgrade_user! = |fx, args, start, run| {
 		toolchain = Compiler.toolchain_of(start.env)?
-		compiler = Install.compiler!(fx, start.roots, Bool.False)
+		compiler = match run.held {
+			Path(_, known) => known
+			_ => Install.compiler!(fx, start.roots, Ok(start.project), Bool.False)
+		}
+		path : Try(Str, [None])
+		path = match run.held {
+			Path(id, _) => Ok(id)
+			_ => Err(None)
+		}
+		is_path = match path {
+			Ok(_) => Bool.True
+			Err(None) => Bool.False
+		}
 		flag = if (args.options.any(|(name, _)| name == "--allow-downloads")) Ok(Yes) else Err(NoFlag)
 		mode = Mode.from_env({ env: Dict.from_list(start.env), json: args.json })
 		auto = Consent.auto_install(start.env)
 		request = request_of(args, start, { compiler, toolchain, flag, mode, auto })
 		loaded = ResolveLoad.load!(fx, request)?
+		match path {
+			Ok(id) => {
+				pinned = loaded.members.any(|m| m.locked.roc.is_ok())
+				if pinned or ResolveSelect.peek!(fx, request, loaded) != Ok(id) {
+					return Ok(NotPath)
+				}
+			}
+			Err(None) => {}
+		}
 		# Slice 301: the fork pins of the headers (the installed list is read first only when a member has one).
 		forked = loaded.members.any(
 			|m| match m.locked.roc {
@@ -106,16 +131,26 @@ RocUse :: [].{
 			},
 		)
 		known = if (forked) Launch.toolchains_all!(fx, start.roots) else []
-		pins = header_pins(loaded, known)?
+		pins = header_pins(loaded, known.concat(compiler.map_ok(|found| [found.id]) ?? []))?
 		held = match run.held {
 			Key(id) => id
 			Header(tag) => pin_build(pins, tag)
+			Path(id, _) => id
 		}
-		table = match user_table(loaded, held)? {
+		table = match user_table(loaded, held, Err(None))? {
 			Ok(found) => found
 			Err(NotUser) => return Err(Fail.new(Internal, "${held} is not a user-channel build"))
 		}
-		how = how_of(loaded, { id: held, user: Ok(table), old: pins.channel })
+		how = match path {
+			Ok(id) => {
+				apps = !loaded.members.is_empty() and loaded.members.all(|m| m.locked.kind == App)
+				match Channel.path_pin({ id, config: loaded.config.channels, project: project_tables(loaded), kind: if (apps) App else Package }) {
+					Header(_) => Header(table, Err(None))
+					_ => User(table, Err(None))
+				}
+			}
+			Err(None) => how_of(loaded, { id: held, user: Ok(table), old: pins.channel })
+		}
 		header = match how {
 			Header(_, _) => Bool.True
 			_ => Bool.False
@@ -132,6 +167,9 @@ RocUse :: [].{
 		)
 		# Slice 301 (Design Q708): no newer build. A header move of an old key still happens, with no check.
 		newest! = |_| {
+			if is_path {
+				return Ok(Kept({ note: Err(None) }))
+			}
 			if !header {
 				return Ok(Newest(held, { lines: [], added: Bool.False }))
 			}
@@ -214,7 +252,7 @@ RocUse :: [].{
 		}
 		written = if (run.dry_run) [] else write!(fx, loaded, { id: chosen.id, rows: edits, toml })?
 		members = rows_for(chosen.id).map(|r| use_member(loaded, r))
-		report = if (header) Ok(header_lines(loaded, { tag: tag_of(chosen.id), root, toml, rows: edits, written })) else Err(None)
+		report = if (header or is_path) Ok(header_lines(loaded, { tag: tag_of(chosen.id), root, toml, rows: edits, written })) else Err(None)
 		Ok(
 			Moved({
 				id: tag_of(chosen.id),
@@ -248,7 +286,7 @@ header_lines : ResolveBase.Loaded, { tag : Str, root : Str, toml : Try(TomlPlan,
 header_lines = |loaded, run| {
 	files = run.rows.map(|r| { file: r.file, previous: r.previous })
 	lines = match run.toml {
-		Ok(plan) => ManageUse.use_toml_report({ id: run.tag, user: Bool.False, toml: { file: run.root, old: plan.old, added: plan.added, removed: plan.removed }, files })
+		Ok(plan) => ManageUse.use_toml_report({ id: run.tag, user: is_user(plan.how), toml: { file: run.root, old: plan.old, added: plan.added, removed: plan.removed }, files })
 		Err(Same) => ManageUse.use_report({ id: run.tag, files })
 	}
 	headers = run.rows.keep_if(|r| Locked.adds_header({ text: ResolveBase.loaded_text(loaded, r.file), ops: ops_of(r) })).map(|r| r.file)
@@ -269,20 +307,29 @@ flow! = |fx, args, text| {
 	start = Install.begin!(fx, args)?
 	Known.record!(fx, { roots: start.roots, files: Install.canonical_files!(fx, start.project), now: start.now })?
 	toolchain = Compiler.toolchain_of(start.env)?
-	compiler = Install.compiler!(fx, start.roots, Bool.False)
+	compiler = Install.compiler!(fx, start.roots, Ok(start.project), Bool.False)
 	flag = if (args.options.any(|(name, _)| name == "--allow-downloads")) Ok(Yes) else Err(NoFlag)
 	mode = Mode.from_env({ env: Dict.from_list(start.env), json: args.json })
 	auto = Consent.auto_install(start.env)
 	request = request_of(args, start, { compiler, toolchain, flag, mode, auto })
 	loaded = ResolveLoad.load!(fx, request)?
 	# Slice 243 (R-CH14, R-CH8, Design Q619 C1, C4): the id of a user build that the operand names in full: the table and the range come before any list.
+	# Slice 302 (R-PH8, R-SO10, Design Q709 ruling Q2): the build that the `roc` on `PATH` is counts as installed, and a table of the project only is enough for it (no list, no download).
+	path_build = match compiler {
+		Ok(found) if Channel.user_parts(found.id).is_ok() => Ok(found.id)
+		_ => Err(None)
+	}
 	if Channel.user_parts(text).is_ok() {
-		_ = user_table(loaded, text)?
+		_ = user_table(loaded, text, path_build)?
 		Pin.use_gate({ id: text, req: loaded.intent.toolchain.roc, req_text: loaded.intent.toolchain.roc_text, nightly: ResolveBase.settings_of(request, loaded).nightly, source: ResolveBase.settings_of(request, loaded).nightly_from, times: [] })?
 	}
 	fallback = fallback!(fx, request, loaded)?
 	installed = Launch.toolchains_all!(fx, start.roots)
-	noted = named!(fx, { text, installed, env: start.env, offline: args.offline, flag: args.registry, wait: RocInstall.wait_of(args) })?
+	pickable = match path_build {
+		Ok(found) if !installed.contains(found) => installed.append(found)
+		_ => installed
+	}
+	noted = named!(fx, { text, installed: pickable, env: start.env, offline: args.offline, flag: args.registry, wait: RocInstall.wait_of(args) })?
 	target = noted.offer
 	# Slice 206g (R-IX4): the new compiler read the compiler list when it is a download or a step; the baselines then read the kept rows.
 	listed = match target {
@@ -294,10 +341,11 @@ flow! = |fx, args, text| {
 		Download(offer) => offer.id
 	}
 	ManageUse.use_pinnable(id)?
-	user = user_table(loaded, id)?
+	user = user_table(loaded, id, path_build)?
 	gate!(fx, request, loaded, { target, id, installed })?
 	# Slice 301 (R-CH6, R-CH14, Design Q708): the fork pins of the headers map to the builds of their channels (the baselines), and an app pins a header-pinnable channel in its header with the tag text.
-	pins = header_pins(loaded, installed)?
+	# Slice 302 (Design Q711): the `PATH` build counts as installed for the trust of a header pin.
+	pins = header_pins(loaded, installed.concat(compiler.map_ok(|found| [found.id]) ?? []))?
 	how = how_of(loaded, { id, user, old: pins.channel })
 	shown_id = match how {
 		Header(table, _) => Channel.header_tag({ id, table }) ?? id
@@ -339,12 +387,14 @@ flow! = |fx, args, text| {
 }
 
 # Slice 243 (R-CH14, R-CH8, R-CH11, Design Q619 C4): the table of the channel of a user build. `Err(NotUser)` for any other id. A table of `config.toml` is the answer; a table of the project only is exit 19 (R-CH11); no table is exit 2.
-user_table : ResolveBase.Loaded, Str -> Try(Try(Channel.Entry, [NotUser]), Fail)
-user_table = |loaded, id| match Channel.user_parts(id) {
+# Slice 302 (R-PH8, Design Q709 ruling Q2): `path` is the build that the `roc` on `PATH` is. For that id a table of the project only is the answer: no list and no download is needed.
+user_table : ResolveBase.Loaded, Str, Try(Str, [None]) -> Try(Try(Channel.Entry, [NotUser]), Fail)
+user_table = |loaded, id, path| match Channel.user_parts(id) {
 	Err(_) => Ok(Err(NotUser))
 	Ok(parts) => {
 		match Channel.table_for({ name: parts.name, config: loaded.config.channels, project: project_tables(loaded) }) {
 			Config(t) => Ok(Ok(t))
+			Project(t) if path == Ok(id) => Ok(Ok(t))
 			Project(t) => {
 				said = Channel.trust_text(t)
 				Err(Fail.new(Input, "${said.message}\n${said.hint}"))
@@ -752,6 +802,7 @@ print! = |fx, shown, args, done| {
 			Ok(toml) => [{ file: toml.file, previous: toml.old }].concat(done.written)
 			Err(None) => done.written
 		}
+		# Slice 302 (Design Q711, D5): `data.id` is the text written as the pin: the tag text in an app header, the id after `=` in a key of `talon.toml`.
 		data = ManageUse.use_data_header({ id: done.id, files: listed, probes: done.probes, downloads: done.downloads, built: done.built, notes: done.notes.concat(note) }, !done.headers.is_empty())
 		fx.out!(Out.json_ok({ command: args.typed, data }))
 	}

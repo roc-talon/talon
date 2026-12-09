@@ -1,0 +1,28 @@
+# R-CH6 R-T23 R-T24 R-T5 R-T7 R-DL1 (slice 304, Design Q710 (3)): `tool install --git` of an app whose main.roc has the fork pin nightly-reify-2026-11-30-dcc7c46 (research/tool-fork-pin/mk-tool-git-fork.sh made the commit routes and the source archives of acme/gfork:
+# main is aaaaaaaa, next is bbbbbbbb). Talon maps the tag, uses the installed build and records its id in tools.json; with the build not installed it refuses with exit 13. Real curl and real tar (tag linux-x64, as ti3-tool-git).
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+B=$HOME/.local/bin
+J=$XDG_DATA_HOME/talon/tools.json
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/*/roc
+
+nightly() { grep -o '"nightly":"[^"]*"' $J; }
+echo "-- 1: the build is installed: the app is built with it, and tools.json has its id."
+st tln tool install --git acme/gfork@main
+st $B/gfork
+nightly
+echo "-- 2: rebuild."
+st tln tool rebuild
+nightly
+echo "-- 3: the build is not installed (the store dir is moved away): install of the next commit is refused, exit 13, no build and no download. tools.json does not change."
+mv $T/$ID $D/away
+st tln tool install --git acme/gfork@next
+nightly
+echo "-- 4: rebuild is refused too."
+st tln tool rebuild
+echo "builds: $(wc -l < $D/build.log)"
+mv $D/away $T/$ID
+rm -rf $HOME/.local $XDG_DATA_HOME/talon

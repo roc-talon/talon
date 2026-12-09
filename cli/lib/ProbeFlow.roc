@@ -4,6 +4,7 @@ import Args
 import Fx
 import HeldRoc
 import Roots
+import Text
 import RocInstall
 import Probe
 import Common
@@ -64,7 +65,7 @@ ProbeFlow :: [].{
 		Install.check_member(needs_member, start.project)?
 		Known.record!(fx, { roots: start.roots, files: Install.canonical_files!(fx, start.project), now: start.now })?
 		toolchain = Compiler.toolchain_of(start.env)?
-		compiler = Install.compiler!(fx, start.roots, Bool.False)
+		compiler = Install.compiler!(fx, start.roots, Ok(start.project), Bool.False)
 		Ok(ProbeFlow.request_of(args, { allow: opts.allow_downloads, probe: opts.probe_downloads, slots: opts.slots, none: Stop }, start, { toolchain, compiler }))
 	}
 
@@ -75,7 +76,7 @@ ProbeFlow :: [].{
 		roots = base.roots
 		config = RocInstall.read_config!(fx, roots)?
 		toolchain = Compiler.toolchain_of(env)?
-		on_path = Install.compiler!(fx, roots, Bool.False)
+		on_path = Install.compiler!(fx, roots, Err(None), Bool.False)
 		installed = Launch.toolchains!(fx, roots)
 		first = { argument: Err(Unset), env: toolchain, req: Err(Unset), nightly: Bool.True, has_toml: Bool.False, version_file: Err(None), default: config.default_roc, path: on_path.map_ok(|found| found.id), installed, times: [] }
 		# Slice 269c3 (B12, Q269c3-3 (a)): rank 6 with 2 installed nightlies of one day reads the times.
@@ -333,8 +334,12 @@ ranged! = |fx, request, target| {
 	settings = ResolveBase.settings_of(request, loaded)
 	rows = rows_of(loaded, request.project)
 	node = node_text!(fx, target, rows)?
-	installed = Launch.toolchains!(fx, request.roots)
-	program = unbundle_program!(fx, request, { selected: Fetch.selected({ held: "", default: loaded.config.default_roc ?? "" }), installed })?
+	# Slice 303 (R-CH7): one `list_dirs!` call. The unbundle step sees the user builds too; `ProbeSearch.run!` keeps the official list (R-PB3).
+	(installed, installed_all) = match fx.list_dirs!([Text.join(request.roots.cache, "toolchains")]) {
+		[Ok(found)] => (Compiler.installed(found), Text.sorted(Compiler.installed(found).concat(Compiler.installed_users(found))))
+		_ => ([], [])
+	}
+	program = unbundle_program!(fx, request, { selected: Fetch.selected({ held: "", default: loaded.config.default_roc ?? "" }), installed: installed_all })?
 	materialise!(fx, request, { target, rows, node, program })?
 	# Slice 269d2b (B6, Q269d2b-2): the compiler list of the search is the list of the run (`TALON_REGISTRY` and `config.toml`; `probe` has no `--registry` flag).
 	list = IndexQuery.list_source({ flag: Err(Unset), env: request.net.registry, config: loaded.config.registry, offline: request.offline, kept: Bool.False })?

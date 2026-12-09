@@ -1,3 +1,0 @@
-tln: error[input]: talon.toml uses compiler channel reify-nightly (github.com/Karakatiza666/roc-reify-nightlies).
-Run: tln roc channel add reify-nightly
-tln: error[consent]: the compiler reify-nightly-2026-11-30-dcc7c46 (the roc: entry of the header) is not installed. Run: tln roc install reify-nightly-2026-11-30-dcc7c46, or set TALON_AUTO_INSTALL=yes.

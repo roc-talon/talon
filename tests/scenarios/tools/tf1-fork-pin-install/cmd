@@ -1,0 +1,34 @@
+# R-CH6 R-CH9 R-T11 R-T12 R-T16 R-DL1 R-NI8 R-SO10 (slice 304, Design Q709): `tln tool install` of an app whose header `roc:` entry is a fork tag. Talon maps the tag nightly-reify-2026-11-30-dcc7c46 to the channel reify-nightly
+# by the tag-prefix nightly-reify- (config.toml has the table, the project has no talon.toml), as R-CH6 does for a project. The fork build reify-nightly-2026-11-30-dcc7c46 is in the store: a fake compiler that logs its id (build.log).
+# acme/fork 1.0.0 to 1.0.3 (given/http, made by research/tool-fork-pin/mk-tool-pin.sh) all have the pin nightly-reify-2026-11-30-dcc7c46. unbundle goes to the fake roc on PATH (roc.tsv).
+# TALON_NOW=2026-12-05T12:00:00Z. The case deletes the package cache and the list pages at the end, so that expect/tree.diff holds only the tool files.
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+B=$HOME/.local/bin
+DB=$XDG_DATA_HOME/talon/bin
+J=$XDG_DATA_HOME/talon/tools.json
+T=$HOME/.cache/roc/toolchains
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/$ID/roc
+
+echo "-- 1: the build is installed (R-CH6, Q709): the tag is mapped to the channel, the installed build is the compiler (R-T12: no prompt, no download). The build log has the id of the fork build, and tools.json records it as the compiler of the build (R-T5)."
+st tln tool install acme/fork@1.0.0
+st $B/fork
+cat $J
+cat $D/build.log
+
+echo "-- 2: the build is not installed (the store dir is moved away). The tag is mapped, the build is not there: the existing not-installed text with the build id (a TW24 proposal), exit 13. Nothing is built and nothing is downloaded (Q709: never a user-channel build for a tool). tools.json does not change."
+mv $T/$ID $D/away
+st tln tool install acme/fork@1.0.1
+cat $J
+echo "-- 3: --yes does not change the answer (R-DL1 is for an official nightly)."
+st tln tool install acme/fork@1.0.2 --yes
+echo "-- 4: TALON_AUTO_INSTALL=yes and --roc pinned do not change it either."
+st env TALON_AUTO_INSTALL=yes tln tool install acme/fork@1.0.3 --roc pinned
+ls -A $T
+cat $J
+echo "builds: $(wc -l < $D/build.log)"
+echo "requests that are not for acme/fork: $(grep -vc 'acme/fork' $D/http.log || true)"
+mv $D/away $T/$ID
+rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index

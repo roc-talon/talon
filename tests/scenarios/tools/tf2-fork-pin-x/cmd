@@ -1,0 +1,29 @@
+# R-CH6 R-CH9 R-X1 R-X2 R-T11 R-T12 R-T16 R-DL1 R-NI8 R-SO10 (slice 304, Design Q709): `tln x` of an app whose header `roc:` entry is a fork tag, as the case tf1-fork-pin-install does for `tln tool install` (the same fixtures:
+# config.toml has the table reify-nightly with the tag-prefix nightly-reify-, the store has the fake fork build, acme/fork 1.0.0 to 1.0.3 have the pin nightly-reify-2026-11-30-dcc7c46).
+# R-X1: `x` has the same compiler choice and consent rules as `tool install`. TALON_NOW=2026-12-05T12:00:00Z. The case deletes the package cache and the list pages at the end (a short expect/tree.diff).
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+X=$XDG_CACHE_HOME/roc/talon/x
+T=$HOME/.cache/roc/toolchains
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/$ID/roc
+
+echo "-- 1: the build is installed (R-CH6, Q709): the tag is mapped to the channel and the fork build builds the app (R-T12). The app runs with the words after -- and its exit code is the exit code of tln (R-X4). The build has an entry in the x cache (R-X2)."
+st tln x acme/fork@1.0.0 -- a
+echo "x: $(ls -A $X | wc -l) entries"
+cat $D/build.log
+
+echo "-- 2: the build is not installed (the store dir is moved away): the existing not-installed text with the build id (a TW24 proposal), exit 13. Nothing is built, nothing is run, nothing is downloaded (Q709). The x cache has no new entry."
+mv $T/$ID $D/away
+st tln x acme/fork@1.0.1 -- b
+echo "x: $(ls -A $X | wc -l) entries"
+echo "-- 3: --yes does not change the answer."
+st tln x acme/fork@1.0.2 --yes -- c
+echo "-- 4: TALON_AUTO_INSTALL=yes and --roc pinned do not change it either."
+st env TALON_AUTO_INSTALL=yes tln x acme/fork@1.0.3 --roc pinned -- d
+echo "x: $(ls -A $X | wc -l) entries, builds: $(wc -l < $D/build.log)"
+ls -A $T
+echo "requests that are not for acme/fork: $(grep -vc 'acme/fork' $D/http.log || true)"
+mv $D/away $T/$ID
+rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index $X

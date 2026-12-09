@@ -1,0 +1,14 @@
+# R-PH8 R-CH15 R-J3 R-OUT4 (slice 302, Design Q711): `tln upgrade roc --json` with no pin and a PATH fork roc R1 (given/version.stdout), as in ph8-path-fork-upgrade-roc: the app moves to R2
+# (nightly-reify-2026-11-30-dcc7c46, downloaded from the fake archive). In `--json` the pin value in `data` is the text that was written as the pin: the header tag text (the same rule as
+# `roc use --json`, ph8-path-fork-roc-use-json). The field is `id`.
+# The rest of the envelope is not part of this case. Stderr (the human text) goes to a file.
+D=$TALON_TEST_DIR
+rc=0; tln upgrade roc --json --file app/main.roc > $D/j.out 2> $D/j.err || rc=$?
+echo "exit $rc"
+echo "== the pin value in data"
+grep -o '"id":"[^"]*"' $D/j.out
+echo "== the envelope is one line: $(wc -l < $D/j.out | tr -d ' ')"
+echo "== app/main.roc"; head -1 app/main.roc
+rm -f $D/roc.log $D/prog.log
+rm -rf "$HOME/.cache/roc/toolchains"
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

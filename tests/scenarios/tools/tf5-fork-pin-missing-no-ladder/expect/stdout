@@ -1,0 +1,11 @@
+-- 1: tool install.
+== tln tool install acme/fork@1.0.0
+exit 13
+-- 2: x.
+== tln x acme/fork@1.0.0 -- a
+exit 13
+-- 3: --roc installed asks for the installed compilers, and Q710 (2) says that Talon tries none for a fork tag.
+== tln tool install acme/fork@1.0.0 --roc installed
+exit 13
+compiler calls: 0
+cannot access '$HOME/.local/bin': No such file or directory

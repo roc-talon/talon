@@ -1,0 +1,6 @@
+tln: error[usage]: unknown compiler channel reify. Add it: tln roc channel add reify <URL>
+tln: error[usage]: unknown compiler channel reify. Add it: tln roc channel add reify <URL>
+platform pf/main.roc
+building acme/forku 1.0.0 with nightly-2026-10-14-38a3029
+tln: error[usage]: unknown compiler channel reify. Add it: tln roc channel add reify <URL>
+tln: error[usage]: the roc pin "nightly-reify-2026-11-30-dcc7c46" has the tag-prefix nightly-reify- of 2 channels of config.toml: reify-nightly, reify2. Add the table of its channel to talon.toml, or remove one: tln roc channel rm <name>

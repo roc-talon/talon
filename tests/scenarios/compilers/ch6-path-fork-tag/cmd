@@ -15,12 +15,17 @@ echo "== R-SO10: config.toml has a table with the tag-prefix nightly-reify-. The
 echo "== R-SO10 R-SO7: q2 has no pin. The PATH roc counts as the build reify-nightly-2026-11-30-dcc7c46 (rank 7): the proxy runs it."
 (cd q2 && st $L check main.roc)
 
-echo "== R-SO11 R-CH11: config.toml has no table. The PATH roc is a local build. The pin of q1 is not installed, and only the project has the table: exit 19, the trust stop, before any request."
+# Slice 302 (Resolution R-SO10, Design Q711): the proxy follows the lookup of the commands, as the header pin of R-CH6: the project talon.toml tables first, then config.toml. This step was exit 19 in slice 301
+# (config.toml only). Now the project table of q1 makes the PATH roc the build reify-nightly-2026-11-30-dcc7c46. The pin of q1 is that build: no list and no download is needed, so R-CH11 does not
+# apply, and the proxy runs the PATH roc.
+echo "== R-SO10 R-CH6 R-CH11 (R-SO10, Q711): config.toml has no table, and the project talon.toml of q1 has it. The PATH roc counts as the build reify-nightly-2026-11-30-dcc7c46, the build of the pin: the proxy runs the PATH roc."
 (cd q1 && st env XDG_CONFIG_HOME=$D/c0 $L check main.roc)
 
 # A second config dir: 2 tables (reify-nightly and reify2) have the tag-prefix nightly-reify-.
 mkdir -p $D/c2/talon
 cp $XDG_CONFIG_HOME/talon/config.toml $D/c2/talon/config.toml
 printf '\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify2"\ntag-prefix = "nightly-reify-"\n' >> $D/c2/talon/config.toml
-echo "== R-SO11 (Design Q708): 2 tables of config.toml have the tag-prefix of the PATH roc, so it is a local build. The pin of q1 maps to reify-nightly by its project table, and that build is not installed: exit 13 (TALON_AUTO_INSTALL=no), the PATH roc does not run."
+# Slice 302 (Resolution R-SO10, Design Q711): this step was exit 13 in slice 301 (2 tables of config.toml made the PATH roc a local build). The project table is looked up first, so it decides: reify-nightly. The 2 tables of
+# config.toml do not matter when the project has one (R-CH6 order). The PATH roc runs.
+echo "== R-SO10 R-CH6 (R-SO10, Q711): 2 tables of config.toml have the tag-prefix of the PATH roc, and the project talon.toml of q1 has the table reify-nightly. The project is looked up first: the PATH roc counts as reify-nightly-2026-11-30-dcc7c46, and the proxy runs it."
 (cd q1 && st env XDG_CONFIG_HOME=$D/c2 $L check main.roc)

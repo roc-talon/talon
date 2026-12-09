@@ -1,0 +1,6 @@
+platform pf/main.roc
+building acme/fork 1.0.3 with reify-nightly-2026-11-30-dcc7c46
+platform pf/main.roc
+building acme/fork 1.0.3 with reify-nightly-2026-11-30-dcc7c46
+tln: error[consent]: the compiler reify-nightly-2026-11-30-dcc7c46 is not installed. Run: tln roc install reify-nightly-2026-11-30-dcc7c46.
+tln: error[consent]: the compiler reify-nightly-2026-11-30-dcc7c46 is not installed. Run: tln roc install reify-nightly-2026-11-30-dcc7c46.

@@ -177,7 +177,7 @@ default_flow! = |fx, args, text| {
 	# Slice 277a (Q277-8 (a), Q277-17 (a)): `default-roc` is a plain id.
 	Pin.twin_refusal(text, Default)?
 	roots = Roots.of_run!(fx, env)?
-	installed = Launch.toolchains!(fx, roots)
+	installed = Launch.toolchains_all!(fx, roots)
 	got = fetched!(fx, args, { env, installed, text })?
 	path = Roots.item(roots, Config)
 	# R-SO24: an install that set the default made the edit already. The output keeps `Set`.

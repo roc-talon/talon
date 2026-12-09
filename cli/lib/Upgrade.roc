@@ -2,8 +2,10 @@ import Args
 import Channel
 import Clock
 import Common
+import Compiler
 import Fail
 import Fx
+import Install
 import JsonDoc
 import Locked
 import NightlyPlan
@@ -104,21 +106,43 @@ Upgrade :: [].{
 				}
 				_ => Err(None)
 			}
-			match held_user {
+			# Slice 302 (R-PH8, R-CH15, Design Q709 ruling Q3): with no user pin, `upgrade roc` asks for the `roc` on `PATH` here (once: `Update.resolve_with!` gets the answer). A channel build there is a user pin
+			# of the project when ranks 3 to 6 select nothing else (`RocUse.upgrade_user!` with `Path`, else `NotPath`). `ROC_TOOLCHAIN` (rank 2) keeps the nightly way.
+			path_held = match (held_user, begun) {
+				(Err(_), Ok(start)) if opts.names == ["roc"] and Compiler.toolchain_of(start.env) == Ok(Err(Unset)) => {
+					found = Install.compiler!(shown, start.roots, Ok(start.project), Bool.False)
+					match found {
+						Ok(c) if Channel.user_parts(c.id).is_ok() => Known(Ok(Path(c.id, found)), found)
+						_ => Known(Err(None), found)
+					}
+				}
+				_ => Ask
+			}
+			held_or = match (held_user, path_held) {
+				(Ok(held), _) => Ok(held)
+				(_, Known(Ok(held), _)) => Ok(held)
+				_ => Err(None)
+			}
+			match held_or {
 				Ok(held) => match begun {
-					Ok(start) => return match RocUse.upgrade_user!(shown, args, start, { held, dry_run: opts.dry_run }) {
+					Ok(start) => match RocUse.upgrade_user!(shown, args, start, { held, dry_run: opts.dry_run }) {
+						Ok(NotPath) => {}
 						Ok(done) => {
 							print_user!(fx, shown, args, start.now, done)
-							0
+							return 0
 						}
-						Err(fail) => Common.failed!(fx, args, fail)
+						Err(fail) => return Common.failed!(fx, args, fail)
 					}
 					Err(fail) => return Common.failed!(fx, args, fail)
 				}
 				Err(_) => {}
 			}
+			known = match path_held {
+				Known(_, found) => Known(found)
+				Ask => Ask
+			}
 			result = match begun {
-				Ok(start) => Update.resolve!(shown, args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False })
+				Ok(start) => Update.resolve_with!(shown, args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False }, known)
 				Err(fail) => Err(fail)
 			}
 			match result {
@@ -135,8 +159,9 @@ Upgrade :: [].{
 
 # Slice 243 (R-CH15, TW24 proposal): the lines of `tln upgrade roc` on a user pin. `Newest`: `<id> is the newest`. A move: the root `talon.toml` and `  ~ [toolchain] roc: =<old> -> =<new>`, then `resolved at <time>, <n> probes` (and `dry run: nothing was written`).
 # With `--json` the human text goes to stderr and stdout is the envelope; `data` is the `data` of `roc use`. Slice 299 (R-PD19): this way writes only `talon.toml`, so `header_added` is false.
-print_user! : Fx, Fx, Args, U64, [Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })] => {}
+print_user! : Fx, Fx, Args, U64, [NotPath, Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })] => {}
 print_user! = |fx, shown, args, now, done| match done {
+	NotPath => {}
 	Newest(id, moved) => {
 		shown.out!("${id} is the newest\n")
 		# Slice 301 (Design Q708): an old key moves to the header also with no newer build.

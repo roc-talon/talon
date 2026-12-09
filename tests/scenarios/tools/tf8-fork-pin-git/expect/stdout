@@ -1,0 +1,21 @@
+-- 1: the build is installed: the app is built with it, and tools.json has its id.
+== tln tool install --git acme/gfork@main
+installed gfork git main@aaaaaaaa (acme/gfork)
+exit 0
+== $HOME/.local/bin/gfork
+ran: acme/gfork aaaaaaa args: 
+exit 3
+"nightly":"reify-nightly-2026-11-30-dcc7c46"
+-- 2: rebuild.
+== tln tool rebuild
+rebuilt gfork git main@aaaaaaaa (acme/gfork) with reify-nightly-2026-11-30-dcc7c46
+exit 0
+"nightly":"reify-nightly-2026-11-30-dcc7c46"
+-- 3: the build is not installed (the store dir is moved away): install of the next commit is refused, exit 13, no build and no download. tools.json does not change.
+== tln tool install --git acme/gfork@next
+exit 13
+"nightly":"reify-nightly-2026-11-30-dcc7c46"
+-- 4: rebuild is refused too.
+== tln tool rebuild
+exit 13
+builds: 2

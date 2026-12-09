@@ -1,3 +1,4 @@
+import Channel
 import Consent
 import Fail
 import Ident
@@ -87,6 +88,27 @@ ToolUpdate :: [].{
 		[],
 		|found, id| if (facts.installed.contains(id) or found.contains(id)) found else found.append(id),
 	)
+
+	## Slice 304 (R-CH6, R-NI17, R-T25, R-DL1, Design Q709 (5)): `downloads` with the user-channel builds kept apart. Talon never downloads a user-channel build for a tool. A fork tag `nightly-<name>-<date>-<sha>` maps to its build id by
+	## `Channel.header_channel` (the `project` tables first, then `config`); a user id (`Channel.user_parts`) is its own build. Such a build is never in `downloads`: when it is not in `installed`, its id is in `missing` (in the order of `pins`,
+	## no repeat), and the command stops with `ToolInstall.fork_missing`. A fork tag with no table, or with 2 tables of `config.toml`, is in neither list (the build step stops with exit 2). `downloads` is `downloads` of the other pins.
+	downloads_for : { pins : List(Str), installed : List(Str), config : List(Channel.Entry), project : List(Channel.Entry) } -> { downloads : List(Str), missing : List(Str) }
+	downloads_for = |facts| {
+		build_of = |pin| match Channel.header_channel({ tag: pin, config: facts.config, project: facts.project }) {
+			Found(found) => User(found.id)
+			NoTable(_) | TwoTables(_) => NoBuild
+			NotFork => if (Channel.user_parts(pin).is_ok()) User(pin) else Plain
+		}
+		missing = facts.pins.fold(
+			[],
+			|found, pin| match build_of(pin) {
+				User(id) if !facts.installed.contains(id) and !found.contains(id) => found.append(id)
+				_ => found
+			},
+		)
+		plain = facts.pins.keep_if(|pin| build_of(pin) == Plain)
+		{ downloads: ToolUpdate.downloads({ pins: plain, installed: facts.installed }), missing }
+	}
 
 	## R-T25, R-DL1 to R-DL5, R-NM5, R-NM9, R-HF1: what the command does for `ids` (not empty: `downloads`). One decision for the whole command: the first row that holds wins. `auto` is `TALON_AUTO_INSTALL`, `yes` is `--yes` or `--allow-downloads` (Design Q679: both answer R-NI17, and both win over `TALON_AUTO_INSTALL=no`), `mode` is the mode of the run (`Mode.from_env`, then `Mode.with_tty` for `NeedTty`).
 	## Each id is judged by `Consent.tool_want` (the flow gives `--allow-downloads` in `yes`, so `flag` stays `NoFlag`).

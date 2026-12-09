@@ -1,0 +1,7 @@
+# R-CH6 R-T25 R-NI17 (slice 304, Design Q710 (4), R-CH6, answer to Q-304-4; a guard that may be green before the code): `tln tool update` finds that the newest release (acme/fork 1.0.3, fork tag in its header) is installed. The rule of Q710 (3) applies only when tln builds,
+# so the update does not read the pin: it prints `fork 1.0.3 is up to date`, exit 0, although the fork build is not in the store (the store is empty) and the table is in config.toml. tools.json is the given file (the tool was installed when the build was there).
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st tln tool update fork
+st tln tool update
+rm -rf $XDG_CACHE_HOME/roc/talon/index

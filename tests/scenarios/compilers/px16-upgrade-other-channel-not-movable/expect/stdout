@@ -1,0 +1,7 @@
+== tln upgrade jb --allow-moves --file p1/main.roc
+exit 10
+-- compiler runs
+reify-nightly-2026-10-09-9d9d9d9 cwd=31QGBxcxY74xADaqfgtBFgCp3EQhCTVoYtoJqL9LxVrV check
+reify-nightly-2026-10-09-9d9d9d9 cwd=EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda check
+== p1/main.roc
+	roc: "nightly-reify-2026-10-09-9d9d9d9",

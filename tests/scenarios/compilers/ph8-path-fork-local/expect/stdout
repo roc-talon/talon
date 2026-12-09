@@ -1,0 +1,19 @@
+== R-SO11: no table
+== env XDG_CONFIG_HOME=$WORK/c0 tln roc use nightly-2026-10-14-38a3029 --file app/main.roc
+exit 15
+error kind: network
+== env XDG_CONFIG_HOME=$WORK/c0 tln upgrade roc --file app/main.roc
+exit 15
+error kind: network
+== R-SO11 (Design Q708): 2 tables
+== env XDG_CONFIG_HOME=$WORK/c2 tln roc use nightly-2026-10-14-38a3029 --file app/main.roc
+exit 15
+error kind: network
+== env XDG_CONFIG_HOME=$WORK/c2 tln upgrade roc --file app/main.roc
+exit 15
+error kind: network
+== calls of the PATH roc
+version
+== app/main.roc
+app [main!] {}
+no app/talon.toml

@@ -1,5 +1,6 @@
 import Age
 import Args
+import Channel
 import Clock
 import Consent
 import Fail
@@ -208,6 +209,32 @@ ToolInstall :: [].{
 		Ok(id) => if (facts.installed.contains(id)) Use(id) else Missing(id)
 	}
 
+	## Slice 304 (R-CH6, R-CH8, R-T11, R-T12, Design Q709 (5), Q710): `compiler` with the channel mapping of a fork tag. `installed` is `Launch.toolchains_all!` (the official ids and the user builds). `config` and `project` are the
+	## `[channels.*]` tables of `config.toml` and of the project `talon.toml`.
+	##
+	## | Pin | Result |
+	## | --- | --- |
+	## | None | `NoPin` |
+	## | A fork tag `nightly-<name>-<date>-<sha>` (`Channel.header_channel`, the project tables first) | `Use(<build id>)` when the build is installed, else `Missing(<build id>)`. `NoTable(<name>)` and `TwoTables(<names>)` as `header_channel` (exit 2). |
+	## | Any other text | as `compiler` |
+	##
+	## A `Missing` build id of a user channel (`Channel.user_parts`) must not go to `want`: Talon never downloads a user-channel build for a tool. The flow stops with `fork_missing`.
+	compiler_for : { pin : Try(Str, [NoPin]), installed : List(Str), config : List(Channel.Entry), project : List(Channel.Entry) } -> [NoPin, Use(Str), Missing(Str), NoTable(Str), TwoTables(List(Str))]
+	compiler_for = |facts| match facts.pin {
+		Err(NoPin) => NoPin
+		Ok(text) => match Channel.header_channel({ tag: text, config: facts.config, project: facts.project }) {
+			NotFork => if (facts.installed.contains(text)) Use(text) else Missing(text)
+			Found(found) => if (facts.installed.contains(found.id)) Use(found.id) else Missing(found.id)
+			NoTable(name) => NoTable(name)
+			TwoTables(names) => TwoTables(names)
+		}
+	}
+
+	## Slice 304 (R-T16, R-DL1, R-NI8, Design Q709 (5), Q710 (2)): the stop for a user-channel build `id` that is not installed. Kind `Consent` (exit 13), the text of the `Refuse` row of `want` (a proposal, TW24):
+	## `the compiler <id> is not installed. Run: tln roc install <id>.` No flag and no prompt changes it: Talon never downloads a user-channel build for a tool.
+	fork_missing : Str -> Fail
+	fork_missing = |id| Fail.new(Consent, "the compiler ${id} is not installed. Run: tln roc install ${id}.")
+
 	## R-T6, R-T16, R-DL1 to R-DL5: may the pinned compiler `id` be downloaded? `auto` is `TALON_AUTO_INSTALL` (`Consent.auto_install`), `yes` is `--yes`, `roc` is `--roc` (`Pinned` is the answer Yes). This is `Consent.required_want` with the mode
 	## `NonInteractive` (slice 046 has no prompt: R-NI8 is slice 047, question Q5). `Install` gives `Install`. Every other case is `Stop`: `Refuse` (the pin is not a nightly tag: `Consent.required_want` row 1) is the failure of kind `Consent`
 	## `the compiler <id> is not installed. Run: tln roc install <id>.`, `AutoNo` is `Consent.download_refused(id)`, and the others are `consent_stop(id)`.
@@ -219,7 +246,7 @@ ToolInstall :: [].{
 		}
 		match Consent.required_want({ id: run.id, auto: run.auto, mode: NonInteractive, yes: run.yes, flag }) {
 			Install => Install
-			Refuse => Stop(Fail.new(Consent, "the compiler ${run.id} is not installed. Run: tln roc install ${run.id}."))
+			Refuse => Stop(ToolInstall.fork_missing(run.id))
 			AutoNo => Stop(Consent.download_refused(run.id))
 			_ => Stop(ToolInstall.consent_stop(run.id))
 		}

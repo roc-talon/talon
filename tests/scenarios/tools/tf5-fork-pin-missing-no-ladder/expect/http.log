@@ -1,0 +1,2 @@
+GET /api/repos/acme/fork/releases?per_page=100 200
+GET /dl/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst 200

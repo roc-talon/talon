@@ -1,0 +1,29 @@
+# R-CH6 R-T5 R-T7 R-T25 R-NI17 R-DL1 (slice 304, Design Q710 (3)): `tool rebuild` and `tool update` of a release that did not change follow the rule of `tool install` for a fork tag: Talon maps the tag, uses the installed build, records its build id in tools.json,
+# and refuses with exit 13 when the build is not installed. acme/fork 1.0.3 is the newest release and has the fork pin. The case reads tools.json with grep (the nightly field) and deletes the tool files at the end (a short expect/tree.diff).
+export TALON_NOW=2026-12-05T12:00:00Z
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+D=$TALON_TEST_DIR
+T=$HOME/.cache/roc/toolchains
+B=$HOME/.local/bin
+J=$XDG_DATA_HOME/talon/tools.json
+ID=reify-nightly-2026-11-30-dcc7c46
+chmod +x $T/*/roc
+
+nightly() { grep -o '"nightly":"[^"]*"' $J; }
+echo "-- 1: install with the installed build; tools.json records its id (R-T5)."
+st tln tool install acme/fork@1.0.3
+nightly
+echo "-- 2: rebuild: the same sources, the compiler of tools.json (the build id is mapped to the installed build, no download, R-NI17)."
+st tln tool rebuild
+nightly
+echo "-- 3: update of an unchanged release: nothing to build."
+st tln tool update fork
+echo "-- 4: the build is not installed (the store dir is moved away): rebuild is refused with the not-installed text, exit 13. No build, no download (Q709). tools.json does not change."
+mv $T/$ID $D/away
+st tln tool rebuild
+nightly
+echo "-- 5: --allow-downloads and --yes and TALON_AUTO_INSTALL=yes do not change it."
+st env TALON_AUTO_INSTALL=yes tln tool rebuild --allow-downloads --yes
+echo "builds: $(wc -l < $D/build.log)"
+mv $D/away $T/$ID
+rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index $HOME/.local $XDG_DATA_HOME/talon
