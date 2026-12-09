@@ -710,7 +710,7 @@ else bad "limit l3: TEST_TIMEOUT=1 kills an L3 case that sleeps 10 s (exit code 
 }
 sec limit_l3 s_limit_l3
 
-# --- Slice 224: the tag worker of L3 (the step l3w, docs/slices/224-contract-run.md). The rows need the Worker build of the run (SELFTEST_W_DIR, given by `scripts/test.sh wbuild ... selftest`)
+# --- Slice 224: the tag worker of L3 (the step registry-contract, the old step id l3w; docs/slices/224-contract-run.md). The rows need the Worker build of the run (SELFTEST_W_DIR, given by `scripts/test.sh wbuild ... selftest`)
 # and node; else they are skipped. The cases use curl, not tln. They run one after the other in one group: without bwrap the port 8787 of with-worker.sh is shared.
 s_l3w() {
 if [ -z "${SELFTEST_W_DIR:-}" ] || [ ! -f "$SELFTEST_W_DIR/app.wasm" ] || ! command -v node > /dev/null 2>&1; then skip "l3w rows: no Worker build in this run (scripts/test.sh wbuild selftest gives one)"; return; fi
@@ -756,10 +756,10 @@ local out2
 out2=$(lw $R/sel)
 if echo "$out" | grep -q 'scenarios: 1 passed, 0 failed, 1 skipped' && echo "$out2" | grep -q 'scenarios: 1 passed, 0 failed, 0 skipped'; then ok
 else bad "l3w: without L3W_DIR the worker case is skipped; with L3W_DIR and L3W_ONLY=1 only the worker case runs, and it sees TALON_REGISTRY"; echo "$out"; echo "$out2"; fi
-# Row 6: scripts/test.sh has the step l3w with its budget (15 s, a proposal of slice 224), l3w puts wbuild before it, and step_l3w never builds the Worker.
-if grep -Eq '^declare -A BUDGET=\(.*\[l3w\]=15 ' "$ROOT/scripts/test.sh" && grep -q '\[ "\$_x" = l3w \]' "$ROOT/scripts/test.sh" &&
-    sed -n '/^step_l3w()/,/^}/p' "$ROOT/scripts/test.sh" | grep -q 'L3W_ONLY=1' && ! sed -n '/^step_l3w()/,/^}/p' "$ROOT/scripts/test.sh" | grep -q 'wait_build "worker'; then ok
-else bad "l3w: scripts/test.sh has the budget l3w 15, puts wbuild before l3w, and step_l3w runs tests/run.sh with L3W_ONLY=1 and does not wait for a Worker build"; fi
+# Row 6: scripts/test.sh has the step registry-contract with its budget (15 s, a proposal of slice 224), it puts wbuild before it, and its step function never builds the Worker.
+if grep -Eq '^declare -A BUDGET=\(.*\[registry-contract\]=15 ' "$ROOT/scripts/test.sh" && grep -q '\[ "\$_x" = registry-contract \]' "$ROOT/scripts/test.sh" &&
+    sed -n '/^step_registry-contract()/,/^}/p' "$ROOT/scripts/test.sh" | grep -q 'L3W_ONLY=1' && ! sed -n '/^step_registry-contract()/,/^}/p' "$ROOT/scripts/test.sh" | grep -q 'wait_build "worker'; then ok
+else bad "l3w: scripts/test.sh has the budget registry-contract 15, puts wbuild before registry-contract, and its step function runs tests/run.sh with L3W_ONLY=1 and does not wait for a Worker build"; fi
 }
 sec l3w s_l3w
 
@@ -818,8 +818,8 @@ fx l1-stale env L1_HOST=Linux-x86_64 "$ROOT/scripts/test.sh" l1
 if [ $rc = 0 ] && grep -q '^RUN ' $T/l1-stale.log && ! grep -q '^STALE ' $T/l1-stale.log; then ok
 else bad "l1: the dir \$WORK/l1/<name> is new for each run (a stale file must be gone)"; cat $T/l1-stale.log; fi
 # The default steps have l1 (the full run needs the real builds, so the row reads the line of the script), as the last step.
-if grep -Eq '^\[ \$\{#STEPS\[@\]\} -eq 0 \] && STEPS=\(check fmt l0 l2 l3 w0 w1 wbuild w2 wtrap selftest l1\)$' "$ROOT/scripts/test.sh"; then ok
-else bad "l1: the default steps of scripts/test.sh are 'check fmt l0 l2 l3 w0 w1 wbuild w2 wtrap selftest l1' (TW32) (l1 last: the LLVM builds of the targets start at the start and run while the other steps run)"; fi
+if grep -Eq '^\[ \$\{#STEPS\[@\]\} -eq 0 \] && STEPS=\(check fmt l0 l2 l3 w0 w1 wbuild w2 wtrap registry-contract selftest l1\)$' "$ROOT/scripts/test.sh"; then ok
+else bad "l1: the default steps of scripts/test.sh are 'check fmt l0 l2 l3 w0 w1 wbuild w2 wtrap registry-contract selftest l1' (TW32) (l1 last: the LLVM builds of the targets start at the start and run while the other steps run)"; fi
 # TW32: wbuild has its own budget (90 s), w2 keeps 45 s, and w2 never builds: it fails with a message when the run has no build.
 if grep -Eq '^declare -A BUDGET=\(.*\[wbuild\]=90 \[w2\]=45' "$ROOT/scripts/test.sh" && ! sed -n '/^step_w2()/,/^}/p' "$ROOT/scripts/test.sh" | grep -q 'wait_build'; then ok
 else bad "wbuild: scripts/test.sh has the budgets wbuild 90 and w2 45, and step_w2 does not wait for a build (TW32)"; fi

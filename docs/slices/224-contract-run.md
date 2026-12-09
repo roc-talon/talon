@@ -2,6 +2,8 @@
 
 Phase: P2. Status: harness done, for human review (harness agent of the registry session, 2026-11-06). Plan row: `docs/slices/PLAN-P2-CLI.md` 224. User-approved.
 
+Note, 2026-12-09: the step was renamed `registry-contract` (the old id was `l3w`) and was added to the default list of `scripts/test.sh`, after `wbuild` and before `selftest`. So CI (the ubuntu fast job) and the nightly run it. The text below keeps the old id `l3w`. This closes Q1 (default list) of section 8.
+
 ## 1. Scope
 
 | Item | Value |
