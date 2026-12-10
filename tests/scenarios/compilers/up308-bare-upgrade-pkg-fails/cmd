@@ -4,6 +4,16 @@
 # and none of them says that a file was written. The failure then has one closing line on stderr, `nothing was written` (TW24 proposal; the error text of the package part does not say it). `-- stderr` marks the stderr text, which the step prints.
 # The expected tree.diff has only the records that each run writes (projects.json, .last-use of the 2 compilers that ran): no change of c1/main.roc, c2/main.roc or c2/talon.toml.
 D=$TALON_TEST_DIR
+# The download must fail the same way on each host (the macOS runner has a network, where github.com answers 404). A shim `curl` first on PATH fails the download of the archive of jb 1.1.0 with the message of an unreachable host (exit 6), and runs the real curl for each other URL.
+mkdir -p $D/shim
+REAL_CURL=$(command -v curl)
+cat > $D/shim/curl <<SHIM
+#!/bin/sh
+case "\$*" in *github.com/acme/jb/releases/download/1.1.0/*) echo "curl: (6) Could not resolve host: github.com" >&2; exit 6 ;; esac
+exec $REAL_CURL "\$@"
+SHIM
+chmod +x $D/shim/curl
+PATH=$D/shim:$PATH
 st() { echo "== $*"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; echo "-- stderr"; sed -E 's/[0-9]+ms/Nms/' $D/st.err; echo "exit $rc"; }
 st tln upgrade --file c1/main.roc
 st tln upgrade --file c2/main.roc
