@@ -1,4 +1,10 @@
 import Args
+import Channel
+import Compiler
+import Item
+import RocInstall
+import Text
+import Toolchain
 import Clean
 import Common
 import Consent
@@ -30,8 +36,8 @@ CacheClean :: [].{
 	run! = |fx, args| match Clean.read(args) {
 		Err(fail) => Common.failed!(fx, args, fail)
 		Ok(plan) => match clean_flow!(fx, args, plan) {
-			Ok(done) => {
-				print!(fx, args, done)
+			Ok(ran) => {
+				print!(fx, args, ran.done, ran.olds)
 				0
 			}
 			Err(fail) => Common.failed!(fx, args, fail)
@@ -49,34 +55,69 @@ CacheClean :: [].{
 	}
 
 	measure! : Fx, Roots, Bool => { paths : List(Str), sizes : List(Gc.Sized) }
-	measure! = |fx, roots, all| {
+	measure! = |fx, roots, all| CacheClean.measure_with!(fx, roots, all, [])
+
+	## Slice 305 (R-CH17): `measure!` with more paths (the old compiler dirs) at the end of the one `tree_info!` call.
+	measure_with! : Fx, Roots, Bool, List(Str) => { paths : List(Str), sizes : List(Gc.Sized) }
+	measure_with! = |fx, roots, all, more| {
 		builds = if (all) Gc.entries({ dirs: [roots.build], listed: fx.list_dirs!([roots.build]) }) else []
-		asks = Clean.asks({ roots, all, builds })
+		asks = Clean.asks({ roots, all, builds }).concat(more.map(|path| { item: path, path }))
 		infos = fx.tree_info!(asks.map(|ask| ask.path))
 		Clean.found(asks.map2(infos, |ask, info| { item: ask.item, path: ask.path, info }))
 	}
 }
 
 # Steps 2 to 7.
-clean_flow! : Fx, Args, Clean.Plan => Try(Clean.Done, Fail)
+# Slice 305 (R-CH17, R-GC12, R-GC14, R-NI7, Design Q712 (G), Q715 (1), (2)): the old compiler dirs of tln 0.0.4 or older join the list, after the other paths, in byte order. The `toolchains/` dir is listed and the
+# `.talon.json` of each dir of the user-tag form is read (`Channel.old_dir`); `config.toml` is read for its channel tables only when a record does not decide. A dry run names them; `--yes` or `TALON_AUTO_INSTALL=yes` removes them;
+# in a terminal one prompt asks for all paths; with no terminal they are kept (`Clean.old_action`).
+clean_flow! : Fx, Args, Clean.Plan => Try({ done : Clean.Done, olds : Clean.Old }, Fail)
 clean_flow! = |fx, args, plan| {
 	env = fx.env_all!()
 	roots = Roots.of_run!(fx, env)?
-	found = CacheClean.measure!(fx, roots, plan.all)
+	users = Compiler.installed_users(RocInstall.toolchain_entries!(fx, Text.join(roots.cache, "toolchains")))
+	records = if (users.is_empty()) [] else fx.read_files!(users.map(|id| Roots.item(roots, Item.ToolchainMeta(id))))
+	rows = users.map2(records, |id, read| (id, Channel.record_of(read)))
+	# `config.toml` is read only when a record does not decide (no record, or a URL that is not a release download URL).
+	needs_tables = rows.any(|(id, record)| Channel.old_dir_needs_tables({ name: id, record }))
+	tables = if (needs_tables) RocInstall.read_config!(fx, roots)?.channels else []
+	old_ids = rows.keep_if(|(id, record)| Channel.old_dir({ name: id, record, config: tables })).map(|(id, _)| id)
+	old_paths = Text.sorted(old_ids.map(|id| Text.join(roots.cache, "toolchains/${id}")))
+	found = CacheClean.measure_with!(fx, roots, plan.all, old_paths)
+	old = found.paths.keep_if(|path| old_paths.contains(path))
 	done = { all: plan.all, outcome: Removed, paths: found.paths, sizes: found.sizes }
+	shown = { old, kept: [] }
 	if found.paths.is_empty() {
-		Ok({ ..done, outcome: Nothing })
+		Ok({ done: { ..done, outcome: Nothing }, olds: shown })
 	} else if plan.dry_run {
-		Ok({ ..done, outcome: DryRun })
+		Ok({ done: { ..done, outcome: DryRun }, olds: shown })
 	} else {
 		mode = Mode.from_env({ env: Dict.from_list(env), json: args.json })
-		prompt = Consent.cache_clean({ count: found.paths.len(), size: Clean.freed(done) })
-		asked = Prompt.ask!(fx, prompt, { mode, yes: args.yes, quiet: args.quiet, flag: Err(NoFlag) })?
-		if asked.answer == Yes {
-			remove!(fx, roots, found.paths)?
-			Ok(done)
+		yes = args.yes or Consent.auto_install(env) == Yes
+		action = if old.is_empty() or yes {
+			Clean.old_action({ dry_run: Bool.False, yes, terminal: Bool.False })
 		} else {
-			Ok({ ..done, outcome: Declined })
+			terminal = match mode {
+				Interactive => Bool.True
+				NonInteractive => Bool.False
+				NeedsTty => Mode.with_tty(mode, fx.tty!()) == Interactive
+			}
+			Clean.old_action({ dry_run: Bool.False, yes, terminal })
+		}
+		(paths, kept) = if (action == Keep) (found.paths.keep_if(|path| !old.contains(path)), old) else (found.paths, [])
+		todo = { ..done, paths }
+		olds = { old: [], kept }
+		if paths.is_empty() {
+			Ok({ done: { ..todo, outcome: Nothing }, olds })
+		} else {
+			prompt = Consent.cache_clean({ count: paths.len(), size: Clean.freed(todo) })
+			asked = Prompt.ask!(fx, prompt, { mode, yes, quiet: args.quiet, flag: Err(NoFlag) })?
+			if asked.answer == Yes {
+				remove!(fx, roots, paths)?
+				Ok({ done: todo, olds })
+			} else {
+				Ok({ done: { ..todo, outcome: Declined }, olds })
+			}
 		}
 	}
 }
@@ -92,13 +133,17 @@ remove! = |fx, roots, paths| fx.locked!(
 )
 
 # Step 8: the text (hidden by `--quiet`, on stderr with `--json`), and with `--json` the envelope.
-print! : Fx, Args, Clean.Done => {}
-print! = |fx, args, done| {
+print! : Fx, Args, Clean.Done, Clean.Old => {}
+print! = |fx, args, done, olds| {
 	shown = Common.shown_fx(fx, args)
-	for line in Clean.report(done) {
+	for line in Clean.report_old(done, olds) {
 		shown.out!(line)
 	}
+	# Slice 305 (Design Q715 (2), TW24): the note of the kept old compiler dirs, on stderr.
+	if !olds.kept.is_empty() and !args.quiet {
+		fx.err!("${Clean.kept_note({ count: olds.kept.len(), size: Toolchain.size_text(Clean.kept_bytes(done, olds)) })}\n")
+	}
 	if args.json {
-		fx.out!(Out.json_ok({ command: args.typed, data: Clean.data(done) }))
+		fx.out!(Out.json_ok({ command: args.typed, data: Clean.data_old(done, olds) }))
 	}
 }

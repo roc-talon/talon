@@ -10,8 +10,3 @@ tag-prefix = "nightly-reify-"
 shape = "github-release"
 source = "Karakatiza666/roc-fa"
 tag-prefix = "nightly-twin-"
-
-[channels.fb]
-shape = "github-release"
-source = "Karakatiza666/roc-fb"
-tag-prefix = "nightly-twin-"

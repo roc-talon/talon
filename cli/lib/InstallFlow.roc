@@ -466,14 +466,9 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 		Err(Same) => decision.writes.map(|w| { file: w.file, op: Pin(w.id), line: "+ roc: ${w.id}", did: Pinned(w.id) })
 	}
 	edits = changes.concat(pins)
-	# Slice 303b (R-CH15): a user build is written, and named in the report, as the tag text of its header pin. The ladder and the log check use the id.
-	written_edits = edits.map(
-		|e| match e.op {
-			Pin(id) => { ..e, op: Pin(header_text(loaded, id)), line: e.line.replace_each(id, header_text(loaded, id)), did: Pinned(header_text(loaded, id)) }
-			_ => e
-		},
-	)
-	shown_moves = moves.map(|m| if (m.alias == "roc") { ..m, from: header_text(loaded, m.from), to: header_text(loaded, m.to), why: m.why.replace_each(m.from, header_text(loaded, m.from)) } else m)
+	# Slice 305 (Design Q712 (A)): the id of a user build is its tag text, so the edits and the moves are written as they are (slice 303b mapped the id to the tag here).
+	written_edits = edits
+	shown_moves = moves
 	rewrites = Lags.rewrites({ members: loaded.members, moves: InstallPlan.moves_of(request, scoped, var_chosen, facts.asked) })
 	pairs = InstallPlan.pairs_of(request, loaded.members, scoped, facts.asked)?.concat(rewrites).concat(plan.pairs)
 	for note in plan.notes.keep_if(|n| !seen.contains("note: ${n}")) {
@@ -600,24 +595,6 @@ log_of = |request| match (request.index, request.registry) {
 		Ok(LogSnapshot.printed({ snapshot: user, first: a.answer }))
 	}
 	_ => Err(None)
-}
-
-# Slice 303b (R-CH15): the tag text of the build `id` of a header-pinnable user channel, else the id. The tables of the project come first, then those of `config.toml`.
-header_text : Loaded, Str -> Str
-header_text = |loaded, id| match Channel.user_parts(id) {
-	Err(NotUser) => id
-	Ok(parts) => {
-		project = loaded.tomls.join_map(
-			|t| match Toml.parse(t.text) {
-				Ok(doc) => Channel.entries(Channel.read(doc, t.text).tables)
-				Err(_) => []
-			},
-		)
-		match project.concat(loaded.config.channels).find_first(|t| t.name == parts.name) {
-			Ok(table) => Channel.header_tag({ id, table }) ?? id
-			Err(_) => id
-		}
-	}
 }
 
 # The ladder, the report of the moves, the write of the files and the rebase of the patches (slice 043: split from `finish!` so that the temp dirs of `PatchApply` are deleted also after a failure, R-CC2).

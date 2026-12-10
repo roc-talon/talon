@@ -41,7 +41,8 @@ Manage :: [].{
 	User : { id : Str, name : Str, source : Try(Str, [None]), removed : Bool }
 
 	## Slice 242 (R-CH13): the user-channel builds of `found` (the ids that `Channel.user_parts` reads), in the order of `found`. `channels` are the tables of `config.toml`.
-	users : { found : List({ id : Str, meta : Manage.Read, last_use : Manage.Read }), channels : List({ name : Str, .. }) } -> List(Manage.User)
+	## Slice 305: the channel of an id is the table of its tag-prefix (`Channel.name_of_id`).
+	users : { found : List({ id : Str, meta : Manage.Read, last_use : Manage.Read }), channels : List(Channel.Entry) } -> List(Manage.User)
 	users = |facts| facts.found.keep_oks(
 		|item| match Channel.user_parts(item.id) {
 			Ok(parts) => {
@@ -49,11 +50,23 @@ Manage :: [].{
 					Ok(JsonDoc.Text(text)) => Ok(text)
 					_ => Err(None)
 				}
-				Ok({ id: item.id, name: parts.name, source, removed: !facts.channels.any(|t| t.name == parts.name) })
+				# Slice 305 (Design Q712 (E)): with no table of the tag-prefix, the name is the `channel` that `.talon.json` recorded at the install (only for the output).
+				name = match facts.channels.find_first(|t| t.tag_prefix == parts.prefix) {
+					Ok(t) => t.name
+					Err(_) => match field_of(item.meta, "channel") {
+						Ok(JsonDoc.Text(text)) => text
+						_ => Channel.loose_name(parts.prefix)
+					}
+				}
+				Ok({ id: item.id, name, source, removed: !facts.channels.any(|t| t.tag_prefix == parts.prefix) })
 			}
 			Err(_) => Err(NotUser)
 		},
 	)
+
+	## Slice 305 (R-CH17, R-GC5, Design Q712 (G)): the rows of `found` that are no old compiler dir of tln 0.0.4 or older (`Channel.old_dir`). `channels` are the tables of `config.toml`. `roc list` and `cache gc` never show an old dir.
+	current_dirs : List({ id : Str, meta : Manage.Read, last_use : Manage.Read }), List(Channel.Entry) -> List({ id : Str, meta : Manage.Read, last_use : Manage.Read })
+	current_dirs = |found, channels| found.keep_if(|item| !Channel.old_dir({ name: item.id, record: Channel.record_of(item.meta), config: channels }))
 
 	## R-CC9 (shared by `roc list` and `cache gc`): the 2 results of each id (`.talon.json`, then `.last-use`), in one list of `Fx.read_files!` results (2 for each id, in the order of `ids`).
 	found_of : List(Str), List(Manage.Read) -> List({ id : Str, meta : Manage.Read, last_use : Manage.Read })
@@ -377,7 +390,7 @@ Manage :: [].{
 	update_move_to = |facts| match Channel.user_parts(facts.id) {
 		Ok(new) => match facts.default {
 			Ok(current) => match Channel.user_parts(current) {
-				Ok(old) => if (old.name == new.name) Move else Stay
+				Ok(old) => if (old.prefix == new.prefix) Move else Stay
 				Err(_) => Stay
 			}
 			Err(Unset) => Stay
@@ -390,9 +403,13 @@ Manage :: [].{
 
 	## Slice 243 (R-RR1, R-CH15, Design Q619 R1, R-OUT2, TW24 proposal): the note when the removed default `removed` was a user-channel build and no other build of its channel is installed, so no default is set. No `note: ` and no line end.
 	## `<removed> was the default and no other build of the channel <name> is installed, so no default is set. Install one with tln roc install <name>, then run: tln roc default <id>`. Any other id gives `Err(None)`.
-	unset_note : { removed : Str } -> Try(Str, [None])
+	## Slice 305: the channel name is the table of the tag-prefix in `channels` (the tables of `config.toml`), else `Channel.loose_name`.
+	unset_note : { removed : Str, channels ?: List(Channel.Entry) } -> Try(Str, [None])
 	unset_note = |facts| match Channel.user_parts(facts.removed) {
-		Ok(parts) => Ok("${facts.removed} was the default and no other build of the channel ${parts.name} is installed, so no default is set. Install one with tln roc install ${parts.name}, then run: tln roc default <id>")
+		Ok(_) => {
+			name = Channel.name_of_id(facts.removed, facts.?channels ?? [])
+			Ok("${facts.removed} was the default and no other build of the channel ${name} is installed, so no default is set. Install one with tln roc install ${name}, then run: tln roc default <id>")
+		}
 		Err(_) => Err(None)
 	}
 

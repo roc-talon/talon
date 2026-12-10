@@ -1,6 +1,6 @@
 # R-CH15 R-CH14 R-CH6 R-UP8 R-RP1 (slice 301, Design Q708 item 2): `tln upgrade roc` with a user-channel pin, with the real Fx and the fake release list of the channel
-# (given/http). The list has R1 (nightly-reify-2026-11-24-5e1f0a2) and R2 (nightly-reify-2026-11-30-dcc7c46). Both are installed (ids reify-nightly-2026-11-24-5e1f0a2 and
-# reify-nightly-2026-11-30-dcc7c46), and O (nightly-2026-10-09-258ab27) is the default. Each fake compiler passes check and build. No download.
+# (given/http). The list has R1 (nightly-reify-2026-11-24-5e1f0a2) and R2 (nightly-reify-2026-11-30-dcc7c46). Both are installed (ids nightly-reify-2026-11-24-5e1f0a2 and
+# nightly-reify-2026-11-30-dcc7c46), and O (nightly-2026-10-09-258ab27) is the default. Each fake compiler passes check and build. No download.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 show() {
     echo "-- compiler runs"

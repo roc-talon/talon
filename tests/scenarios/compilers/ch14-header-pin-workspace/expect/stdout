@@ -1,4 +1,4 @@
-== tln roc use reify-nightly-2026-11-30-dcc7c46
+== tln roc use nightly-reify-2026-11-30-dcc7c46
 $PROJECT/ws1/apps/a/main.roc: check: passed
 $PROJECT/ws1/apps/a/main.roc: build: passed
 $PROJECT/ws1/apps/b/main.roc: check: passed
@@ -14,10 +14,10 @@ exit 0
 -- compiler runs
 nightly-2026-10-09-258ab27 cwd=a check
 nightly-2026-10-09-258ab27 cwd=b check
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> build
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> build
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> check
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> check
 == ws1
 ==> ws1/apps/a/main.roc <==
 app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
@@ -31,21 +31,21 @@ members = ["apps/*/main.roc"]
 shape = "github-release"
 source = "Karakatiza666/roc-reify-nightlies"
 tag-prefix = "nightly-reify-"
-== tln roc use reify-nightly-2026-11-30-dcc7c46
+== tln roc use nightly-reify-2026-11-30-dcc7c46
 $PROJECT/ws2/apps/a/main.roc: check: passed
 $PROJECT/ws2/apps/a/main.roc: build: passed
 $PROJECT/ws2/libs/l/main.roc: check: passed
 $PROJECT/ws2/talon.toml
-  + [toolchain] roc: =reify-nightly-2026-11-30-dcc7c46
+  + [toolchain] roc: =nightly-reify-2026-11-30-dcc7c46
   + [channels.reify-nightly]
-the roc pin is now =reify-nightly-2026-11-30-dcc7c46 (in talon.toml)
+the roc pin is now =nightly-reify-2026-11-30-dcc7c46 (in talon.toml)
 exit 0
 -- compiler runs
 nightly-2026-10-09-258ab27 cwd=a check
 nightly-2026-10-09-258ab27 cwd=l check
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> build
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> check
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> check
 == ws2
 ==> ws2/apps/a/main.roc <==
 app [main!] {}
@@ -56,7 +56,7 @@ package [Lib] {}
 members = ["apps/a/main.roc", "libs/l/main.roc"]
 
 [toolchain]
-roc = "=reify-nightly-2026-11-30-dcc7c46"
+roc = "=nightly-reify-2026-11-30-dcc7c46"
 
 [channels.reify-nightly]
 shape = "github-release"

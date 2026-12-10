@@ -8,14 +8,14 @@ $PROJECT/p1/main.roc
 resolved at 2026-10-15T12:00:00Z, 9 probes
 exit 0
 -- compiler runs
-reify-nightly-2026-10-09-9d9d9d9 cwd=31QGBxcxY74xADaqfgtBFgCp3EQhCTVoYtoJqL9LxVrV check
-reify-nightly-2026-10-09-9d9d9d9 cwd=EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda check
-reify-nightly-2026-10-09-9d9d9d9 cwd=p1 check
-reify-nightly-2026-10-10-0e0e0e0 cwd=2aj7buu7WXsDgvopE3YSBcdJuA8CVERjSZVyH2cxMfB6 check
-reify-nightly-2026-10-10-0e0e0e0 cwd=31QGBxcxY74xADaqfgtBFgCp3EQhCTVoYtoJqL9LxVrV check
-reify-nightly-2026-10-10-0e0e0e0 cwd=<copy> build
-reify-nightly-2026-10-10-0e0e0e0 cwd=<copy> check
-reify-nightly-2026-10-10-0e0e0e0 cwd=EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda check
-reify-nightly-2026-10-10-0e0e0e0 cwd=HEyRz9C3TTHMbApJexrZ6rxdKZZbVGPA9e7N57Gjcg93 check
+nightly-reify-2026-10-09-9d9d9d9 cwd=31QGBxcxY74xADaqfgtBFgCp3EQhCTVoYtoJqL9LxVrV check
+nightly-reify-2026-10-09-9d9d9d9 cwd=EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda check
+nightly-reify-2026-10-09-9d9d9d9 cwd=p1 check
+nightly-reify-2026-10-10-0e0e0e0 cwd=2aj7buu7WXsDgvopE3YSBcdJuA8CVERjSZVyH2cxMfB6 check
+nightly-reify-2026-10-10-0e0e0e0 cwd=31QGBxcxY74xADaqfgtBFgCp3EQhCTVoYtoJqL9LxVrV check
+nightly-reify-2026-10-10-0e0e0e0 cwd=<copy> build
+nightly-reify-2026-10-10-0e0e0e0 cwd=<copy> check
+nightly-reify-2026-10-10-0e0e0e0 cwd=EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda check
+nightly-reify-2026-10-10-0e0e0e0 cwd=HEyRz9C3TTHMbApJexrZ6rxdKZZbVGPA9e7N57Gjcg93 check
 == p1/main.roc
 	roc: "nightly-reify-2026-10-10-0e0e0e0",

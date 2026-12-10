@@ -2,8 +2,8 @@
 roc channel add Reify https://github.com/Karakatiza666/roc-reify-nightlies
 # R-CH12 R-CH3: a reserved name
 roc channel add nightly https://github.com/Karakatiza666/roc-reify-nightlies
-# R-CH12 R-CH3 Q614-4: a name that starts with a reserved word and a -
-roc channel add git-fork https://github.com/Karakatiza666/roc-reify-nightlies
+# R-CH12 R-CH3 R-CH4 (slice 305, Design Q712 (C)): a name that starts with a reserved word and a - is a valid name now; the reserved start is a check of the tag-prefix: --tag-prefix git-fork- is exit 2, before any request
+roc channel add git-fork https://github.com/Karakatiza666/roc-reify-nightlies --tag-prefix git-fork-
 # R-CH12: no name, only a URL: the text of the design example, exit 2
 roc channel add https://github.com/Karakatiza666/roc-reify-nightlies
 # R-CH12: a URL form that is not known (another host): exit 2 with the list of known forms

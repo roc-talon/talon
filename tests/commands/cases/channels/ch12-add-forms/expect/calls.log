@@ -6,12 +6,12 @@ env_all
 clock
 platform
 read_files $HOME/.config/talon/config.toml
-list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-one
 programs gh
 http_get https://api.github.com/repos/Karakatiza666/roc-one/releases?per_page=100
   User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-one/1.json $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-one/1.meta
+list_dirs $HOME/.cache/roc/toolchains
 lock $HOME/.config/talon/config.toml nowait: held
 read_files $HOME/.config/talon/config.toml
 write_atomic $HOME/.config/talon/config.toml
@@ -24,12 +24,12 @@ env_all
 clock
 platform
 read_files $HOME/.config/talon/config.toml
-list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-two
 programs gh
 http_get https://api.github.com/repos/Karakatiza666/roc-two/releases?per_page=100
   User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-two/1.json $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-two/1.meta
+list_dirs $HOME/.cache/roc/toolchains
 lock $HOME/.config/talon/config.toml nowait: held
 read_files $HOME/.config/talon/config.toml
 write_atomic $HOME/.config/talon/config.toml
@@ -42,12 +42,12 @@ env_all
 clock
 platform
 read_files $HOME/.config/talon/config.toml
-list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-three
 programs gh
 http_get https://api.github.com/repos/Karakatiza666/roc-three/releases?per_page=100
   User-Agent: tln/<tln-version>
 write_atomic $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-three/1.json $HOME/.cache/roc/talon/index/github/Karakatiza666/roc-three/1.meta
+list_dirs $HOME/.cache/roc/toolchains
 lock $HOME/.config/talon/config.toml nowait: held
 read_files $HOME/.config/talon/config.toml
 write_atomic $HOME/.config/talon/config.toml

@@ -1,7 +1,7 @@
 # R-CH6 R-CH9 R-CH14 R-SO1 R-SO17 R-RP2 R-PX4 (slice 301, Design Q708): the roc proxy reads a header pin of a user channel. The header `roc:` entry holds the tag text
 # nightly-reify-<date>-<sha>. Talon maps it to the channel by the tag-prefix nightly-reify-: the table of the project talon.toml first, then the tables of config.toml.
-# The store has 2 builds of the channel reify-nightly (tag-prefix nightly-reify-): R1 (reify-nightly-2026-11-24-5e1f0a2, the global default) and
-# R2 (reify-nightly-2026-11-30-dcc7c46). config.toml has the table. Each fake compiler writes one line to prog.log for each run. TALON_AUTO_INSTALL=no: no download.
+# The store has 2 builds of the channel reify-nightly (tag-prefix nightly-reify-): R1 (nightly-reify-2026-11-24-5e1f0a2, the global default) and
+# R2 (nightly-reify-2026-11-30-dcc7c46). config.toml has the table. Each fake compiler writes one line to prog.log for each run. TALON_AUTO_INSTALL=no: no download.
 # R-SO8 R-PD7: each proxy run is `roc check main.roc`, so main.roc is the target file and the proxy reads its header pin (`roc version` has no target file). The proxy records the project (R-PD9).
 TLN=$(command -v tln)
 D=$TALON_TEST_DIR
@@ -23,9 +23,18 @@ echo "== R-CH6 (Design Q616): p2 pins R2 in the header, and only config.toml has
 (cd p2 && st $L check main.roc)
 show
 
-echo "== R-CH6 R-CH8: p3 pins nightly-other-2026-11-30-dcc7c46. No table has the tag-prefix nightly-other-: exit 2, the unknown-channel text names other. No compiler runs."
+echo "== R-CH6 R-CH8: p3 pins nightly-other-2026-11-30-dcc7c46. No table has the tag-prefix nightly-other-, and the build is not installed: exit 2, the unknown-channel text names the tag-prefix (slice 305, TW24). No compiler runs."
 (cd p3 && st $L check main.roc)
 show
+
+# Slice 305 (Design Q712 (H); R-CH6, R-CH13): the build nightly-other-2026-11-30-dcc7c46 is installed now (a copy of R2 with its own record). Still no table has its tag-prefix: the proxy uses the build,
+# because the pin text is the toolchains/ dir name. No warning (TW24 proposal).
+cp -r $HOME/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46 $HOME/.cache/roc/toolchains/nightly-other-2026-11-30-dcc7c46
+sed -i -e 's/nightly-reify-2026-11-30-dcc7c46/nightly-other-2026-11-30-dcc7c46/g' -e 's/roc_nightly-reify-/roc_nightly-other-/' -e 's#Karakatiza666/roc-reify-nightlies#acme/roc-other#g' -e 's/"channel":"reify-nightly"/"channel":"other"/' $HOME/.cache/roc/toolchains/nightly-other-2026-11-30-dcc7c46/.talon.json
+echo "== R-CH6 R-CH13 (Design Q712 (H)): p3 again, the build of its pin is installed and no table has its tag-prefix: the proxy runs it."
+(cd p3 && st $L check main.roc)
+show
+rm -rf $HOME/.cache/roc/toolchains/nightly-other-2026-11-30-dcc7c46
 
 echo "== R-SO17 R-CH14: p4 pins R2 in the header and =R1 in talon.toml: 2 different builds. No new rule: the proxy uses the header and runs R2."
 (cd p4 && st $L check main.roc)
@@ -40,15 +49,24 @@ echo "== R-CH14: p5 pins R2 in the header and =R2 in talon.toml: the same build.
 (cd p5 && st $L check main.roc)
 show
 
-# A second config dir: 2 tables have the tag-prefix nightly-reify-.
+# Slice 305 (Design Q712 (B), (I), (J); R-CH10 (11)): the key of a channel is the tag-prefix and the source.
+# A second config dir: 2 tables have the tag-prefix nightly-reify- and 2 sources.
 mkdir -p $D/c2/talon
 cp $XDG_CONFIG_HOME/talon/config.toml $D/c2/talon/config.toml
 printf '\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify2"\ntag-prefix = "nightly-reify-"\n' >> $D/c2/talon/config.toml
+# A third config dir: 2 tables have the tag-prefix nightly-reify- and one source: one channel under 2 names.
+mkdir -p $D/c3/talon
+cp $XDG_CONFIG_HOME/talon/config.toml $D/c3/talon/config.toml
+printf '\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify-nightlies"\ntag-prefix = "nightly-reify-"\n' >> $D/c3/talon/config.toml
 
-echo "== R-CH6: 2 tables of config.toml have the tag-prefix nightly-reify-, and p2 has no table: exit 2 (TW24 proposal). No compiler runs."
+echo "== R-CH10 (11): 2 tables of config.toml have the tag-prefix nightly-reify- and 2 sources, and p2 has no table: the proxy stops with exit 19 (Design Q712 (J), TW24 text). No compiler runs."
 (cd p2 && st env XDG_CONFIG_HOME=$D/c2 $L check main.roc)
 show
 
-echo "== R-CH6: the same config.toml, but the table of p1 has the tag-prefix: the project table comes first. The proxy runs R2."
+echo "== R-CH10 (11): the same config.toml, and the table of p1 has the tag-prefix: the table read stops anyway, exit 19. No compiler runs."
 (cd p1 && st env XDG_CONFIG_HOME=$D/c2 $L check main.roc)
+show
+
+echo "== R-CH10 (11) (Design Q712 (I)): 2 tables of config.toml have the tag-prefix nightly-reify- and one source: one channel. p2 has no table: the proxy runs R2, and the warning names the first table (reify-nightly)."
+(cd p2 && st env XDG_CONFIG_HOME=$D/c3 $L check main.roc)
 show

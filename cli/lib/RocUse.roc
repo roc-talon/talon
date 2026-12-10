@@ -134,7 +134,7 @@ RocUse :: [].{
 		pins = header_pins(loaded, known.concat(compiler.map_ok(|found| [found.id]) ?? []))?
 		held = match run.held {
 			Key(id) => id
-			Header(tag) => pin_build(pins, tag)
+			Header(tag) => tag
 			Path(id, _) => id
 		}
 		table = match user_table(loaded, held, Err(None))? {
@@ -155,7 +155,8 @@ RocUse :: [].{
 			Header(_, _) => Bool.True
 			_ => Bool.False
 		}
-		tag_of = |id| if (header) Channel.header_tag({ id, table }) ?? id else id
+		# Slice 305 (Design Q712 (A)): the tag text of a build is its id.
+		tag_of = |id| id
 		root = toml_path(request.project, loaded)
 		rows_for = |id| loaded.members.map(
 			|m| {
@@ -184,7 +185,7 @@ RocUse :: [].{
 		}
 		settings = ResolveBase.settings_of(request, loaded)
 		system = Toolchain.host(fx.platform!())?
-		listed = Nightlies.list_channel!(fx, { net: start.net, roots: start.roots, now: start.real, offline: args.offline, host: system, channel: table })?
+		listed = Nightlies.list_channel!(fx, { net: start.net, roots: start.roots, now: start.real, offline: args.offline, host: system, channel: RocInstall.first_of_key(loaded.config.channels, table) })?
 		if (listed.source == Missing) return Err(Toolchain.offline_no_list({}))
 		times = listed.releases.map(|r| { id: r.id, published_at: r.published_at })
 		picked = Toolchain.range_pick({ releases: listed.releases, req: AtLeast(held), now: start.now, min_age: settings.min_age, snapshot: Err(None), nightly: settings.nightly, exclude: settings.exclude })
@@ -347,12 +348,14 @@ flow! = |fx, args, text| {
 	# Slice 302 (Design Q711): the `PATH` build counts as installed for the trust of a header pin.
 	pins = header_pins(loaded, installed.concat(compiler.map_ok(|found| [found.id]) ?? []))?
 	how = how_of(loaded, { id, user, old: pins.channel })
-	shown_id = match how {
-		Header(table, _) => Channel.header_tag({ id, table }) ?? id
-		_ => id
+	# Slice 305 (Design Q712 (A)): the header pin of a build is its id.
+	shown_id = id
+	header = match how {
+		Header(_, _) => Bool.True
+		_ => Bool.False
 	}
-	planned = ManageUse.use_plan({ id: shown_id, members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc }), fallback: fallback.id })?
-	rows = planned.map(|r| { ..r, baseline: pin_build(pins, r.baseline) })
+	planned = ManageUse.use_plan({ id: shown_id, members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc }), fallback: fallback.id, header })?
+	rows = planned
 	# Slice 243 (R-CH14): the root `talon.toml` of the run: a user build goes in; a nightly takes a user pin out.
 	root = toml_path(request.project, loaded)
 	toml = toml_plan(loaded, { path: root, id, how })
@@ -389,17 +392,19 @@ flow! = |fx, args, text| {
 # Slice 243 (R-CH14, R-CH8, R-CH11, Design Q619 C4): the table of the channel of a user build. `Err(NotUser)` for any other id. A table of `config.toml` is the answer; a table of the project only is exit 19 (R-CH11); no table is exit 2.
 # Slice 302 (R-PH8, Design Q709 ruling Q2): `path` is the build that the `roc` on `PATH` is. For that id a table of the project only is the answer: no list and no download is needed.
 user_table : ResolveBase.Loaded, Str, Try(Str, [None]) -> Try(Try(Channel.Entry, [NotUser]), Fail)
+# Slice 305 (Design Q712 (A), (B)): the table of the tag-prefix of the id. When `config.toml` has it, the project table of that tag-prefix is the answer (its name is the name in that project), else the table of `config.toml`.
 user_table = |loaded, id, path| match Channel.user_parts(id) {
 	Err(_) => Ok(Err(NotUser))
 	Ok(parts) => {
-		match Channel.table_for({ name: parts.name, config: loaded.config.channels, project: project_tables(loaded) }) {
-			Config(t) => Ok(Ok(t))
+		project = project_tables(loaded)
+		match Channel.table_by_prefix({ prefix: parts.prefix, config: loaded.config.channels, project }) {
+			Config(t) => Ok(Ok(project.find_first(|p| p.tag_prefix == parts.prefix) ?? t))
 			Project(t) if path == Ok(id) => Ok(Ok(t))
 			Project(t) => {
 				said = Channel.trust_text(t)
 				Err(Fail.new(Input, "${said.message}\n${said.hint}"))
 			}
-			Neither => Err(Fail.new(Usage, Channel.unknown_name_text(parts.name)))
+			Neither => Err(Fail.new(Usage, Channel.unknown_id_text(id, parts.prefix)))
 		}
 	}
 }
@@ -432,17 +437,23 @@ toml_plan : ResolveBase.Loaded, { path : Str, id : Str, how : How } -> Try(TomlP
 toml_plan = |loaded, run| {
 	text = ResolveBase.loaded_text(loaded, run.path)
 	key = Channel.pin_text(text).map_err(|None| NoPin)
-	tables = match Toml.parse(text) {
-		Ok(doc) => Channel.read(doc, text).tables.map(|t| t.name)
+	rows = match Toml.parse(text) {
+		Ok(doc) => Channel.read(doc, text).tables
 		Err(_) => []
 	}
+	tables = rows.map(|t| t.name)
+	# Slice 305: the channel of the key is the table of the tag-prefix of its id.
 	key_channel = match key {
 		Ok(value) => match Channel.user_range(value) {
-			Ok(Exactly(bound)) | Ok(AtLeast(bound)) => Channel.user_parts(bound).map_ok(|p| p.name).map_err(|_| None)
+			Ok(Exactly(bound)) | Ok(AtLeast(bound)) => match Channel.prefix_of(bound) {
+				Ok(prefix) => rows.find_first(|t| t.tag_prefix == Ok(prefix)).map_ok(|t| t.name).map_err(|_| None)
+				Err(_) => Err(None)
+			}
 			Err(_) => Err(None)
 		}
 		Err(_) => Err(None)
 	}
+	has_table = |table| tables.contains(table.name) or rows.any(|t| t.tag_prefix == Ok(table.tag_prefix))
 	user_key = match key {
 		Ok(value) if Channel.user_range(value).is_ok() => Ok(value)
 		_ => Err(NoPin)
@@ -450,8 +461,8 @@ toml_plan = |loaded, run| {
 	gone = |keep| [key_channel, old_of(run.how)].keep_oks(|name| name).keep_if(|name| tables.contains(name) and Ok(name) != keep).first().map_err(|_| None)
 	match toml_edit({ path: run.path, text, id: run.id, how: run.how }) {
 		Ok(new) if new != text => match run.how {
-			User(table, _) => Ok({ old: key, added: if (tables.contains(table.name)) Err(None) else Ok(table.name), removed: gone(Ok(table.name)), how: run.how, path: run.path })
-			Header(table, _) => Ok({ old: user_key, added: if (tables.contains(table.name)) Err(None) else Ok(table.name), removed: gone(Ok(table.name)), how: run.how, path: run.path })
+			User(table, _) => Ok({ old: key, added: if (has_table(table)) Err(None) else Ok(table.name), removed: gone(Ok(table.name)), how: run.how, path: run.path })
+			Header(table, _) => Ok({ old: user_key, added: if (has_table(table)) Err(None) else Ok(table.name), removed: gone(Ok(table.name)), how: run.how, path: run.path })
 			Back(_) => Ok({ old: user_key, added: Err(None), removed: gone(Err(None)), how: run.how, path: run.path })
 		}
 		_ => Err(Same)
@@ -502,8 +513,9 @@ header_pins = |loaded, installed| {
 		|m| match m.locked.roc {
 			Ok(tag) => {
 				done = Base.header_pin({ pin: Ok(tag), file: m.file, config: loaded.config.channels, project, installed })?
+				# Slice 305 (Design Q712 (A)): the build id of a fork pin is its tag.
 				match done.pin {
-					Ok(id) if id != tag => Ok(Ok((tag, id)))
+					Ok(id) if Channel.fork_name(tag).is_ok() => Ok(Ok((tag, id)))
 					_ => Ok(Err(None))
 				}
 			}
@@ -520,10 +532,6 @@ header_pins = |loaded, installed| {
 	}
 	Ok({ pairs, channel })
 }
-
-# Slice 301: the build id of a pin text of `header_pins` (any other text as it is).
-pin_build : { pairs : List((Str, Str)), channel : Try(Str, [None]) }, Str -> Str
-pin_build = |pins, text| pins.pairs.find_first(|(tag, _)| tag == text).map_ok(|(_, id)| id) ?? text
 
 # Slice 301: the channel tables of the root `talon.toml` that `load!` read.
 project_tables : ResolveBase.Loaded -> List(Channel.Entry)

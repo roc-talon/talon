@@ -1,13 +1,13 @@
 # R-CH6 R-CH8 R-X1 R-T25 (slice 304, Design Q710 (1)): a fork tag in a tool header, and no table has the tag-prefix nightly-reify-: exit 2 with the unknown-channel text (R-CH8, names `reify`), as for a project header pin.
 # config.toml has only default-roc, the store has the official fake compiler, there is no project talon.toml. acme/fork 1.0.x and acme/forku 1.2.0 have the pin nightly-reify-2026-11-30-dcc7c46, forku 1.0.0 has the official pin.
-# Runs 1, 2, 4: tool install, x, tool update. Run 5: 2 tables of config.toml have the tag-prefix (R-CH6): exit 2 with the two-tables text. TALON_NOW=2026-12-05T12:00:00Z.
+# Runs 1, 2, 4: tool install, x, tool update; the build is not installed, so exit 2 (Design Q712 (H)); slice 305: the text names the tag-prefix (TW24). Run 5 (slice 305, Design Q712): 2 tables of config.toml have the tag-prefix and 2 sources: exit 19 (R-CH10 (11)). TALON_NOW=2026-12-05T12:00:00Z. Run 6 (slice 305, Design Q715 (3), which replaces Q710 (1) for this case): the build is installed and no table has the tag-prefix: the build is used.
 export TALON_NOW=2026-12-05T12:00:00Z
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 D=$TALON_TEST_DIR
 T=$HOME/.cache/roc/toolchains
 B=$HOME/.local/bin
 J=$XDG_DATA_HOME/talon/tools.json
-ID=reify-nightly-2026-11-30-dcc7c46
+ID=nightly-reify-2026-11-30-dcc7c46
 chmod +x $T/*/roc
 
 echo "-- 1: tool install, no table: exit 2, unknown-channel text. Nothing is built (the app is not built) and tools.json is not written."
@@ -19,10 +19,17 @@ st tln tool install acme/forku@1.0.0
 echo "-- 4: tool update to 1.2.0 (fork tag), no table: exit 2, tools.json does not change."
 st tln tool update forku
 grep -o '"version":"[^"]*"' $J
-echo "-- 5: 2 tables of config.toml have the tag-prefix nightly-reify- and there is no project table: exit 2 (R-CH6)."
+echo "-- 5: 2 tables of config.toml have the tag-prefix nightly-reify- and 2 sources: the table read stops with exit 19 (R-CH10 (11), Design Q712 (B))."
 mkdir -p $D/c2/talon
 cp $XDG_CONFIG_HOME/talon/config.toml $D/c2/talon/config.toml
 printf '\n[channels.reify-nightly]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify-nightlies"\ntag-prefix = "nightly-reify-"\n\n[channels.reify2]\nshape = "github-release"\nsource = "Karakatiza666/roc-reify2"\ntag-prefix = "nightly-reify-"\n' >> $D/c2/talon/config.toml
 st env XDG_CONFIG_HOME=$D/c2 tln tool install acme/fork@1.0.1
+echo "-- 6: (slice 305, Design Q715 (3), R-CH6) the build $ID is installed now, and still no table has its tag-prefix: tool install uses the build (Design Q712 (H)), no warning. Exit 2 is only for a build that is not installed."
+mkdir -p $T/$ID
+cp $T/nightly-2026-10-14-38a3029/roc $T/$ID/roc
+printf '{"format":1,"id":"%s","url":"https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/%s/roc_nightly-reify-linux_x86_64-2026-11-30-dcc7c46.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","sha256_source":"github-digest","typed":"reify-nightly","compat":null,"installed_at":"2026-11-30T12:00:00Z","published_at":"2026-11-30T10:00:00Z","channel":"reify-nightly","source":"Karakatiza666/roc-reify-nightlies"}' $ID $ID > $T/$ID/.talon.json
+st tln tool install acme/fork@1.0.2
+tail -n 1 $D/build.log | cut -d' ' -f1
+rm -rf $T/$ID
 echo "builds: $(wc -l < $D/build.log)"
 rm -rf $XDG_CACHE_HOME/roc/packages $XDG_CACHE_HOME/roc/talon/index $HOME/.local $XDG_DATA_HOME/talon

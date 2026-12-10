@@ -5,6 +5,6 @@
 exit 0
 -- compiler runs
 nightly-2026-10-09-258ab27 check
-reify-nightly-2026-11-30-dcc7c46 unbundle
+nightly-reify-2026-11-30-dcc7c46 unbundle
 -- package dirs
 9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17

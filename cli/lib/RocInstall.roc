@@ -157,12 +157,17 @@ RocInstall :: [].{
 			Ok(table) => Ok(table)
 			Err(_) => match basis.base {
 				Ok(base_id) if Toolchain.needs_base(run.id) => match Channel.user_parts(base_id) {
-					Ok(parts) => match config.channels.find_first(|t| t.name == parts.name) {
+					# Slice 305 (Design Q712 (A)): the channel of the id is the table of its tag-prefix.
+					Ok(parts) => match config.channels.find_first(|t| t.tag_prefix == parts.prefix) {
 						Ok(table) => Ok(table)
 						# Slice 241 (R-SL7, R-CH11, Design Q615 item 7): no table in `config.toml`: a table of the project only is exit 19, no table at all is exit 2. No fallback to the nightlies list.
-						Err(_) => match RocInstall.project_tables!(fx, run.env).find_first(|t| t.name == parts.name) {
+						Err(_) => match RocInstall.project_tables!(fx, run.env).find_first(|t| t.tag_prefix == parts.prefix) {
 							Ok(table) => return Err(RocInstall.trust_stop(table))
-							Err(_) => return Err(Fail.new(Usage, Channel.unknown_name_text(parts.name)))
+							# Slice 305 (R-CH17 (3), Design Q715 (4)): the base is the default or the pin: the R-CH8 text and the hint of an old id.
+							Err(_) => {
+								said = Channel.unknown_pin_text(base_id) ?? { message: Channel.unknown_id_text(base_id, parts.prefix), hint: Channel.old_id_hint }
+								return Err(Fail.new(Usage, "${said.message}\n${said.hint}"))
+							}
 						}
 					}
 					Err(_) => Err(None)
@@ -203,7 +208,7 @@ RocInstall :: [].{
 		# Slice 269b (Q651 (D)): the list is for a compiler download, so no fall back of R-RG9 (`fall` false).
 		found = match (lines, user) {
 			(Ok(both), _) => Nightlies.via({ releases: both.releases, source: both.source, changed: both.changed, dropped: both.dropped }, Direct, Err(None))
-			(_, Ok(table)) => Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list, channel: table, fall: Bool.False })?
+			(_, Ok(table)) => Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list, channel: RocInstall.first_of_key(config.channels, table), fall: Bool.False })?
 			(_, Err(_)) => Nightlies.list_of!(fx, { net: Net.from_env(run.env), roots, now: real, offline: run.offline, host: system, source: list, fall: Bool.False })?
 		}
 		if (found.source == Missing) return Err(Toolchain.offline_no_list({}))
@@ -313,7 +318,7 @@ RocInstall :: [].{
 		# Slice 261d (R-LV1, R-LV8, Q261d): a compiler of a registry list is checked against the log before the prompt, the lock and the download.
 		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
 		item = Roots.item(roots, Item.Toolchain(id))
-		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
+		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user.map_ok(|t| RocInstall.first_of_key(config.channels, t))), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
 		Ok({ offer: Download({ id, size: asset.size, ctx }), note, times })
 	}
 
@@ -529,11 +534,14 @@ RocInstall :: [].{
 			Err(_) => Ok(NotChannel)
 			Ok(unknown) => match RocInstall.installed_prefix(run.entries, run.text) {
 				Ok(id) => Ok(Installed(id))
-				Err(_) => match Channel.install_ref({ text: run.text, config: [], project: RocInstall.project_tables!(fx, run.env) }) {
+				Err(_) => match Channel.install_ref({ text: run.text, config: run.config, project: RocInstall.project_tables!(fx, run.env) }) {
 					ProjectOnly(table) => {
 						said = Channel.trust_text(table)
 						Err(Fail.new(Input, "${said.message}\n${said.hint}"))
 					}
+					# Slice 305 (Design Q712 (B)): a project table with the key of a table of `config.toml` is trusted.
+					Latest(table) => Ok(Latest(table))
+					Build(table, id) => Ok(Build(table, id))
 					_ => Err(Fail.new(Usage, unknown))
 				}
 			}
@@ -548,10 +556,16 @@ RocInstall :: [].{
 		Builtin(sel) => Ok(Builtin(sel))
 		User(table, sel) => Ok(User(table, sel))
 		ProjectOnly(table) => Err(RocInstall.trust_stop(table))
-		BadSelector(sel) => Err(RocInstall.bad_selector(run.text, sel))
-		NoTable(name) => match Channel.named_ref({ text: run.text, config: run.config, project: RocInstall.project_tables!(fx, run.env) }) {
-			ProjectOnly(table) => Err(RocInstall.trust_stop(table))
-			_ => Err(Fail.new(Usage, Channel.unknown_name_text(name)))
+		BadSelector(sel) => Err(RocInstall.bad_selector(run.text, sel, run.config))
+		NoTable(name) => {
+			project = RocInstall.project_tables!(fx, run.env)
+			match Channel.named_ref({ text: run.text, config: run.config, project }) {
+				ProjectOnly(table) => Err(RocInstall.trust_stop(table))
+				# Slice 305 (Design Q712 (B)): a project table with the key of a table of `config.toml` is trusted.
+				User(table, sel) => Ok(User(table, sel))
+				BadSelector(sel) => Err(RocInstall.bad_selector(run.text, sel, project))
+				_ => Err(Fail.new(Usage, Channel.unknown_name_text(name)))
+			}
 		}
 	}
 
@@ -561,29 +575,31 @@ RocInstall :: [].{
 		Fail.new(Input, "${said.message}\n${said.hint}")
 	}
 
-	bad_selector : Str, Str -> Fail
-	bad_selector = |text, selector| {
+	## Slice 305: `tables` has the table of the name, for its tag-prefix.
+	bad_selector : Str, Str, List({ name : Str, source : Str, tag_prefix : Str }) -> Fail
+	bad_selector = |text, selector, tables| {
 		name = text.split_first("@").map_ok(|s| s.before) ?? text
-		said = Channel.bad_selector_text({ name, selector })
+		prefix = tables.find_first(|t| t.name == name).map_ok(|t| t.tag_prefix) ?? "${name}-"
+		said = Channel.bad_selector_text({ name, prefix, selector })
 		Fail.new(Usage, "${said.message}\n${said.hint}")
 	}
 
 	## Slice 241: the table of the channel of a user id (`config.toml`).
 	table_of_id : List({ name : Str, source : Str, tag_prefix : Str }), Str -> Try({ name : Str, source : Str, tag_prefix : Str }, [None])
 	table_of_id = |tables, id| match Channel.user_parts(id) {
-		Ok(parts) => match tables.find_first(|t| t.name == parts.name) {
+		Ok(parts) => match tables.find_first(|t| t.tag_prefix == parts.prefix) {
 			Ok(t) => Ok(t)
 			Err(_) => Err(None)
 		}
 		Err(_) => Err(None)
 	}
 
-	## Slice 240 (R-SC10): the one installed user build that has the text as a prefix of its id. The text must be longer than `<name>-`, so a bare name is no prefix.
+	## Slice 240 (R-SC10): the one installed user build that has the text as a prefix of its id. The text must be longer than the tag-prefix (slice 305), so a bare tag-prefix is no prefix.
 	installed_prefix : Entries, Str -> Try(Str, [NoOne])
 	installed_prefix = |entries, text| {
 		hits = entries.keep_oks(
 			|e| match Channel.parse_id(e.name) {
-				Ok(parts) if e.is_dir and parts.name != "nightly" and e.name.starts_with(text) and text.count_utf8_bytes() > parts.name.count_utf8_bytes() + 1 => Ok(e.name)
+				Ok(parts) if e.is_dir and parts.prefix != "nightly-" and e.name.starts_with(text) and text.count_utf8_bytes() > parts.prefix.count_utf8_bytes() => Ok(e.name)
 				_ => Err(NoOne)
 			},
 		)
@@ -650,6 +666,10 @@ RocInstall :: [].{
 		_ => Toolchain.pick_failed({ error: facts.error, releases: facts.releases, host: facts.host, switch: facts.switch })
 	}
 
+	## Slice 305 (Design Q712 (I), Q715 (7)): the first table of `config.toml` with the key (tag-prefix, source) of `table`, else `table`. A new build records its name.
+	first_of_key : List({ name : Str, source : Str, tag_prefix : Str }), { name : Str, source : Str, tag_prefix : Str } -> { name : Str, source : Str, tag_prefix : Str }
+	first_of_key = |tables, table| tables.find_first(|t| t.tag_prefix == table.tag_prefix and t.source == table.source) ?? table
+
 	## Slice 240 (R-CV5, R-CH13): the source of the sha256 of the picked build. A user build holds its channel name and `source`.
 	source_of : Nightlies.Source, Try({ name : Str, source : Str, tag_prefix : Str }, [None]) -> Db.Source
 	source_of = |via, user| match user {
@@ -707,6 +727,20 @@ RocInstall :: [].{
 		path = Roots.item(roots, Item.Config)
 		read = ConfigToml.read({ path, text: RocInstall.read_text!(fx, path)? })?
 		for w in read.warnings {
+			fx.err!("warning: ${w}\n")
+		}
+		Ok(read.config)
+	}
+
+	## Slice 305 (R-PD12, Design Q712 (J), Q715 (5)): the read of `config.toml` for `tln cache gc`: 2 tables of one tag-prefix with 2 sources are a warning (`Channel.config_clashes`), once for each conflict.
+	read_config_gc! : Fx, Roots => Try(ConfigToml.Config, Fail)
+	read_config_gc! = |fx, roots| {
+		path = Roots.item(roots, Item.Config)
+		read = ConfigToml.read_gc({ path, text: RocInstall.read_text!(fx, path)? })?
+		for w in read.warnings {
+			fx.err!("warning: ${w}\n")
+		}
+		for w in Channel.config_clashes(path, read.config.channels) {
 			fx.err!("warning: ${w}\n")
 		}
 		Ok(read.config)
@@ -771,7 +805,7 @@ flow! = |fx, args, typed| {
 	match noted.offer {
 		Present(found) => {
 			roots = Roots.of_run!(fx, env)?
-			default = if (Channel.parse_id(found.id).map_ok(|parts| parts.name != "nightly") == Ok(Bool.True) or Pin.plain_of(found.id).is_ok()) Kept else set_default!(fx, roots, found.id)?
+			default = if (Channel.user_parts(found.id).is_ok() or Pin.plain_of(found.id).is_ok()) Kept else set_default!(fx, roots, found.id)?
 			Ok({ ..present(roots, found.id), default })
 		}
 		Download(offer) => {

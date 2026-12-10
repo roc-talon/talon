@@ -1,5 +1,5 @@
---- home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
-+++ home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
 --- home/.local/bin/fork
@@ -17,4 +17,4 @@
 --- home/.local/share/talon/tools.json
 +++ home/.local/share/talon/tools.json
 @@ -0,0 +1 @@
-+{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"reify-nightly-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
++{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"nightly-reify-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}

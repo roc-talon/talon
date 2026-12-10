@@ -2,7 +2,7 @@
 exit 2
 == roc channel add nightly https://github.com/Karakatiza666/roc-reify-nightlies
 exit 2
-== roc channel add git-fork https://github.com/Karakatiza666/roc-reify-nightlies
+== roc channel add git-fork https://github.com/Karakatiza666/roc-reify-nightlies --tag-prefix git-fork-
 exit 2
 == roc channel add https://github.com/Karakatiza666/roc-reify-nightlies
 exit 2

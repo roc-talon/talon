@@ -1,0 +1,9 @@
+removing 1 cache dir (11 B)
+removed $HOME/.cache/roc/talon/index (11 B)
+freed 11 B
+kept $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 (14 B, an old compiler dir of tln 0.0.4 or older)
+kept $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb (351 B, an old compiler dir of tln 0.0.4 or older)
+note: kept 2 old compiler dirs of tln 0.0.4 or older (365 B): there is no terminal to ask. Remove them with tln cache clean --yes
+note: kept 2 old compiler dirs of tln 0.0.4 or older (365 B): there is no terminal to ask. Remove them with tln cache clean --yes
+removing 2 cache dirs (365 B)
+removing 1 cache dir (14 B)

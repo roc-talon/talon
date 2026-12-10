@@ -19,7 +19,7 @@ main! = |_args| {
 	echo!("hi\n")
 	Ok({})
 }
-== tln roc use reify-2026-11-03-1708298 --file chan/main.roc
+== tln roc use nightly-reify-2026-11-03-1708298 --file chan/main.roc
 check: passed
 build: passed
 $PROJECT/chan/talon.toml
@@ -31,8 +31,8 @@ the roc pin is now nightly-reify-2026-11-03-1708298
 exit 0
 -- compiler runs
 nightly-2026-10-09-258ab27 cwd=chan check
-reify-2026-11-03-1708298 cwd=<copy> build
-reify-2026-11-03-1708298 cwd=<copy> check
+nightly-reify-2026-11-03-1708298 cwd=<copy> build
+nightly-reify-2026-11-03-1708298 cwd=<copy> check
 == chan/main.roc
 app [main!] { roc: "nightly-reify-2026-11-03-1708298" }
 

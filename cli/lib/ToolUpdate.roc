@@ -91,12 +91,12 @@ ToolUpdate :: [].{
 
 	## Slice 304 (R-CH6, R-NI17, R-T25, R-DL1, Design Q709 (5)): `downloads` with the user-channel builds kept apart. Talon never downloads a user-channel build for a tool. A fork tag `nightly-<name>-<date>-<sha>` maps to its build id by
 	## `Channel.header_channel` (the `project` tables first, then `config`); a user id (`Channel.user_parts`) is its own build. Such a build is never in `downloads`: when it is not in `installed`, its id is in `missing` (in the order of `pins`,
-	## no repeat), and the command stops with `ToolInstall.fork_missing`. A fork tag with no table, or with 2 tables of `config.toml`, is in neither list (the build step stops with exit 2). `downloads` is `downloads` of the other pins.
+	## no repeat), and the command stops with `ToolInstall.fork_missing`. A fork tag with no table is in neither list when it is not installed (the build step stops with exit 2; slice 305, Design Q715 (3): an installed one is used). `downloads` is `downloads` of the other pins.
 	downloads_for : { pins : List(Str), installed : List(Str), config : List(Channel.Entry), project : List(Channel.Entry) } -> { downloads : List(Str), missing : List(Str) }
 	downloads_for = |facts| {
 		build_of = |pin| match Channel.header_channel({ tag: pin, config: facts.config, project: facts.project }) {
 			Found(found) => User(found.id)
-			NoTable(_) | TwoTables(_) => NoBuild
+			NoTable(_) => if (facts.installed.contains(pin)) User(pin) else NoBuild
 			NotFork => if (Channel.user_parts(pin).is_ok()) User(pin) else Plain
 		}
 		missing = facts.pins.fold(

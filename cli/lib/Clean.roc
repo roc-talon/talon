@@ -26,7 +26,36 @@ Clean :: [].{
 	Outcome : [Nothing, DryRun, Declined, Removed]
 
 	## What a run did, or would do. `paths` are the items that exist, in the order of `asks`. `sizes` has one row (`item` is the path) for each item that `tree_info!` measured. `all` is the flag.
+	## Slice 305: `sizes` can have rows of the kept old dirs too (`Old`), which are not in `paths`.
 	Done : { all : Bool, outcome : Clean.Outcome, paths : List(Str), sizes : List(Gc.Sized) }
+
+	## Slice 305 (R-CH17, Design Q715 (2)): `old` are the paths of `paths` that are old compiler dirs of tln 0.0.4 or older (a dry run names them), and `kept` are old compiler dirs that the run keeps
+	## (no terminal to ask): they are not in `paths`.
+	Old : { old : List(Str), kept : List(Str) }
+
+	## Slice 305 (R-CH17 (2), R-GC14, R-NI7, Design Q715 (2)): what `tln cache clean` does with the old compiler dirs. `yes` is `--yes` or `TALON_AUTO_INSTALL=yes`; `terminal` is false with no terminal and with `--json` (R-NR1).
+	## A dry run shows them. `yes` removes them. In a terminal the prompt asks (one prompt with the other dirs). Else they are kept. The other dirs follow R-NI7.
+	old_action : { dry_run : Bool, yes : Bool, terminal : Bool } -> [Show, Ask, Remove, Keep]
+	old_action = |facts| if facts.dry_run {
+		Show
+	} else if facts.yes {
+		Remove
+	} else if facts.terminal {
+		Ask
+	} else {
+		Keep
+	}
+
+	## Slice 305 (Design Q715 (2), TW24): the line of an old compiler dir that the run keeps (no line end).
+	kept_line : { path : Str, size : Str } -> Str
+	kept_line = |facts| "kept ${facts.path} (${facts.size}, ${old_words})"
+
+	## Slice 305 (Design Q715 (2), TW24): the note after the kept lines (no line end).
+	kept_note : { count : U64, size : Str } -> Str
+	kept_note = |facts| {
+		noun = if (facts.count == 1) "dir" else "dirs"
+		"note: kept ${facts.count.to_str()} old compiler ${noun} of tln 0.0.4 or older (${facts.size}): there is no terminal to ask. Remove them with tln cache clean --yes"
+	}
 
 	## R-CM17, R-GC12, R-GC13, R-GC14: `tln cache clean [--all] [--dry-run]` takes no operand. 1 or more is a failure of kind `Usage` (exit 2): `tln cache clean takes no operand, got <n>`.
 	## `--all` and `--dry-run` are the only flags of the command (`Args.allows` has them already). The other global flags are in `Args`.
@@ -81,8 +110,12 @@ Clean :: [].{
 	freed : Clean.Done -> U64
 	freed = |done| match done.outcome {
 		Nothing | Declined => 0
-		DryRun | Removed => done.sizes.fold(0, |total, one| total + one.bytes)
+		DryRun | Removed => done.sizes.keep_if(|one| done.paths.contains(one.item)).fold(0, |total, one| total + one.bytes)
 	}
+
+	## Slice 305 (Design Q715 (2)): the bytes of the kept old compiler dirs.
+	kept_bytes : Clean.Done, Clean.Old -> U64
+	kept_bytes = |done, olds| done.sizes.keep_if(|one| olds.kept.contains(one.item)).fold(0, |total, one| total + one.bytes)
 
 	## R-OUT2 (a proposal): the lines on stdout, each with its `\n`. `<size>` is `Toolchain.size_text`. An item with a size gets the suffix ` (<size>)`, an item with no size gets none.
 	##
@@ -93,23 +126,46 @@ Clean :: [].{
 	## | `Removed` | `removed <path>[ (<size>)]` for each path, then `freed <size>` when at least one item has a size |
 	## | `DryRun` | `would remove <path>[ (<size>)]` for each path, then `would free <size>` when at least one item has a size, then `dry run: nothing was removed` |
 	report : Clean.Done -> List(Str)
-	report = |done| match done.outcome {
-		Nothing => ["nothing to remove\n"]
-		Declined => ["nothing was removed\n"]
-		Removed => lines(done, "removed", "freed")
-		DryRun => lines(done, "would remove", "would free").append("dry run: nothing was removed\n")
+
+	## Slice 305 (R-CH17, Design Q715 (2), TW24): a dry run names an old compiler dir (`would remove <path> (<size>, an old compiler dir of tln 0.0.4 or older)`). A kept old dir gets `Clean.kept_line` after the other lines;
+	## a run that only keeps old dirs has no `nothing to remove` line.
+	report = |done| Clean.report_old(done, { old: [], kept: [] })
+
+	## Slice 305: `report` with the old compiler dirs.
+	report_old : Clean.Done, Clean.Old -> List(Str)
+	report_old = |done, olds| {
+		kept = olds.kept
+		main = match done.outcome {
+			Nothing if !kept.is_empty() => []
+			Nothing => ["nothing to remove\n"]
+			Declined => ["nothing was removed\n"]
+			Removed => lines(done, "removed", "freed", [])
+			DryRun => lines(done, "would remove", "would free", olds.old).append("dry run: nothing was removed\n")
+		}
+		main.concat(kept.map(|path| "${Clean.kept_line({ path, size: size_of(done.sizes, path) })}\n"))
 	}
 
 	## R-J3, R-OUT4 (a proposal): the `data` of `--json`, the keys in this order: `dry_run` (true for the outcome `DryRun`), `all`, `removed` (true for the outcome `Removed`), `items`, `freed`.
 	## `items` is an array of `{"path":<text>,"bytes":<number>}` in the order of `paths`, with `"bytes":null` for an item with no size. `freed` is the number `Clean.freed`. The outcome `Nothing` has `items: []`.
 	data : Clean.Done -> JsonDoc
-	data = |done| JsonDoc.Obj([
-		("dry_run", JsonDoc.Flag(done.outcome == DryRun)),
-		("all", JsonDoc.Flag(done.all)),
-		("removed", JsonDoc.Flag(done.outcome == Removed)),
-		("items", JsonDoc.Arr(done.paths.map(|path| JsonDoc.Obj([("path", JsonDoc.Text(path)), ("bytes", Clean.bytes_of(done.sizes, path))])))),
-		("freed", JsonDoc.Num(Clean.freed(done).to_i64_wrap())),
-	])
+	data = |done| Clean.data_old(done, { old: [], kept: [] })
+
+	## Slice 305 (Design Q715 (2), TW24): `data` with a last field `kept` (`[{path, bytes}]`) when the run keeps old compiler dirs.
+	data_old : Clean.Done, Clean.Old -> JsonDoc
+	data_old = |done, olds| JsonDoc.Obj(
+		[
+			("dry_run", JsonDoc.Flag(done.outcome == DryRun)),
+			("all", JsonDoc.Flag(done.all)),
+			("removed", JsonDoc.Flag(done.outcome == Removed)),
+			("items", JsonDoc.Arr(done.paths.map(|path| JsonDoc.Obj([("path", JsonDoc.Text(path)), ("bytes", Clean.bytes_of(done.sizes, path))])))),
+			("freed", JsonDoc.Num(Clean.freed(done).to_i64_wrap())),
+		].concat(
+			match olds.kept {
+				[] => []
+				kept => [("kept", JsonDoc.Arr(kept.map(|path| JsonDoc.Obj([("path", JsonDoc.Text(path)), ("bytes", Clean.bytes_of(done.sizes, path))]))))]
+			},
+		),
+	)
 
 	## R-GC14 (question Q4): the result of the one `Fx.delete!` call. `results` are in the order of `paths`. `NotFound` is not a failure (the item went since the measure). The first other error is a failure of kind `Environment` (exit 18):
 	## `cannot remove <path>: <error>`, with `<error>` as `Str.inspect` writes it (`Denied`, `Other("text")`). The other items were tried already (one call), so a failure does not undo a removal.
@@ -147,9 +203,25 @@ Clean :: [].{
 flag_set : Args, Str -> Bool
 flag_set = |args, name| args.options.any(|(each, _)| each == name)
 
-# The item lines, then the total line when one item has a size.
-lines : Clean.Done, Str, Str -> List(Str)
-lines = |done, verb, total| {
-	items = done.paths.map(|path| "${verb} ${path}${Clean.size_suffix(done.sizes, path)}\n")
-	if (done.sizes.is_empty()) items else items.append("${total} ${Toolchain.size_text(Clean.freed(done))}\n")
+# The item lines, then the total line when one item has a size. `old` items get the words of an old compiler dir (slice 305).
+lines : Clean.Done, Str, Str, List(Str) -> List(Str)
+lines = |done, verb, total, old| {
+	items = done.paths.map(
+		|path| if old.contains(path) {
+			"${verb} ${path} (${size_of(done.sizes, path)}, ${old_words})\n"
+		} else {
+			"${verb} ${path}${Clean.size_suffix(done.sizes, path)}\n"
+		},
+	)
+	if (done.sizes.any(|one| done.paths.contains(one.item))) items.append("${total} ${Toolchain.size_text(Clean.freed(done))}\n") else items
 }
+
+# Slice 305: the size text of an item, or `no size`.
+size_of : List(Gc.Sized), Str -> Str
+size_of = |sizes, path| match sizes.find_first(|one| one.item == path) {
+	Ok(one) => Toolchain.size_text(one.bytes)
+	Err(_) => "no size"
+}
+
+old_words : Str
+old_words = "an old compiler dir of tln 0.0.4 or older"

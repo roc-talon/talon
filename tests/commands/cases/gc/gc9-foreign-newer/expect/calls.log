@@ -43,5 +43,6 @@ args
 env_all
 tty
 env_all
+list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc
 tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/packages

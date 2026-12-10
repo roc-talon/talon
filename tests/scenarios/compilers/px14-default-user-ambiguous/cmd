@@ -1,6 +1,6 @@
 # R-SC10 R-SC5 R-CH5 R-CH13 (slice 303b): an ambiguous prefix of installed USER-channel ids is the R-SC10 error: it lists the full ids. The installed builds are the official build nightly-2026-10-09-258ab27 (the default)
-# and the 2 user builds reify-nightly-2026-11-24-5e1f0a2 and reify-nightly-2026-11-30-dcc7c46 (builds of [channels.reify-nightly]). The text and the exit code (2) are the text of the ambiguous prefix of official ids
+# and the 2 user builds nightly-reify-2026-11-24-5e1f0a2 and nightly-reify-2026-11-30-dcc7c46 (builds of [channels.reify-nightly]). The text and the exit code (2) are the text of the ambiguous prefix of official ids
 # (the case mg1-manage). Before the fix the answer was `unknown compiler channel reify-nightly-2026-11`, because the user ids were not in the list.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
-st tln roc default reify-nightly-2026-11
+st tln roc default nightly-reify-2026-11
 cat $HOME/.config/talon/config.toml

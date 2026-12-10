@@ -215,18 +215,18 @@ ToolInstall :: [].{
 	## | Pin | Result |
 	## | --- | --- |
 	## | None | `NoPin` |
-	## | A fork tag `nightly-<name>-<date>-<sha>` (`Channel.header_channel`, the project tables first) | `Use(<build id>)` when the build is installed, else `Missing(<build id>)`. `NoTable(<name>)` and `TwoTables(<names>)` as `header_channel` (exit 2). |
+	## | A fork tag `nightly-<name>-<date>-<sha>` (`Channel.header_channel`, the project tables first) | `Use(<build id>)` when the build is installed, else `Missing(<build id>)`. Slice 305: the build id is the tag. |
+	## | A fork tag with no table (slice 305, Design Q715 (3)) | `Use(<tag>)` when the build is installed, else `NoTable(<tag-prefix>)` (exit 2) |
 	## | Any other text | as `compiler` |
 	##
 	## A `Missing` build id of a user channel (`Channel.user_parts`) must not go to `want`: Talon never downloads a user-channel build for a tool. The flow stops with `fork_missing`.
-	compiler_for : { pin : Try(Str, [NoPin]), installed : List(Str), config : List(Channel.Entry), project : List(Channel.Entry) } -> [NoPin, Use(Str), Missing(Str), NoTable(Str), TwoTables(List(Str))]
+	compiler_for : { pin : Try(Str, [NoPin]), installed : List(Str), config : List(Channel.Entry), project : List(Channel.Entry) } -> [NoPin, Use(Str), Missing(Str), NoTable(Str)]
 	compiler_for = |facts| match facts.pin {
 		Err(NoPin) => NoPin
 		Ok(text) => match Channel.header_channel({ tag: text, config: facts.config, project: facts.project }) {
 			NotFork => if (facts.installed.contains(text)) Use(text) else Missing(text)
 			Found(found) => if (facts.installed.contains(found.id)) Use(found.id) else Missing(found.id)
-			NoTable(name) => NoTable(name)
-			TwoTables(names) => TwoTables(names)
+			NoTable(prefix) => if (facts.installed.contains(text)) Use(text) else NoTable(prefix)
 		}
 	}
 

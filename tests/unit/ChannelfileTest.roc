@@ -94,3 +94,15 @@ expect {
 	got
 		== "{\"channels\":[{\"name\":\"nightly\",\"shape\":\"github-release\",\"source\":\"roc-lang/nightlies\",\"tag_prefix\":\"nightly-\",\"origin\":\"built-in\",\"added\":true},{\"name\":\"reify\",\"shape\":\"github-release\",\"source\":\"Karakatiza666/roc-reify-nightlies\",\"tag_prefix\":\"nightly-reify-\",\"origin\":\"config\",\"added\":true},{\"name\":\"mine\",\"shape\":\"github-release\",\"source\":\"Karakatiza666/roc-mine\",\"tag_prefix\":\"fork-\",\"origin\":\"project\",\"added\":false}]}"
 }
+
+# Slice 305 (Design Q712 (B); R-CH10 (4), (11)): the check of the 2 files (`Channel.compare`) compares the key (tag-prefix, source) too. A project table and a config.toml table of 2 names with one tag-prefix
+# and one source are one channel: no fault. With 2 sources: exit 19 (kind Input) at the header line of the project table. The text is a proposal (TW24).
+expect {
+	project = "[channels.reify-nightly]\nshape = \"github-release\"\nsource = \"acme/roc-other\"\ntag-prefix = \"nightly-reify-\"\n"
+	same_key = "[channels.reify-nightly]\nshape = \"github-release\"\nsource = \"Karakatiza666/roc-reify-nightlies\"\ntag-prefix = \"nightly-reify-\"\n"
+	cmp = |talon| Channel.compare({ talon: { path: "/p/talon.toml", text: talon }, config: { path: "/c/config.toml", text: reify_text } }).map_err(|f| (f.kind.code(), f.message))
+	got = cmp(project)
+	dbg got
+	got == Err((19, "/p/talon.toml:1: channels.reify-nightly: the tag-prefix nightly-reify- is also the tag-prefix of channels.reify in /c/config.toml:1, with another source (Karakatiza666/roc-reify-nightlies, not acme/roc-other). One tag-prefix is one channel: remove one of the tables."))
+		and cmp(same_key) == Ok({})
+}

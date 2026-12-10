@@ -9,18 +9,18 @@ ChannelrangeTest :: [].{}
 # No new names: these tests call existing functions (`Pin.parse_req`, `Pin.admits`, `Pin.order`, `Compiler.select`, `Compiler.toolchain_of`, `Pin.decide`). The file compiles; the rows that need new behavior fail (red).
 # Rows marked "guard" are green before the slice and must stay green.
 
-r1 = "reify-2026-10-30-abc1234"
+r1 = "nightly-reify-2026-10-30-abc1234"
 
-r2 = "reify-2026-11-03-1708298"
+r2 = "nightly-reify-2026-11-03-1708298"
 
 # Same date as r2. Its tag text is before r2.
-r3 = "reify-2026-11-03-0000001"
+r3 = "nightly-reify-2026-11-03-0000001"
 
 # A later date than r2, same channel.
-r4 = "reify-2026-12-01-fedcba9"
+r4 = "nightly-reify-2026-12-01-fedcba9"
 
 # A year later: the year decides before the month.
-r5 = "reify-2027-01-02-abcdef0"
+r5 = "nightly-reify-2027-01-02-abcdef0"
 
 other = "other-2026-12-01-abc1234"
 
@@ -225,7 +225,7 @@ expect {
 		("@<user id> is not a ref", pick("@${r2}", ids).is_err(), Bool.True),
 		("@<user id> of a channel with -", pick("@${f2}", [f1, f2]).is_err(), Bool.True),
 		("the user id with no @ names the build (guard)", pick(r2, ids) == Ok(r2), Bool.True),
-		("a prefix with one match names the build (guard)", pick("reify-2026-11", ids) == Ok(r2), Bool.True),
+		("a prefix with one match names the build (guard; slice 305: a prefix of the tag)", pick("nightly-reify-2026-11", ids) == Ok(r2), Bool.True),
 		("@latest, the last of auto (guard)", pick("@latest", ids) == Ok(r2), Bool.True),
 		("@-1 from the base (guard)", Nightlies.pick({ text: "@-1", named: ids, auto: ids, base: Ok(r2) }) == Ok(r1), Bool.True),
 	]

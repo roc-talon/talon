@@ -1,8 +1,8 @@
 # R-PH8 R-CH6 R-CH14 R-CH11 R-SO10 (slice 302, Design Q709 ruling Q2): the table of the channel is only in the project talon.toml (config.toml has no table). The PATH roc reports
-# nightly-reify-2026-11-30-dcc7c46 and counts as the build reify-nightly-2026-11-30-dcc7c46 (the project tables come first, as for the header pin of R-CH6). No list and no download is needed, so
+# nightly-reify-2026-11-30-dcc7c46 and counts as the build nightly-reify-2026-11-30-dcc7c46 (the project tables come first, as for the header pin of R-CH6). No list and no download is needed, so
 # R-CH11 (exit 19) does not apply. The store is empty. `roc use` of that build writes the header tag text. The table is already in talon.toml: the file does not change. The lines are a TW24 proposal.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file app/main.roc
 echo "== app/main.roc"; head -1 app/main.roc
 echo "== app/talon.toml"; cat app/talon.toml
 rm -f $TALON_TEST_DIR/roc.log

@@ -1,1 +1,4 @@
 R-SL7 R-CH8 R-CH11 R-CH16 (slice 241, derived from R-CH7, R-SL7 and Design Q615 item 7): as ch08-step-trust, but no file has a table for `reify`: exit 2, `unknown compiler channel reify. Add it: tln roc channel add reify <URL>`. No fallback to the list of roc-lang/nightlies, no request. The calls.log is a guess (TW18).
+Slice 305 (Design Q712; R-CH5, R-CH13, R-SL7): the default is the installed build `nightly-reify-2026-11-03-1708298`. Its `.talon.json` records `channel = reify`, but Talon does not read that field to select a build (R-CH13, item E). No table has the tag-prefix `nightly-reify-`, so the step has no channel: exit 2, the text for a tag (TW24 proposal, the form of R-CH6).
+
+R-CH17 R-CH8 (Design Q715 (4), slice 305): an unknown compiler id read from default-roc or [toolchain] roc gets the hint line of an old 0.0.4 id (TW24 proposal). An id from the command line has no such hint.

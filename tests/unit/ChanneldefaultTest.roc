@@ -13,7 +13,7 @@ ChanneldefaultTest :: [].{}
 # New names for the code agent (a proposal, TW24; until they exist this file does not compile: red on purpose):
 #   `Manage.update_move_to : { default : Try(Str, [Unset]), id : Str } -> [Move, Stay]`   (R-RU2 with the new build `id`; the old `Manage.update_move` stays)
 #   `Manage.update_name : Args -> Try(Try(Str, [NoName]), Fail)`   (the operand of `roc update`: none, or one channel name; `ManageUpdate.update_name`, re-exported by `Manage` as `read_update` is)
-#   `Channel.update_ref : { name : Try(Str, [NoName]), default : Try(Str, [Unset]) } -> Str`   (the ref that `roc update` gives to `RocInstall.offer!`)
+#   `Channel.update_ref`: slice 305 moved its expect to ChanneltagTest (it needs the tables).
 #   `Manage.unset_note : { removed : Str } -> Try(Str, [None])`   (R1, Design Q619: the note when a user-channel default is removed and no other build of its channel is left; `Err(None)` for every other default)
 #   `Channel.toml_pin : Str -> Try(Str, [None])`   (G1: the id of the value of `[toolchain] roc` when it is `=<id>`; any other value, `*` or a range, is `Err(None)`)
 #   `Gc.toolchains` gets the optional field `pinned : List(Str)` (ids that a known project pins in its root talon.toml): `Keep(Pinned)` as for a header pin.
@@ -21,13 +21,13 @@ ChanneldefaultTest :: [].{}
 # Changed behavior, no new name: `Manage.next_default` (a user-channel default moves inside its channel), `ManageUpdate.update_report` (a `Stay` of a user-channel default).
 # Guards (green now, they hold the rules that the code must not break): `Gc.toolchains`, `Manage.kind_of`, `Compiler.newest_installed`, `Compiler.installed`.
 
-r_old = "reify-2026-11-03-1708298"
+r_old = "nightly-reify-2026-11-03-1708298"
 
-r_new = "reify-2026-11-10-abc1234"
+r_new = "nightly-reify-2026-11-10-abc1234"
 
-r_mid = "reify-2026-10-30-fedcba9"
+r_mid = "nightly-reify-2026-10-30-fedcba9"
 
-mine_new = "mine-2026-11-12-1111111"
+mine_new = "fork-2026-11-12-1111111"
 
 n_new = "nightly-2026-10-14-38a3029"
 
@@ -73,8 +73,8 @@ expect {
 		("never a nightly, never another channel", next(r_old, Bool.True, [n_new, r_old, mine_new, r_mid], []), Ok(r_mid)),
 		("the channel is read from the right", next("my-fork-2026-11-03-1708298", Bool.True, ["my-2026-11-12-aaaaaaa", "my-fork-2026-10-01-bbbbbbb", "my-fork-2026-11-03-1708298"], []), Ok("my-fork-2026-10-01-bbbbbbb")),
 		("the switch is off: the build of the channel takes it", next(r_new, Bool.False, [n_new, r_old, r_new], []), Ok(r_old)),
-		("2 builds of one day: `published_at` first, not the sha", next(r_old, Bool.True, [r_old, "reify-2026-11-10-aaaaaaa", "reify-2026-11-10-fffffff"], [t("reify-2026-11-10-aaaaaaa", 1794398400), t("reify-2026-11-10-fffffff", 1794394800)]), Ok("reify-2026-11-10-aaaaaaa")),
-		("2 builds of one day, no time: the sha", next(r_old, Bool.True, [r_old, "reify-2026-11-10-aaaaaaa", "reify-2026-11-10-fffffff"], []), Ok("reify-2026-11-10-fffffff")),
+		("2 builds of one day: `published_at` first, not the sha", next(r_old, Bool.True, [r_old, "nightly-reify-2026-11-10-aaaaaaa", "nightly-reify-2026-11-10-fffffff"], [t("nightly-reify-2026-11-10-aaaaaaa", 1794398400), t("nightly-reify-2026-11-10-fffffff", 1794394800)]), Ok("nightly-reify-2026-11-10-aaaaaaa")),
+		("2 builds of one day, no time: the sha", next(r_old, Bool.True, [r_old, "nightly-reify-2026-11-10-aaaaaaa", "nightly-reify-2026-11-10-fffffff"], []), Ok("nightly-reify-2026-11-10-fffffff")),
 		("R1: a user default, no other build of the channel: not set", next(r_old, Bool.True, [n_new, r_old], []), Err(None)),
 		("R1: a user default, only builds of other channels: not set", next(r_old, Bool.True, [n_old, n_new, r_old, mine_new, "0.1.0"], []), Err(None)),
 		("R1: the switch is off: still not set, no fallback", next(r_old, Bool.False, [n_new, r_old], []), Err(None)),
@@ -141,29 +141,7 @@ expect {
 	bad == []
 }
 
-# R-CH15 R-RU1 R-CH8: the ref that `roc update` gives to `RocInstall.offer!`. A name gives `<name>@latest`. No name: the channel of the default (R-CH5: read from the right), else `@latest` as today (a nightly, a release, a git, link or copy default, or none).
-# A name wins over the default. The word `nightly` is `nightly@latest` (R-CH8: a bare `nightly` is `nightly@latest`).
-expect {
-	ref = |name, default| Channel.update_ref({ name, default })
-	rows = [
-		("no name, no default", ref(Err(NoName), Err(Unset)), "@latest"),
-		("no name, a nightly default", ref(Err(NoName), Ok(n_new)), "@latest"),
-		("no name, a release default", ref(Err(NoName), Ok("0.1.0")), "@latest"),
-		("no name, a git default", ref(Err(NoName), Ok("git-dd03c09e")), "@latest"),
-		("no name, a link default", ref(Err(NoName), Ok("link-dev")), "@latest"),
-		("no name, a copy default", ref(Err(NoName), Ok("copy-fix-1")), "@latest"),
-		("no name, a user default", ref(Err(NoName), Ok(r_old)), "reify@latest"),
-		("no name, my-fork default", ref(Err(NoName), Ok("my-fork-2026-11-03-1708298")), "my-fork@latest"),
-		("a name, no default", ref(Ok("reify"), Err(Unset)), "reify@latest"),
-		("a name, a nightly default", ref(Ok("reify"), Ok(n_new)), "reify@latest"),
-		("a name wins over a user default", ref(Ok("mine"), Ok(r_old)), "mine@latest"),
-		("nightly, a user default", ref(Ok("nightly"), Ok(r_old)), "nightly@latest"),
-		("nightly, no default", ref(Ok("nightly"), Err(Unset)), "nightly@latest"),
-	]
-	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
-	dbg bad
-	bad == []
-}
+# Slice 305 (Design Q712 (A), (B); R-CH15 (3)): the expect of `Channel.update_ref` moved to ChanneltagTest. The channel of the default is found by its tag-prefix in the tables (new fields `config`, `project`).
 
 # GUARD (green now) R-GC5 R-CH17 R-CH13: GC treats a user-channel build as a nightly. The kind of the id is `Nightly` (`Manage.kind_of`), so `Gc.toolchains` applies the nightly rule: the default stays, a build used in the last day stays, a build used in the GC age stays,
 # an old build that nothing uses goes. The channel table does not matter (a build of a removed channel is the same row). A `.last-use` or `installed_at` that is unknown keeps it. Not here: a project pin (question G1 of the slice file).
@@ -177,7 +155,7 @@ expect {
 		row(r_old, Ok(now - 90 * day), old, Bool.False),
 		row(r_mid, Ok(now - 90 * day), Ok(now - 10 * day), Bool.False),
 		row(r_new, Ok(now - 90 * day), Ok(now - 3600), Bool.False),
-		row("reify-2026-08-01-aaaaaaa", Ok(now - 90 * day), old, Bool.True),
+		row("nightly-reify-2026-08-01-aaaaaaa", Ok(now - 90 * day), old, Bool.True),
 		row("mine-2026-08-02-bbbbbbb", Err(Unknown), Err(Unknown), Bool.False),
 		row("mine-2026-08-03-ccccccc", Ok(now - 40 * day), Err(Unknown), Bool.False),
 		row("my-fork-2026-08-04-ddddddd", Ok(now - age), Err(Unknown), Bool.False),
@@ -187,7 +165,7 @@ expect {
 		(r_old, Remove),
 		(r_mid, Keep(Used)),
 		(r_new, Keep(LastDay)),
-		("reify-2026-08-01-aaaaaaa", Keep(Default)),
+		("nightly-reify-2026-08-01-aaaaaaa", Keep(Default)),
 		("mine-2026-08-02-bbbbbbb", Keep(NoTime)),
 		("mine-2026-08-03-ccccccc", Remove),
 		("my-fork-2026-08-04-ddddddd", Keep(Used)),
@@ -247,7 +225,7 @@ expect {
 	age = 2592000
 	old = Ok(now - age - 1000)
 	row = |id, is_default| { id, kind: Manage.kind_of(id), installed_at: Ok(now - 90 * 86400), last_use: old, is_default }
-	rows = [row(r_old, Bool.False), row(r_mid, Bool.False), row(n_old, Bool.False), row("reify-2026-08-01-aaaaaaa", Bool.True)]
+	rows = [row(r_old, Bool.False), row(r_mid, Bool.False), row(n_old, Bool.False), row("nightly-reify-2026-08-01-aaaaaaa", Bool.True)]
 	got = Gc.toolchains({ rows, projects: [], now, age, pinned: [r_old, n_old] }).map(|c| (c.id, c.verdict))
-	got == [(r_old, Keep(Pinned)), (r_mid, Remove), (n_old, Keep(Pinned)), ("reify-2026-08-01-aaaaaaa", Keep(Default))]
+	got == [(r_old, Keep(Pinned)), (r_mid, Remove), (n_old, Keep(Pinned)), ("nightly-reify-2026-08-01-aaaaaaa", Keep(Default))]
 }

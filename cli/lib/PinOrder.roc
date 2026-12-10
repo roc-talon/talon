@@ -54,7 +54,7 @@ PinOrder :: [].{
 		Stable
 	} else {
 		match Channel.user_parts(id) {
-			Ok(p) => User(p.name)
+			Ok(p) => User(p.prefix)
 			Err(_) => Other
 		}
 	}

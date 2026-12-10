@@ -1,21 +1,22 @@
-# R-CH17 R-CH6 R-GC5 R-GC6 R-GC9 R-PD12 (slice 301, Design Q708): `tln cache gc` keeps a user-channel build that an app header pins by its tag text. Talon maps the
-# tag text to the channel by the tag-prefix (the project table first, then config.toml). The store has the default O (nightly-2026-10-09-258ab27, used today) and 3
-# builds of the channel reify-nightly (tag-prefix nightly-reify-), each last used 10 days ago: R0 (reify-nightly-2026-11-20-aaaaaaa), R1 (reify-nightly-2026-11-24-5e1f0a2)
-# and R2 (reify-nightly-2026-11-30-dcc7c46). config.toml has gc-age = "7d". p1 pins R2 in its header and has the table in talon.toml. p2 pins R1 in its header, and only
+# R-CH17 R-CH6 R-GC5 R-GC6 R-GC9 R-PD12 (slice 301, Design Q708; slice 305, Design Q712): `tln cache gc` keeps a user-channel build that an app header pins by its tag text. The tag is the build id and the
+# toolchains/ dir name (R-CH5). The store has the default O (nightly-2026-10-09-258ab27, used today) and 3 builds of the channel reify-nightly (tag-prefix nightly-reify-), each last used 10 days ago:
+# R0 (nightly-reify-2026-11-20-aaaaaaa), R1 (nightly-reify-2026-11-24-5e1f0a2) and R2 (nightly-reify-2026-11-30-dcc7c46). config.toml has gc-age = "7d". p1 pins R2 in its header and has the table in
+# talon.toml. p2 pins R1 in its header, and only config.toml has the table.
 # The record of R0 names the asset of linux_arm64, a name that the runner does not change on another host (tests/lib.sh alias_in), so the size of R0 (1045 bytes, 1.0 KB)
 # is the same on each host. The size text is decimal (ToolchainReport), and the name macos_apple_silicon made it 1.1 KB on macOS.
-# config.toml has the table. p3 pins nightly-other-2026-11-30-dcc7c46, and no table has the tag-prefix nightly-other- (R-PD12, Design Q708): each run prints one
-# warning that names the project and the pin (TW24 proposal), keeps p3 in projects.json, keeps no build for that pin, and exits with 0.
-# p4 pins nightly-twin-2026-11-22-1111111, and 2 tables of config.toml (fa and fb) have the tag-prefix nightly-twin- (R-PD12, Design Q708): GC keeps the build of
-# each table (fa-2026-11-22-1111111 and fb-2026-11-22-1111111, both last used 10 days ago) and prints one warning in each run. The 4 projects were used today. No network.
+# p3 pins nightly-other-2026-11-30-dcc7c46. No table has the tag-prefix nightly-other-, and the build is installed (last used 10 days ago): GC keeps it with no warning (R-PD12, Design Q712 (H)).
+# p4 pins nightly-twin-2026-11-22-1111111. The table fb of p4/talon.toml and the table fa of config.toml have the tag-prefix nightly-twin- with 2 sources (the exit 19 of R-CH10 (11)): GC does not stop. It prints one
+# warning that names the project (TW24 proposal), keeps p4 in projects.json and keeps the build that p4 pins (installed, last used 10 days ago), in each run (R-PD12, Design Q712 (J)).
+# The old dir reify-nightly-2026-11-10-bbbbbbb (written by tln 0.0.4, last used 10 days ago) is an unknown form: its name is not the tag nightly-reify-2026-11-10-bbbbbbb that its record names
+# (R-CH17, R-GC5, Design Q712 (G)). GC does not list it and never removes it. The 4 projects were used today. No network.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 R=$XDG_CACHE_HOME/roc
 mkdir -p $R/talon
 printf '{"format":1,"projects":[{"path":"%s/p1/main.roc","last_use":1796472000},{"path":"%s/p2/main.roc","last_use":1796472000},{"path":"%s/p3/main.roc","last_use":1796472000},{"path":"%s/p4/main.roc","last_use":1796472000}]}\n' "$PWD" "$PWD" "$PWD" "$PWD" > $R/talon/projects.json
 
-echo "== R-CH17 R-GC11 R-PD12: a dry run. Only R0 is listed: the header pins keep R1, R2 and the 2 builds of p4."
+echo "== R-CH17 R-GC11 R-PD12: a dry run. Only R0 is listed: the header pins keep R1, R2, the build of p3 and the build of p4. The old dir is not listed."
 st tln cache gc --dry-run
 
-echo "== R-CH17 R-PD12: the real run removes R0. R1, R2, the 2 builds of p4 and O stay."
+echo "== R-CH17 R-PD12: the real run removes R0. R1, R2, the builds of p3 and p4, O and the old dir stay."
 st tln cache gc
 ls $R/toolchains

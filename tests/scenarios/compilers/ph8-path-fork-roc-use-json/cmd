@@ -3,7 +3,7 @@
 # The human text goes to stderr, and stdout is only the envelope (R-OUT4). The fields of `data` are the fields of `roc use` (slice 026b): the 2 files are talon.toml (the new table, no previous
 # text) and main.roc (no previous roc: entry). The value of `id` is the text that was written as the pin: the header tag text (Design Q711).
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --json --file app/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --json --file app/main.roc
 echo "== app/main.roc"; head -1 app/main.roc
 echo "== app/talon.toml"; cat app/talon.toml
 rm -f $TALON_TEST_DIR/roc.log

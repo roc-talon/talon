@@ -6,4 +6,3 @@ env_all
 clock
 platform
 read_files $HOME/.config/talon/config.toml
-list_dirs $HOME/.cache/roc/toolchains

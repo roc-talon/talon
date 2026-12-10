@@ -9,15 +9,15 @@ show() {
     rm -f $D/roc.log
 }
 
-# R-PH8 R-CH6 R-CH14 R-SO10: the ref is the build that the PATH roc is (id reify-nightly-2026-11-30-dcc7c46). It counts as installed (R-SO10), so there is no download. The header gets the tag
+# R-PH8 R-CH6 R-CH14 R-SO10: the ref is the build that the PATH roc is (id nightly-reify-2026-11-30-dcc7c46). It counts as installed (R-SO10), so there is no download. The header gets the tag
 # text, and talon.toml gets the table (no [toolchain] roc key). The output lines are the lines of slice 301 (ch14-header-pin-use).
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file app/main.roc
 show
 echo "== app/main.roc"; head -1 app/main.roc
 echo "== app/talon.toml"; cat app/talon.toml
 
 # R-PH8 R-PD19 R-PD18: a default app. The header is added first (slice 299), then the entry roc: with the tag text. talon.toml has only the table.
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file dflt/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file dflt/main.roc
 show
 echo "== dflt/main.roc"; head -1 dflt/main.roc
 echo "== dflt/talon.toml"; cat dflt/talon.toml

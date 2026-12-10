@@ -5,5 +5,5 @@ added channel pg to $HOME/.config/talon/config.toml:
   shape = "github-release"
   source = "Karakatiza666/roc-pg"
   tag-prefix = "fork-"
-newest: pg-2026-11-03-1111111 (has linux_x86_64). Install: tln roc install pg
+newest: fork-2026-11-03-1111111 (has linux_x86_64). Install: tln roc install pg
 exit 0

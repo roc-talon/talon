@@ -8,8 +8,7 @@ ChanneladdTest :: [].{}
 #   `Channel.url_text : Str -> { message : Str, hint : Str }`   (R-CH12: exit 2; the hint is the text of the design)
 #   `Channel.prefix_of_tags : List(Str) -> Try(Str, [NoPrefix, Prefixes(List(Str))])`   (R-CH12: the tags of page 1; `Prefixes` is sorted with no double)
 #   `Channel.prefix_text : [NoPrefix, Prefixes(List(Str))] -> Str`   (R-CH12: exit 2)
-#   `Channel.source_conflict : { name : Str, source : Str, installed : List({ id : Str, source : Try(Str, [Unset]) }) } -> Try({}, [Conflict(Str)])`   (R-CH12: exit 19; the Str is the recorded source)
-#   `Channel.conflict_text : { name : Str, source : Str, recorded : Str } -> { message : Str, hint : Str }`
+#   `Channel.source_conflict`, `Channel.conflict_text`: slice 305 moved their expects to ChanneltagTest (the key is the tag-prefix, Design Q712).
 #   `Channel.added_text : { path : Str, table : E, read : U64, newest : { id : Str, has_asset : Bool }, target : Str } -> Str`   (R-CH12: the print; no end of line at the end; the path is the real path, as `would remove $HOME/...` of other commands)
 #   `Channel.copied_text : { path : Str, from : Str, table : E } -> Str`   (R-CH13: the print of `add <name>`)
 #   `Channel.removed_text : { path : Str, name : Str } -> Str`   (R-CH13: the print of `rm`)
@@ -80,7 +79,10 @@ expect {
 		("Q617-3: a prefix of 41 characters does not count", ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-2026-11-03-1111111"], Err(NoPrefix)),
 		("Q617-3: a prefix of 40 characters counts", ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-2026-11-03-1111111"], Ok("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-")),
 		("Q617-3: a bad prefix and 2 good ones: only the good ones are listed", ["Bad-2026-11-03-aaaaaaa", "x-2026-11-03-bbbbbbb", "y-2026-11-03-ccccccc"], Err(Prefixes(["x-", "y-"]))),
-		("2 prefixes, sorted", ["nightly-reify-2026-11-03-1708298", "nightly-2026-11-02-aaaaaaa"], Err(Prefixes(["nightly-", "nightly-reify-"]))),
+		("slice 305 (Q712 (C), R-CH4): the derived prefix nightly- is reserved, so it does not count (Q617-3)", ["nightly-reify-2026-11-03-1708298", "nightly-2026-11-02-aaaaaaa"], Ok("nightly-reify-")),
+		("slice 305: only nightly- tags: no prefix", ["nightly-2026-11-02-aaaaaaa"], Err(NoPrefix)),
+		("slice 305: a reserved start does not count", ["git-x-2026-11-02-aaaaaaa", "fork-2026-11-03-1111111"], Ok("fork-")),
+		("2 prefixes, sorted", ["nightly-reify-2026-11-03-1708298", "fork-2026-11-02-aaaaaaa"], Err(Prefixes(["fork-", "nightly-reify-"]))),
 		("2 prefixes, 3 tags, no double", ["fork-b-2026-11-03-bbbbbbb", "fork-a-2026-11-04-aaaaaaa", "fork-b-2026-10-30-ccccccc"], Err(Prefixes(["fork-a-", "fork-b-"]))),
 	]
 	bad = rows.keep_if(|(_, tags, want)| Channel.prefix_of_tags(tags) != want).map(|(label, tags, want)| (label, want, Channel.prefix_of_tags(tags)))
@@ -99,51 +101,21 @@ expect {
 		and three == "release tags have 3 prefixes: a-, b-, c-. Pass --tag-prefix."
 }
 
-# R-CH12 (exit 19): the installed ids of the name that record another source. The ids are read from the right (R-CH5): `my-fork-...` is of `my-fork`, not of `my`.
-# An id with no recorded source (an old record) records no other source. The first other source in the order of the list is the answer.
-expect {
-	own = "Karakatiza666/roc-reify-nightlies"
-	other = "someone-else/roc-reify-nightlies"
-	check = |name, installed| Channel.source_conflict({ name, source: own, installed })
-	rows = [
-		("another source", check("reify", [{ id: "reify-2026-10-30-abc1234", source: Ok(other) }]), Err(Conflict(other))),
-		("the same source", check("reify", [{ id: "reify-2026-10-30-abc1234", source: Ok(own) }]), Ok({})),
-		("no source recorded", check("reify", [{ id: "reify-2026-10-30-abc1234", source: Err(Unset) }]), Ok({})),
-		("an id of another name", check("reify", [{ id: "mine-2026-10-30-abc1234", source: Ok(other) }]), Ok({})),
-		("a nightly id", check("reify", [{ id: "nightly-2026-10-14-38a3029", source: Err(Unset) }]), Ok({})),
-		("the long name is not the short name", check("my", [{ id: "my-fork-2026-10-30-abc1234", source: Ok(other) }]), Ok({})),
-		("the long name", check("my-fork", [{ id: "my-fork-2026-10-30-abc1234", source: Ok(other) }]), Err(Conflict(other))),
-		("2 ids, the second differs", check("reify", [{ id: "reify-2026-10-30-abc1234", source: Ok(own) }, { id: "reify-2026-11-03-1708298", source: Ok(other) }]), Err(Conflict(other))),
-		("no id", check("reify", []), Ok({})),
-	]
-	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
-	dbg bad
-	bad == []
-}
-
-# R-CH12: the text of the exit 19 failure.
-expect {
-	got = Channel.conflict_text({ name: "reify", source: "Karakatiza666/roc-reify-nightlies", recorded: "someone-else/roc-reify-nightlies" })
-	dbg got
-	got
-		== {
-			message: "channel reify: installed builds record the source someone-else/roc-reify-nightlies, not Karakatiza666/roc-reify-nightlies",
-			hint: "Remove them with tln roc remove <id>, or use another name.",
-		}
-}
+# Slice 305 (Design Q712; R-CH12): the expects of `Channel.source_conflict` and `Channel.conflict_text` moved to ChanneltagTest: the check is by tag-prefix now (a new field `prefix` in place of `name`),
+# and the text names the tag-prefix.
 
 # R-CH12: the print of `add <name> <URL>`. The first 6 lines and the last one are the design example (CLI 6.8 section 3, TW16); the example shows `~/...`; the tests use the real path, the form of the other commands (TW24).
 # `release` is singular for 1. A newest build with no asset for the host has no `Install:` part (a proposal, TW24).
 expect {
 	table = { name: "reify", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 	path = "/h/.config/talon/config.toml"
-	one = Channel.added_text({ path, table, read: 1, newest: { id: "reify-2026-11-03-1708298", has_asset: Bool.True }, target: "linux_x86_64" })
-	three = Channel.added_text({ path, table, read: 3, newest: { id: "reify-2026-11-04-3333333", has_asset: Bool.False }, target: "linux_x86_64" })
+	one = Channel.added_text({ path, table, read: 1, newest: { id: "nightly-reify-2026-11-03-1708298", has_asset: Bool.True }, target: "linux_x86_64" })
+	three = Channel.added_text({ path, table, read: 3, newest: { id: "nightly-reify-2026-11-04-3333333", has_asset: Bool.False }, target: "linux_x86_64" })
 	dbg [one, three]
 	one
-		== "read 1 release of github.com/Karakatiza666/roc-reify-nightlies\nadded channel reify to /h/.config/talon/config.toml:\n  [channels.reify]\n  shape = \"github-release\"\n  source = \"Karakatiza666/roc-reify-nightlies\"\n  tag-prefix = \"nightly-reify-\"\nnewest: reify-2026-11-03-1708298 (has linux_x86_64). Install: tln roc install reify"
+		== "read 1 release of github.com/Karakatiza666/roc-reify-nightlies\nadded channel reify to /h/.config/talon/config.toml:\n  [channels.reify]\n  shape = \"github-release\"\n  source = \"Karakatiza666/roc-reify-nightlies\"\n  tag-prefix = \"nightly-reify-\"\nnewest: nightly-reify-2026-11-03-1708298 (has linux_x86_64). Install: tln roc install reify"
 		and three
-			== "read 3 releases of github.com/Karakatiza666/roc-reify-nightlies\nadded channel reify to /h/.config/talon/config.toml:\n  [channels.reify]\n  shape = \"github-release\"\n  source = \"Karakatiza666/roc-reify-nightlies\"\n  tag-prefix = \"nightly-reify-\"\nnewest: reify-2026-11-04-3333333 (no asset for linux_x86_64)"
+			== "read 3 releases of github.com/Karakatiza666/roc-reify-nightlies\nadded channel reify to /h/.config/talon/config.toml:\n  [channels.reify]\n  shape = \"github-release\"\n  source = \"Karakatiza666/roc-reify-nightlies\"\n  tag-prefix = \"nightly-reify-\"\nnewest: nightly-reify-2026-11-04-3333333 (no asset for linux_x86_64)"
 }
 
 # R-CH13: the print of `add <name>` (a copy from the project) and of `rm`.

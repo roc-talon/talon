@@ -4,4 +4,4 @@ source = "Karakatiza666/roc-reify-nightlies"
 tag-prefix = "nightly-reify-"
 
 [toolchain]
-roc = "=reify-nightly-2026-11-30-dcc7c46"
+roc = "=nightly-reify-2026-11-30-dcc7c46"

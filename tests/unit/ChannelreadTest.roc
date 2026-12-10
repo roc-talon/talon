@@ -169,14 +169,38 @@ expect {
 	got == Err((19, "/p/talon.toml:7: this project needs tln >=999.0.0, this is tln ${Help.version}. Run: tln tool update talon"))
 }
 
-# Design Q614 item 4 (R-CH3 addition, slice 239): a table name that starts with a reserved word and `-` is exit 19 as a reserved name, no hint line. `my-nightly` and `gitx` are free.
+# Design Q614 item 4 (R-CH3 addition, slice 239) is replaced by Design Q712 (C) (slice 305): a table name that starts with a reserved word and `-` is a valid name now. Only the exact words are reserved.
 expect {
 	names = ["git-fork", "nightly-reify", "stable-1", "compat-x"]
 	got = names.map(|n| (project(Standalone, lines(table(n))), config(lines(table(n)))))
-	want = names.map(|n| (Err((19, "/p/talon.toml:1: channels.${n}: '${n}' is a reserved channel name")), Err((19, "/c/config.toml:1: channels.${n}: '${n}' is a reserved channel name"))))
+	want = names.map(|_| (Ok([]), Ok([])))
 	free = project(Standalone, lines(table("my-nightly").concat([""]).concat(table("gitx"))))
 	dbg got
 	got == want and free == Ok([])
+}
+
+# Slice 305 (Design Q712 (C); R-CH4, R-CH10 (6)): a tag-prefix that is `nightly-` or starts with a reserved word and `-` is a fault of the table read: exit 19 at the line of the key, no hint line
+# (as a bad form). The text is a proposal (TW24): `channels.<name>.tag-prefix: '<value>' is a reserved tag-prefix`.
+expect {
+	mk = |prefix| lines(["[channels.reify]", "shape = \"github-release\"", "source = \"Karakatiza666/roc-reify-nightlies\"", "tag-prefix = \"${prefix}\""])
+	reserved = ["nightly-", "git-", "git-fork-", "link-x-", "copy-", "zig-a-", "debug-", "local-", "compat-", "stable-"]
+	got = reserved.map(|v| (project(Standalone, mk(v)), config(mk(v))))
+	want = reserved.map(|v| (Err((19, "/p/talon.toml:4: channels.reify.tag-prefix: '${v}' is a reserved tag-prefix")), Err((19, "/c/config.toml:4: channels.reify.tag-prefix: '${v}' is a reserved tag-prefix"))))
+	free = ["nightly-reify-", "my-git-", "gitfork-", "nightly-git-"].map(|v| (project(Standalone, mk(v)), config(mk(v))))
+	dbg got
+	got == want and free == [(Ok([]), Ok([])), (Ok([]), Ok([])), (Ok([]), Ok([])), (Ok([]), Ok([]))]
+}
+
+# Slice 305 (Design Q712 (B), (I), (J); R-CH10 (11)): the key of a channel is (tag-prefix, source). Two tables of one file with one tag-prefix and one source are one channel under 2 names: no fault.
+# With 2 sources: exit 19 at the header line of the second table, no hint line. The text is a proposal (TW24).
+expect {
+	other = ["[channels.reify2]", "shape = \"github-release\"", "source = \"acme/other\"", "tag-prefix = \"nightly-reify-\""]
+	two = lines(table("reify").concat([""]).concat(other))
+	msg = |path| "${path}:6: channels.reify2: the tag-prefix nightly-reify- is also the tag-prefix of channels.reify (line 1), with another source (Karakatiza666/roc-reify-nightlies, not acme/other). One tag-prefix is one channel: remove one of the tables."
+	got = [project(Standalone, two), config(two)]
+	same = [project(Standalone, lines(table("reify").concat([""]).concat(table("reify2")))), config(lines(table("reify").concat([""]).concat(table("reify2"))))]
+	dbg got
+	got == [Err((19, msg("/p/talon.toml"))), Err((19, msg("/c/config.toml")))] and same == [Ok([]), Ok([])]
 }
 
 # Design Q614 items 1, 3 (R-CH4, R-CH10): a `source` or a `tag-prefix` of a bad form is a fault at the table read: exit 19, at the line of the key, NO hint line (as a missing key). Both files.

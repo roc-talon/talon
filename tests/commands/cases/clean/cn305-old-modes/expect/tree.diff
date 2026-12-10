@@ -1,0 +1,21 @@
+--- home/.cache/roc/talon/index/nightlies.json
++++ home/.cache/roc/talon/index/nightlies.json
+@@ -1 +0,0 @@
+-{"page":1}
+--- home/.cache/roc/toolchains/mine-2026-11-01-1234567/roc
++++ home/.cache/roc/toolchains/mine-2026-11-01-1234567/roc
+@@ -1 +0,0 @@
+-fake roc mine
+--- home/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/.talon.json
++++ home/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/.talon.json
+@@ -1 +0,0 @@
+-{"format":1,"id":"reify-2026-11-02-bbbbbbb","url":"https://objects.example.org/roc/reify-2026-11-02-bbbbbbb.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","sha256_source":"given","typed":"reify","compat":null,"installed_at":"2026-11-03T12:00:00Z","published_at":"2026-11-02T10:00:00Z","channel":"reify"}
+\ No newline at end of file
+--- home/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/roc
++++ home/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/roc
+@@ -1 +0,0 @@
+-fake roc r
+--- home/h2/.cache/roc/toolchains/mine-2026-11-01-1234567/roc
++++ home/h2/.cache/roc/toolchains/mine-2026-11-01-1234567/roc
+@@ -1 +0,0 @@
+-fake roc mine

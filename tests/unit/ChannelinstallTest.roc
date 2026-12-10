@@ -25,6 +25,9 @@ my = { name: "my", source: "acme/roc-my", tag_prefix: "my-" }
 
 gitfork = { name: "gitfork", source: "acme/roc-gitfork", tag_prefix: "g-" }
 
+# Slice 305 (Design Q712 (B)): a project table of another name with the key (tag-prefix, source) of `reify`.
+reify_nightly = { name: "reify-nightly", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
+
 # R-CH11 R-CH8 R-CH5: the operand of `tln roc install` and the tables of the 2 files.
 # - A bare name, or an id of that name, with a table in config.toml: that channel (`Latest`, `Build`).
 # - A table in the project only: `ProjectOnly` (exit 19 before any request). Both files have it: config.toml wins (R-CH10 checks that they are equal).
@@ -32,21 +35,24 @@ gitfork = { name: "gitfork", source: "acme/roc-gitfork", tag_prefix: "g-" }
 expect {
 	rows = [
 		("bare name, config", { text: "reify", config: [reify], project: [] }, Latest(reify)),
-		("id, config", { text: "reify-2026-11-03-1708298", config: [reify], project: [] }, Build(reify, "reify-2026-11-03-1708298")),
+		("id, config", { text: "nightly-reify-2026-11-03-1708298", config: [reify], project: [] }, Build(reify, "nightly-reify-2026-11-03-1708298")),
 		("bare name, both files", { text: "reify", config: [reify], project: [reify] }, Latest(reify)),
-		("id, both files", { text: "reify-2026-11-03-1708298", config: [reify], project: [reify] }, Build(reify, "reify-2026-11-03-1708298")),
+		("id, both files", { text: "nightly-reify-2026-11-03-1708298", config: [reify], project: [reify] }, Build(reify, "nightly-reify-2026-11-03-1708298")),
 		("config wins over a table of the project", { text: "reify", config: [reify], project: [other_reify] }, Latest(reify)),
 		("bare name, project only", { text: "reify", config: [], project: [reify] }, ProjectOnly(reify)),
-		("id, project only", { text: "reify-2026-11-03-1708298", config: [], project: [reify] }, ProjectOnly(reify)),
+		("id, project only", { text: "nightly-reify-2026-11-03-1708298", config: [], project: [reify] }, ProjectOnly(reify)),
 		("project only, another name in config", { text: "reify", config: [my_fork], project: [reify] }, ProjectOnly(reify)),
 		("no table at all", { text: "reify", config: [], project: [] }, NotChannel),
-		("an id, no table at all", { text: "reify-2026-11-03-1708298", config: [], project: [] }, NotChannel),
+		("an id, no table at all", { text: "nightly-reify-2026-11-03-1708298", config: [], project: [] }, NotChannel),
 		("the id of another channel", { text: "other-2026-11-03-1708298", config: [reify], project: [] }, NotChannel),
-		("a name with -, read from the right", { text: "my-fork-2026-11-03-1708298", config: [my, my_fork], project: [] }, Build(my_fork, "my-fork-2026-11-03-1708298")),
+		("slice 305: an id maps to its table by the tag-prefix", { text: "fork-2026-11-03-1708298", config: [my, my_fork], project: [] }, Build(my_fork, "fork-2026-11-03-1708298")),
+		("slice 305: the name in an id does not map", { text: "my-fork-2026-11-03-1708298", config: [my, my_fork], project: [] }, NotChannel),
+		("slice 305 (Q712 (B)): one key under 2 names, the ref names the project table: the config.toml table gives the trust", { text: "reify-nightly", config: [reify], project: [reify_nightly] }, Latest(reify_nightly)),
+		("slice 305 (Q712 (B)): the name of the config.toml table works too", { text: "reify", config: [reify], project: [reify_nightly] }, Latest(reify)),
 		("the short name is not the long name", { text: "my", config: [my_fork], project: [] }, NotChannel),
 		("the bare long name", { text: "my-fork", config: [my, my_fork], project: [] }, Latest(my_fork)),
-		("a free name that starts like a reserved one", { text: "gitfork-2026-11-03-1708298", config: [gitfork], project: [] }, Build(gitfork, "gitfork-2026-11-03-1708298")),
-		("a month name id is no build of a user channel (Q614 item 7)", { text: "reify-2026-July-31-123c5d7", config: [reify], project: [] }, NotChannel),
+		("a tag of a channel whose name starts like a reserved word", { text: "g-2026-11-03-1708298", config: [gitfork], project: [] }, Build(gitfork, "g-2026-11-03-1708298")),
+		("a month name id is no build of a user channel (Q614 item 7)", { text: "nightly-reify-2026-July-31-123c5d7", config: [reify], project: [] }, NotChannel),
 		("a nightly id", { text: "nightly-2026-10-09-258ab27", config: [reify], project: [reify] }, NotChannel),
 		("a nightly id, month name", { text: "nightly-2026-July-31-123c5d7", config: [], project: [reify] }, NotChannel),
 		("the word nightly", { text: "nightly", config: [reify], project: [reify] }, NotChannel),
@@ -54,8 +60,8 @@ expect {
 		("@latest", { text: "@latest", config: [reify], project: [reify] }, NotChannel),
 		("a release", { text: "0.1.0", config: [reify], project: [reify] }, NotChannel),
 		("a git id", { text: "git-dd03c09e", config: [reify], project: [reify] }, NotChannel),
-		("a prefix of a user id is not a name", { text: "reify-2026-11", config: [reify], project: [] }, NotChannel),
-		("an id with a short sha", { text: "reify-2026-11-03-170829", config: [reify], project: [] }, NotChannel),
+		("a prefix of a user id is not a name", { text: "nightly-reify-2026-11", config: [reify], project: [] }, NotChannel),
+		("an id with a short sha", { text: "nightly-reify-2026-11-03-170829", config: [reify], project: [] }, NotChannel),
 		("empty text", { text: "", config: [reify], project: [reify] }, NotChannel),
 	]
 	bad = rows.keep_if(|(_, facts, want)| Channel.install_ref(facts) != want).map(|(label, facts, want)| (label, want, Channel.install_ref(facts)))
@@ -76,11 +82,11 @@ expect {
 
 # R-CV5 R-CH13: `.talon.json` of a user-channel build holds `channel` and `source`, after `published_at`. A build with no `channel` (a nightly) has the old text, byte for byte (the main guard).
 expect {
-	base = { id: "reify-2026-11-03-1708298", url: "https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-03-1708298/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz", sha256: "b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78", typed: "reify", compat: Ok("1708298"), now: 1794312000, published_at: 1793700000 }
+	base = { id: "nightly-reify-2026-11-03-1708298", url: "https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-03-1708298/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz", sha256: "b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78", typed: "reify", compat: Ok("1708298"), now: 1794312000, published_at: 1793700000 }
 	user = Toolchain.meta_from({ id: base.id, url: base.url, sha256: base.sha256, typed: base.typed, compat: base.compat, now: base.now, published_at: base.published_at, channel: { name: "reify", source: "Karakatiza666/roc-reify-nightlies" } }, GithubDigest)
 	plain = Toolchain.meta_from({ id: base.id, url: base.url, sha256: base.sha256, typed: base.typed, compat: base.compat, now: base.now, published_at: base.published_at }, GithubDigest)
 	dbg user
-	user == "{\"format\":1,\"id\":\"reify-2026-11-03-1708298\",\"url\":\"${base.url}\",\"sha256\":\"${base.sha256}\",\"sha256_source\":\"github-digest\",\"typed\":\"reify\",\"compat\":\"1708298\",\"installed_at\":\"2026-11-10T12:00:00Z\",\"published_at\":\"2026-11-03T10:00:00Z\",\"channel\":\"reify\",\"source\":\"Karakatiza666/roc-reify-nightlies\"}\n"
+	user == "{\"format\":1,\"id\":\"nightly-reify-2026-11-03-1708298\",\"url\":\"${base.url}\",\"sha256\":\"${base.sha256}\",\"sha256_source\":\"github-digest\",\"typed\":\"reify\",\"compat\":\"1708298\",\"installed_at\":\"2026-11-10T12:00:00Z\",\"published_at\":\"2026-11-03T10:00:00Z\",\"channel\":\"reify\",\"source\":\"Karakatiza666/roc-reify-nightlies\"}\n"
 		and plain == Toolchain.meta(base)
 		and !plain.contains("\"channel\"")
 		and !plain.contains("\"source\"")
@@ -108,14 +114,15 @@ expect {
 expect {
 	rows = [
 		("bare name", Channel.unknown_text("reify"), Ok("unknown compiler channel reify. Add it: tln roc channel add reify <URL>")),
-		("id", Channel.unknown_text("reify-2026-11-03-1708298"), Ok("unknown compiler channel reify. Add it: tln roc channel add reify <URL>")),
-		("a name with -", Channel.unknown_text("my-fork-2026-11-03-1708298"), Ok("unknown compiler channel my-fork. Add it: tln roc channel add my-fork <URL>")),
+		("slice 305 (R-CH6, TW24): an id names its tag-prefix", Channel.unknown_text("nightly-reify-2026-11-03-1708298"), Ok("unknown compiler channel for nightly-reify-2026-11-03-1708298: no channel table has the tag-prefix nightly-reify-. Add it: tln roc channel add <name> <URL> --tag-prefix nightly-reify-")),
+		("slice 305: a tag-prefix with 2 -", Channel.unknown_text("my-fork-2026-11-03-1708298"), Ok("unknown compiler channel for my-fork-2026-11-03-1708298: no channel table has the tag-prefix my-fork-. Add it: tln roc channel add <name> <URL> --tag-prefix my-fork-")),
+		("slice 305: the old id form is a tag form", Channel.unknown_text("reify-nightly-2026-11-30-dcc7c46"), Ok("unknown compiler channel for reify-nightly-2026-11-30-dcc7c46: no channel table has the tag-prefix reify-nightly-. Add it: tln roc channel add <name> <URL> --tag-prefix reify-nightly-")),
 		("a nightly id", Channel.unknown_text("nightly-2026-10-09-258ab27"), Err(NotChannelText)),
 		("the word nightly", Channel.unknown_text("nightly"), Err(NotChannelText)),
 		("a reserved name", Channel.unknown_text("git-dd03c09e"), Err(NotChannelText)),
 		("@latest", Channel.unknown_text("@latest"), Err(NotChannelText)),
 		("a release", Channel.unknown_text("0.1.0"), Err(NotChannelText)),
-		("a month name id", Channel.unknown_text("reify-2026-July-31-123c5d7"), Err(NotChannelText)),
+		("a month name id", Channel.unknown_text("nightly-reify-2026-July-31-123c5d7"), Err(NotChannelText)),
 		("all hex: a sha prefix keeps its old form (Q615 open question 9; R-CH5, R-CH7)", Channel.unknown_text("abcdef1"), Err(NotChannelText)),
 		("all hex, digits and letters", Channel.unknown_text("abc1234"), Err(NotChannelText)),
 		("all hex, short", Channel.unknown_text("dead"), Err(NotChannelText)),

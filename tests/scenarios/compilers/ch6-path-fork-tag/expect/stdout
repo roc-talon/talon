@@ -1,16 +1,15 @@
-== R-SO10: config.toml has a table with the tag-prefix nightly-reify-. The PATH roc counts as the build reify-nightly-2026-11-30-dcc7c46, so the header pin of q1 needs no download: the proxy runs the PATH roc.
+== R-SO10: config.toml has a table with the tag-prefix nightly-reify-. The PATH roc counts as the build nightly-reify-2026-11-30-dcc7c46, so the header pin of q1 needs no download: the proxy runs the PATH roc.
 == $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
-== R-SO10 R-SO7: q2 has no pin. The PATH roc counts as the build reify-nightly-2026-11-30-dcc7c46 (rank 7): the proxy runs it.
+== R-SO10 R-SO7: q2 has no pin. The PATH roc counts as the build nightly-reify-2026-11-30-dcc7c46 (rank 7): the proxy runs it.
 == $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
-== R-SO10 R-CH6 R-CH11 (R-SO10, Q711): config.toml has no table, and the project talon.toml of q1 has it. The PATH roc counts as the build reify-nightly-2026-11-30-dcc7c46, the build of the pin: the proxy runs the PATH roc.
+== R-SO10 R-CH6 R-CH11 (R-SO10, Q711): config.toml has no table, and the project talon.toml of q1 has it. The PATH roc counts as the build nightly-reify-2026-11-30-dcc7c46, the build of the pin: the proxy runs the PATH roc.
 == env XDG_CONFIG_HOME=$WORK/c0 $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
-== R-SO10 R-CH6 (R-SO10, Q711): 2 tables of config.toml have the tag-prefix of the PATH roc, and the project talon.toml of q1 has the table reify-nightly. The project is looked up first: the PATH roc counts as reify-nightly-2026-11-30-dcc7c46, and the proxy runs it.
+== R-SO10 R-CH10 (11) (Design Q712): 2 tables of config.toml have the tag-prefix of the PATH roc and 2 sources, and the project talon.toml of q1 has the table reify-nightly. The proxy stops with exit 19.
 == env XDG_CONFIG_HOME=$WORK/c2 $WORK/launch/roc check main.roc
-No errors found in 1ms for main.roc
-exit 0
+exit 19

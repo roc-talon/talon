@@ -1,12 +1,12 @@
 == $WORK/launch/roc version
-ran reify-nightly-2026-11-30-dcc7c46: version
+ran nightly-reify-2026-11-30-dcc7c46: version
 XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
 exit 0
-== $WORK/launch/roc +reify-nightly-2026-11-30-dcc7c46 version
-ran reify-nightly-2026-11-30-dcc7c46: version
+== $WORK/launch/roc +nightly-reify-2026-11-30-dcc7c46 version
+ran nightly-reify-2026-11-30-dcc7c46: version
 XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
 exit 0
-== env ROC_TOOLCHAIN=reify-nightly-2026-11-30-dcc7c46 $WORK/launch/roc version
-ran reify-nightly-2026-11-30-dcc7c46: version
+== env ROC_TOOLCHAIN=nightly-reify-2026-11-30-dcc7c46 $WORK/launch/roc version
+ran nightly-reify-2026-11-30-dcc7c46: version
 XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
 exit 0

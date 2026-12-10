@@ -1,5 +1,5 @@
 # R-CH6 R-CH9 R-T11 R-T12 R-T16 R-DL1 R-NI8 R-SO10 (slice 304, Design Q709): `tln tool install` of an app whose header `roc:` entry is a fork tag. Talon maps the tag nightly-reify-2026-11-30-dcc7c46 to the channel reify-nightly
-# by the tag-prefix nightly-reify- (config.toml has the table, the project has no talon.toml), as R-CH6 does for a project. The fork build reify-nightly-2026-11-30-dcc7c46 is in the store: a fake compiler that logs its id (build.log).
+# by the tag-prefix nightly-reify- (config.toml has the table, the project has no talon.toml), as R-CH6 does for a project. The fork build nightly-reify-2026-11-30-dcc7c46 is in the store: a fake compiler that logs its id (build.log).
 # acme/fork 1.0.0 to 1.0.3 (given/http, made by research/tool-fork-pin/mk-tool-pin.sh) all have the pin nightly-reify-2026-11-30-dcc7c46. unbundle goes to the fake roc on PATH (roc.tsv).
 # TALON_NOW=2026-12-05T12:00:00Z. The case deletes the package cache and the list pages at the end, so that expect/tree.diff holds only the tool files.
 export TALON_NOW=2026-12-05T12:00:00Z
@@ -9,7 +9,7 @@ B=$HOME/.local/bin
 DB=$XDG_DATA_HOME/talon/bin
 J=$XDG_DATA_HOME/talon/tools.json
 T=$HOME/.cache/roc/toolchains
-ID=reify-nightly-2026-11-30-dcc7c46
+ID=nightly-reify-2026-11-30-dcc7c46
 chmod +x $T/$ID/roc
 
 echo "-- 1: the build is installed (R-CH6, Q709): the tag is mapped to the channel, the installed build is the compiler (R-T12: no prompt, no download). The build log has the id of the fork build, and tools.json records it as the compiler of the build (R-T5)."

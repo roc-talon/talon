@@ -1,0 +1,2 @@
+warning: 2 compiler channels in $HOME/.config/talon/config.toml have the tag-prefix nightly-reify- and 2 sources: reify (Karakatiza666/roc-reify-nightlies), reify2 (acme/roc-reify2). GC keeps the pinned builds of this tag-prefix and goes on.
+warning: 2 compiler channels in $HOME/.config/talon/config.toml have the tag-prefix nightly-reify- and 2 sources: reify (Karakatiza666/roc-reify-nightlies), reify2 (acme/roc-reify2). GC keeps the pinned builds of this tag-prefix and goes on.

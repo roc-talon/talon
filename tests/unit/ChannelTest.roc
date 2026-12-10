@@ -84,13 +84,13 @@ expect {
 	got == want
 }
 
-# Design Q614 item 4 (R-CH3 addition, slice 239): a name that starts with a reserved word and `-` is refused as a reserved name (`Reserved`, not `BadName`). The syntax is checked first:
-# `Git-x` is `BadName`. `Channel.name_check` gives the same answer for every name that starts with one of the 9 words and `-`.
+# Design Q614 item 4 (R-CH3 addition, slice 239) is replaced by Design Q712 (C) (slice 305): the name is not in the build id any more, so R-CH3 keeps only the exact reserved words.
+# A name that starts with a reserved word and `-` is a valid name. The reserved starts are a check of the tag-prefix now (R-CH4, ChanneltagTest). The syntax is still checked first.
 expect {
-	reserved = ["git-fork", "link-x", "copy-1", "zig-a", "nightly-reify", "stable-1", "debug-x", "local-y", "compat-z", "git-a-b", "nightly-2026"]
-	got = reserved.map(|n| Channel.name_check(n))
+	free = ["git-fork", "link-x", "copy-1", "zig-a", "nightly-reify", "stable-1", "debug-x", "local-y", "compat-z", "git-a-b", "nightly-2026", "reify-nightly"]
+	got = free.map(|n| Channel.name_check(n))
 	dbg got
-	got == reserved.map(|_| Err(Reserved)) and Channel.name_check("Git-x") == Err(BadName) and Channel.name_check("git-") == Err(BadName)
+	got == free.map(|_| Ok({})) and Channel.name_check("Git-x") == Err(BadName) and Channel.name_check("git-") == Err(BadName)
 }
 
 # Design Q614 items 1, 3 (R-CH4): the form of `source`. `owner/repo`, exactly 2 parts, each of `A-Z a-z 0-9 . _ -`, no part starts with `.`, no `.git` at the end, no `/` at the end. Case is kept.
@@ -106,9 +106,10 @@ expect {
 
 # Design Q614 items 2, 3 (R-CH4): the form of `tag-prefix`. 1 to 40 characters of `a-z 0-9 . _ -`, and it ends with `-`.
 # New name (a proposal): `Channel.tag_prefix_check : Str -> Try({}, [BadTagPrefix])`.
+# Slice 305 (Design Q712 (C)): `nightly-` and the reserved starts are refused now (`ReservedPrefix`, ChanneltagTest), so `nightly-` left the list of good forms here.
 expect {
 	forty = "${Str.repeat("a", 39)}-"
-	fine = ["nightly-", "nightly-reify-", "v-", "-", "a.b_c-", "0-", forty]
+	fine = ["nightly-reify-", "v-", "-", "a.b_c-", "0-", forty]
 	wrong = ["", "nightly", "v", "Nightly-", "v 1-", "v/-", "-v", "é-", "${Str.repeat("a", 40)}-", "a-\n", "a+b-"]
 	got_fine = fine.map(|t| Channel.tag_prefix_check(t))
 	got_wrong = wrong.map(|t| Channel.tag_prefix_check(t))

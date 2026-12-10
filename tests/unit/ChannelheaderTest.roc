@@ -8,20 +8,25 @@ ChannelheaderTest :: [].{}
 # New names for the code agent (a proposal; until they exist this file does not compile: red on purpose). E = { name : Str, source : Str, tag_prefix : Str }.
 #   `Channel.header_pinnable : Str -> Bool`   (R-CH6: is the tag-prefix of the form `nightly-<name>-`, with `<name>` = `[a-z][a-z0-9]*`?)
 #   `Channel.fork_name : Str -> Try(Str, [NotFork])`   (R-CH6: the `<name>` of a pin text `nightly-<name>-<YYYY-MM-DD>-<sha>`; any other text is `NotFork`)
-#   `Channel.header_channel : { tag : Str, config : List(E), project : List(E) } -> [NotFork, Found({ table : E, id : Str, from : [Project, Config] }), NoTable(Str), TwoTables(List(Str))]`
+#   `Channel.header_channel : { tag : Str, config : List(E), project : List(E) } -> [NotFork, Found({ table : E, id : Str, from : [Project, Config] }), NoTable(Str), ..]`  (slice 305: the id is the tag, `NoTable` holds the tag-prefix, no `TwoTables` row)
 #       (R-CH6: the channel of a header pin, by the tag-prefix. The tables of the project first, then those of config.toml. `NoTable(<name>)`: exit 2 with the unknown-channel text.
 #        `TwoTables(<names in file order>)`: 2 or more tables of config.toml have the tag-prefix and no project table has it, exit 2.)
 #   `Channel.header_tag : { id : Str, table : E } -> Try(Str, [NotPinnable])`   (R-CH6, R-CH14: the tag text that `roc use` and `upgrade roc` write in the header for a build id)
 
 reify = { name: "reify-nightly", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 
-reify2 = { name: "reify2", source: "Karakatiza666/roc-reify2", tag_prefix: "nightly-reify-" }
+# Slice 305 (Design Q712 (B), (I)): reify2 has the key of reify (one tag-prefix, one source): one channel under 2 names. 2 sources are exit 19 at the table read (ChannelreadTest).
+reify2 = { name: "reify2", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 
 mine = { name: "mine", source: "Karakatiza666/roc-mine", tag_prefix: "fork-" }
 
 tag = "nightly-reify-2026-11-30-dcc7c46"
 
-id = "reify-nightly-2026-11-30-dcc7c46"
+# Slice 305 (Design Q712 (A)): the build id is the tag.
+id = tag
+
+# The id of tln 0.0.4 and older (Design Q712 (F)): not a pin text.
+old_id = "reify-nightly-2026-11-30-dcc7c46"
 
 # R-CH6: the test is the form of the tag-prefix only (no probe, no channel parameter). `nightly-<name>-` with `<name>` = `[a-z][a-z0-9]*`.
 # Not header-pinnable: the built-in prefix `nightly-` (no name), a name with `-`, an upper-case letter or a first digit, a prefix that does not start with `nightly-`.
@@ -54,7 +59,7 @@ expect {
 		("an official nightly", Channel.fork_name("nightly-2026-11-30-dcc7c46"), Err(NotFork)),
 		("an official nightly, month name", Channel.fork_name("nightly-2026-July-31-123c5d7"), Err(NotFork)),
 		("a release", Channel.fork_name("0.1.0"), Err(NotFork)),
-		("a user-channel id is no pin text", Channel.fork_name(id), Err(NotFork)),
+		("slice 305: the old id of tln 0.0.4 is no pin text", Channel.fork_name(old_id), Err(NotFork)),
 		("a name with -", Channel.fork_name("nightly-re-ify-2026-11-30-dcc7c46"), Err(NotFork)),
 		("upper case", Channel.fork_name("nightly-Reify-2026-11-30-dcc7c46"), Err(NotFork)),
 		("month 13", Channel.fork_name("nightly-reify-2026-13-30-dcc7c46"), Err(NotFork)),
@@ -68,10 +73,10 @@ expect {
 	bad == []
 }
 
-# R-CH6: the channel of a header pin, by the tag-prefix. The tables of the project `talon.toml` come first, then those of `config.toml`. The id is the tag text with the
-# tag-prefix replaced by the channel name (R-CH5, as `Nightlies.id_of`). `from` tells the caller to print the Design Q616 warning (`Config`: the project has no table).
-# No table: `NoTable(<name>)`. 2 tables of config.toml and no project table: `TwoTables`. A text that is not a fork pin (an official nightly, a release, a tag of a channel
-# that is not header-pinnable) is `NotFork`: the old rules decide.
+# R-CH6: the channel of a header pin, by the tag-prefix. The tables of the project `talon.toml` come first, then those of `config.toml`. `from` tells the caller to print the Design Q616 warning
+# (`Config`: the project has no table). Slice 305 (Design Q712): the id is the tag text (R-CH5). No table: `NoTable(<tag-prefix>)` (the caller decides with the store: Design Q712 (H)).
+# 2 tables of one key in config.toml are one channel: the first table in the file (Design Q712 (I)). `TwoTables` is gone (2 sources are exit 19 at the table read).
+# A text that is not a fork pin (an official nightly, a release, a tag of a channel that is not header-pinnable) is `NotFork`: the old rules decide.
 expect {
 	find = |t, config, project| Channel.header_channel({ tag: t, config, project })
 	rows = [
@@ -79,9 +84,9 @@ expect {
 		("only config.toml has the table", find(tag, [reify], []), Found({ table: reify, id, from: Config })),
 		("only the project has the table (R-CH11 decides later)", find(tag, [], [reify]), Found({ table: reify, id, from: Project })),
 		("the project table first, also with another name in config.toml", find(tag, [reify2], [reify]), Found({ table: reify, id, from: Project })),
-		("no table: the name of the pin", find(tag, [mine], [mine]), NoTable("reify")),
-		("2 tables of config.toml, no project table", find(tag, [reify, mine, reify2], []), TwoTables(["reify-nightly", "reify2"])),
-		("2 tables of config.toml, the project has one", find(tag, [reify, reify2], [reify2]), Found({ table: reify2, id: "reify2-2026-11-30-dcc7c46", from: Project })),
+		("no table: the tag-prefix of the pin", find(tag, [mine], [mine]), NoTable("nightly-reify-")),
+		("2 tables of one key in config.toml: the first one", find(tag, [reify, mine, reify2], []), Found({ table: reify, id, from: Config })),
+		("2 tables of one key in config.toml, the project has one", find(tag, [reify, reify2], [reify2]), Found({ table: reify2, id, from: Project })),
 		("an official nightly", find("nightly-2026-11-30-dcc7c46", [reify], [reify]), NotFork),
 		("a release", find("0.1.0", [reify], [reify]), NotFork),
 		("a tag of a channel that is not header-pinnable", find("fork-2026-11-30-1234567", [mine], [mine]), NotFork),
@@ -96,25 +101,24 @@ expect {
 expect {
 	rows = [
 		("reify-nightly", Channel.header_tag({ id, table: reify }), Ok(tag)),
-		("reify2, the same tag-prefix", Channel.header_tag({ id: "reify2-2026-11-30-dcc7c46", table: reify2 }), Ok(tag)),
-		("mine (fork-)", Channel.header_tag({ id: "mine-2026-11-30-1234567", table: mine }), Err(NotPinnable)),
+		("reify2, the same tag-prefix", Channel.header_tag({ id, table: reify2 }), Ok(tag)),
+		("mine (fork-)", Channel.header_tag({ id: "fork-2026-11-30-1234567", table: mine }), Err(NotPinnable)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad
 	bad == []
 }
 
-# Guards (green before the slice, they must stay green). R-CH5: the id of a tag is `Nightlies.id_of`, the reverse of `Channel.header_tag`.
-# R-CH9 R-NS7 R-R4: the tag text of a fork pin is not an official compiler id, not a nightly and not a user-channel id: only the mapping by the tag-prefix
-# (`Channel.header_channel`) gives its build. So the version of roc, the consent of R-NS2 and the registry never see it as a nightly.
+# R-CH5 (slice 305, Design Q712 (A)): the tag text of a fork pin is the id of the build: `Nightlies.id_of` gives the tag, `Channel.parse_id` reads it, and it counts as a nightly for the
+# `nightly` switch (R-CH9). It is still not an official nightly (`Pin.is_nightly`), so the version of roc, the consent of R-NS2 and the registry do not see it as one (R-CH9, R-NS7, R-R4).
+# Its line is the user line of its tag-prefix.
 expect {
 	rows = [
-		("id_of", Nightlies.id_of({ name: "reify-nightly", tag_prefix: "nightly-reify-", tag }) == Ok(id), Bool.True),
+		("id_of", Nightlies.id_of({ name: "reify-nightly", tag_prefix: "nightly-reify-", tag }) == Ok(tag), Bool.True),
 		("is_nightly", Pin.is_nightly(tag), Bool.False),
-		("is_id", Pin.is_id(tag), Bool.False),
-		("counts_as_nightly", Pin.counts_as_nightly(tag), Bool.False),
-		("parse_id", Channel.parse_id(tag).is_ok(), Bool.False),
-		("line", Pin.line(tag) == Other, Bool.True),
+		("counts_as_nightly", Pin.counts_as_nightly(tag), Bool.True),
+		("parse_id", Channel.parse_id(tag).is_ok(), Bool.True),
+		("line", Pin.line(tag) == User("nightly-reify-"), Bool.True),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

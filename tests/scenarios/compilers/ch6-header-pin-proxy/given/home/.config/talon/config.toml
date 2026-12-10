@@ -1,4 +1,4 @@
-default-roc = "reify-nightly-2026-11-24-5e1f0a2"
+default-roc = "nightly-reify-2026-11-24-5e1f0a2"
 
 [channels.reify-nightly]
 shape = "github-release"

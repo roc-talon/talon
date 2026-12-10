@@ -1,0 +1,19 @@
+== roc channel add other https://github.com/acme/roc-other --tag-prefix fork-
+exit 2
+== roc channel add mine2 https://github.com/Karakatiza666/roc-mine --tag-prefix fork-
+exit 2
+== roc channel add mine2 https://github.com/Karakatiza666/roc-mine
+exit 2
+== roc channel add nb https://github.com/Karakatiza666/roc-reify-nightlies --tag-prefix nightly-
+exit 2
+== roc channel add reify https://github.com/Karakatiza666/roc-reify-nightlies
+read 2 releases of github.com/Karakatiza666/roc-reify-nightlies
+added channel reify to $HOME/.config/talon/config.toml:
+  [channels.reify]
+  shape = "github-release"
+  source = "Karakatiza666/roc-reify-nightlies"
+  tag-prefix = "nightly-reify-"
+newest: nightly-reify-2026-11-03-1708298 (has linux_x86_64). Install: tln roc install reify
+exit 0
+== roc channel add official https://github.com/roc-lang/nightlies
+exit 2

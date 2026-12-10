@@ -4,7 +4,7 @@
 TLN=$(command -v tln)
 D=$TALON_TEST_DIR
 T=$HOME/.cache/roc/toolchains
-ID=reify-nightly-2026-11-30-dcc7c46
+ID=nightly-reify-2026-11-30-dcc7c46
 chmod +x $T/$ID/roc
 mkdir -p $D/launch
 cp "$TLN" $D/launch/roc

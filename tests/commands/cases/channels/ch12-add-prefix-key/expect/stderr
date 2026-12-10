@@ -1,0 +1,5 @@
+tln: error[usage]: the tag-prefix fork- is the tag-prefix of channel mine already. A tag-prefix names one channel: pass another --tag-prefix, or remove mine first: tln roc channel remove mine
+tln: error[usage]: github.com/Karakatiza666/roc-mine with the tag-prefix fork- is already added as channel mine. Use the name mine, or remove it first: tln roc channel remove mine
+tln: error[usage]: github.com/Karakatiza666/roc-mine with the tag-prefix fork- is already added as channel mine. Use the name mine, or remove it first: tln roc channel remove mine
+tln: error[usage]: nightly- is a reserved tag-prefix. A tag-prefix must not be nightly- and must not start with git-, link-, copy-, zig-, debug-, local-, compat- or stable-, because the tag is the build id.
+tln: error[usage]: no release tag ends with <date>-<sha>. Pass --tag-prefix.

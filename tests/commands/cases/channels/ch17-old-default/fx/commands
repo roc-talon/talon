@@ -1,0 +1,4 @@
+# R-CH17 (3) R-CH8 R-CH15 (slice 305, Design Q712 (F), Q715 (4)): a home of tln 0.0.4. config.toml has the table reify-nightly (tag-prefix nightly-reify-) and the old default-roc reify-nightly-2026-10-30-fedcba9;
+# the store has the old dir of that name (its record names the tag nightly-reify-2026-10-30-fedcba9). The old id is an unknown compiler id: no table has the tag-prefix reify-nightly-. `roc update` stops
+# with exit 2, the unknown-channel text of R-CH8 and the hint of an old id (TW24). No request, no file is written.
+roc update

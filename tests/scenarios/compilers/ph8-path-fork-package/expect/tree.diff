@@ -6,7 +6,7 @@
 +++ project/pkg/talon.toml
 @@ -0,0 +1,7 @@
 +[toolchain]
-+roc = "=reify-nightly-2026-11-30-dcc7c46"
++roc = "=nightly-reify-2026-11-30-dcc7c46"
 +
 +[channels.reify-nightly]
 +shape = "github-release"

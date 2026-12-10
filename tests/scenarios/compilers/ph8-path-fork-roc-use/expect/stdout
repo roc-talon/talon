@@ -1,4 +1,4 @@
-== tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+== tln roc use nightly-reify-2026-11-30-dcc7c46 --file app/main.roc
 check: passed
 build: passed
 $PROJECT/app/talon.toml
@@ -18,7 +18,7 @@ app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
 shape = "github-release"
 source = "Karakatiza666/roc-reify-nightlies"
 tag-prefix = "nightly-reify-"
-== tln roc use reify-nightly-2026-11-30-dcc7c46 --file dflt/main.roc
+== tln roc use nightly-reify-2026-11-30-dcc7c46 --file dflt/main.roc
 check: passed
 build: passed
 $PROJECT/dflt/talon.toml

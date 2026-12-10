@@ -26,8 +26,8 @@ Channel :: [].{
 			Err(_) => Bool.False
 		}
 		if first_ok and last_ok and bytes.len() >= 2 and bytes.len() <= 24 and bytes.all(|b| is_lower(b) or is_digit(b) or b == '-') {
-			# Design Q614 item 4: a reserved word, or a reserved word and `-` at the start, is a reserved name.
-			if (reserved.contains(name) or reserved.any(|word| name.starts_with("${word}-"))) Err(Reserved) else Ok({})
+			# Design Q712 (C) (slice 305): only the exact reserved words are reserved names. The reserved starts are a check of the tag-prefix (`tag_prefix_check`).
+			if (reserved.contains(name)) Err(Reserved) else Ok({})
 		} else {
 			Err(BadName)
 		}
@@ -41,12 +41,23 @@ Channel :: [].{
 	}
 
 	## R-CH4, Design Q614 item 2: the form of `tag-prefix`: 1 to 40 characters of `a-z 0-9 . _ -`, and the last one is `-`.
-	tag_prefix_check : Str -> Try({}, [BadTagPrefix])
+	## Slice 305 (Design Q712 (C)): the form first, then the reserved prefixes: `nightly-` (the built-in channel), and a prefix that starts with a reserved word and `-` (`ReservedPrefix`).
+	tag_prefix_check : Str -> Try({}, [BadTagPrefix, ReservedPrefix])
 	tag_prefix_check = |text| {
 		bytes = text.to_utf8()
 		ok = bytes.len() >= 1 and bytes.len() <= 40 and bytes.last() == Ok('-') and bytes.all(|b| is_lower(b) or is_digit(b) or b == '-' or b == '.' or b == '_')
-		if (ok) Ok({}) else Err(BadTagPrefix)
+		if !ok {
+			Err(BadTagPrefix)
+		} else if text == "nightly-" or reserved_starts.any(|word| text.starts_with("${word}-")) {
+			Err(ReservedPrefix)
+		} else {
+			Ok({})
+		}
 	}
+
+	## Slice 305 (Design Q712 (C), TW24): the exit 2 text of `tln roc channel add --tag-prefix <reserved>`.
+	reserved_prefix_text : Str -> Str
+	reserved_prefix_text = |prefix| "${prefix} is a reserved tag-prefix. A tag-prefix must not be nightly- and must not start with git-, link-, copy-, zig-, debug-, local-, compat- or stable-, because the tag is the build id."
 
 	## R-CH5, Design Q614 item 7: the date and the sha of a build, from the 4 parts of the end of a tag or an id. The year has 4 digits, the month and the day 2 digits,
 	## the sha 7 or more hex digits. With `names` true the month can be an English name in full (the `nightly` table only).
@@ -72,16 +83,18 @@ Channel :: [].{
 		}
 	}
 
-	## R-CH5: the id of a channel build, read from the right: sha, day, month, year. The rest is the name. The name follows R-CH3 (`nightly` is the one reserved name that is allowed).
-	parse_id : Str -> Try({ name : Str, year : U64, month : U64, day : U64, sha : Str }, [NotChannelId])
+	## R-CH5: the id of a channel build, read from the right: sha, day, month, year. The rest is the tag-prefix (slice 305, Design Q712 (A): the id is the release tag).
+	## The tag-prefix follows R-CH4 (`tag_prefix_check`); `nightly-` is the one reserved prefix that is allowed (the built-in channel, which can have the English month name).
+	parse_id : Str -> Try({ prefix : Str, year : U64, month : U64, day : U64, sha : Str }, [NotChannelId])
 	parse_id = |id| {
 		parts = id.split_on("-")
 		cut = parts.len().minus_saturated(4)
-		name = Str.join_with(parts.take_first(cut), "-")
-		name_ok = name == "nightly" or Channel.name_check(name).is_ok()
-		match (parts.drop_first(cut), cut > 0 and name_ok) {
-			([year, month, day, sha], Bool.True) => match Channel.date_of({ names: name == "nightly" }, year, month, day, sha) {
-				Ok(d) => Ok({ name, year: d.year, month: d.month, day: d.day, sha: d.sha })
+		head = Str.join_with(parts.take_first(cut), "-")
+		prefix = "${head}-"
+		prefix_ok = !head.is_empty() and (prefix == "nightly-" or Channel.tag_prefix_check(prefix).is_ok())
+		match (parts.drop_first(cut), cut > 0 and prefix_ok) {
+			([year, month, day, sha], Bool.True) => match Channel.date_of({ names: prefix == "nightly-" }, year, month, day, sha) {
+				Ok(d) => Ok({ prefix, year: d.year, month: d.month, day: d.day, sha: d.sha })
 				Err(_) => Err(NotChannelId)
 			}
 			_ => Err(NotChannelId)
@@ -98,35 +111,26 @@ Channel :: [].{
 	)
 
 	## Slice 240 (R-CH11, R-CH8, R-CH5): what the operand of `tln roc install` names. `config` and `project` are the tables of `config.toml` and of the root `talon.toml`.
-	## A bare name of a table is `Latest`. An id of a table (`parse_id`, read from the right) is `Build`. A table of `config.toml` wins. A table of the project only is `ProjectOnly` (no consent yet, exit 19).
+	## A bare name of a table is `Latest`. An id of a table is `Build`. A table of `config.toml` wins. A table of the project only is `ProjectOnly` (no consent yet, exit 19).
 	## The tables decide, not the form of the text: a nightly id, a sha prefix, `@latest` and a release are `NotChannel`.
+	## Slice 305 (Design Q712 (A), (B)): an id maps to its table by the tag-prefix (`parse_id`, read from the right), not by a name. A project table whose key (tag-prefix, source) is the key of a
+	## table of `config.toml` is trusted: its name works in that project.
 	install_ref : { text : Str, config : List({ name : Str, source : Str, tag_prefix : Str }), project : List({ name : Str, source : Str, tag_prefix : Str }) } -> [NotChannel, Latest({ name : Str, source : Str, tag_prefix : Str }), Build({ name : Str, source : Str, tag_prefix : Str }, Str), ProjectOnly({ name : Str, source : Str, tag_prefix : Str })]
 	install_ref = |facts| {
-		bare = if (name_check(facts.text).is_ok()) Ok(facts.text) else Err(NoName)
-		built = match parse_id(facts.text) {
-			Ok(id) if id.name != "nightly" => Ok(id.name)
-			_ => Err(NoName)
+		by_bare = if name_check(facts.text).is_ok() {
+			Channel.table_for({ name: facts.text, config: facts.config, project: facts.project })
+		} else {
+			Neither
 		}
-		found = |name| match facts.config.find_first(|t| t.name == name) {
-			Ok(t) => Ok(Config(t))
-			Err(_) => match facts.project.find_first(|t| t.name == name) {
-				Ok(t) => Ok(Project(t))
-				Err(_) => Err(NoTable)
-			}
-		}
-		by_bare = match bare {
-			Ok(name) => found(name)
-			Err(_) => Err(NoTable)
-		}
-		by_id = match built {
-			Ok(name) => found(name)
-			Err(_) => Err(NoTable)
+		by_id = match user_parts(facts.text) {
+			Ok(p) => Channel.table_by_prefix({ prefix: p.prefix, config: facts.config, project: facts.project })
+			Err(_) => Neither
 		}
 		match (by_bare, by_id) {
-			(Ok(Config(t)), _) => Latest(t)
-			(Ok(Project(t)), _) => ProjectOnly(t)
-			(_, Ok(Config(t))) => Build(t, facts.text)
-			(_, Ok(Project(t))) => ProjectOnly(t)
+			(Config(t), _) => Latest(t)
+			(Project(t), _) => ProjectOnly(t)
+			(_, Config(t)) => Build(t, facts.text)
+			(_, Project(t)) => ProjectOnly(t)
 			_ => NotChannel
 		}
 	}
@@ -135,35 +139,64 @@ Channel :: [].{
 	trust_text : { name : Str, source : Str, .. } -> { message : Str, hint : Str }
 	trust_text = |table| { message: "talon.toml uses compiler channel ${table.name} (github.com/${table.source}).", hint: "Run: tln roc channel add ${table.name}" }
 
-	## Slice 240 (Design Q615 item 7): the exit 2 text for a name, or an id of a name, that has no table. A text that is all hex digits is a sha prefix, not a name (the old rules decide).
+	## Slice 240 (Design Q615 item 7): the exit 2 text for a name, or an id, that has no table. A text that is all hex digits is a sha prefix, not a name (the old rules decide).
+	## Slice 305 (R-CH8, TW24): an id names its tag-prefix.
 	unknown_text : Str -> Try(Str, [NotChannelText])
-	unknown_text = |text| {
-		name = match parse_id(text) {
-			Ok(id) if id.name != "nightly" => Ok(id.name)
-			_ => if (name_check(text).is_ok() and !text.to_utf8().all(is_hex)) Ok(text) else Err(NotChannelText)
-		}
-		match name {
-			Ok(n) => Ok(unknown_name_text(n))
-			Err(e) => Err(e)
-		}
+	unknown_text = |text| match user_parts(text) {
+		Ok(p) => Ok(unknown_id_text(text, p.prefix))
+		# Slice 305: a text that starts with a reserved word and `-` (`git-dd03c09e`) is a local build of the old rules, not a channel name, when no table names it.
+		Err(_) => if (name_check(text).is_ok() and !text.to_utf8().all(is_hex) and !reserved.any(|word| text.starts_with("${word}-"))) Ok(unknown_name_text(text)) else Err(NotChannelText)
 	}
+
+	## Slice 305 (R-CH6, R-CH8, TW24): the exit 2 text for the id of a user-channel build whose tag-prefix has no table.
+	unknown_id_text : Str, Str -> Str
+	unknown_id_text = |id, prefix| "unknown compiler channel for ${id}: no channel table has the tag-prefix ${prefix}. Add it: tln roc channel add <name> <URL> --tag-prefix ${prefix}"
+
+	## Slice 305 (R-CH17 (3), R-CH8, Design Q715 (4), TW24): the exit 2 text of an unknown compiler id read from `default-roc` or `[toolchain] roc`: the R-CH8 text, and a hint for an old id of tln 0.0.4.
+	unknown_pin_text : Str -> Try({ message : Str, hint : Str }, [NotChannelText])
+	unknown_pin_text = |id| match user_parts(id) {
+		Ok(p) => Ok({ message: unknown_id_text(id, p.prefix), hint: old_id_hint })
+		Err(_) => Err(NotChannelText)
+	}
+
+	## Slice 305 (Design Q715 (4), TW24): the hint after the R-CH8 text for an id from `default-roc` or `[toolchain] roc`.
+	old_id_hint : Str
+	old_id_hint = "User-channel builds are now named by their release tag. If tln 0.0.4 or older wrote this id, install the build again with tln roc install <channel> and set the pin again."
 
 	## Slice 241 (Design Q616 items 1 and 7): the exit 2 text for the name of a channel that has no table.
 	unknown_name_text : Str -> Str
 	unknown_name_text = |n| "unknown compiler channel ${n}. Add it: tln roc channel add ${n} <URL>"
 
-	## Slice 241 (R-CH5, R-CH7): the parts of the id of a user-channel build. A nightly id is not one (`nightly` is the built-in channel).
-	user_parts : Str -> Try({ name : Str, year : U64, month : U64, day : U64, sha : Str }, [NotUser])
+	## Slice 241 (R-CH5, R-CH7): the parts of the id of a user-channel build. A nightly id is not one (`nightly-` is the built-in channel).
+	user_parts : Str -> Try({ prefix : Str, year : U64, month : U64, day : U64, sha : Str }, [NotUser])
 	user_parts = |id| match parse_id(id) {
-		Ok(p) if p.name != "nightly" => Ok(p)
+		Ok(p) if p.prefix != "nightly-" => Ok(p)
 		_ => Err(NotUser)
 	}
 
+	## Slice 305 (R-CH5): the name of a channel in a text, from its tag-prefix alone, when no table names it: the `<name>` of a header-pinnable prefix `nightly-<name>-`, else the tag-prefix without its last `-`.
+	loose_name : Str -> Str
+	loose_name = |prefix| if (Channel.header_pinnable(prefix)) prefix.drop_prefix("nightly-").drop_suffix("-") else prefix.drop_suffix("-")
+
+	## Slice 305: the name of the channel of a user-channel id for a text: the first table of its tag-prefix, else `loose_name`. Another id gives the empty text.
+	name_of_id : Str, List(Channel.Entry) -> Str
+	name_of_id = |id, tables| match user_parts(id) {
+		Ok(p) => match tables.find_first(|t| t.tag_prefix == p.prefix) {
+			Ok(t) => t.name
+			Err(_) => Channel.loose_name(p.prefix)
+		}
+		Err(_) => ""
+	}
+
+	## Slice 305 (R-CH5): the tag-prefix of the id of a user-channel build.
+	prefix_of : Str -> Try(Str, [NotUser])
+	prefix_of = |id| user_parts(id).map_ok(|p| p.prefix)
+
 	## Slice 241 (R-CH9, R-NS1, Design Q616 item 5): the order of two builds of one user channel: the date, then `published_at` when both are known and differ, then the tag text (the sha).
-	## Two ids of different channels, or an id that is not a user build, have no order (`Err(NoOrder)`: there is no order across channels).
+	## Two ids of different channels (slice 305: tag-prefixes), or an id that is not a user build, have no order (`Err(NoOrder)`: there is no order across channels).
 	user_order : Str, Str, List({ id : Str, published_at : U64 }) -> Try([Before, Same, After], [NoOrder])
 	user_order = |a, b, times| match (user_parts(a), user_parts(b)) {
-		(Ok(x), Ok(y)) if x.name == y.name => {
+		(Ok(x), Ok(y)) if x.prefix == y.prefix => {
 			if a == b {
 				Ok(Same)
 			} else {
@@ -188,13 +221,31 @@ Channel :: [].{
 	}
 
 	## Slice 241 (R-CH7, R-CH8): the table for a name. The table of `config.toml` wins.
+	## Slice 305 (Design Q712 (B)): a project table whose key (tag-prefix, source) is the key of a table of `config.toml` is `Config` too (the trust of `config.toml`, the name of the project).
 	table_for : { name : Str, config : List({ name : Str, source : Str, tag_prefix : Str }), project : List({ name : Str, source : Str, tag_prefix : Str }) } -> [Config({ name : Str, source : Str, tag_prefix : Str }), Project({ name : Str, source : Str, tag_prefix : Str }), Neither]
 	table_for = |facts| match facts.config.find_first(|t| t.name == facts.name) {
 		Ok(t) => Config(t)
 		Err(_) => match facts.project.find_first(|t| t.name == facts.name) {
+			Ok(t) => if (facts.config.any(|c| c.tag_prefix == t.tag_prefix and c.source == t.source)) Config(t) else Project(t)
+			Err(_) => Neither
+		}
+	}
+
+	## Slice 305 (Design Q712 (A), (B), (I)): the table of a tag-prefix, for the trust. The first table of `config.toml` wins (`Config`), else the first table of the project (`Project`).
+	table_by_prefix : { prefix : Str, config : List({ name : Str, source : Str, tag_prefix : Str }), project : List({ name : Str, source : Str, tag_prefix : Str }) } -> [Config({ name : Str, source : Str, tag_prefix : Str }), Project({ name : Str, source : Str, tag_prefix : Str }), Neither]
+	table_by_prefix = |facts| match facts.config.find_first(|t| t.tag_prefix == facts.prefix) {
+		Ok(t) => Config(t)
+		Err(_) => match facts.project.find_first(|t| t.tag_prefix == facts.prefix) {
 			Ok(t) => Project(t)
 			Err(_) => Neither
 		}
+	}
+
+	## Slice 305 (Design Q712 (A), (B)): the table of a tag-prefix for the name: the first table of the project (the name for refs in that project), else the first table of `config.toml`.
+	named_by_prefix : { prefix : Str, config : List({ name : Str, source : Str, tag_prefix : Str }), project : List({ name : Str, source : Str, tag_prefix : Str }) } -> Try({ name : Str, source : Str, tag_prefix : Str }, [NoTable])
+	named_by_prefix = |facts| match facts.project.find_first(|t| t.tag_prefix == facts.prefix) {
+		Ok(t) => Ok(t)
+		Err(_) => facts.config.find_first(|t| t.tag_prefix == facts.prefix).map_err(|_| NoTable)
 	}
 
 	## Slice 241 (R-CH8, Design Q616 items 3 and 4): what `<name>@<selector>` names. `text` is the operand of a `tln roc` command. `config` and `project` are the tables of `config.toml` and of the root `talon.toml`.
@@ -232,11 +283,11 @@ Channel :: [].{
 		}
 	}
 
-	## Slice 241 (Design Q616 item 3): the exit 2 text (kind Usage) of a selector after a name other than `latest` and a step.
-	bad_selector_text : { name : Str, selector : Str } -> { message : Str, hint : Str }
+	## Slice 241 (Design Q616 item 3): the exit 2 text (kind Usage) of a selector after a name other than `latest` and a step. Slice 305: the hint names the tag-prefix of the channel.
+	bad_selector_text : { name : Str, prefix : Str, selector : Str } -> { message : Str, hint : Str }
 	bad_selector_text = |facts| {
 		message: "${facts.name}@${facts.selector}: only latest or a step (-1, +1) can follow a channel name",
-		hint: "To name one build, use its full id: tln roc install ${facts.name}-<date>-<sha>",
+		hint: "To name one build, use its full id: tln roc install ${facts.prefix}<date>-<sha>",
 	}
 
 	## Slice 241 (R-CH7, R-CH5): the range `=<user id>` or `>=<user id>` of the text of `[toolchain] roc`. Any other text names no user build.
@@ -258,57 +309,44 @@ Channel :: [].{
 	## | Case | Result |
 	## | --- | --- |
 	## | The range names no user build (`*`, a semver range, a nightly, a release, a text that is no range) | `NoChannel` |
-	## | `=<user id>` or `>=<user id>`, the table is in `config.toml` | `Free` |
+	## | `=<user id>` or `>=<user id>`, a table of `config.toml` has its tag-prefix | `Free` |
 	## | No table in `config.toml`, an installed id is in the range | `Free` (R-CH13: no list is needed) |
 	## | The table is in the project only | `Stop(table)` (exit 19, before any request) |
-	## | No table in either file | `NoTable(name)` (exit 2) |
+	## | No table in either file | `NoTable(tag-prefix)` (exit 2) |
 	pin_trust : { text : Str, installed : List(Str), times : List({ id : Str, published_at : U64 }), config : List({ name : Str, source : Str, tag_prefix : Str }), project : List({ name : Str, source : Str, tag_prefix : Str }) } -> [NoChannel, Free, Stop({ name : Str, source : Str, tag_prefix : Str }), NoTable(Str)]
 	pin_trust = |facts| match user_range(facts.text) {
 		Err(_) => NoChannel
 		Ok(range) => {
-			bound = match range {
-				Exactly(id) => id
-				AtLeast(id) => id
-			}
-			name = match user_parts(bound) {
-				Ok(p) => p.name
-				Err(_) => ""
-			}
+			prefix = channel_of_range(range)
 			held = facts.installed.any(
 				|id| match range {
 					Exactly(a) => id == a
 					AtLeast(a) => user_at_least(a, id, facts.times)
 				},
 			)
-			match table_for({ name, config: facts.config, project: facts.project }) {
+			match table_by_prefix({ prefix, config: facts.config, project: facts.project }) {
 				Config(_) => Free
 				_ if held => Free
 				Project(t) => Stop(t)
-				Neither => NoTable(name)
+				Neither => NoTable(prefix)
 			}
 		}
 	}
 
 	## Slice 241 (Design Q616 item 8, R-CH6): the warning (one line, no `warning: ` and no line end) for a pin that names a user build whose table is in `config.toml` and not in the project `talon.toml`. Else `Err(None)`.
+	## Slice 305: the tables are found by the tag-prefix of the id.
 	pin_warning : { text : Str, config : List({ name : Str, source : Str, tag_prefix : Str }), project : List({ name : Str, source : Str, tag_prefix : Str }) } -> Try(Str, [None])
 	pin_warning = |facts| match user_range(facts.text) {
 		Err(_) => Err(None)
 		Ok(range) => {
-			bound = match range {
-				Exactly(id) => id
-				AtLeast(id) => id
-			}
-			name = match user_parts(bound) {
-				Ok(p) => p.name
-				Err(_) => ""
-			}
-			match table_for({ name, config: facts.config, project: facts.project }) {
-				Config(_) => if facts.project.any(|t| t.name == name) {
+			prefix = channel_of_range(range)
+			match facts.config.find_first(|t| t.tag_prefix == prefix) {
+				Ok(t) => if facts.project.any(|p| p.tag_prefix == prefix) {
 					Err(None)
 				} else {
-					Ok("talon.toml pins roc \"${facts.text}\", but it has no [channels.${name}] table. Other machines and CI cannot resolve the pin. Copy the table from config.toml to talon.toml.")
+					Ok("talon.toml pins roc \"${facts.text}\", but it has no [channels.${t.name}] table. Other machines and CI cannot resolve the pin. Copy the table from config.toml to talon.toml.")
 				}
-				_ => Err(None)
+				Err(_) => Err(None)
 			}
 		}
 	}
@@ -369,9 +407,11 @@ Channel :: [].{
 	}
 
 	## Slice 242 (Design Q617 item 3): `--tag-prefix <given>`. A value that breaks R-CH4 is `BadPrefix` (before the tags). Else a tag must start with it and have `<date>-<sha>` after it: none is `NoTag`.
-	prefix_given : { given : Str, tags : List(Str) } -> Try(Str, [BadPrefix, NoTag])
+	## Slice 305 (Design Q712 (C)): a reserved prefix is `ReservedPrefix`, before the tags.
+	prefix_given : { given : Str, tags : List(Str) } -> Try(Str, [BadPrefix, ReservedPrefix, NoTag])
 	prefix_given = |facts| match tag_prefix_check(facts.given) {
-		Err(_) => Err(BadPrefix)
+		Err(BadTagPrefix) => Err(BadPrefix)
+		Err(ReservedPrefix) => Err(ReservedPrefix)
 		Ok({}) => {
 			listed = facts.tags.any(
 				|tag| tag.starts_with(facts.given) and match tag.drop_prefix(facts.given).split_on("-") {
@@ -408,12 +448,12 @@ Channel :: [].{
 		hint: "To replace it, run: tln roc channel remove ${facts.name}",
 	}
 
-	## Slice 242 (R-CH12, R-CH5): exit 19 when an installed id of the name records another source. The ids are read from the right (`user_parts`); an id with no recorded source records no other source. The first one in the order of the list is the answer.
-	source_conflict : { name : Str, source : Str, installed : List({ id : Str, source : Try(Str, [Unset]) }) } -> Try({}, [Conflict(Str)])
+	## Slice 242 (R-CH12, R-CH5): exit 19 when an installed id of the tag-prefix (slice 305) records another source. The ids are read from the right (`user_parts`); an id with no recorded source records no other source. The first one in the order of the list is the answer.
+	source_conflict : { prefix : Str, source : Str, installed : List({ id : Str, source : Try(Str, [Unset]) }) } -> Try({}, [Conflict(Str)])
 	source_conflict = |facts| {
 		other = facts.installed.keep_oks(
 			|row| match (user_parts(row.id), row.source) {
-				(Ok(p), Ok(recorded)) if p.name == facts.name and recorded != facts.source => Ok(recorded)
+				(Ok(p), Ok(recorded)) if p.prefix == facts.prefix and recorded != facts.source => Ok(recorded)
 				_ => Err(Fine)
 			},
 		)
@@ -424,10 +464,59 @@ Channel :: [].{
 	}
 
 	## Slice 242 (R-CH12): the exit 19 text of `source_conflict`.
-	conflict_text : { name : Str, source : Str, recorded : Str } -> { message : Str, hint : Str }
+	conflict_text : { name : Str, prefix : Str, source : Str, recorded : Str } -> { message : Str, hint : Str }
 	conflict_text = |facts| {
-		message: "channel ${facts.name}: installed builds record the source ${facts.recorded}, not ${facts.source}",
-		hint: "Remove them with tln roc remove <id>, or use another name.",
+		message: "channel ${facts.name}: installed builds with the tag-prefix ${facts.prefix} record the source ${facts.recorded}, not ${facts.source}",
+		hint: "Remove them with tln roc remove <id>.",
+	}
+
+	## Slice 305 (R-CH12 (5), Design Q712 (B)): `add` with a tag-prefix that a table of `config.toml` has. `Same(name)`: that table has the source of the add; `Other(name)`: another source. Both are exit 2.
+	prefix_taken : { prefix : Str, source : Str, config : List(Channel.Entry) } -> [Free, Same(Str), Other(Str)]
+	prefix_taken = |facts| match facts.config.find_first(|t| t.tag_prefix == facts.prefix) {
+		Ok(t) => if (t.source == facts.source) Same(t.name) else Other(t.name)
+		Err(_) => Free
+	}
+
+	## Slice 305 (R-CH12 (5), TW24): the exit 2 text of `prefix_taken`.
+	taken_text : { name : Str, prefix : Str, source : Str, taken : [Same(Str), Other(Str)] } -> Str
+	taken_text = |facts| match facts.taken {
+		Same(n) => "github.com/${facts.source} with the tag-prefix ${facts.prefix} is already added as channel ${n}. Use the name ${n}, or remove it first: tln roc channel remove ${n}"
+		Other(n) => "the tag-prefix ${facts.prefix} is the tag-prefix of channel ${n} already. A tag-prefix names one channel: pass another --tag-prefix, or remove ${n} first: tln roc channel remove ${n}"
+	}
+
+	## Slice 305 (R-CH17, Design Q715 (1)): the record of a `toolchains/` dir for `old_dir`: the `url` of the text of its `.talon.json`. No file, a text that is not a JSON object, or no `url` text is `NoRecord`.
+	record_of : Try(Str, _) -> [NoRecord, Url(Str)]
+	record_of = |found| match found {
+		Ok(text) => match JsonDoc.parse(text) {
+			Ok(JsonDoc.Obj(pairs)) => match pairs.find_first(|(key, _)| key == "url") {
+				Ok((_, JsonDoc.Text(url))) => Url(url)
+				_ => NoRecord
+			}
+			_ => NoRecord
+		}
+		Err(_) => NoRecord
+	}
+
+	## Slice 305 (R-CH17, Design Q715 (1)): does `old_dir` need the tables for this dir? Only for a name of the user-tag form whose record is not a release download URL.
+	old_dir_needs_tables : { name : Str, record : [NoRecord, Url(Str)] } -> Bool
+	old_dir_needs_tables = |facts| match (user_parts(facts.name), facts.record) {
+		(Ok(_), Url(url)) => release_tag_of(url).is_err()
+		(Ok(_), NoRecord) => Bool.True
+		_ => Bool.False
+	}
+
+	## Slice 305 (R-CH17, Design Q712 (F), (G), Q715 (1)): is the `toolchains/` dir `name` an old form (an id of tln 0.0.4 or older)? Only a name of the user-tag form can be one.
+	## With a GitHub record URL (`/releases/download/<tag>/`): old when the name is not that tag. With no record, or a URL of another form: old unless a table of `config` has its tag-prefix.
+	old_dir : { name : Str, record : [NoRecord, Url(Str)], config : List(Channel.Entry) } -> Bool
+	old_dir = |facts| match user_parts(facts.name) {
+		Err(_) => Bool.False
+		Ok(p) => match facts.record {
+			Url(url) => match release_tag_of(url) {
+				Ok(t) => t != facts.name
+				Err(_) => !facts.config.any(|t| t.tag_prefix == p.prefix)
+			}
+			NoRecord => !facts.config.any(|t| t.tag_prefix == p.prefix)
+		}
 	}
 
 	## Slice 242 (R-CH13, Design Q617 item R-CH13 (1)): `add <name>` with no URL. `NoTable`: the project has no table of the name (exit 2). `Copy`: the project has it and `config.toml` has not. `Equal`: both have it, equal (exit 0). `Differ`: both have it, not equal (exit 19).
@@ -545,16 +634,20 @@ Channel :: [].{
 	removed_text : { path : Str, name : Str } -> Str
 	removed_text = |facts| "removed channel ${facts.name} from ${facts.path}"
 
-	## Slice 243 (R-CH15, R-CH8, R-CH5): the ref that `tln roc update` gives to `RocInstall.offer!`. A name gives `<name>@latest`. No name: the channel of the default (read from the right) gives `<name>@latest`; any other default, and no default, give `@latest`.
-	update_ref : { name : Try(Str, [NoName]), default : Try(Str, [Unset]) } -> Str
+	## Slice 243 (R-CH15, R-CH8, R-CH5): the ref that `tln roc update` gives to `RocInstall.offer!`. A name gives `<name>@latest`. No name: the channel of the default gives `<name>@latest`; any other default, and no default, give `@latest`.
+	## Slice 305 (Design Q712 (A), (B); R-CH15 (3)): the channel of the default is the table of its tag-prefix (the project first). No table is `NoTable(<tag-prefix>)` (exit 2).
+	update_ref : { name : Try(Str, [NoName]), default : Try(Str, [Unset]), config : List(Channel.Entry), project : List(Channel.Entry) } -> Try(Str, [NoTable(Str)])
 	update_ref = |facts| match facts.name {
-		Ok(name) => "${name}@latest"
+		Ok(name) => Ok("${name}@latest")
 		Err(NoName) => match facts.default {
 			Ok(id) => match user_parts(id) {
-				Ok(parts) => "${parts.name}@latest"
-				Err(_) => "@latest"
+				Ok(parts) => match named_by_prefix({ prefix: parts.prefix, config: facts.config, project: facts.project }) {
+					Ok(t) => Ok("${t.name}@latest")
+					Err(NoTable) => Err(NoTable(parts.prefix))
+				}
+				Err(_) => Ok("@latest")
 			}
-			Err(Unset) => "@latest"
+			Err(Unset) => Ok("@latest")
 		}
 	}
 
@@ -585,15 +678,15 @@ Channel :: [].{
 	use_edit = |facts| match Toml.parse(facts.text) {
 		Err(TomlErr(e)) => Err(Fail.new(Input, "${facts.path}:${e.line.to_str()}: not valid TOML"))
 		Ok(first) => {
-			old_channel = match pin_text(facts.text) {
+			old_prefix = match pin_text(facts.text) {
 				Ok(value) => match user_range(value) {
 					Ok(range) => channel_of_range(range)
 					Err(_) => ""
 				}
 				Err(_) => ""
 			}
-			dropped = if old_channel != "" and old_channel != facts.table.name {
-				without_table(facts.text, old_channel)
+			dropped = if old_prefix != "" and old_prefix != facts.table.tag_prefix {
+				without_prefix(facts.text, old_prefix)
 			} else {
 				facts.text
 			}
@@ -608,9 +701,10 @@ Channel :: [].{
 			}
 			done = pinned?
 			text = done.to_str()
+			# Slice 305 (Design Q712 (B)): a table of the key under another name is the table of the channel.
 			has_table = match Toml.get(done, ["channels", facts.table.name]) {
 				Ok(_) => Bool.True
-				Err(NotFound) => Bool.False
+				Err(NotFound) => !names_with_prefix(text, facts.table.tag_prefix).is_empty()
 			}
 			if (has_table) Ok(text) else Ok("${trim_end_lines(text)}\n\n${table_text(facts.table)}")
 		}
@@ -626,7 +720,7 @@ Channel :: [].{
 			Ok(value) => match user_range(value) {
 				Err(_) => Ok(Same)
 				Ok(range) => {
-					dropped = without_table(facts.text, channel_of_range(range))
+					dropped = without_prefix(facts.text, channel_of_range(range))
 					match Toml.parse(dropped) {
 						Err(_) => Err(cannot_edit(facts.path))
 						Ok(doc) => match Toml.remove(doc, ["toolchain", "roc"]) {
@@ -654,17 +748,18 @@ Channel :: [].{
 			Set(text) => text
 			Same => facts.text
 		}
-		key_channel = match pin_text(facts.text) {
+		# Slice 305: the channel of the old key is its tag-prefix: the tables of that tag-prefix go, unless it is the new channel.
+		key_names = match pin_text(facts.text) {
 			Ok(value) => match user_range(value) {
-				Ok(range) => Ok(channel_of_range(range))
-				Err(_) => Err(None)
+				Ok(range) if channel_of_range(range) != facts.table.tag_prefix => names_with_prefix(facts.text, channel_of_range(range))
+				_ => []
 			}
-			Err(_) => Err(None)
+			Err(_) => []
 		}
-		gone = [facts.old, key_channel].keep_oks(|name| name).keep_if(|name| name != facts.table.name)
+		gone = [facts.old].keep_oks(|name| name).concat(key_names).keep_if(|name| name != facts.table.name)
 		dropped = gone.fold(unkeyed, |text, name| without_table(text, name))
 		has_table = match Toml.parse(dropped) {
-			Ok(doc) => Toml.get(doc, ["channels", facts.table.name]).is_ok()
+			Ok(doc) => Toml.get(doc, ["channels", facts.table.name]).is_ok() or !names_with_prefix(dropped, facts.table.tag_prefix).is_empty()
 			Err(_) => Bool.False
 		}
 		if has_table {
@@ -745,95 +840,73 @@ Channel :: [].{
 	}
 
 	## Slice 301 (R-CH6, R-SO10, Design Q708): the channel of a header pin, by its tag-prefix. The tables of the project `talon.toml` come first, then those of `config.toml`.
-	## The id is the tag text with the tag-prefix replaced by the channel name (R-CH5). `NoTable(<name>)`: no table has the tag-prefix (exit 2, the unknown-channel text).
-	## `TwoTables(<names>)`: 2 or more tables of `config.toml` have it and no project table has it (exit 2). A text that is not a fork pin is `NotFork`.
-	header_channel : { tag : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> [NotFork, Found({ table : Channel.Entry, id : Str, from : [Project, Config] }), NoTable(Str), TwoTables(List(Str))]
+	## Slice 305 (Design Q712 (A), (I)): the id is the tag text (R-CH5). 2 tables of one key in `config.toml` are one channel: the first table. `NoTable(<tag-prefix>)`: no table has the tag-prefix
+	## (the caller decides with the store, Design Q712 (H)). A text that is not a fork pin is `NotFork`.
+	header_channel : { tag : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> [NotFork, Found({ table : Channel.Entry, id : Str, from : [Project, Config] }), NoTable(Str)]
 	header_channel = |facts| match Channel.fork_name(facts.tag) {
 		Err(NotFork) => NotFork
 		Ok(name) => {
 			prefix = "nightly-${name}-"
-			id_for = |t| "${t.name}-${facts.tag.drop_prefix(prefix)}"
 			match facts.project.find_first(|t| t.tag_prefix == prefix) {
-				Ok(t) => Found({ table: t, id: id_for(t), from: Project })
-				Err(_) => match facts.config.keep_if(|t| t.tag_prefix == prefix) {
-					[] => NoTable(name)
-					[t] => Found({ table: t, id: id_for(t), from: Config })
-					many => TwoTables(many.map(|t| t.name))
+				Ok(t) => Found({ table: t, id: facts.tag, from: Project })
+				Err(_) => match facts.config.find_first(|t| t.tag_prefix == prefix) {
+					Ok(t) => Found({ table: t, id: facts.tag, from: Config })
+					Err(_) => NoTable(prefix)
 				}
 			}
 		}
 	}
 
-	## Slice 301 (R-CH6, R-CH14, R-CH15): the tag text that `roc use` and `upgrade roc` write in the header for the build `id` of the channel `table`: the tag-prefix and `<date>-<sha>`.
+	## Slice 301 (R-CH6, R-CH14, R-CH15): the tag text that `roc use` and `upgrade roc` write in the header for the build `id` of the channel `table`. Slice 305: the id is the tag.
 	## A channel that is not header-pinnable is `NotPinnable` (its pin stays in `talon.toml`).
 	header_tag : { id : Str, table : Channel.Entry } -> Try(Str, [NotPinnable])
-	header_tag = |facts| {
-		start = "${facts.table.name}-"
-		if Channel.header_pinnable(facts.table.tag_prefix) and facts.id.starts_with(start) {
-			Ok("${facts.table.tag_prefix}${facts.id.drop_prefix(start)}")
-		} else {
-			Err(NotPinnable)
-		}
+	header_tag = |facts| if Channel.header_pinnable(facts.table.tag_prefix) and Channel.prefix_of(facts.id) == Ok(facts.table.tag_prefix) {
+		Ok(facts.id)
+	} else {
+		Err(NotPinnable)
 	}
 
-	## Slice 301 (R-SO10, R-SO11, Design Q708 item 5): the id of the `roc` on `PATH`. A fork tag counts as the build of a channel only when a table of `config.toml` has its tag-prefix
-	## (one table; with 2 tables the build is not known). Else it is a local build: no compiler for rank 7. Any other id is as it is.
-	## Slice 302 (Design Q709 ruling Q2): the tables of the project `talon.toml` (`project`) come first, then those of `config.toml`, as for the header pin of R-CH6. A table only in the project counts:
-	## no list and no download is needed, so R-CH11 does not apply.
+	## Slice 301 (R-SO10, R-SO11, Design Q708 item 5): the id of the `roc` on `PATH`. A fork tag counts as the build of a channel only when a table has its tag-prefix
+	## (the project tables first, then `config.toml`; slice 305: 2 tables of one key are one channel). Else it is a local build: no compiler for rank 7. Any other id is as it is.
 	path_build : { id : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> Try(Str, [NoCompiler])
 	path_build = |facts| match Channel.header_channel({ tag: facts.id, config: facts.config, project: facts.project }) {
 		NotFork => Ok(facts.id)
 		Found(found) => Ok(found.id)
-		_ => Err(NoCompiler)
+		NoTable(_) => Err(NoCompiler)
 	}
 
 	## Slice 302 (R-PH8, R-CH6, R-SO11, Design Q709 rulings Q1 and Q2): what `roc use` and `upgrade roc` write for the held id of the `roc` on `PATH` (the id after `path_build`).
 	## `Header(text)`: the `roc:` entry of the header. A nightly or a release (each kind of file), or, in an app, the tag text (`header_tag`) of a build of a header-pinnable channel.
 	## `Key(id)`: `[toolchain] roc = "=<id>"` of the root `talon.toml`. A channel build in a package or a platform, and a build of a channel that is not header-pinnable.
-	## `NotWritten`: a channel build that no table names (the project tables first, then `config.toml`), or a local id.
+	## `NotWritten`: a channel build that no table names (the project tables first, then `config.toml`, by the tag-prefix), or a local id.
 	path_pin : { id : Str, config : List(Channel.Entry), project : List(Channel.Entry), kind : [App, Package, Platform] } -> [Header(Str), Key(Str), NotWritten]
 	path_pin = |facts| match Channel.user_parts(facts.id) {
-		Ok(parts) => {
-			table = match facts.project.find_first(|t| t.name == parts.name) {
-				Ok(t) => Ok(t)
-				Err(_) => facts.config.find_first(|t| t.name == parts.name)
-			}
-			match table {
-				Err(_) => NotWritten
-				Ok(t) => match (facts.kind, Channel.header_tag({ id: facts.id, table: t })) {
-					(App, Ok(tag)) => Header(tag)
-					_ => Key(facts.id)
-				}
+		Ok(parts) => match Channel.named_by_prefix({ prefix: parts.prefix, config: facts.config, project: facts.project }) {
+			Err(_) => NotWritten
+			Ok(t) => match (facts.kind, Channel.header_tag({ id: facts.id, table: t })) {
+				(App, Ok(tag)) => Header(tag)
+				_ => Key(facts.id)
 			}
 		}
 		Err(NotUser) => if (Channel.parse_id(facts.id).is_ok() or plain_release(facts.id)) Header(facts.id) else NotWritten
 	}
 
-	## Slice 301 (R-CH17, R-PD12, R-GC5, Design Q708): the builds that GC keeps for the header pin `tag` of the project file `path`. A fork pin keeps the build of its channel (`header_channel`).
-	## No table: no build, and one warning that names the project and the pin (GC goes on). 2 tables of `config.toml`: the build of each, and one warning that names the tables (R-PD12).
+	## Slice 301 (R-CH17, R-PD12, R-GC5, Design Q708): the builds that GC keeps for the header pin `tag` of the project file `path`. A fork pin keeps its build (slice 305: the id is the tag).
+	## Slice 305 (Design Q712 (H)): a pin with no table keeps its build too, with no warning. The warning of 2 sources (Q712 (J)) is `gc_conflict`.
 	## A pin that is not a fork pin is not read here (`Manage.pinned_by` reads it).
 	gc_pin : { path : Str, tag : Str, config : List(Channel.Entry), project : List(Channel.Entry) } -> { ids : List(Str), warning : Try(Str, [None]) }
 	gc_pin = |facts| match Channel.header_channel({ tag: facts.tag, config: facts.config, project: facts.project }) {
 		NotFork => { ids: [], warning: Err(None) }
-		Found(found) => { ids: [found.id], warning: Err(None) }
-		TwoTables(names) => {
-			rest = match Channel.fork_name(facts.tag) {
-				Ok(name) => facts.tag.drop_prefix("nightly-${name}-")
-				Err(_) => ""
+		Found(found) => {
+			# Slice 305 (Design Q712 (J), TW24): the project table and a table of `config.toml` have the tag-prefix with 2 sources.
+			other = facts.config.find_first(|t| found.from == Project and t.tag_prefix == found.table.tag_prefix and t.source != found.table.source)
+			warning = match other {
+				Ok(c) => Ok("${facts.path} pins roc \"${facts.tag}\", but 2 compiler channels have the tag-prefix ${found.table.tag_prefix} and 2 sources: ${found.table.name} (${found.table.source}) in talon.toml, ${c.name} (${c.source}) in config.toml. GC keeps the pinned build and goes on.")
+				Err(_) => Err(None)
 			}
-			{ ids: names.map(|n| "${n}-${rest}"), warning: Ok("${facts.path} pins roc \"${facts.tag}\", but ${names.len().to_str()} compiler channels of config.toml have the tag-prefix ${facts.tag.drop_suffix(rest)}: ${Str.join_with(names, ", ")}. GC keeps the build of each.") }
+			{ ids: [found.id], warning }
 		}
-		NoTable(name) => { ids: [], warning: Ok("${facts.path} pins roc \"${facts.tag}\", but no compiler channel has the tag-prefix nightly-${name}-. GC keeps no compiler for this pin.") }
-	}
-
-	## Slice 301 (R-CH6, Design Q708): the exit 2 text when 2 or more tables of `config.toml` have the tag-prefix of a header pin and the project has none (TW24).
-	two_tables_text : { tag : Str, names : List(Str) } -> Str
-	two_tables_text = |facts| {
-		prefix = match Channel.fork_name(facts.tag) {
-			Ok(name) => "nightly-${name}-"
-			Err(_) => facts.tag
-		}
-		"the roc pin \"${facts.tag}\" has the tag-prefix ${prefix} of ${facts.names.len().to_str()} channels of config.toml: ${Str.join_with(facts.names, ", ")}. Add the table of its channel to talon.toml, or remove one: tln roc channel rm <name>"
+		NoTable(_) => { ids: [facts.tag], warning: Err(None) }
 	}
 
 	## R-CH2: the built-in tables. Only `nightly` has one. A reserved name with no table (`stable`) gives `NotBuiltIn`.
@@ -846,13 +919,32 @@ Channel :: [].{
 
 	## R-TF8, Design Q613 items 1 and 2: a reserved name, a bad name and a missing key are not a value of a known key, so its failure has no hint line.
 	hintless : Str -> Bool
-	hintless = |message| message.ends_with("is a reserved channel name") or message.ends_with("is not a channel name") or message.ends_with("is not owner/repo") or message.ends_with("is not a tag prefix") or message.contains(": missing key ")
+	hintless = |message| message.ends_with("is a reserved channel name") or message.ends_with("is not a channel name") or message.ends_with("is not owner/repo") or message.ends_with("is not a tag prefix") or message.contains(": missing key ") or message.ends_with("is a reserved tag-prefix") or message.ends_with(clash_end)
+
+	## Slice 305 (Design Q712 (J)): is the fault text the one of a tag-prefix with 2 sources (`read`, `compare`)?
+	is_clash : Str -> Bool
+	is_clash = |message| message.ends_with(clash_end)
+
+	## Slice 305 (R-PD12, Design Q712 (J), Q715 (5), TW24): the GC warnings (no `warning: `, no line end) of the tables of `config.toml` (`path`) that have one tag-prefix and 2 sources: one for each conflict,
+	## with the first table of the tag-prefix and the first table with another source.
+	config_clashes : Str, List(Channel.Entry) -> List(Str)
+	config_clashes = |path, tables| tables.map_with_index(|t, i| (t, i)).keep_oks(
+		|(t, i)| {
+			before = tables.take_first(i)
+			first_of_prefix = before.find_first(|u| u.tag_prefix == t.tag_prefix)
+			match first_of_prefix {
+				Ok(u) if u.source != t.source and !before.any(|v| v.tag_prefix == t.tag_prefix and v.source == t.source) => Ok("2 compiler channels in ${path} have the tag-prefix ${t.tag_prefix} and 2 sources: ${u.name} (${u.source}), ${t.name} (${t.source}). GC keeps the pinned builds of this tag-prefix and goes on.")
+				_ => Err(NoClash)
+			}
+		},
+	)
 
 	## R-CH10: the tables `[channels.<name>]` of one parsed file. `issues` are failures (the caller sorts them by line), `warnings` go on (an unknown key).
 	read : Toml, Str -> { tables : List(Table), issues : List(TomlKeys.Note), warnings : List(TomlKeys.Note) }
 	read = |doc, text| {
 		rows = names_of(doc, text).map(|name| read_one(doc, text, name))
-		{ tables: rows.keep_oks(|r| r.table), issues: not_tables(doc).concat(rows.join_map(|r| r.issues)), warnings: rows.join_map(|r| r.warnings) }
+		tables = rows.keep_oks(|r| r.table)
+		{ tables, issues: not_tables(doc).concat(rows.join_map(|r| r.issues)).concat(source_clashes(tables)), warnings: rows.join_map(|r| r.warnings) }
 	}
 
 	## R-CH10: a name in both files must have equal tables, else exit 19. The check compares the known keys (the order and the spaces of the file do not count).
@@ -869,9 +961,17 @@ Channel :: [].{
 					Err(_) => Err(Equal)
 				},
 			)
-			match differ {
-				[(t, u), ..] => Err(Fail.new(Input, "${x.talon.path}:${t.line.to_str()}: channels.${t.name} is not equal to channels.${t.name} in ${x.config.path}:${u.line.to_str()}"))
-				[] => Ok({})
+			# Slice 305 (Design Q712 (B), (J)): one tag-prefix with 2 sources in the 2 files.
+			clash = mine.keep_oks(
+				|t| match theirs.find_first(|u| u.tag_prefix.is_ok() and u.tag_prefix == t.tag_prefix and u.source.is_ok() and t.source.is_ok() and u.source != t.source) {
+					Ok(u) => Ok((t, u))
+					Err(_) => Err(NoClash)
+				},
+			)
+			match (differ, clash) {
+				([(t, u), ..], _) => Err(Fail.new(Input, "${x.talon.path}:${t.line.to_str()}: channels.${t.name} is not equal to channels.${t.name} in ${x.config.path}:${u.line.to_str()}"))
+				([], [(t, u), ..]) => Err(Fail.new(Input, "${x.talon.path}:${t.line.to_str()}: ${clash_text(t, u, "in ${x.config.path}:${u.line.to_str()}")}"))
+				_ => Ok({})
 			}
 		}
 		_ => Ok({})
@@ -955,6 +1055,20 @@ compare_numbers = |a, b| match (a, b) {
 reserved : List(Str)
 reserved = ["nightly", "stable", "git", "link", "copy", "zig", "debug", "local", "compat"]
 
+# Slice 305 (Design Q712 (C)): a tag-prefix must not start with one of these words and `-`.
+reserved_starts : List(Str)
+reserved_starts = ["git", "link", "copy", "zig", "debug", "local", "compat", "stable"]
+
+# Slice 305 (Design Q715 (1)): the release tag of a download URL `.../releases/download/<tag>/<asset>`. Any other form is `Err(NoTag)`.
+release_tag_of : Str -> Try(Str, [NoTag])
+release_tag_of = |url| match url.split_first("/releases/download/") {
+	Ok({ before: _, after }) => match after.split_on("/") {
+		[t, asset] if !t.is_empty() and !asset.is_empty() => Ok(t)
+		_ => Err(NoTag)
+	}
+	Err(_) => Err(NoTag)
+}
+
 table_keys : List(Str)
 table_keys = ["shape", "source", "tag-prefix"]
 
@@ -979,6 +1093,25 @@ is_lower = |b| b >= 'a' and b <= 'z'
 
 is_digit : U8 -> Bool
 is_digit = |b| b >= '0' and b <= '9'
+
+# Slice 305 (Design Q712 (B), (J); R-CH10): a table of one file whose tag-prefix an earlier table of the file has, with another source. The fault is at the header of the later table.
+source_clashes : List(Channel.Table) -> List(TomlKeys.Note)
+source_clashes = |tables| tables.map_with_index(|t, i| (t, i)).keep_oks(
+	|(t, i)| match tables.take_first(i).find_first(|u| u.tag_prefix.is_ok() and u.tag_prefix == t.tag_prefix and u.source.is_ok() and t.source.is_ok() and u.source != t.source) {
+		Ok(u) => Ok({ line: t.line, message: clash_text(t, u, "(line ${u.line.to_str()})") })
+		Err(_) => Err(NoClash)
+	},
+)
+
+# Slice 305 (TW24): the text of a tag-prefix with 2 sources. `place` names the place of the other table.
+clash_text : Channel.Table, Channel.Table, Str -> Str
+clash_text = |t, u, place| {
+	prefix = t.tag_prefix ?? ""
+	"channels.${t.name}: the tag-prefix ${prefix} is also the tag-prefix of channels.${u.name} ${place}, with another source (${u.source ?? ""}, not ${t.source ?? ""}). ${clash_end}"
+}
+
+clash_end : Str
+clash_end = "One tag-prefix is one channel: remove one of the tables."
 
 same : Channel.Table, Channel.Table -> Bool
 same = |a, b| a.shape == b.shape and a.source == b.source and a.tag_prefix == b.tag_prefix
@@ -1019,7 +1152,16 @@ read_one = |doc, text, name| {
 			shape = text_key(doc, name, "shape", |word| if (Channel.shapes.contains(word)) Ok(word) else Err("'${word}' is not a channel shape"))
 			# Design Q614 item 3: the shape `github-release` checks the forms of `source` and `tag-prefix`.
 			source = text_key(doc, name, "source", |word| if (Channel.source_check(word).is_ok()) Ok(word) else Err("'${word}' is not owner/repo"))
-			prefix = text_key(doc, name, "tag-prefix", |word| if (Channel.tag_prefix_check(word).is_ok()) Ok(word) else Err("'${word}' is not a tag prefix"))
+			prefix = text_key(
+				doc,
+				name,
+				"tag-prefix",
+				|word| match Channel.tag_prefix_check(word) {
+					Ok({}) => Ok(word)
+					Err(ReservedPrefix) => Err("'${word}' is a reserved tag-prefix")
+					Err(BadTagPrefix) => Err("'${word}' is not a tag prefix")
+				},
+			)
 			unknown = match Toml.get(doc, ["channels", name]) {
 				Ok(Value.Table(t)) => t.keys().keep_if(|k| !table_keys.contains(k)).map(|k| { line: TomlKeys.key_line(doc, ["channels", name, k]), message: "unknown key channels.${name}.${k}" })
 				_ => []
@@ -1070,7 +1212,7 @@ header_line = |doc, text, name| {
 cannot_edit : Str -> Fail
 cannot_edit = |path| Fail.new(Internal, "${path}: cannot write [toolchain] roc")
 
-# The channel name that a range of `user_range` names.
+# The tag-prefix that a range of `user_range` names (slice 305: the channel of an id is its tag-prefix).
 channel_of_range : [Exactly(Str), AtLeast(Str)] -> Str
 channel_of_range = |range| {
 	bound = match range {
@@ -1078,10 +1220,21 @@ channel_of_range = |range| {
 		AtLeast(id) => id
 	}
 	match Channel.user_parts(bound) {
-		Ok(p) => p.name
+		Ok(p) => p.prefix
 		Err(_) => ""
 	}
 }
+
+# Slice 305: the names of the tables `[channels.<name>]` of a text that have the tag-prefix. A text that is not TOML has none.
+names_with_prefix : Str, Str -> List(Str)
+names_with_prefix = |text, prefix| match Toml.parse(text) {
+	Ok(doc) => Channel.read(doc, text).tables.keep_if(|t| t.tag_prefix == Ok(prefix)).map(|t| t.name)
+	Err(_) => []
+}
+
+# Slice 305: the text without the tables that have the tag-prefix (as `without_table`).
+without_prefix : Str, Str -> Str
+without_prefix = |text, prefix| if (prefix == "") text else names_with_prefix(text, prefix).fold(text, |t, name| without_table(t, name))
 
 # The text without the table `[channels.<name>]`: its header, its keys and the blank lines before it (as `remove_edit`).
 without_table : Str, Str -> Str

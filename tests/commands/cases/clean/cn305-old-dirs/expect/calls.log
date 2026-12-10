@@ -1,0 +1,33 @@
+args
+env_all
+env_all
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.talon.json $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use $HOME/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.talon.json $HOME/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa/.last-use $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.talon.json $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.last-use
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa/.talon.json $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.talon.json
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa/.talon.json $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.talon.json
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2
+ask "Remove 3 cache dirs, 1.1 KB? [Y/n] "
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa/.talon.json $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.talon.json
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2
+ask "Remove 3 cache dirs, 1.1 KB? [Y/n] "
+lock $HOME/.cache/roc/talon/gc nowait: held
+delete $HOME/.cache/roc/talon/index $HOME/.cache/roc/toolchains/reify-2026-11-20-aaaaaaa $HOME/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2
+unlock $HOME/.cache/roc/talon/gc

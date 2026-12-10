@@ -39,7 +39,8 @@ ManageUse :: [].{
 	## | `op` | `Ok(Pin(id))`: the edit of the header (`Locked.edit` sets the entry, or adds `roc: "<id>"` as the last entry: R-RP3). `Err(Same)`: the pin is `id` already (`Pin.same_id`, the other tag form of a nightly counts: R-H1, no rewrite). |
 	##
 	## A member with no pin when `fallback` is `Err(NoCompiler)` is the failure `Compiler.failure(NoCompiler)` (exit 18, R-SO14). The members may have different pins (R-WS4: `roc use` is the fix for it), so the baselines can differ.
-	use_plan : { id : Str, members : List({ file : Str, pin : Try(Str, [NoPin]) }), fallback : Try(Str, [NoCompiler]) } -> Try(List(ManageUse.UseRow), Fail)
+	## Slice 305 (Design Q712 (A)): the tag of a header-pinnable channel is a user id too. `header` true (the build goes in the header, R-CH6) gives `Pin(id)` as for a nightly.
+	use_plan : { id : Str, members : List({ file : Str, pin : Try(Str, [NoPin]) }), fallback : Try(Str, [NoCompiler]), header ?: Bool } -> Try(List(ManageUse.UseRow), Fail)
 	use_plan = |facts| facts.members.map_try(
 		|member| {
 			baseline = match member.pin {
@@ -51,7 +52,7 @@ ManageUse :: [].{
 				Err(NoPin) => Bool.False
 			}
 			# Slice 243 (R-CH14): the pin of a user-channel build is in `talon.toml`. The header entry goes (`Unpin`); a member with no entry has no header edit.
-			op = if Channel.user_parts(facts.id).is_ok() {
+			op = if Channel.user_parts(facts.id).is_ok() and !(facts.?header ?? Bool.False) {
 				match member.pin {
 					Ok(_) => Ok(Unpin)
 					Err(NoPin) => Err(Same)

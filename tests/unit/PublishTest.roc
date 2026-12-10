@@ -215,10 +215,10 @@ expect {
 }
 
 # R-PUB3 R-AP71 R-CH16 Q431 Q672 RQ16 (slice 269a1, B1, F6; slice 269d3, B10): `Publish.facts` sends the facts whose compiler is an official nightly tag or a release `X.Y.Z` (the tag form, RQ16 (b): no check of the list of the run; the Worker skips a fact whose id it does not have, R-AP71).
-# A prerelease, a `git-`, a `link-`, a `copy-` build and a user-channel build stay local: the Worker answers 400 for the whole publish when one fact has such a compiler (`v0.1.0`, `0.1` and `0.1.0-rc1` are 400, R-AP71). R-CH16: no local id leaves the machine.
+# A prerelease, a `git-`, a `link-`, a `copy-` build and a user-channel build stay local: the Worker answers 400 for the whole publish when one fact has such a compiler (`v0.1.0`, `0.1` and `0.1.0-rc1` are 400, R-AP71). R-CH16: no local id leaves the machine. Slice 305 (Design Q712, R-CH16): a user-channel tag of the form `nightly-<name>-<date>-<sha>` is a user build too: it stays local (guard).
 # Slice 269a1 had the rule "a release stays local" (Design Q431): it is replaced by Q672 (2).
 expect {
-	local = ["0.1.0-RC2", "0.1.0-rc1", "v0.1.0", "git-0123abcd", "link-dev", "copy-fix-1", "acme-2026-10-09-abc1234"]
+	local = ["0.1.0-RC2", "0.1.0-rc1", "v0.1.0", "git-0123abcd", "link-dev", "copy-fix-1", "acme-2026-10-09-abc1234", "nightly-reify-2026-10-09-abc1234"]
 	stored = [fact(h1, n2, "any", Pass, "")].concat(local.map(|id| fact(h1, id, "any", Pass, ""))).append(fact(h1, n1, "any", Fail, "")).append(fact(h1, "0.1.0", "any", Pass, "")).append(fact(h1, "0.1.1", "any", Fail, ""))
 	mixed = Publish.facts({ hash: h1, stored })
 	only_local = Publish.facts({ hash: h1, stored: local.map(|id| fact(h1, id, "any", Pass, "")) })

@@ -1,0 +1,23 @@
+== cache clean --dry-run
+would remove $HOME/.cache/roc/talon/index (11 B)
+would remove $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 (14 B, an old compiler dir of tln 0.0.4 or older)
+would remove $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb (351 B, an old compiler dir of tln 0.0.4 or older)
+would free 376 B
+dry run: nothing was removed
+exit 0
+== cache clean --json
+{"schema":1,"command":"cache clean","ok":true,"data":{"dry_run":false,"all":false,"removed":true,"items":[{"path":"$HOME/.cache/roc/talon/index","bytes":11}],"freed":11,"kept":[{"path":"$HOME/.cache/roc/toolchains/mine-2026-11-01-1234567","bytes":14},{"path":"$HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb","bytes":351}]},"error":null}
+exit 0
+== cache clean
+kept $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 (14 B, an old compiler dir of tln 0.0.4 or older)
+kept $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb (351 B, an old compiler dir of tln 0.0.4 or older)
+exit 0
+== env:TALON_AUTO_INSTALL=yes cache clean
+removed $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 (14 B)
+removed $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb (351 B)
+freed 365 B
+exit 0
+== env:HOME={w}/home/h2 env:CI=false cache clean --yes
+removed $HOME/h2/.cache/roc/toolchains/mine-2026-11-01-1234567 (14 B)
+freed 14 B
+exit 0

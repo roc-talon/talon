@@ -2,4 +2,4 @@
 members = ["m1/main.roc"]
 
 [toolchain]
-roc = "=reify-2026-08-01-aaaaaaa"
+roc = "=nightly-reify-2026-08-01-aaaaaaa"

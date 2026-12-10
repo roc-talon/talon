@@ -22,20 +22,11 @@ ConfigToml :: [].{
 	## Reads the text of a `config.toml` (R-TF4). A key with a value of the wrong form is a failure of kind `Input` (exit 19): `<path>:<line>: <key>: <why>`.
 	## An unknown top-level key is a warning: `<path>:<line>: unknown key <key>`.
 	read : { path : Str, text : Str } -> Try({ config : Config, warnings : List(Str) }, Fail)
-	read = |facts| match Toml.parse(facts.text) {
-		Err(TomlErr(e)) => Err(Fail.new(Input, "${facts.path}:${e.line.to_str()}: not valid TOML"))
-		Ok(doc) => {
-			found = scan(facts.path, facts.text, doc)
-			match found.issues.sort_with(|a, b| TomlKeys.compare_lines(a.line, b.line)) {
-				# R-TF8: each failure of a value of a known key has the hint. A reserved channel name is no such value (slice 238).
-				[first, ..] => {
-					fail = Fail.new(Input, "${facts.path}:${first.line.to_str()}: ${first.message}")
-					if (Channel.hintless(first.message)) Err(fail) else Err(Fail.with_hint(fail))
-				}
-				[] => Ok({ config: found.config, warnings: shown(facts.path, found.warnings) })
-			}
-		}
-	}
+	read = |facts| read_with(facts, Bool.False)
+
+	## Slice 305 (R-PD12, Design Q712 (J), Q715 (5)): `read` for `tln cache gc`: 2 tables of one tag-prefix with 2 sources are no failure (GC warns and goes on, `Channel.config_clashes`).
+	read_gc : { path : Str, text : Str } -> Try({ config : Config, warnings : List(Str) }, Fail)
+	read_gc = |facts| read_with(facts, Bool.True)
 
 	## Slice 231 (R-TF8, Design Q607, Q609): the read of `tln tool update talon`. It never fails. A bad value is the warning `<path>:<line>: <key>: <why> (ignored)` and the key is unset. Text that is not TOML is the empty config and the warning `<path>:<line>: not valid TOML (ignored)`.
 	## The warnings are in the order of the lines.
@@ -124,6 +115,24 @@ scan = |path, file_text, doc| {
 		config: { nightly: nightly.value, min_release_age: age.value, min_release_age_exclude: exclude.value ?? [], default_roc: default_roc.value, gc_age: gc_age.value, tool_binaries: tool_binaries.value, safe_roc: safe_roc.value, probe: probe.value, registry: registry_of(doc, path), log_key: log_key_of(doc, path), share: share_of(doc), channels: Channel.entries(channels.tables), progress: progress.value },
 		issues: nightly.issues.concat(age.issues).concat(exclude.issues).concat(default_roc.issues).concat(gc_age.issues).concat(tool_binaries.issues).concat(safe_roc.issues).concat(probe.issues).concat(channels.issues),
 		warnings: unknown.concat(progress.warnings).concat(probe.warnings).concat(channels.warnings),
+	}
+}
+
+# `read`, with the 2-source faults of the channel tables kept out when `clashes_pass` (slice 305, `read_gc`).
+read_with : { path : Str, text : Str }, Bool -> Try({ config : ConfigToml.Config, warnings : List(Str) }, Fail)
+read_with = |facts, clashes_pass| match Toml.parse(facts.text) {
+	Err(TomlErr(e)) => Err(Fail.new(Input, "${facts.path}:${e.line.to_str()}: not valid TOML"))
+	Ok(doc) => {
+		found = scan(facts.path, facts.text, doc)
+		issues = if (clashes_pass) found.issues.keep_if(|n| !Channel.is_clash(n.message)) else found.issues
+		match issues.sort_with(|a, b| TomlKeys.compare_lines(a.line, b.line)) {
+			# R-TF8: each failure of a value of a known key has the hint. A reserved channel name is no such value (slice 238).
+			[first, ..] => {
+				fail = Fail.new(Input, "${facts.path}:${first.line.to_str()}: ${first.message}")
+				if (Channel.hintless(first.message)) Err(fail) else Err(Fail.with_hint(fail))
+			}
+			[] => Ok({ config: found.config, warnings: shown(facts.path, found.warnings) })
+		}
 	}
 }
 

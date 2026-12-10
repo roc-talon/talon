@@ -5,7 +5,7 @@ added channel reify to $HOME/.config/talon/config.toml:
   shape = "github-release"
   source = "Karakatiza666/roc-reify-nightlies"
   tag-prefix = "nightly-reify-"
-newest: reify-2026-11-03-1708298 (has linux_x86_64). Install: tln roc install reify
+newest: nightly-reify-2026-11-03-1708298 (has linux_x86_64). Install: tln roc install reify
 exit 0
 == roc channel list
 NAME     SHAPE           SOURCE                             FROM

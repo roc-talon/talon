@@ -69,10 +69,11 @@ Nightlies :: [].{
 		_ => Err(NotNightly)
 	}
 
-	## R-CH5: the id of a tag. The id of a `nightly` tag is the tag text. For another channel it is `<name>-<date>-<sha>`: the tag-prefix is dropped and the name is put in its place.
+	## R-CH5: the id of a tag. Slice 305 (Design Q712 (A)): the id is the tag text, for each channel. A tag that the table does not read has no id.
 	id_of : { name : Str, tag_prefix : Str, tag : Str } -> Try(Str, [NotBuild])
 	id_of = |facts| match Nightlies.parts_of(facts.tag_prefix, facts.tag) {
-		Ok(_) => if (facts.name == "nightly") Ok(facts.tag) else Ok("${facts.name}-${facts.tag.drop_prefix(facts.tag_prefix)}")
+		# Slice 305 (Design Q712 (A)): the id of a build is its tag text, for each channel.
+		Ok(_) => Ok(facts.tag)
 		Err(NotNightly) => Err(NotBuild)
 	}
 
@@ -323,7 +324,7 @@ Nightlies :: [].{
 		text = facts.text.drop_prefix("@")
 		match (at, Selector.parse(text, Bool.False)) {
 			# Slice 241 (R-SL6): the tag of a user channel is not a ref.
-			(Bool.True, _) if Channel.user_parts(text).is_ok() => Err(UserTag({ text: facts.text, name: Channel.user_parts(text).map_ok(|p| p.name) ?? "" }))
+			(Bool.True, _) if Channel.user_parts(text).is_ok() => Err(UserTag({ text: facts.text, name: Channel.name_of_id(text, []) }))
 			(Bool.True, Ok(Latest)) => match facts.auto.last() {
 				Ok(id) => Ok(id)
 				Err(_) => Err(Empty)

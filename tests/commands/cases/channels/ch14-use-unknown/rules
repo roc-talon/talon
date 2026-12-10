@@ -1,1 +1,2 @@
 R-CH14 R-CH8 (slice 243, Design Q619 C4): a user id with no table for its channel gives exit 2 and the unknown-channel text. Nothing is written.
+Slice 305 (Design Q712; R-CH5, R-CH6, R-CH14 (4)): no table has the tag-prefix `nightly-reify-` of the id, and the build is not installed: the text names the id and the tag-prefix (TW24 proposal, the form of R-CH6).

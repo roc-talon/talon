@@ -88,14 +88,13 @@ expect {
 	bad == [] and Nightlies.parts("nightly-2026-July-31-123c5d7") == Ok({ year: 2026, month: 7, day: 31, sha: "123c5d7" })
 }
 
-# R-CH5: the id is `<name>-<date>-<sha>`. For `nightly` it is the tag text, also with the month name. For `reify` the id drops the tag-prefix and takes the name. For
-# `mine` (tag-prefix `v-`) the id is `mine-` and the date and sha. A tag that this table does not read has no id.
+# R-CH5 (slice 305, Design Q712 (A)): the id of a build is its tag text, for each channel. For `nightly` also with the month name. A tag that this table does not read has no id.
 expect {
 	rows = [
 		("nightly: number form", Nightlies.id_of({ name: "nightly", tag_prefix: "nightly-", tag: "nightly-2026-11-09-9e85de7" }), Ok("nightly-2026-11-09-9e85de7")),
 		("nightly: month name", Nightlies.id_of({ name: "nightly", tag_prefix: "nightly-", tag: "nightly-2026-July-31-123c5d7" }), Ok("nightly-2026-July-31-123c5d7")),
-		("reify", Nightlies.id_of({ name: "reify", tag_prefix: "nightly-reify-", tag: "nightly-reify-2026-11-03-1708298" }), Ok("reify-2026-11-03-1708298")),
-		("mine", Nightlies.id_of({ name: "mine", tag_prefix: "v-", tag: "v-2026-11-03-abcdef1" }), Ok("mine-2026-11-03-abcdef1")),
+		("reify", Nightlies.id_of({ name: "reify", tag_prefix: "nightly-reify-", tag: "nightly-reify-2026-11-03-1708298" }), Ok("nightly-reify-2026-11-03-1708298")),
+		("mine", Nightlies.id_of({ name: "mine", tag_prefix: "v-", tag: "v-2026-11-03-abcdef1" }), Ok("v-2026-11-03-abcdef1")),
 		("reify: month name tag", Nightlies.id_of({ name: "reify", tag_prefix: "nightly-reify-", tag: "nightly-reify-2026-July-31-123c5d7" }), Err(NotBuild)),
 		("reify: a nightly tag", Nightlies.id_of({ name: "reify", tag_prefix: "nightly-reify-", tag: "nightly-2026-11-09-9e85de7" }), Err(NotBuild)),
 		("nightly: a reify tag", Nightlies.id_of({ name: "nightly", tag_prefix: "nightly-", tag: "nightly-reify-2026-11-03-1708298" }), Err(NotBuild)),
@@ -142,9 +141,9 @@ expect {
 		Err(e) => Err(e)
 	}
 	want = Ok([
-		("reify-2026-11-03-1708298", at("2026-11-03T10:00:00Z"), Ok(("roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz", "http://127.0.0.1:1/dl/x/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz", Ok(hex64)))),
-		("reify-2026-11-07-ddddddd", at("2026-11-07T10:00:00Z"), Err(NoAsset)),
-		("reify-2026-11-08-eeeeeee", at("2026-11-08T10:00:00Z"), Err(Several(2))),
+		("nightly-reify-2026-11-03-1708298", at("2026-11-03T10:00:00Z"), Ok(("roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz", "http://127.0.0.1:1/dl/x/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz", Ok(hex64)))),
+		("nightly-reify-2026-11-07-ddddddd", at("2026-11-07T10:00:00Z"), Err(NoAsset)),
+		("nightly-reify-2026-11-08-eeeeeee", at("2026-11-08T10:00:00Z"), Err(Several(2))),
 	])
 	dbg got
 	got == want
@@ -191,11 +190,11 @@ expect {
 # R-CH9 R-NS1: a channel is ordered alone, by the date of the id (the year, the month, the day), then `published_at`, then the text. A later
 # date is later also when its `published_at` is earlier. The id `reify-...` has a date for the order (before slice 239 it had none, so only `published_at` counted).
 expect {
-	a = rel("reify-2026-11-03-1708298", "2026-11-09T10:00:00Z")
-	b = rel("reify-2026-11-05-bbbbbbb", "2026-11-05T10:00:00Z")
-	c = rel("reify-2026-07-31-123c5d7", "2026-12-01T10:00:00Z")
-	d = rel("reify-2026-11-05-aaaaaaa", "2026-11-05T09:00:00Z")
-	e = rel("reify-2026-11-05-ccccccc", "2026-11-05T09:00:00Z")
+	a = rel("nightly-reify-2026-11-03-1708298", "2026-11-09T10:00:00Z")
+	b = rel("nightly-reify-2026-11-05-bbbbbbb", "2026-11-05T10:00:00Z")
+	c = rel("nightly-reify-2026-07-31-123c5d7", "2026-12-01T10:00:00Z")
+	d = rel("nightly-reify-2026-11-05-aaaaaaa", "2026-11-05T09:00:00Z")
+	e = rel("nightly-reify-2026-11-05-ccccccc", "2026-11-05T09:00:00Z")
 	got = Nightlies.order([b, a, e, c, d]).map(|r| r.id)
 	dbg got
 	got == [c.id, a.id, d.id, e.id, b.id]
@@ -209,8 +208,8 @@ expect {
 	day = 86400
 	old_n = rel("nightly-2026-11-05-ccccccc", "2026-11-05T12:00:00Z")
 	new_n = rel("nightly-2026-11-09-9e85de7", "2026-11-09T06:00:00Z")
-	old_r = rel("reify-2026-11-03-1708298", "2026-11-03T10:00:00Z")
-	new_r = rel("reify-2026-11-08-eeeeeee", "2026-11-08T10:00:00Z")
+	old_r = rel("nightly-reify-2026-11-03-1708298", "2026-11-03T10:00:00Z")
+	new_r = rel("nightly-reify-2026-11-08-eeeeeee", "2026-11-08T10:00:00Z")
 	list = [old_r, old_n, new_r, new_n]
 	see = |exclude, min_age| Nightlies.visible({ list, now, min_age, snapshot: Err(None), keep: [], exclude, channels: [nightly, reify] }).map(|r| r.id)
 	rows = [
@@ -232,7 +231,7 @@ expect {
 expect {
 	now = at("2026-11-09T12:00:00Z")
 	day = 86400
-	new_r = rel("reify-2026-11-08-eeeeeee", "2026-11-08T10:00:00Z")
+	new_r = rel("nightly-reify-2026-11-08-eeeeeee", "2026-11-08T10:00:00Z")
 	recorded = [{ id: new_r.id, source: "Karakatiza666/roc-reify-nightlies" }]
 	see = |exclude, rec| Nightlies.visible({ list: [new_r], now, min_age: 2 * day, snapshot: Err(None), keep: [], exclude, channels: [], recorded: rec }).map(|r| r.id)
 	see(["Karakatiza666/*"], recorded) == [new_r.id]

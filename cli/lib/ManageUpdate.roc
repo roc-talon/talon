@@ -146,10 +146,7 @@ text_of = |id| match id {
 
 # The channel name of a user-channel id (read from the right). Another id gives the empty text.
 channel_of : Str -> Str
-channel_of = |id| match Channel.user_parts(id) {
-	Ok(parts) => parts.name
-	Err(_) => ""
-}
+channel_of = |id| Channel.name_of_id(id, [])
 
 other_line_note : Str, Str, Str -> Str
 other_line_note = |kept, kind, id| "note: the default compiler ${kept} is ${kind}, so it stays. To use ${id}, run: tln roc default ${id}\n"

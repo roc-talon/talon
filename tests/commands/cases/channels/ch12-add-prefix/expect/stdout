@@ -9,5 +9,5 @@ added channel pick to $HOME/.config/talon/config.toml:
   shape = "github-release"
   source = "someone/two-prefixes-b"
   tag-prefix = "fork-b-"
-newest: pick-2026-11-03-bbbbbbb (has linux_x86_64). Install: tln roc install pick
+newest: fork-b-2026-11-03-bbbbbbb (has linux_x86_64). Install: tln roc install pick
 exit 0

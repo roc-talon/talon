@@ -5,18 +5,18 @@ exit 0
 == $HOME/.local/bin/fork
 ran: acme/fork 1.0.0 args: 
 exit 3
-{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"reify-nightly-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
-reify-nightly-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2 build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/fork --no-cache
+{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"nightly-reify-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
+nightly-reify-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2 build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/fork --no-cache
 -- 2: the build is not installed (the store dir is moved away). The tag is mapped, the build is not there: the existing not-installed text with the build id (a TW24 proposal), exit 13. Nothing is built and nothing is downloaded (Q709: never a user-channel build for a tool). tools.json does not change.
 == tln tool install acme/fork@1.0.1
 exit 13
-{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"reify-nightly-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
+{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"nightly-reify-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
 -- 3: --yes does not change the answer (R-DL1 is for an official nightly).
 == tln tool install acme/fork@1.0.2 --yes
 exit 13
 -- 4: TALON_AUTO_INSTALL=yes and --roc pinned do not change it either.
 == env TALON_AUTO_INSTALL=yes tln tool install acme/fork@1.0.3 --roc pinned
 exit 13
-{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"reify-nightly-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
+{"format":1,"tools":{"fork":{"name":"acme/fork","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/fork/releases/download/1.0.0/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2.tar.zst"},"build":{"hashes":[],"nightly":"nightly-reify-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"fork":"baa7332efb0e7fc761bc8a1c2f9808cd24dc02fec89a668f17910faf0f9cb55b"}}}}
 builds: 1
 requests that are not for acme/fork: 0

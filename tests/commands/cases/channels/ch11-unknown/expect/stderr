@@ -1,3 +1,3 @@
 tln: error[usage]: unknown compiler channel reify. Add it: tln roc channel add reify <URL>
-tln: error[usage]: unknown compiler channel reify. Add it: tln roc channel add reify <URL>
-tln: error[usage]: unknown compiler channel other. Add it: tln roc channel add other <URL>
+tln: error[usage]: unknown compiler channel for reify-2026-11-03-1708298: no channel table has the tag-prefix reify-. Add it: tln roc channel add <name> <URL> --tag-prefix reify-
+tln: error[usage]: unknown compiler channel for other-2026-11-03-1708298: no channel table has the tag-prefix other-. Add it: tln roc channel add <name> <URL> --tag-prefix other-

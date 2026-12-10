@@ -1,0 +1,14 @@
+# R-CH12 (5) R-CH4 (slice 305, Design Q712 (B), (C) and the ruling of TalonRegistry): the checks of `add` on the tag-prefix. config.toml has the table mine (tag-prefix fork-, source Karakatiza666/roc-mine).
+# Run 1: --tag-prefix fork- with another source: the prefix of the table mine, exit 2 before any request. The store has fork-2026-11-03-1111111 (source Karakatiza666/roc-mine), so the installed-build
+# conflict (exit 19) is a fault too: the prefix check comes first, with no network and no read of the store (Design Q715 (6), R-CH12).
+roc channel add other https://github.com/acme/roc-other --tag-prefix fork-
+# Run 2: --tag-prefix fork- with the source of mine: added already as mine, exit 2 before any request.
+roc channel add mine2 https://github.com/Karakatiza666/roc-mine --tag-prefix fork-
+# Run 3: the same with no --tag-prefix: the prefix fork- comes from the list (one request), then the check: exit 2, the same text. The list copy stays.
+roc channel add mine2 https://github.com/Karakatiza666/roc-mine
+# Run 4: --tag-prefix nightly- (the prefix of the built-in channel): exit 2 before any request.
+roc channel add nb https://github.com/Karakatiza666/roc-reify-nightlies --tag-prefix nightly-
+# Run 5: no --tag-prefix, page 1 has a nightly- tag and a nightly-reify- tag. The derived prefix nightly- is reserved, so it does not count (Q617 item 3): one prefix, nightly-reify-. The table is written.
+roc channel add reify https://github.com/Karakatiza666/roc-reify-nightlies
+# Run 6: no --tag-prefix, page 1 has only nightly- tags (the official list): no prefix counts, exit 2 after the request (the text of NoPrefix, R-CH12).
+roc channel add official https://github.com/roc-lang/nightlies

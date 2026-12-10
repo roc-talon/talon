@@ -60,7 +60,7 @@ Age :: [].{
 	## recorded. With none, `Err(NoName)`: no pattern matches. A nightly and a release always have a name (`compiler_name`).
 	compiler_name_in : { tables : List({ name : Str, source : Str, tag_prefix : Str }), recorded : Try(Str, [None]) }, Str -> Try(Str, [NoName])
 	compiler_name_in = |facts, id| match Channel.parse_id(id) {
-		Ok(parsed) if parsed.name != "nightly" => match facts.tables.find_first(|t| t.name == parsed.name) {
+		Ok(parsed) if parsed.prefix != "nightly-" => match facts.tables.find_first(|t| t.tag_prefix == parsed.prefix) {
 			Ok(table) => Ok(table.source)
 			Err(_) => facts.recorded.map_err(|_| NoName)
 		}

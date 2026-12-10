@@ -62,7 +62,7 @@ expect {
 		("twin_of of a release", Pin.twin_of("0.1.0"), Err(NoTwin)),
 		("twin_of of a prerelease", Pin.twin_of("0.1.0-RC2"), Err(NoTwin)),
 		("twin_of of a release twin text", Pin.twin_of("0.1.0-safe"), Err(NoTwin)),
-		("twin_of of a user build", Pin.twin_of("reify-2026-11-03-1708298"), Err(NoTwin)),
+		("twin_of of a user build", Pin.twin_of("nightly-reify-2026-11-03-1708298"), Err(NoTwin)),
 		("twin_of of a link build", Pin.twin_of("link-dev"), Err(NoTwin)),
 		("twin_of of a prefix", Pin.twin_of("nightly-2026-10"), Err(NoTwin)),
 		("twin_of of the empty text", Pin.twin_of(""), Err(NoTwin)),
@@ -79,7 +79,7 @@ expect {
 		("plain_of of the empty text", Pin.plain_of(""), Err(NotTwin)),
 		("plain_of of a release twin text (Q277-17 (a))", Pin.plain_of("0.1.0-safe"), Err(NotTwin)),
 		("plain_of of a release", Pin.plain_of("0.1.0"), Err(NotTwin)),
-		("plain_of of a user build twin text", Pin.plain_of("reify-2026-11-03-1708298-safe"), Err(NotTwin)),
+		("plain_of of a user build twin text", Pin.plain_of("nightly-reify-2026-11-03-1708298-safe"), Err(NotTwin)),
 		("plain_of of a link build", Pin.plain_of("link-dev-safe"), Err(NotTwin)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
@@ -98,7 +98,7 @@ expect {
 		("line of a release, as before", Pin.line("0.1.0"), Stable),
 		("line of a release twin text", Pin.line("0.1.0-safe"), Other),
 		("line of X-safe-safe", Pin.line("${n1}-safe-safe"), Other),
-		("line of a user build, as before", Pin.line("reify-2026-11-03-1708298"), User("reify")),
+		("line of a user build (slice 305: the tag-prefix names the line)", Pin.line("nightly-reify-2026-11-03-1708298"), User("nightly-reify-")),
 	]
 	bad_lines = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	bools = [

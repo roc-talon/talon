@@ -15,42 +15,48 @@ ChannelidTest :: [].{}
 #   `Age.compiler_name_in : { tables : List({ name : Str, source : Str, tag_prefix : Str }), recorded : Try(Str, [None]) }, Str -> Try(Str, [NoName])`  (R-C15, Design Q614 item 6: the `source` of the table of the id; with no table, the `source` recorded in `.talon.json`; with none, `Err(NoName)`: no pattern matches. A nightly and a release always have a name.)
 # `Manage.kind_of` and `TalonRemove.describe_compilers` keep their names and types.
 
-# R-CH5: the id is read from the right. `nightly-` ids give the name `nightly`. The name is what is left, also when it has `-` or looks like a tag (`nightly-reify`).
-# The month name works as in a tag. No id: a release, a local build, an id with a bad date or sha, an empty name, a name that R-CH3 refuses, a reserved name (other than `nightly`).
+# Slice 305 (Design Q712 (A), (C); R-CH4, R-CH5): the id of a user-channel build is its release tag `<tag-prefix><date>-<sha>`. `Channel.parse_id` gives the tag-prefix in place of the name:
+#   `Channel.parse_id : Str -> Try({ prefix : Str, year : U64, month : U64, day : U64, sha : Str }, [NotChannelId])`  (changed: the field `prefix` replaces `name`)
+# The id is read from the right (sha, day, month, year); the rest is the tag-prefix. `nightly-` (the built-in channel) can have the English month name; a user tag-prefix has the ISO date only.
+# The tag-prefix follows R-CH4: 1 to 40 characters of `a-z 0-9 . _ -`, `-` at the end, and no reserved start (`git-`, `link-`, `copy-`, `zig-`, `debug-`, `local-`, `compat-`, `stable-`), so a
+# `git-<date>-<sha>` text stays a git build. The text of an old id of tln 0.0.4 (`reify-nightly-2026-11-30-dcc7c46`) has the form of a tag: the test of an old dir is the record (ChanneltagTest).
 expect {
-	d = |name, y, m, day, sha| Ok({ name, year: y, month: m, day, sha })
+	d = |prefix, y, m, day, sha| Ok({ prefix, year: y, month: m, day, sha })
 	rows = [
-		("nightly", Channel.parse_id("nightly-2026-10-09-258ab27"), d("nightly", 2026, 10, 9, "258ab27")),
-		("nightly, month name", Channel.parse_id("nightly-2026-July-31-123c5d7"), d("nightly", 2026, 7, 31, "123c5d7")),
-		("reify", Channel.parse_id("reify-2026-11-03-1708298"), d("reify", 2026, 11, 3, "1708298")),
-		("reify, month name is no id (Q614 item 7)", Channel.parse_id("reify-2026-July-31-123c5d7"), Err(NotChannelId)),
-		("a name with -", Channel.parse_id("my-fork-2-2026-11-03-1708298"), d("my-fork-2", 2026, 11, 3, "1708298")),
-		("the name nightly-reify is reserved (Q614 item 4)", Channel.parse_id("nightly-reify-2026-11-03-1708298"), Err(NotChannelId)),
-		("the name git-fork is reserved", Channel.parse_id("git-fork-2026-11-03-1708298"), Err(NotChannelId)),
-		("the name gitfork is free", Channel.parse_id("gitfork-2026-11-03-1708298"), d("gitfork", 2026, 11, 3, "1708298")),
-		("the name my-nightly is free", Channel.parse_id("my-nightly-2026-11-03-1708298"), d("my-nightly", 2026, 11, 3, "1708298")),
-		("a name with a year", Channel.parse_id("a1-2026-2026-11-03-1708298"), d("a1-2026", 2026, 11, 3, "1708298")),
+		("nightly", Channel.parse_id("nightly-2026-10-09-258ab27"), d("nightly-", 2026, 10, 9, "258ab27")),
+		("nightly, month name", Channel.parse_id("nightly-2026-July-31-123c5d7"), d("nightly-", 2026, 7, 31, "123c5d7")),
+		("reify", Channel.parse_id("nightly-reify-2026-11-03-1708298"), d("nightly-reify-", 2026, 11, 3, "1708298")),
+		("reify, month name is no id (Q614 item 7)", Channel.parse_id("nightly-reify-2026-July-31-123c5d7"), Err(NotChannelId)),
+		("a prefix with 2 -", Channel.parse_id("my-fork-2-2026-11-03-1708298"), d("my-fork-2-", 2026, 11, 3, "1708298")),
+		("fork-", Channel.parse_id("fork-2026-11-30-abc1234"), d("fork-", 2026, 11, 30, "abc1234")),
+		("the old id form is a tag form", Channel.parse_id("reify-nightly-2026-11-30-dcc7c46"), d("reify-nightly-", 2026, 11, 30, "dcc7c46")),
+		("a reserved start: git-fork-", Channel.parse_id("git-fork-2026-11-03-1708298"), Err(NotChannelId)),
+		("gitfork- is free", Channel.parse_id("gitfork-2026-11-03-1708298"), d("gitfork-", 2026, 11, 3, "1708298")),
+		("my-nightly- is free", Channel.parse_id("my-nightly-2026-11-03-1708298"), d("my-nightly-", 2026, 11, 3, "1708298")),
+		("a prefix with a year", Channel.parse_id("a1-2026-2026-11-03-1708298"), d("a1-2026-", 2026, 11, 3, "1708298")),
+		("a prefix with . and _", Channel.parse_id("my_fork.v2-2026-11-03-1708298"), d("my_fork.v2-", 2026, 11, 3, "1708298")),
+		("a prefix of 2 characters", Channel.parse_id("a-2026-11-03-1708298"), d("a-", 2026, 11, 3, "1708298")),
+		("a prefix of 40 characters", Channel.parse_id("abcdefghijklmnopqrstuvwxyzabcdefghijklm-2026-11-03-1708298"), d("abcdefghijklmnopqrstuvwxyzabcdefghijklm-", 2026, 11, 3, "1708298")),
+		("a prefix of 41 characters", Channel.parse_id("abcdefghijklmnopqrstuvwxyzabcdefghijklmn-2026-11-03-1708298"), Err(NotChannelId)),
 		("a release", Channel.parse_id("0.1.0"), Err(NotChannelId)),
 		("a release with pre", Channel.parse_id("0.2.0-rc1"), Err(NotChannelId)),
 		("git", Channel.parse_id("git-dd03c09e"), Err(NotChannelId)),
 		("link", Channel.parse_id("link-dev"), Err(NotChannelId)),
 		("copy", Channel.parse_id("copy-fix-1"), Err(NotChannelId)),
 		("only a name", Channel.parse_id("reify"), Err(NotChannelId)),
-		("no sha", Channel.parse_id("reify-2026-11-03"), Err(NotChannelId)),
-		("short sha", Channel.parse_id("reify-2026-11-03-170829"), Err(NotChannelId)),
-		("sha not hex", Channel.parse_id("reify-2026-11-03-170829z"), Err(NotChannelId)),
-		("day of 1 digit", Channel.parse_id("reify-2026-11-3-1708298"), Err(NotChannelId)),
-		("year of 2 digits", Channel.parse_id("reify-26-11-03-1708298"), Err(NotChannelId)),
-		("month name in lower case", Channel.parse_id("reify-2026-july-31-123c5d7"), Err(NotChannelId)),
-		("extra part at the right", Channel.parse_id("reify-2026-11-03-1708298-safe"), Err(NotChannelId)),
-		("empty name", Channel.parse_id("-2026-11-03-1708298"), Err(NotChannelId)),
-		("name with upper case", Channel.parse_id("Reify-2026-11-03-1708298"), Err(NotChannelId)),
-		("name of 1 character", Channel.parse_id("a-2026-11-03-1708298"), Err(NotChannelId)),
-		("name with - at the end", Channel.parse_id("ab--2026-11-03-1708298"), Err(NotChannelId)),
-		("name of 25 characters", Channel.parse_id("abcdefghijklmnopqrstuvwxy-2026-11-03-1708298"), Err(NotChannelId)),
-		("reserved: stable", Channel.parse_id("stable-2026-11-03-1708298"), Err(NotChannelId)),
-		("reserved: git", Channel.parse_id("git-2026-11-03-1708298"), Err(NotChannelId)),
-		("reserved: zig", Channel.parse_id("zig-2026-11-03-1708298"), Err(NotChannelId)),
+		("no sha", Channel.parse_id("nightly-reify-2026-11-03"), Err(NotChannelId)),
+		("short sha", Channel.parse_id("nightly-reify-2026-11-03-170829"), Err(NotChannelId)),
+		("sha not hex", Channel.parse_id("nightly-reify-2026-11-03-170829z"), Err(NotChannelId)),
+		("day of 1 digit", Channel.parse_id("nightly-reify-2026-11-3-1708298"), Err(NotChannelId)),
+		("year of 2 digits", Channel.parse_id("nightly-reify-26-11-03-1708298"), Err(NotChannelId)),
+		("month name in lower case", Channel.parse_id("nightly-2026-july-31-123c5d7"), Err(NotChannelId)),
+		("extra part at the right", Channel.parse_id("nightly-reify-2026-11-03-1708298-safe"), Err(NotChannelId)),
+		("empty prefix", Channel.parse_id("-2026-11-03-1708298"), Err(NotChannelId)),
+		("no prefix", Channel.parse_id("2026-11-03-1708298"), Err(NotChannelId)),
+		("prefix with upper case", Channel.parse_id("Reify-2026-11-03-1708298"), Err(NotChannelId)),
+		("reserved start: stable-", Channel.parse_id("stable-2026-11-03-1708298"), Err(NotChannelId)),
+		("reserved start: git-", Channel.parse_id("git-2026-11-03-1708298"), Err(NotChannelId)),
+		("reserved start: zig-", Channel.parse_id("zig-2026-11-03-1708298"), Err(NotChannelId)),
 		("empty", Channel.parse_id(""), Err(NotChannelId)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
@@ -58,18 +64,18 @@ expect {
 	bad == []
 }
 
-# R-CH5: the id of a tag (Nightlies.id_of, tested in ChannelreleaseTest) parses back to the name of its channel. A name of 24 characters works.
+# R-CH5 (slice 305): the id of a tag is the tag (Nightlies.id_of, tested in ChannelreleaseTest), and it parses back to its tag-prefix.
 expect {
-	ids = ["nightly-2026-11-09-9e85de7", "reify-2026-11-03-1708298", "abcdefghijklmnopqrstuvwx-2026-11-03-1708298", "x0-2026-07-05-abcdef1"]
-	names = ids.map(|id| Channel.parse_id(id).map_ok(|p| p.name))
-	dbg names
-	names == [Ok("nightly"), Ok("reify"), Ok("abcdefghijklmnopqrstuvwx"), Ok("x0")]
+	ids = ["nightly-2026-11-09-9e85de7", "nightly-reify-2026-11-03-1708298", "abcdefghijklmnopqrstuvwx-2026-11-03-1708298", "x0-2026-07-05-abcdef1"]
+	prefixes = ids.map(|id| Channel.parse_id(id).map_ok(|p| p.prefix))
+	dbg prefixes
+	prefixes == [Ok("nightly-"), Ok("nightly-reify-"), Ok("abcdefghijklmnopqrstuvwx-"), Ok("x0-")]
 }
 
 # R-CH5: a user-channel id never parses as a nightly or a release id. `Pin.is_nightly` keeps the nightly form only (main guard: the 2 tag forms of a nightly are nightlies),
 # `Selector.parse` gives no nightly for it, `PinOrder.is_release` is false, `Pin.is_id` is not asked here (selection is slice 241).
 expect {
-	user = ["reify-2026-11-03-1708298", "my-fork-2-2026-11-03-1708298", "my-nightly-2026-11-03-1708298"]
+	user = ["nightly-reify-2026-11-03-1708298", "my-fork-2-2026-11-03-1708298", "my-nightly-2026-11-03-1708298"]
 	nightly = ["nightly-2026-10-09-258ab27", "nightly-2026-July-31-123c5d7"]
 	not_nightly = user.keep_if(|id| Pin.is_nightly(id) or Selector.parse(id, Bool.False) == Ok(Nightly(id)))
 	not_release = user.keep_if(|id| PinOrder.is_release(id))
@@ -83,16 +89,16 @@ expect {
 	rows = [
 		("nightly", Pin.counts_as_nightly("nightly-2026-10-09-258ab27"), Bool.True),
 		("nightly, month name", Pin.counts_as_nightly("nightly-2026-July-31-123c5d7"), Bool.True),
-		("reify", Pin.counts_as_nightly("reify-2026-11-03-1708298"), Bool.True),
-		("reify, month name is no id", Pin.counts_as_nightly("reify-2026-July-31-123c5d7"), Bool.False),
-		("nightly-reify is a reserved name", Pin.counts_as_nightly("nightly-reify-2026-11-03-1708298"), Bool.False),
+		("reify", Pin.counts_as_nightly("nightly-reify-2026-11-03-1708298"), Bool.True),
+		("reify, month name is no id", Pin.counts_as_nightly("nightly-reify-2026-July-31-123c5d7"), Bool.False),
+		("slice 305: git-fork- is a reserved start (a git build)", Pin.counts_as_nightly("git-fork-2026-11-03-1708298"), Bool.False),
 		("a release", Pin.counts_as_nightly("0.1.0"), Bool.False),
 		("git", Pin.counts_as_nightly("git-dd03c09e"), Bool.False),
 		("link", Pin.counts_as_nightly("link-dev"), Bool.False),
 		("copy", Pin.counts_as_nightly("copy-fix-1"), Bool.False),
 		("a name only", Pin.counts_as_nightly("reify"), Bool.False),
-		("a prefix", Pin.counts_as_nightly("reify-2026-11"), Bool.False),
-		("short sha", Pin.counts_as_nightly("reify-2026-11-03-170829"), Bool.False),
+		("a prefix", Pin.counts_as_nightly("nightly-reify-2026-11"), Bool.False),
+		("short sha", Pin.counts_as_nightly("nightly-reify-2026-11-03-170829"), Bool.False),
 		("reserved", Pin.counts_as_nightly("stable-2026-11-03-1708298"), Bool.False),
 		("empty", Pin.counts_as_nightly(""), Bool.False),
 	]
@@ -107,7 +113,7 @@ expect {
 	rows = [
 		("nightly", Manage.kind_of("nightly-2026-10-09-258ab27"), Nightly),
 		("nightly, month name", Manage.kind_of("nightly-2026-July-31-123c5d7"), Nightly),
-		("reify", Manage.kind_of("reify-2026-11-03-1708298"), Nightly),
+		("reify", Manage.kind_of("nightly-reify-2026-11-03-1708298"), Nightly),
 		("git-fork: reserved start, the prefix rule", Manage.kind_of("git-fork-2026-11-03-1708298"), Git),
 		("gitfork", Manage.kind_of("gitfork-2026-11-03-1708298"), Nightly),
 		("a release", Manage.kind_of("0.1.0"), Release),
@@ -125,9 +131,9 @@ expect {
 # old text (`nightlies`, `releases`, `git builds`). With no user channel the text is the old one (main guard).
 expect {
 	zigs = ["0.17.0"]
-	with_user = TalonRemove.describe_compilers({ ids: ["nightly-2026-10-09-258ab27", "reify-2026-11-03-1708298", "0.1.0", "git-dd03c09e", "link-dev", "copy-fix-1"], zigs })
-	only_user = TalonRemove.describe_compilers({ ids: ["reify-2026-11-03-1708298"], zigs: [] })
-	two_channels = TalonRemove.describe_compilers({ ids: ["reify-2026-11-03-1708298", "mine-2026-11-03-abcdef1"], zigs: [] })
+	with_user = TalonRemove.describe_compilers({ ids: ["nightly-2026-10-09-258ab27", "nightly-reify-2026-11-03-1708298", "0.1.0", "git-dd03c09e", "link-dev", "copy-fix-1"], zigs })
+	only_user = TalonRemove.describe_compilers({ ids: ["nightly-reify-2026-11-03-1708298"], zigs: [] })
+	two_channels = TalonRemove.describe_compilers({ ids: ["nightly-reify-2026-11-03-1708298", "mine-2026-11-03-abcdef1"], zigs: [] })
 	old = TalonRemove.describe_compilers({ ids: ["nightly-2026-10-09-258ab27", "nightly-2026-10-14-38a3029", "git-dd03c09e"], zigs })
 	dbg with_user
 	with_user == "2 nightlies, 1 release, 1 git build, 1 link, 1 copy, zig 0.17.0"
@@ -148,11 +154,12 @@ expect {
 		("nightly", Age.compiler_name_in({ tables, recorded: none }, "nightly-2026-10-09-258ab27"), Ok("roc-lang/nightlies")),
 		("nightly, month name", Age.compiler_name_in({ tables, recorded: none }, "nightly-2026-July-31-123c5d7"), Ok("roc-lang/nightlies")),
 		("nightly, no tables", Age.compiler_name_in({ tables: [], recorded: none }, "nightly-2026-10-09-258ab27"), Ok("roc-lang/nightlies")),
-		("reify", Age.compiler_name_in({ tables, recorded: none }, "reify-2026-11-03-1708298"), Ok("Karakatiza666/roc-reify-nightlies")),
-		("mine", Age.compiler_name_in({ tables, recorded: none }, "mine-2026-11-03-abcdef1"), Ok("someone/roc-builds")),
-		("a table wins over a record", Age.compiler_name_in({ tables, recorded: Ok("other/repo") }, "mine-2026-11-03-abcdef1"), Ok("someone/roc-builds")),
-		("no table, a record", Age.compiler_name_in({ tables: [], recorded: Ok("Karakatiza666/roc-reify-nightlies") }, "reify-2026-11-03-1708298"), Ok("Karakatiza666/roc-reify-nightlies")),
-		("no table, no record", Age.compiler_name_in({ tables: [], recorded: none }, "reify-2026-11-03-1708298"), Err(NoName)),
+		("reify", Age.compiler_name_in({ tables, recorded: none }, "nightly-reify-2026-11-03-1708298"), Ok("Karakatiza666/roc-reify-nightlies")),
+		("mine (slice 305: by the tag-prefix v-)", Age.compiler_name_in({ tables, recorded: none }, "v-2026-11-03-abcdef1"), Ok("someone/roc-builds")),
+		("a table wins over a record", Age.compiler_name_in({ tables, recorded: Ok("other/repo") }, "v-2026-11-03-abcdef1"), Ok("someone/roc-builds")),
+		("slice 305: the name in the id does not map", Age.compiler_name_in({ tables, recorded: none }, "mine-2026-11-03-abcdef1"), Err(NoName)),
+		("no table, a record", Age.compiler_name_in({ tables: [], recorded: Ok("Karakatiza666/roc-reify-nightlies") }, "nightly-reify-2026-11-03-1708298"), Ok("Karakatiza666/roc-reify-nightlies")),
+		("no table, no record", Age.compiler_name_in({ tables: [], recorded: none }, "nightly-reify-2026-11-03-1708298"), Err(NoName)),
 		("another channel's table is not used", Age.compiler_name_in({ tables, recorded: none }, "other-2026-11-03-1708298"), Err(NoName)),
 		("a release", Age.compiler_name_in({ tables, recorded: none }, "0.1.0"), Ok("roc-lang/roc")),
 		("a release, no tables", Age.compiler_name_in({ tables: [], recorded: Ok("x/y") }, "0.12.3"), Ok("roc-lang/roc")),

@@ -1,4 +1,5 @@
-tln: error[usage]: unknown compiler channel reify. Add it: tln roc channel add reify <URL>
+tln: error[usage]: unknown compiler channel for nightly-reify-2026-10-30-fedcba9: no channel table has the tag-prefix nightly-reify-. Add it: tln roc channel add <name> <URL> --tag-prefix nightly-reify-
+User-channel builds are now named by their release tag. If tln 0.0.4 or older wrote this id, install the build again with tln roc install <channel> and set the pin again.
 tln: error[input]: talon.toml uses compiler channel proj (github.com/acme/roc-proj).
 Run: tln roc channel add proj
 tln: error[usage]: unknown compiler channel mine. Add it: tln roc channel add mine <URL>

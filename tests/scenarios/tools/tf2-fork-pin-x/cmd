@@ -6,7 +6,7 @@ st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 D=$TALON_TEST_DIR
 X=$XDG_CACHE_HOME/roc/talon/x
 T=$HOME/.cache/roc/toolchains
-ID=reify-nightly-2026-11-30-dcc7c46
+ID=nightly-reify-2026-11-30-dcc7c46
 chmod +x $T/$ID/roc
 
 echo "-- 1: the build is installed (R-CH6, Q709): the tag is mapped to the channel and the fork build builds the app (R-T12). The app runs with the words after -- and its exit code is the exit code of tln (R-X4). The build has an entry in the x cache (R-X2)."

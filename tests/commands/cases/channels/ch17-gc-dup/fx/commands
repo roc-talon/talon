@@ -1,0 +1,5 @@
+# R-PD12 R-GC5 R-CH10 (slice 305, Design Q712 (J), Q715 (5)): config.toml has 2 tables with the tag-prefix nightly-reify- and 2 sources (reify: Karakatiza666/roc-reify-nightlies, reify2: acme/roc-reify2).
+# The projects p1 and p2 have no table, and both pin nightly-reify-2026-08-01-aaaaaaa in talon.toml. GC does not stop: it warns once for the conflict (not once for each project) and keeps the pinned build.
+# The rest is as ch17-gc-pin: fork-2026-08-02-bbbbbbb and nightly-2026-08-01-eeeeeee go.
+cache gc --dry-run
+cache gc

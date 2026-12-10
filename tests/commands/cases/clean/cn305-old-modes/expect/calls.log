@@ -1,0 +1,46 @@
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567/.talon.json $HOME/.cache/roc/toolchains/nightly-reify-2026-11-01-1111111/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/.talon.json
+read_files $HOME/.config/talon/config.toml
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567/.talon.json $HOME/.cache/roc/toolchains/nightly-reify-2026-11-01-1111111/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/.talon.json
+read_files $HOME/.config/talon/config.toml
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb
+lock $HOME/.cache/roc/talon/gc nowait: held
+delete $HOME/.cache/roc/talon/index
+unlock $HOME/.cache/roc/talon/gc
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567/.talon.json $HOME/.cache/roc/toolchains/nightly-reify-2026-11-01-1111111/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/.talon.json
+read_files $HOME/.config/talon/config.toml
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb
+args
+env_all
+env_all
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567/.talon.json $HOME/.cache/roc/toolchains/nightly-reify-2026-11-01-1111111/.talon.json $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb/.talon.json
+read_files $HOME/.config/talon/config.toml
+tree_info $HOME/.cache/roc/talon/index $HOME/.cache/roc/talon/x $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb
+lock $HOME/.cache/roc/talon/gc nowait: held
+delete $HOME/.cache/roc/toolchains/mine-2026-11-01-1234567 $HOME/.cache/roc/toolchains/reify-2026-11-02-bbbbbbb
+unlock $HOME/.cache/roc/talon/gc
+args
+env_all
+tty
+read_files $HOME/h2/.config/talon/config.toml
+env_all
+list_dirs $HOME/h2/.cache/roc/toolchains
+read_files $HOME/h2/.cache/roc/toolchains/mine-2026-11-01-1234567/.talon.json
+read_files $HOME/h2/.config/talon/config.toml
+tree_info $HOME/h2/.cache/roc/talon/index $HOME/h2/.cache/roc/talon/x $HOME/h2/.cache/roc/toolchains/mine-2026-11-01-1234567
+lock $HOME/h2/.cache/roc/talon/gc nowait: held
+delete $HOME/h2/.cache/roc/toolchains/mine-2026-11-01-1234567
+unlock $HOME/h2/.cache/roc/talon/gc

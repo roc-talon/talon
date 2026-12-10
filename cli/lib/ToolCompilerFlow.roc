@@ -89,8 +89,7 @@ ToolCompilerFlow :: [].{
 	## | --- | --- |
 	## | `Use(id)` | `Build(id)`: the build id is the compiler (and goes to `tools.json`, R-T5) |
 	## | `Missing(id)` | `ToolInstall.fork_missing(id)` (exit 13), with every flag and at a terminal (Q710 (2)): no other compiler is tried, no prompt, no download |
-	## | `NoTable(name)` | `Channel.unknown_name_text(name)` (exit 2, R-CH8) |
-	## | `TwoTables(names)` | `Channel.two_tables_text` (exit 2) |
+	## | `NoTable(prefix)` | `Channel.unknown_id_text` (exit 2, R-CH8; slice 305: an installed build with no table is `Use`) |
 	##
 	## `tool install`, `x`, `tool install --git` (through `choose!`), and `tool update` and `tool rebuild` (the plan of each tool) call it.
 	user_build! : Fx, { roots : Roots, env : List((Str, Str)), pin : Try(Str, [NoPin]) } => Try([Build(Str), Official], Fail)
@@ -106,8 +105,7 @@ ToolCompilerFlow :: [].{
 			match ToolInstall.compiler_for({ pin: x.pin, installed, config, project }) {
 				Use(id) => Ok(Build(id))
 				Missing(id) => Err(ToolInstall.fork_missing(id))
-				NoTable(name) => Err(Fail.new(Usage, Channel.unknown_name_text(name)))
-				TwoTables(names) => Err(Fail.new(Usage, Channel.two_tables_text({ tag: text, names })))
+				NoTable(prefix) => Err(Fail.new(Usage, Channel.unknown_id_text(text, prefix)))
 				NoPin => Ok(Official)
 			}
 		}

@@ -2,8 +2,8 @@
 +++ home/.cache/roc/talon/projects.json
 @@ -0,0 +1 @@
 +{"format":1,"projects":[{"path":"$PROJECT/app/main.roc","last_use":1796472000},{"path":"$PROJECT/bare/main.roc","last_use":1796472000},{"path":"$PROJECT/dflt/main.roc","last_use":1796472000},{"path":"$PROJECT/fork/main.roc","last_use":1796472000},{"path":"$PROJECT/old/main.roc","last_use":1796472000},{"path":"$PROJECT/pkg/main.roc","last_use":1796472000}]}
---- home/.cache/roc/toolchains/mine-2026-11-30-1234567/.last-use
-+++ home/.cache/roc/toolchains/mine-2026-11-30-1234567/.last-use
+--- home/.cache/roc/toolchains/fork-2026-11-30-1234567/.last-use
++++ home/.cache/roc/toolchains/fork-2026-11-30-1234567/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
 --- home/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
@@ -14,12 +14,12 @@
 +++ home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
---- home/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.last-use
-+++ home/.cache/roc/toolchains/reify-nightly-2026-11-24-5e1f0a2/.last-use
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
---- home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
-+++ home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
 --- project/app/main.roc
@@ -62,7 +62,7 @@
 +++ project/fork/talon.toml
 @@ -0,0 +1,7 @@
 +[toolchain]
-+roc = "=mine-2026-11-30-1234567"
++roc = "=fork-2026-11-30-1234567"
 +
 +[channels.mine]
 +shape = "github-release"
@@ -83,12 +83,12 @@
  tag-prefix = "nightly-reify-"
 -
 -[toolchain]
--roc = "=reify-nightly-2026-11-24-5e1f0a2"
+-roc = "=nightly-reify-2026-11-24-5e1f0a2"
 --- project/pkg/talon.toml
 +++ project/pkg/talon.toml
 @@ -0,0 +1,7 @@
 +[toolchain]
-+roc = "=reify-nightly-2026-11-30-dcc7c46"
++roc = "=nightly-reify-2026-11-30-dcc7c46"
 +
 +[channels.reify-nightly]
 +shape = "github-release"

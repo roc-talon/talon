@@ -115,7 +115,7 @@ expect {
 	run = |on, id, from| SafeRoc.held({ on, source: Config, host: "linux_x86_64", id, from })
 	text = |id| "${id} has no -safe build; it runs as it is (safe-roc = true)"
 	kept = |id| Ok({ id, mapped: Err(None), note: Ok(text(id)) })
-	user = "reify-2026-11-03-1708298"
+	user = "nightly-reify-2026-11-03-1708298"
 	rows = [
 		("link build, default", run(Bool.True, "link-mine", Default), kept("link-mine")),
 		("git build, default", run(Bool.True, "git-5a5a5a5a", Default), kept("git-5a5a5a5a")),

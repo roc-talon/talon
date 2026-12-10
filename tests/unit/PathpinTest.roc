@@ -10,19 +10,21 @@ PathpinTest :: [].{}
 #   `Channel.path_pin : { id : Str, config : List(E), project : List(E), kind : [App, Package, Platform] } -> [Header(Str), Key(Str), NotWritten]`
 #       (R-PH8: what a command writes for the held id of the `roc` on `PATH`, after `Channel.path_build`.
 #        `Header(text)`: the `roc:` entry of the header: a nightly or a release (any kind of file), or, in an app, the tag text (`Channel.header_tag`) of a build of a header-pinnable channel.
-#        `Key(id)`: the root `talon.toml` gets `[toolchain] roc = "=<id>"`: a build of a channel (found by the name prefix of the id in the tables of the project, then of config.toml) in a package
+#        `Key(id)`: the root `talon.toml` gets `[toolchain] roc = "=<id>"`: a build of a channel (found by the tag-prefix of the id in the tables of the project, then of config.toml; slice 305) in a package
 #        or a platform, and a build of a channel that is not header-pinnable in an app (R-CH6). `NotWritten`: no table (R-SO11), or a local id.)
 # Q709 rulings Q3 and Q4 (`upgrade roc` moves to the newest build; the lock commands write no pin) are checked by scenarios, not here.
 
 reify = { name: "reify-nightly", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 
-reify2 = { name: "reify2", source: "Karakatiza666/roc-reify2", tag_prefix: "nightly-reify-" }
+# Slice 305 (Design Q712 (B), (I)): reify2 has the key of reify (one tag-prefix, one source): one channel under 2 names. 2 tables with 2 sources are exit 19 at the table read (ChannelreadTest), so no row here has them.
+reify2 = { name: "reify2", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 
 mine = { name: "mine", source: "Karakatiza666/roc-mine", tag_prefix: "fork-" }
 
 tag = "nightly-reify-2026-11-30-dcc7c46"
 
-id = "reify-nightly-2026-11-30-dcc7c46"
+# Slice 305 (Design Q712 (A)): the id of the build is the tag.
+id = tag
 
 # R-PH8 R-CH6 R-CH14: what is written for the held id.
 expect {
@@ -31,7 +33,7 @@ expect {
 		("a release", Channel.path_pin({ id: "0.1.0", config: [reify], project: [], kind: App }), Header("0.1.0")),
 		("a fork build, an app", Channel.path_pin({ id, config: [reify], project: [], kind: App }), Header(tag)),
 		("a fork build, an app, other tables too", Channel.path_pin({ id, config: [mine, reify], project: [], kind: App }), Header(tag)),
-		("a fork build of reify2, an app", Channel.path_pin({ id: "reify2-2026-11-30-dcc7c46", config: [reify, reify2], project: [], kind: App }), Header(tag)),
+		("slice 305: one channel under 2 names in config.toml, an app", Channel.path_pin({ id, config: [reify, reify2], project: [], kind: App }), Header(tag)),
 		("a nightly, a package", Channel.path_pin({ id: "nightly-2026-10-14-38a3029", config: [], project: [], kind: Package }), Header("nightly-2026-10-14-38a3029")),
 		("a nightly, a platform", Channel.path_pin({ id: "nightly-2026-10-14-38a3029", config: [], project: [], kind: Platform }), Header("nightly-2026-10-14-38a3029")),
 	]
@@ -46,8 +48,8 @@ expect {
 	rows = [
 		("a fork build, a package", Channel.path_pin({ id, config: [reify], project: [], kind: Package }), Key(id)),
 		("a fork build, a platform", Channel.path_pin({ id, config: [reify], project: [], kind: Platform }), Key(id)),
-		("a build of a channel that is not header-pinnable, an app", Channel.path_pin({ id: "mine-2026-11-30-1234567", config: [mine], project: [], kind: App }), Key("mine-2026-11-30-1234567")),
-		("a build of a channel that is not header-pinnable, a package", Channel.path_pin({ id: "mine-2026-11-30-1234567", config: [mine], project: [], kind: Package }), Key("mine-2026-11-30-1234567")),
+		("a build of a channel that is not header-pinnable, an app", Channel.path_pin({ id: "fork-2026-11-30-1234567", config: [mine], project: [], kind: App }), Key("fork-2026-11-30-1234567")),
+		("a build of a channel that is not header-pinnable, a package", Channel.path_pin({ id: "fork-2026-11-30-1234567", config: [mine], project: [], kind: Package }), Key("fork-2026-11-30-1234567")),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad
@@ -60,7 +62,7 @@ expect {
 		("a table only in the project, an app", Channel.path_pin({ id, config: [], project: [reify], kind: App }), Header(tag)),
 		("a table only in the project, a package", Channel.path_pin({ id, config: [], project: [reify], kind: Package }), Key(id)),
 		("the project and config.toml, an app", Channel.path_pin({ id, config: [reify], project: [reify], kind: App }), Header(tag)),
-		("the project has the table, config.toml has 2 tables of the prefix", Channel.path_pin({ id, config: [reify, reify2], project: [reify], kind: App }), Header(tag)),
+		("the project has the table, config.toml has 2 tables of the key", Channel.path_pin({ id, config: [reify, reify2], project: [reify], kind: App }), Header(tag)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad
@@ -81,17 +83,17 @@ expect {
 }
 
 # R-SO10 R-SO11 (Design Q708, Q709 ruling Q2): `Channel.path_build` maps the tag that the `roc` on `PATH` reports. A fork tag is the build of the channel of its tag-prefix when the project has a
-# table of it, or, with no project table, when one table of `config.toml` has it. With no table, or with 2 tables in config.toml (and none in the project), it is a local build: no compiler.
+# table of it, or, with no project table, when a table of `config.toml` has it. With no table it is a local build: no compiler. Slice 305 (Design Q712): the id is the tag, and 2 tables of one key are one channel.
 # Any other id is as it is.
 expect {
 	rows = [
 		("a fork tag, one table", Channel.path_build({ id: tag, config: [reify], project: [] }), Ok(id)),
 		("a fork tag, one table among others", Channel.path_build({ id: tag, config: [mine, reify], project: [] }), Ok(id)),
 		("a fork tag, a table only in the project", Channel.path_build({ id: tag, config: [], project: [reify] }), Ok(id)),
-		("a fork tag, the project table first", Channel.path_build({ id: tag, config: [reify, reify2], project: [reify2] }), Ok("reify2-2026-11-30-dcc7c46")),
+		("a fork tag, the project table first", Channel.path_build({ id: tag, config: [reify, reify2], project: [reify2] }), Ok(tag)),
 		("a fork tag, no table", Channel.path_build({ id: tag, config: [], project: [] }), Err(NoCompiler)),
 		("a fork tag, a table of another prefix", Channel.path_build({ id: tag, config: [mine], project: [mine] }), Err(NoCompiler)),
-		("a fork tag, 2 tables in config.toml", Channel.path_build({ id: tag, config: [reify, reify2], project: [] }), Err(NoCompiler)),
+		("slice 305 (Q712 (I)): a fork tag, 2 tables of one key in config.toml: one channel", Channel.path_build({ id: tag, config: [reify, reify2], project: [] }), Ok(tag)),
 		("a nightly", Channel.path_build({ id: "nightly-2026-10-14-38a3029", config: [reify], project: [] }), Ok("nightly-2026-10-14-38a3029")),
 		("a release", Channel.path_build({ id: "0.1.0", config: [], project: [] }), Ok("0.1.0")),
 	]

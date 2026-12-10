@@ -3,23 +3,29 @@
 No errors found in 1ms for main.roc
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=p1 check
+nightly-reify-2026-11-30-dcc7c46 cwd=p1 check
 == R-CH6 (Design Q616): p2 pins R2 in the header, and only config.toml has the table. The proxy runs R2 and prints one warning on stderr (TW24 proposal).
 == $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=p2 check
-== R-CH6 R-CH8: p3 pins nightly-other-2026-11-30-dcc7c46. No table has the tag-prefix nightly-other-: exit 2, the unknown-channel text names other. No compiler runs.
+nightly-reify-2026-11-30-dcc7c46 cwd=p2 check
+== R-CH6 R-CH8: p3 pins nightly-other-2026-11-30-dcc7c46. No table has the tag-prefix nightly-other-, and the build is not installed: exit 2, the unknown-channel text names the tag-prefix (slice 305, TW24). No compiler runs.
 == $WORK/launch/roc check main.roc
 exit 2
 -- compiler runs
+== R-CH6 R-CH13 (Design Q712 (H)): p3 again, the build of its pin is installed and no table has its tag-prefix: the proxy runs it.
+== $WORK/launch/roc check main.roc
+No errors found in 1ms for main.roc
+exit 0
+-- compiler runs
+nightly-other-2026-11-30-dcc7c46 cwd=p3 check
 == R-SO17 R-CH14: p4 pins R2 in the header and =R1 in talon.toml: 2 different builds. No new rule: the proxy uses the header and runs R2.
 == $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=p4 check
+nightly-reify-2026-11-30-dcc7c46 cwd=p4 check
 == tln install --file p4/main.roc
 exit 10
 == tln install --frozen --file p4/main.roc
@@ -30,14 +36,18 @@ exit 14
 No errors found in 1ms for main.roc
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=p5 check
-== R-CH6: 2 tables of config.toml have the tag-prefix nightly-reify-, and p2 has no table: exit 2 (TW24 proposal). No compiler runs.
+nightly-reify-2026-11-30-dcc7c46 cwd=p5 check
+== R-CH10 (11): 2 tables of config.toml have the tag-prefix nightly-reify- and 2 sources, and p2 has no table: the proxy stops with exit 19 (Design Q712 (J), TW24 text). No compiler runs.
 == env XDG_CONFIG_HOME=$WORK/c2 $WORK/launch/roc check main.roc
-exit 2
+exit 19
 -- compiler runs
-== R-CH6: the same config.toml, but the table of p1 has the tag-prefix: the project table comes first. The proxy runs R2.
+== R-CH10 (11): the same config.toml, and the table of p1 has the tag-prefix: the table read stops anyway, exit 19. No compiler runs.
 == env XDG_CONFIG_HOME=$WORK/c2 $WORK/launch/roc check main.roc
+exit 19
+-- compiler runs
+== R-CH10 (11) (Design Q712 (I)): 2 tables of config.toml have the tag-prefix nightly-reify- and one source: one channel. p2 has no table: the proxy runs R2, and the warning names the first table (reify-nightly).
+== env XDG_CONFIG_HOME=$WORK/c3 $WORK/launch/roc check main.roc
 No errors found in 1ms for main.roc
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=p1 check
+nightly-reify-2026-11-30-dcc7c46 cwd=p2 check

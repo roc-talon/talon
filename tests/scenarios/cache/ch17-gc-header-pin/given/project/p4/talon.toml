@@ -1,0 +1,4 @@
+[channels.fb]
+shape = "github-release"
+source = "Karakatiza666/roc-fb"
+tag-prefix = "nightly-twin-"

@@ -329,7 +329,7 @@ Pin :: [].{
 			}
 			match (facts.req, facts.req_text) {
 				(Ok(req), Ok(text)) if !replaced and !Pin.admits({ req, id: facts.id, times: facts.times }) => match Channel.user_parts(facts.id) {
-					Ok(parts) => Err(Fail.new(NoTuple, "talon.toml has [toolchain] roc = \"${text}\", which does not take the user build ${facts.id}. Only an =<id> or >=<id> pin of channel ${parts.name} does. Change [toolchain] roc first."))
+					Ok(parts) => Err(Fail.new(NoTuple, "talon.toml has [toolchain] roc = \"${text}\", which does not take the user build ${facts.id}. Only an =<id> or >=<id> pin of channel ${Channel.loose_name(parts.prefix)} does. Change [toolchain] roc first."))
 					Err(_) => Err(Fail.new(NoTuple, "tln roc use ${facts.id}: it is outside [toolchain] roc (${text}). Use a compiler in the range, or change [toolchain] roc. ${keep}"))
 				}
 				_ => Ok({})

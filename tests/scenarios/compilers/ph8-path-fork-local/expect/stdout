@@ -5,13 +5,13 @@ error kind: network
 == env XDG_CONFIG_HOME=$WORK/c0 tln upgrade roc --file app/main.roc
 exit 15
 error kind: network
-== R-SO11 (Design Q708): 2 tables
+== R-CH10 (11) (Design Q712 (B)): 2 tables with one tag-prefix and 2 sources: the table read stops with exit 19 (slice 305; before, R-SO11 made the PATH roc a local build)
 == env XDG_CONFIG_HOME=$WORK/c2 tln roc use nightly-2026-10-14-38a3029 --file app/main.roc
-exit 15
-error kind: network
+exit 19
+error kind: input
 == env XDG_CONFIG_HOME=$WORK/c2 tln upgrade roc --file app/main.roc
-exit 15
-error kind: network
+exit 19
+error kind: input
 == calls of the PATH roc
 version
 == app/main.roc

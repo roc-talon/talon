@@ -1,4 +1,6 @@
-# Q617-2: an installed id of another source and --offline: exit 19 (the conflict comes before --offline)
+# Q617-2, slice 305 (Design Q712 ruling of TalonRegistry, R-CH12): --tag-prefix is given, an installed build with that tag-prefix records another source, and --offline: exit 19 (the conflict comes before --offline)
+roc channel add reify https://github.com/Karakatiza666/roc-reify-nightlies --tag-prefix nightly-reify- --offline
+# Slice 305 (Design Q712, R-CH12): the same with no --tag-prefix. The tag-prefix comes from the release list, so the conflict check runs after the list read: --offline stops first, exit 15
 roc channel add reify https://github.com/Karakatiza666/roc-reify-nightlies --offline
 # Q617-2: the table is in config.toml with another source, an installed id of a third source, and --offline: exit 2 (the existing table comes before the conflict)
 roc channel add mine https://github.com/other/mine --offline

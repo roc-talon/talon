@@ -8,24 +8,26 @@ ToolforkTest :: [].{}
 # An installed build is the compiler. A build that is not installed is refused with the existing not-installed text. Talon never downloads a user-channel build for a tool.
 # New names for the code agent (a proposal; until they exist this file does not compile: red on purpose). E = { name : Str, source : Str, tag_prefix : Str } (`Channel.Entry`). `installed` is `Launch.toolchains_all!` (the official ids and the user builds).
 #   `ToolInstall.compiler_for : { pin : Try(Str, [NoPin]), installed : List(Str), config : List(E), project : List(E) } -> [NoPin, Use(Str), Missing(Str), NoTable(Str), TwoTables(List(Str)), ..]`
-#       (as `ToolInstall.compiler`; for a fork tag the id in `Use` and in `Missing` is the id of the build, `Channel.header_channel(..).id`, not the tag text. `NoTable(<name>)` and `TwoTables(<names>)` are the results of `Channel.header_channel`: exit 2 with the unknown-channel text and the two-tables text (Design Q710 (1), R-CH6, R-CH8). `tool update` calls `compiler_for` for the pin of each job, so it gets the same exit 2.)
+#       (as `ToolInstall.compiler`; for a fork tag the id in `Use` and in `Missing` is the id of the build, which is the tag text (slice 305, Design Q712). `NoTable(<name>)` and `TwoTables(<names>)` are the results of `Channel.header_channel`: exit 2 with the unknown-channel text and the two-tables text (Design Q710 (1), R-CH6, R-CH8). `tool update` calls `compiler_for` for the pin of each job, so it gets the same exit 2.)
 #   `ToolInstall.fork_missing : Str -> Fail`   (see the test below)
 #   `ToolUpdate.downloads_for : { pins : List(Str), installed : List(Str), config : List(E), project : List(E) } -> { downloads : List(Str), missing : List(Str) }`
 #       (`downloads` is `ToolUpdate.downloads` of the pins that are not fork tags. `missing` are the build ids of the fork-tag pins that are not installed, in the order of `pins`, with no repeat: the command stops for them with the not-installed text, and never downloads them.)
 
 reify = { name: "reify-nightly", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 
-reify2 = { name: "reify2", source: "Karakatiza666/roc-reify2", tag_prefix: "nightly-reify-" }
+# Slice 305 (Design Q712 (B), (I)): reify2 has the key of reify (one tag-prefix, one source): one channel under 2 names.
+reify2 = { name: "reify2", source: "Karakatiza666/roc-reify-nightlies", tag_prefix: "nightly-reify-" }
 
 other = { name: "other", source: "acme/roc-other", tag_prefix: "nightly-other-" }
 
 tag = "nightly-reify-2026-11-30-dcc7c46"
 
-id = "reify-nightly-2026-11-30-dcc7c46"
+# Slice 305 (Design Q712 (A)): the build id is the tag.
+id = tag
 
 tag2 = "nightly-reify-2026-12-01-aaaaaaa"
 
-id2 = "reify-nightly-2026-12-01-aaaaaaa"
+id2 = tag2
 
 official = "nightly-2026-10-14-38a3029"
 
@@ -40,10 +42,12 @@ expect {
 		("not installed, an empty store", compiler(Ok(tag), [], [reify], []), Missing(id)),
 		("another build of the channel is installed: not the pin", compiler(Ok(tag), [id2], [reify], []), Missing(id)),
 		("the other build is the pin", compiler(Ok(tag2), [id, id2], [reify], []), Use(id2)),
-		# Design Q710 (1), R-CH6, R-CH8: no table with the tag-prefix, or 2 tables of config.toml and none in the project: the result of `Channel.header_channel`.
-		("no table", compiler(Ok(tag), [id], [], []), NoTable("reify")),
-		("no table with that tag-prefix", compiler(Ok(tag), [id], [other], [other]), NoTable("reify")),
-		("2 tables in config.toml", compiler(Ok(tag), [id], [reify, reify2], []), TwoTables(["reify-nightly", "reify2"])),
+		# Design Q710 (1), R-CH6, R-CH8: no table with the tag-prefix and the build is not installed: exit 2 (slice 305: `NoTable(<tag-prefix>)`). Design Q715 (3), which replaces Q710 (1) for this case (R-CH6): an installed build with no table is used (Q712 (H)).
+		("no table, not installed", compiler(Ok(tag), [official], [], []), NoTable("nightly-reify-")),
+		("no table with that tag-prefix, not installed", compiler(Ok(tag), [], [other], [other]), NoTable("nightly-reify-")),
+		("slice 305, Q715 (3): no table, installed: the build", compiler(Ok(tag), [id, official], [], []), Use(id)),
+		("slice 305, Q715 (3): no table with that tag-prefix, installed: the build", compiler(Ok(tag), [id], [other], [other]), Use(id)),
+		("slice 305 (Q712 (I)): 2 tables of one key in config.toml: one channel", compiler(Ok(tag), [id], [reify, reify2], []), Use(id)),
 		("2 tables in config.toml, one in the project: the project first", compiler(Ok(tag), [id], [reify, reify2], [reify]), Use(id)),
 		# The old forms do not change: an official pin is `Use` or `Missing` with its own id, no pin is `NoPin`.
 		("official pin installed", compiler(Ok(official), [official, id], [reify], []), Use(official)),
@@ -55,7 +59,7 @@ expect {
 	bad == []
 }
 
-# R-T16 R-DL1 R-NI8 (Q709): the stop for a fork build that is not installed. `ToolInstall.want` cannot give it: `Pin.has_source` is true for a user id such as `reify-nightly-2026-11-30-dcc7c46`, so `want` gives `Install` for `--yes` and
+# R-T16 R-DL1 R-NI8 (Q709): the stop for a fork build that is not installed. `ToolInstall.want` cannot give it: `Pin.has_source` is true for a user id such as `nightly-reify-2026-11-30-dcc7c46`, so `want` gives `Install` for `--yes` and
 # `TALON_AUTO_INSTALL=yes`, and the stop "Pass --roc pinned or --yes" for no answer. A fork build is never downloaded, so the flow must not call `want` with it. The new `ToolInstall.fork_missing : Str -> Fail` (the id of the build)
 # is the text of the `Refuse` row of `want`, kind `Consent` (exit 13): `the compiler <id> is not installed. Run: tln roc install <id>.` (the existing not-installed text; the id is the build id, a TW24 proposal).
 expect {
@@ -81,7 +85,7 @@ expect {
 	bad == []
 }
 
-# R-CH6 (control): the mapping that the code uses is `Channel.header_channel` (slice 301). The id for the tag is `<channel name>-<date>-<sha>` (R-CH9, the id of the build in the store).
+# R-CH6 (control): the mapping that the code uses is `Channel.header_channel` (slice 301). Slice 305 (Design Q712 (A)): the id for the tag is the tag (the id of the build in the store).
 expect {
 	found = match Channel.header_channel({ tag, config: [reify], project: [] }) {
 		Found(f) => f.id

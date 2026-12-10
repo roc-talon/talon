@@ -3,7 +3,7 @@
 ran: acme/fork 1.0.0 args: a
 exit 3
 x: 1 entries
-reify-nightly-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2 build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/fork --no-cache
+nightly-reify-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/88gXugAX7AmaWnMsdTvDZwraUpJbAmejpFJuyMzcujv2 build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/fork --no-cache
 -- 2: the build is not installed (the store dir is moved away): the existing not-installed text with the build id (a TW24 proposal), exit 13. Nothing is built, nothing is run, nothing is downloaded (Q709). The x cache has no new entry.
 == tln x acme/fork@1.0.1 -- b
 exit 13

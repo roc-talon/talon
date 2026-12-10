@@ -6,8 +6,8 @@
 +++ home/.cache/roc/toolchains/nightly-2026-10-09-258ab27/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
---- home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
-+++ home/.cache/roc/toolchains/reify-nightly-2026-11-30-dcc7c46/.last-use
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
 @@ -0,0 +1 @@
 +2026-12-05T12:00:00Z
 --- project/ws1/apps/a/main.roc
@@ -41,7 +41,7 @@
  members = ["apps/a/main.roc", "libs/l/main.roc"]
 +
 +[toolchain]
-+roc = "=reify-nightly-2026-11-30-dcc7c46"
++roc = "=nightly-reify-2026-11-30-dcc7c46"
 +
 +[channels.reify-nightly]
 +shape = "github-release"

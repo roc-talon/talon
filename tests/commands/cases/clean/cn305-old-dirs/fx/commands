@@ -1,0 +1,11 @@
+# R-CH17 R-GC5 (slice 305, Design Q712 (F), (G)): the store has the default O (nightly-2026-10-14-38a3029), the build U of the channel reify-nightly (nightly-reify-2026-11-30-dcc7c46, the dir name is its tag),
+# and 2 old dirs of tln 0.0.4: reify-nightly-2026-11-24-5e1f0a2 (the record names the tag nightly-reify-2026-11-24-5e1f0a2) and reify-2026-11-20-aaaaaaa (the record names nightly-reify-2026-11-20-aaaaaaa).
+# Their names are not the tags of their records, so they are unknown forms, also with the table of the tag-prefix reify-nightly- absent and nightly-reify- present.
+# Run 1 (R-GC5): `roc list` does not list the old dirs. U is listed.
+roc list
+# Run 2 (R-CH17, R-GC14, TW24): a dry run lists the index (R-GC12) and the 2 old dirs with their sizes, also with no --all. Nothing is removed. No prompt.
+cache clean --dry-run
+# Run 3 (R-CH17, R-NI7, R-NR2): in a terminal the prompt counts the old dirs and their size. The answer n: nothing is removed.
+env:CI=false cache clean
+# Run 4 (R-CH17, R-NI7): the answer Enter is the default Yes: the index and the 2 old dirs are removed under the lock talon/gc. O and U stay.
+env:CI=false cache clean

@@ -117,8 +117,8 @@ expect {
 		("link build, default", run(sel("link-mine", Default, Installed)), kept("link-mine", Default, Installed)),
 		("copy build, default", run(sel("copy-mine", Default, Installed)), kept("copy-mine", Default, Installed)),
 		("git build, default", run(sel("git-abc12345", Default, Installed)), kept("git-abc12345", Default, Installed)),
-		("user-channel build, pin", run(sel("reify-2026-11-03-1708298", Pin, Installed)), kept("reify-2026-11-03-1708298", Pin, Installed)),
-		("user-channel build, default, not installed", run(sel("reify-2026-11-03-1708298", Default, Missing)), kept("reify-2026-11-03-1708298", Default, Missing)),
+		("user-channel build, pin", run(sel("nightly-reify-2026-11-03-1708298", Pin, Installed)), kept("nightly-reify-2026-11-03-1708298", Pin, Installed)),
+		("user-channel build, default, not installed", run(sel("nightly-reify-2026-11-03-1708298", Default, Missing)), kept("nightly-reify-2026-11-03-1708298", Default, Missing)),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

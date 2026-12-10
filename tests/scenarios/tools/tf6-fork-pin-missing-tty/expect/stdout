@@ -1,14 +1,14 @@
 -- 1: tool install.
 == tln tool install acme/fork@1.0.0
-tln: error[consent]: the compiler reify-nightly-2026-11-30-dcc7c46 is not installed. Run: tln roc install reify-nightly-2026-11-30-dcc7c46.
+tln: error[consent]: the compiler nightly-reify-2026-11-30-dcc7c46 is not installed. Run: tln roc install nightly-reify-2026-11-30-dcc7c46.
 exit 13
 -- 2: x.
 == tln x acme/fork@1.0.0 -- a
-tln: error[consent]: the compiler reify-nightly-2026-11-30-dcc7c46 is not installed. Run: tln roc install reify-nightly-2026-11-30-dcc7c46.
+tln: error[consent]: the compiler nightly-reify-2026-11-30-dcc7c46 is not installed. Run: tln roc install nightly-reify-2026-11-30-dcc7c46.
 exit 13
 -- 3: --roc installed asks for the installed compilers, and Q710 (2) says that Talon tries none for a fork tag.
 == tln tool install acme/fork@1.0.0 --roc installed
-tln: error[consent]: the compiler reify-nightly-2026-11-30-dcc7c46 is not installed. Run: tln roc install reify-nightly-2026-11-30-dcc7c46.
+tln: error[consent]: the compiler nightly-reify-2026-11-30-dcc7c46 is not installed. Run: tln roc install nightly-reify-2026-11-30-dcc7c46.
 exit 13
 compiler calls: 0
 cannot access '$HOME/.local/bin': No such file or directory

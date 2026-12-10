@@ -1,1 +1,3 @@
 R-CH15 R-CH8 R-CH11 R-RU3 R-EC2 R-EC19 (slice 243, Design Q619 U3 and U4): the stops of `tln roc update`: run 1, no name and a user default whose channel has no table in either file (exit 2); run 2, a table in the project talon.toml only (exit 19, `Run: tln roc channel add proj`); run 3, a name with no table (exit 2). The calls.log is the start of ch15-update, then the project search of ch11-project-only (a guess for update: listed in the slice file). No file changes.
+
+R-CH17 R-CH8 (Design Q715 (4), slice 305): an unknown compiler id read from default-roc or [toolchain] roc gets the hint line of an old 0.0.4 id (TW24 proposal). An id from the command line has no such hint.

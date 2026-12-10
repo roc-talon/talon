@@ -347,7 +347,16 @@ Base :: [].{
 				said = Channel.trust_text(table)
 				return Err(Fail.new(Input, "${said.message}\n${said.hint}"))
 			}
-			NoTable(name) => return Err(Fail.new(Usage, Channel.unknown_name_text(name)))
+			# Slice 305 (R-CH8, R-CH17 (3), Design Q715 (4)): the R-CH8 text of the id, and the hint of an old id of tln 0.0.4.
+			NoTable(prefix) => {
+				id = match Channel.user_range(run.text) {
+					Ok(Exactly(a)) => a
+					Ok(AtLeast(a)) => a
+					Err(_) => run.text
+				}
+				said = Channel.unknown_pin_text(id) ?? { message: Channel.unknown_id_text(id, prefix), hint: Channel.old_id_hint }
+				return Err(Fail.new(Usage, "${said.message}\n${said.hint}"))
+			}
 		}
 		Ok({})
 	}
@@ -359,17 +368,16 @@ Base :: [].{
 	## | No pin, or a pin that is not a fork pin | `Ok({ pin, warning: Err(None) })`, the pin as it is |
 	## | A project table has the tag-prefix | the id. A build that is not installed and whose channel has no table in `config.toml`: exit 19, the trust stop (R-CH11) |
 	## | Only `config.toml` has the table | the id, and the warning of Design Q616 (`file` is the name of the project file) |
-	## | No table | exit 2, the unknown-channel text (R-CH8) |
-	## | 2 tables of `config.toml`, none in the project | exit 2 (`Channel.two_tables_text`) |
+	## | No table, the build is installed | the id, no warning (slice 305, Design Q712 (H)) |
+	## | No table, the build is not installed | exit 2, the unknown-channel text of the id (R-CH8) |
 	header_pin : { pin : Try(Str, [NoPin]), file : Str, config : List(Channel.Entry), project : List(Channel.Entry), installed : List(Str) } -> Try({ pin : Try(Str, [NoPin]), warning : Try(Str, [None]) }, Fail)
 	header_pin = |run| match run.pin {
 		Err(NoPin) => Ok({ pin: run.pin, warning: Err(None) })
 		Ok(tag) => match Channel.header_channel({ tag, config: run.config, project: run.project }) {
 			NotFork => Ok({ pin: run.pin, warning: Err(None) })
-			NoTable(name) => Err(Fail.new(Usage, Channel.unknown_name_text(name)))
-			TwoTables(names) => Err(Fail.new(Usage, Channel.two_tables_text({ tag, names })))
+			NoTable(prefix) => if (run.installed.contains(tag)) Ok({ pin: run.pin, warning: Err(None) }) else Err(Fail.new(Usage, Channel.unknown_id_text(tag, prefix)))
 			Found(found) => {
-				trusted = run.config.any(|t| t.name == found.table.name) or run.installed.contains(found.id)
+				trusted = trusted_table(run.config, found.table) or run.installed.contains(found.id)
 				if !trusted {
 					said = Channel.trust_text(found.table)
 					Err(Fail.new(Input, "${said.message}\n${said.hint}"))
@@ -387,7 +395,7 @@ Base :: [].{
 	untrusted_pin : { pin : Try(Str, [NoPin]), config : List(Channel.Entry), project : List(Channel.Entry), installed : List(Str) } -> Try(Str, [None])
 	untrusted_pin = |run| match run.pin {
 		Ok(tag) => match Channel.header_channel({ tag, config: run.config, project: run.project }) {
-			Found(found) if !(run.config.any(|t| t.name == found.table.name) or run.installed.contains(found.id)) => Ok(found.id)
+			Found(found) if !(trusted_table(run.config, found.table) or run.installed.contains(found.id)) => Ok(found.id)
 			_ => Err(None)
 		}
 		Err(NoPin) => Err(None)
@@ -557,3 +565,7 @@ read_version = |read, versions| match versions {
 	}
 	_ => Ok(Err(None))
 }
+
+# Slice 305 (Design Q712 (B)): a table is trusted when `config.toml` has a table of its key (tag-prefix, source).
+trusted_table : List(Channel.Entry), Channel.Entry -> Bool
+trusted_table = |config, table| config.any(|t| t.tag_prefix == table.tag_prefix and t.source == table.source)

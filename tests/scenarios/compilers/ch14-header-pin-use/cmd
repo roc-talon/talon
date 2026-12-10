@@ -1,6 +1,6 @@
 # R-CH14 R-CH6 R-R4 R-PD19 R-PD18 R-H1 R-RP1 R-CS1 (slice 301, Design Q708 items 1, 2, 4): `tln roc use` with a build of a user channel, with the real Fx.
-# HOME has 5 compilers in the store: O (nightly-2026-10-09-258ab27, the default), N (nightly-2026-10-14-38a3029), R1 (reify-nightly-2026-11-24-5e1f0a2),
-# R2 (reify-nightly-2026-11-30-dcc7c46) and M (mine-2026-11-30-1234567). config.toml has the tables of reify-nightly (tag-prefix nightly-reify-: header-pinnable)
+# HOME has 5 compilers in the store: O (nightly-2026-10-09-258ab27, the default), N (nightly-2026-10-14-38a3029), R1 (nightly-reify-2026-11-24-5e1f0a2),
+# R2 (nightly-reify-2026-11-30-dcc7c46) and M (fork-2026-11-30-1234567). config.toml has the tables of reify-nightly (tag-prefix nightly-reify-: header-pinnable)
 # and mine (tag-prefix fork-: not header-pinnable). Each fake compiler passes check and build. No download and no list request (no given/http).
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 show() {
@@ -11,7 +11,7 @@ show() {
 
 # R-CH6 R-CH14: an app with a header-pinnable channel. The header roc: entry gets the tag text nightly-reify-2026-11-30-dcc7c46 (not the id), and talon.toml gets
 # the table [channels.reify-nightly] and no [toolchain] roc key. The output lines are a TW24 proposal.
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file app/main.roc
 show
 echo "== app/main.roc"; head -1 app/main.roc
 echo "== app/talon.toml"; cat app/talon.toml
@@ -24,26 +24,26 @@ echo "== app/talon.toml"; cat app/talon.toml
 
 # R-CH14 (Design Q708 item 2): an old project. Its talon.toml pins [toolchain] roc = "=R1", and it still works: the baseline check runs on R1. The command moves the pin
 # to the header, removes the key, and removes [toolchain] because it is empty. The table stays.
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file old/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file old/main.roc
 show
 echo "== old/main.roc"; head -1 old/main.roc
 echo "== old/talon.toml"; cat old/talon.toml
 
 # R-CH6 R-CH14: the channel mine is not header-pinnable (tag-prefix fork-). The pin goes in talon.toml as before the slice, and main.roc does not change.
-st tln roc use mine-2026-11-30-1234567 --file fork/main.roc
+st tln roc use fork-2026-11-30-1234567 --file fork/main.roc
 show
 echo "== fork/main.roc"; head -1 fork/main.roc
 echo "== fork/talon.toml"; cat fork/talon.toml
 
 # R-CH6 R-CH14 (Design Q708 item 4): a package project keeps the pin in talon.toml, also for a header-pinnable channel. main.roc does not change.
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file pkg/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file pkg/main.roc
 show
 echo "== pkg/main.roc"; head -1 pkg/main.roc
 echo "== pkg/talon.toml"; cat pkg/talon.toml
 
 # R-PD19 R-PD18 R-CH14: a default app (no header, a top-level main!). The command writes the header pin, so it first adds the line app [main!] {} and one
 # empty line (slice 299). It creates talon.toml with only the table.
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file dflt/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file dflt/main.roc
 show
 echo "== dflt/main.roc"; head -1 dflt/main.roc
 echo "== dflt/talon.toml"; cat dflt/talon.toml

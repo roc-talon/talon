@@ -7,8 +7,8 @@ $PROJECT/app/main.roc
 resolved at 2026-12-05T12:00:00Z, <n> probes
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> build
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> build
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> check
 -- roc on PATH
 version: 1
 check: 1
@@ -21,11 +21,11 @@ app [main!] { roc: "nightly-reify-2026-11-30-dcc7c46" }
 == tln upgrade roc --file pkg/main.roc
 check: passed
 $PROJECT/pkg/talon.toml
-  + [toolchain] roc: =reify-nightly-2026-11-30-dcc7c46
+  + [toolchain] roc: =nightly-reify-2026-11-30-dcc7c46
 resolved at 2026-12-05T12:00:00Z, <n> probes
 exit 0
 -- compiler runs
-reify-nightly-2026-11-30-dcc7c46 cwd=<copy> check
+nightly-reify-2026-11-30-dcc7c46 cwd=<copy> check
 -- roc on PATH
 version: 0
 check: 1
@@ -33,4 +33,4 @@ build: 0
 == pkg/main.roc
 package [Lib] {}
 == pkg/talon.toml
-roc = "=reify-nightly-2026-11-30-dcc7c46"
+roc = "=nightly-reify-2026-11-30-dcc7c46"

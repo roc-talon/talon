@@ -7,7 +7,6 @@ import BotTest
 import ChanneladdTest
 import ChannelTest
 import ChannelfileTest
-import ChannelidTest
 import ChannelinstallTest
 import ChannelreleaseTest
 import ChanneldefaultTest

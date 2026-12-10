@@ -12,7 +12,12 @@ exit 0
 == tln tool update forku
 exit 2
 "version":"1.0.0"
--- 5: 2 tables of config.toml have the tag-prefix nightly-reify- and there is no project table: exit 2 (R-CH6).
+-- 5: 2 tables of config.toml have the tag-prefix nightly-reify- and 2 sources: the table read stops with exit 19 (R-CH10 (11), Design Q712 (B)).
 == env XDG_CONFIG_HOME=$WORK/c2 tln tool install acme/fork@1.0.1
-exit 2
-builds: 1
+exit 19
+-- 6: (slice 305, Design Q715 (3), R-CH6) the build nightly-reify-2026-11-30-dcc7c46 is installed now, and still no table has its tag-prefix: tool install uses the build (Design Q712 (H)), no warning. Exit 2 is only for a build that is not installed.
+== tln tool install acme/fork@1.0.2
+installed fork 1.0.2 (acme/fork)
+exit 0
+nightly-reify-2026-11-30-dcc7c46
+builds: 2

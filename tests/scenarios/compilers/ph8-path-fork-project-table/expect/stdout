@@ -1,4 +1,4 @@
-== tln roc use reify-nightly-2026-11-30-dcc7c46 --file app/main.roc
+== tln roc use nightly-reify-2026-11-30-dcc7c46 --file app/main.roc
 check: passed
 build: passed
 $PROJECT/app/main.roc

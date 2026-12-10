@@ -1,0 +1,1 @@
+R-PD12 R-GC5 R-CH10 (slice 305, Design Q712 (J), Q715 (5)): a 2-source conflict that is only in config.toml gives one GC warning for each conflict, not one for each project; GC keeps the pinned build and goes on. The warning text is a TW24 proposal. The calls of p2 are the calls of p1 (a guess, TW18).

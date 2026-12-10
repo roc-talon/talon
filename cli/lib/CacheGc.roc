@@ -98,7 +98,8 @@ gc_flow! = |fx, plan, flag| {
 # Steps 4 to 11, in the GC lock. All reads come first: a failure there ends the run with nothing removed (D7).
 work! : Fx, Roots, Clocks, Gc.Plan, { flag : Try(Str, [Unset]), env : Try(Str, [Unset]), home : Str } => Try(Gc.Done, Fail)
 work! = |fx, roots, clocks, plan, registry| {
-	config = RocInstall.read_config!(fx, roots)?
+	# Slice 305 (Design Q712 (J), Q715 (5)): a tag-prefix with 2 sources in `config.toml` is a warning, and GC goes on.
+	config = RocInstall.read_config_gc!(fx, roots)?
 	# R-GC15, Design Q611: the registry of the run, in the R-RG1 order. A bad value stops GC before any listing.
 	current = IndexQuery.setting({ flag: registry.flag, env: registry.env, config: config.registry })?
 	age = Gc.age(config.gc_age)
@@ -118,7 +119,8 @@ work! = |fx, roots, clocks, plan, registry| {
 	pinned = toml_pins!(fx, registry.home, known.live).concat(header_pins!(fx, registry.home, known.live, config.channels))
 	paths = ids.join_map(|id| [Roots.item(roots, ToolchainMeta(id)), Roots.item(roots, ToolchainLastUse(id))])
 	reads = if (ids.is_empty()) [] else fx.read_files!(paths)
-	found = Manage.found_of(ids, reads)
+	# Slice 305 (R-CH17, R-GC5, Design Q712 (G)): GC never lists or removes an old compiler dir of tln 0.0.4 or older (`tln cache clean` asks for it).
+	found = Manage.current_dirs(Manage.found_of(ids, reads), config.channels)
 	rows = Manage.rows({ found, default: config.default_roc })
 	choices = Gc.toolchains({ rows, projects: known.live, now: clocks.now, age, pinned, default: config.default_roc })
 	zig_ids = match listed {

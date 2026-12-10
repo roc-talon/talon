@@ -6,9 +6,9 @@ exit 0
 == tln tool update forku
 updated forku 1.0.0 to 1.2.0 (acme/forku)
 exit 0
-{"format":1,"tools":{"forku":{"name":"acme/forku","source":{"kind":"release","version":"1.2.0","url":"https://github.com/acme/forku/releases/download/1.2.0/GLQjd6V7ctAEgzvfYMUw4nBednUTMX44MbiUmwAt67Vu.tar.zst"},"build":{"hashes":[],"nightly":"reify-nightly-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"a5a168735a0c03ae946a433670b20d890dd1c3dab9e30e4cfe0c9ca67e0ddbcc","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"forku":"a5a168735a0c03ae946a433670b20d890dd1c3dab9e30e4cfe0c9ca67e0ddbcc"}}}}
+{"format":1,"tools":{"forku":{"name":"acme/forku","source":{"kind":"release","version":"1.2.0","url":"https://github.com/acme/forku/releases/download/1.2.0/GLQjd6V7ctAEgzvfYMUw4nBednUTMX44MbiUmwAt67Vu.tar.zst"},"build":{"hashes":[],"nightly":"nightly-reify-2026-11-30-dcc7c46","target":"x64musl"},"sha256":"a5a168735a0c03ae946a433670b20d890dd1c3dab9e30e4cfe0c9ca67e0ddbcc","libs":[],"installed_at":"2026-12-05T12:00:00Z","bin":{"forku":"a5a168735a0c03ae946a433670b20d890dd1c3dab9e30e4cfe0c9ca67e0ddbcc"}}}}
 nightly-2026-10-14-38a3029 $HOME/.cache/roc/packages/J3fiFGeUCN5tTnT47FvbLLRgpEe3v25AxbcPpoRM5HTV build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/forku --no-cache
-reify-nightly-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/GLQjd6V7ctAEgzvfYMUw4nBednUTMX44MbiUmwAt67Vu build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/forku --no-cache
+nightly-reify-2026-11-30-dcc7c46 $HOME/.cache/roc/packages/GLQjd6V7ctAEgzvfYMUw4nBednUTMX44MbiUmwAt67Vu build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/$HEX/forku --no-cache
 -- 3: the fork build is not installed (the store dir is moved away) and forku goes back to 1.0.0 (official pin, built with the official compiler).
 == tln tool install acme/forku@1.0.0
 replaced forku 1.2.0 with 1.0.0 (acme/forku)

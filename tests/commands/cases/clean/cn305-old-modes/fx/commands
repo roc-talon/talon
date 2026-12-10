@@ -1,0 +1,13 @@
+# R-CH17 (1), (2) R-GC12 R-GC14 R-NI7 R-NR1 (slice 305, Design Q715 (1), (2)). config.toml has the table reify (tag-prefix nightly-reify-). The store has the default O (nightly-2026-10-14-38a3029) and 3 dirs in
+# the user form: nightly-reify-2026-11-01-1111111 (no .talon.json, the tag-prefix has a table: current), mine-2026-11-01-1234567 (no .talon.json, no table has mine-: old) and reify-2026-11-02-bbbbbbb (a record
+# URL that is not a GitHub release URL, no table has reify-: old). The second home h2 has only the old dir mine-2026-11-01-1234567.
+# Run 1: a dry run lists the index and the 2 old dirs (Q715 (1)). The dir nightly-reify-2026-11-01-1111111 is not in the list.
+cache clean --dry-run
+# Run 2: no terminal (CI=true), no --yes, --json: the index is removed (R-NI7), the old dirs are kept, each with a kept line, and one note (Q715 (2), TW24). The text goes to stderr (R-J3), the envelope has the kept dirs.
+cache clean --json
+# Run 3: no terminal, no --yes: the old dirs are kept again, the kept lines on stdout and the note on stderr. Nothing is removed.
+cache clean
+# Run 4: no terminal, TALON_AUTO_INSTALL=yes counts as yes: the 2 old dirs are removed under the lock talon/gc.
+env:TALON_AUTO_INSTALL=yes cache clean
+# Run 5: the home h2, a terminal and --yes: the old dir is removed with no prompt (R-NI7, R-NM8: the answer line on stderr).
+env:HOME={w}/home/h2 env:CI=false cache clean --yes

@@ -5,8 +5,8 @@
 +pinned	nightly-2026-10-14-38a3029	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest
 +pinned	nightly-2026-11-06-ddddddd	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest
 +pinned	nightly-2026-11-09-eeeeeee	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest
-+pinned	reify-2026-10-30-abc1234	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest	reify	Karakatiza666/roc-reify-nightlies
-+pinned	reify-2026-11-03-1708298	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest	reify	Karakatiza666/roc-reify-nightlies
++pinned	nightly-reify-2026-10-30-abc1234	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest	reify	Karakatiza666/roc-reify-nightlies
++pinned	nightly-reify-2026-11-03-1708298	linux_x86_64	b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78	github-digest	reify	Karakatiza666/roc-reify-nightlies
 --- home/.cache/roc/talon/index/github/Karakatiza666/roc-reify-nightlies/1.json
 +++ home/.cache/roc/talon/index/github/Karakatiza666/roc-reify-nightlies/1.json
 @@ -0,0 +1,8 @@
@@ -45,22 +45,22 @@
 @@ -0,0 +1 @@
 +fake
 \ No newline at end of file
---- home/.cache/roc/toolchains/reify-2026-11-03-1708298/.talon.json
-+++ home/.cache/roc/toolchains/reify-2026-11-03-1708298/.talon.json
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/.talon.json
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/.talon.json
 @@ -0,0 +1 @@
-+{"format":1,"id":"reify-2026-11-03-1708298","url":"https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-03-1708298/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","sha256_source":"github-digest","typed":"reify@latest","compat":"1708298","installed_at":"2026-11-10T12:00:00Z","published_at":"2026-11-03T10:00:00Z","channel":"reify","source":"Karakatiza666/roc-reify-nightlies"}
---- home/.cache/roc/toolchains/reify-2026-11-03-1708298/LICENSE
-+++ home/.cache/roc/toolchains/reify-2026-11-03-1708298/LICENSE
-@@ -0,0 +1 @@
-+fake
-\ No newline at end of file
---- home/.cache/roc/toolchains/reify-2026-11-03-1708298/legal_details
-+++ home/.cache/roc/toolchains/reify-2026-11-03-1708298/legal_details
++{"format":1,"id":"nightly-reify-2026-11-03-1708298","url":"https://github.com/Karakatiza666/roc-reify-nightlies/releases/download/nightly-reify-2026-11-03-1708298/roc_nightly-reify-linux_x86_64-2026-11-03-1708298.tar.gz","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","sha256_source":"github-digest","typed":"reify@latest","compat":"1708298","installed_at":"2026-11-10T12:00:00Z","published_at":"2026-11-03T10:00:00Z","channel":"reify","source":"Karakatiza666/roc-reify-nightlies"}
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/LICENSE
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/LICENSE
 @@ -0,0 +1 @@
 +fake
 \ No newline at end of file
---- home/.cache/roc/toolchains/reify-2026-11-03-1708298/roc
-+++ home/.cache/roc/toolchains/reify-2026-11-03-1708298/roc
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/legal_details
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/legal_details
+@@ -0,0 +1 @@
++fake
+\ No newline at end of file
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/roc
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-03-1708298/roc
 @@ -0,0 +1 @@
 +fake
 \ No newline at end of file

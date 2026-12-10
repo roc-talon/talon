@@ -1,0 +1,1 @@
+R-CH13 R-CH10 (slice 305, Design Q712 (B), (I), Q715 (7)): 2 tables of one key (tag-prefix, source) in config.toml are one channel; the .talon.json of a new build records the name of the first table (rn). The rest is ch11-install (slice 240).

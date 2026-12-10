@@ -1,4 +1,4 @@
-== tln roc default reify-nightly-2026-11
+== tln roc default nightly-reify-2026-11
 exit 2
 # my settings
 default-roc = "nightly-2026-10-09-258ab27"   # tln roc default writes it

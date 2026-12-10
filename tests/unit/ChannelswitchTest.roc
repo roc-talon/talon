@@ -18,7 +18,7 @@ built = |id, t| { id, published_at: t, asset }
 
 # R-CH9 R-NS3: with the switch off, the range pick (`Toolchain.range_allowed`) drops a user-channel build as it drops a nightly. A release stays. With the switch on, the nightly stays.
 expect {
-	releases = [built("nightly-2026-11-05-ccccccc", 1000), built("reify-2026-11-03-1708298", 2000), built("0.1.0", 3000)]
+	releases = [built("nightly-2026-11-05-ccccccc", 1000), built("nightly-reify-2026-11-03-1708298", 2000), built("0.1.0", 3000)]
 	pick = |nightly| Toolchain.range_allowed({ releases, req: Any, now: 99999999, min_age: 0, snapshot: Err(None), nightly, exclude: [] }).map(|r| r.id)
 	off = pick(Bool.False)
 	dbg off
@@ -29,8 +29,8 @@ expect {
 expect {
 	gate = |id, nightly| Pin.use_gate({ id, req: Err(Unset), req_text: Err(Unset), nightly, source: Default, times: [] })
 	n_off = gate("nightly-2026-11-05-ccccccc", Bool.False).is_err()
-	r_off = gate("reify-2026-11-03-1708298", Bool.False).is_err()
-	r_on = gate("reify-2026-11-03-1708298", Bool.True).is_ok()
+	r_off = gate("nightly-reify-2026-11-03-1708298", Bool.False).is_err()
+	r_on = gate("nightly-reify-2026-11-03-1708298", Bool.True).is_ok()
 	n_off and r_off and r_on
 }
 
@@ -40,7 +40,7 @@ expect {
 		(Compiler.kind("nightly-2026-10-09-258ab27"), Nightly),
 		(Compiler.kind("0.1.0"), Release),
 		(Compiler.kind("debug-abc1234"), Local),
-		(Compiler.kind("reify-2026-11-03-1708298"), Local),
+		(Compiler.kind("nightly-reify-2026-11-03-1708298"), Local),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad
@@ -53,7 +53,7 @@ expect {
 	domain : List(ClosureRequest.Row) -> ClosureRequest.Domain
 	domain = |rows| { rows, nightly: Bool.True, req: Err(Unset), now: 99999999, min_age: 0, exclude: [], snapshot: None }
 	nrow = { id: "nightly-2026-11-05-ccccccc", published_at: 1000, log_index: 1 }
-	urow = { id: "reify-2026-11-08-eeeeeee", published_at: 5000, log_index: 2 }
+	urow = { id: "nightly-reify-2026-11-08-eeeeeee", published_at: 5000, log_index: 2 }
 	mixed = ClosureRequest.window_of(Free(domain([nrow, urow])))
 	only = ClosureRequest.window_of(Free(domain([urow])))
 	dbg mixed

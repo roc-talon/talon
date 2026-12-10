@@ -1,0 +1,5 @@
+# R-CH13 R-CH10 (slice 305, Design Q712 (B), (I), Q715 (7)): ch11-install with a first table rn of the same key (tag-prefix nightly-reify-, the same source) before reify in config.toml. Both names work;
+# the .talon.json and the first-seen rows of a new build record the name of the first table, rn, also for `roc install reify` and for an install by id.
+roc install reify --yes
+roc install nightly-reify-2026-10-30-abc1234 --yes
+roc install nightly-reify-2026-11-03-1708298

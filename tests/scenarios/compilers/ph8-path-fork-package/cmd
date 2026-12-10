@@ -3,7 +3,7 @@
 # and the candidate run on the PATH roc (a package has no build probe). The lines are those of ch14-header-pin-use, a TW24 proposal.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 D=$TALON_TEST_DIR
-st tln roc use reify-nightly-2026-11-30-dcc7c46 --file pkg/main.roc
+st tln roc use nightly-reify-2026-11-30-dcc7c46 --file pkg/main.roc
 echo "-- runs of the roc on PATH"
 for w in version check build; do echo "$w: $(grep -c "^$w" $D/roc.log)"; done
 rm -f $D/roc.log

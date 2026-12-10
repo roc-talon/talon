@@ -1,4 +1,4 @@
-== tln roc use reify-nightly-2026-11-30-dcc7c46 --json --file app/main.roc
+== tln roc use nightly-reify-2026-11-30-dcc7c46 --json --file app/main.roc
 {"schema":1,"command":"roc use","ok":true,"data":{"id":"nightly-reify-2026-11-30-dcc7c46","files":[{"path":"$PROJECT/app/talon.toml","previous":null},{"path":"$PROJECT/app/main.roc","previous":null}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
 exit 0
 == app/main.roc

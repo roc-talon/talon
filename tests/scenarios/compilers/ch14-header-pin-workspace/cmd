@@ -1,5 +1,5 @@
 # R-CH14 R-CH6 R-WS4 R-WS5 R-CS1 (slice 301, Design Q708, Design 4.4: one compiler for a workspace): `tln roc use` with a build of a header-pinnable channel in a workspace,
-# in the root (no current member), with the real Fx. HOME has O (nightly-2026-10-09-258ab27, the default) and R2 (reify-nightly-2026-11-30-dcc7c46); config.toml has the
+# in the root (no current member), with the real Fx. HOME has O (nightly-2026-10-09-258ab27, the default) and R2 (nightly-reify-2026-11-30-dcc7c46); config.toml has the
 # table of reify-nightly (tag-prefix nightly-reify-). Each fake compiler passes check and build. No download and no list request.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 show() {
@@ -9,11 +9,11 @@ show() {
 }
 
 # R-CH14: ws1 has 2 members, and each is an app. The header pin (the tag text) goes in each member, and the root talon.toml gets the table, with no [toolchain] roc key.
-(cd ws1 && st tln roc use reify-nightly-2026-11-30-dcc7c46)
+(cd ws1 && st tln roc use nightly-reify-2026-11-30-dcc7c46)
 show
 echo "== ws1"; head -1 ws1/apps/a/main.roc ws1/apps/b/main.roc; cat ws1/talon.toml
 
 # R-CH14: ws2 has an app and a package. The whole workspace gets the talon.toml form: [toolchain] roc = "=<id>" and the table in the root talon.toml. No header changes.
-(cd ws2 && st tln roc use reify-nightly-2026-11-30-dcc7c46)
+(cd ws2 && st tln roc use nightly-reify-2026-11-30-dcc7c46)
 show
 echo "== ws2"; head -1 ws2/apps/a/main.roc ws2/libs/l/main.roc; cat ws2/talon.toml

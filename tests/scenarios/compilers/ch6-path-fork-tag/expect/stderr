@@ -1,0 +1,1 @@
+tln: error[input]: $WORK/c2/talon/config.toml:6: channels.reify2: the tag-prefix nightly-reify- is also the tag-prefix of channels.reify-nightly (line 1), with another source (Karakatiza666/roc-reify-nightlies, not Karakatiza666/roc-reify2). One tag-prefix is one channel: remove one of the tables.

@@ -14,11 +14,11 @@ ChannelusepinTest :: [].{}
 #   Design Q619: `Pin.use_gate` does not stop on an existing `=<user id>` or `>=<user id>` pin (C1); `Channel.use_edit` removes the table of the channel it leaves (C3); `Channel.unuse_edit` removes an empty `[toolchain]` (C2).
 # Changed behavior, no new name: `ManageUse.use_pinnable` (a user id is a pin), `ManageUse.use_plan` (a user id: the header entry goes).
 
-r_old = "reify-2026-11-03-1708298"
+r_old = "nightly-reify-2026-11-03-1708298"
 
-r_new = "reify-2026-11-10-abc1234"
+r_new = "nightly-reify-2026-11-10-abc1234"
 
-r_mid = "reify-2026-10-30-fedcba9"
+r_mid = "nightly-reify-2026-10-30-fedcba9"
 
 n_old = "nightly-2026-10-09-258ab27"
 
@@ -97,7 +97,7 @@ expect {
 	use_full = |text| Channel.use_edit({ path: "/p/talon.toml", text, id: r_old, table: reify })
 	use = |text| use_full(text).map_err(|f| f.message)
 	use_to = |text, id, table| Channel.use_edit({ path: "/p/talon.toml", text, id, table }).map_err(|f| f.message)
-	mine_id = "mine-2026-11-12-1111111"
+	mine_id = "fork-2026-11-12-1111111"
 	mine = { name: "mine", source: "Karakatiza666/roc-mine", tag_prefix: "fork-" }
 	acme_text = "[channels.acme]\nshape = \"github-release\"\nsource = \"acme/roc\"\ntag-prefix = \"a-\"\n"
 	blocks = "[toolchain]\n${pin_line(r_old)}\n${reify_text}"
@@ -132,7 +132,7 @@ expect {
 		("other tables around", unuse("# project\n[toolchain]\n${pin_line(r_old)}nightly = true\n\n[dependencies]\nx = \"1\"\n\n${reify_text}"), Ok(Set("# project\n[toolchain]\nnightly = true\n\n[dependencies]\nx = \"1\"\n"))),
 		("the table of the channel is not in this file", unuse("[toolchain]\nnightly = true\n${pin_line(r_old)}"), Ok(Set("[toolchain]\nnightly = true\n"))),
 		("an at-least pin of a user build", unuse("[toolchain]\nnightly = true\nroc = \">=${r_old}\"\n\n${reify_text}"), Ok(Set("[toolchain]\nnightly = true\n"))),
-		("the channel is read from the right", unuse("[toolchain]\nnightly = true\nroc = \"=my-fork-2026-11-03-1708298\"\n\n[channels.my]\nshape = \"github-release\"\nsource = \"a/b\"\ntag-prefix = \"x-\"\n\n[channels.my-fork]\nshape = \"github-release\"\nsource = \"a/c\"\ntag-prefix = \"y-\"\n"), Ok(Set("[toolchain]\nnightly = true\n\n[channels.my]\nshape = \"github-release\"\nsource = \"a/b\"\ntag-prefix = \"x-\"\n"))),
+		("slice 305 (Q712 (A), (E)): the tag-prefix is read from the right, the table names are not read", unuse("[toolchain]\nnightly = true\nroc = \"=my-fork-2026-11-03-1708298\"\n\n[channels.my-fork]\nshape = \"github-release\"\nsource = \"a/b\"\ntag-prefix = \"my-\"\n\n[channels.other]\nshape = \"github-release\"\nsource = \"a/c\"\ntag-prefix = \"my-fork-\"\n"), Ok(Set("[toolchain]\nnightly = true\n\n[channels.my-fork]\nshape = \"github-release\"\nsource = \"a/b\"\ntag-prefix = \"my-\"\n"))),
 		("C2: the empty [toolchain] goes too (only table)", unuse("[toolchain]\n${pin_line(r_old)}\n${reify_text}"), Ok(Set(""))),
 		("C2: no table of the channel in this file", unuse("[toolchain]\n${pin_line(r_old)}"), Ok(Set(""))),
 		("C2: [toolchain] at the end of the file", unuse("[dependencies]\nx = \"1\"\n\n[toolchain]\n${pin_line(r_old)}\n${reify_text}"), Ok(Set("[dependencies]\nx = \"1\"\n"))),
@@ -160,8 +160,8 @@ expect {
 		("the same build", move("=${r_new}", r_new, []), Same),
 		("an older build is not a move", move("=${r_new}", r_mid, []), Same),
 		("the channel is read from the right", move("=my-fork-2026-11-03-1708298", "my-fork-2026-11-10-abc1234", []), Move("my-fork-2026-11-10-abc1234")),
-		("2 builds of one day: `published_at` first", move("=reify-2026-11-10-fffffff", "reify-2026-11-10-aaaaaaa", [t("reify-2026-11-10-fffffff", 1794394800), t("reify-2026-11-10-aaaaaaa", 1794398400)]), Move("reify-2026-11-10-aaaaaaa")),
-		("2 builds of one day, no time: the sha", move("=reify-2026-11-10-aaaaaaa", "reify-2026-11-10-fffffff", []), Move("reify-2026-11-10-fffffff")),
+		("2 builds of one day: `published_at` first", move("=nightly-reify-2026-11-10-fffffff", "nightly-reify-2026-11-10-aaaaaaa", [t("nightly-reify-2026-11-10-fffffff", 1794394800), t("nightly-reify-2026-11-10-aaaaaaa", 1794398400)]), Move("nightly-reify-2026-11-10-aaaaaaa")),
+		("2 builds of one day, no time: the sha", move("=nightly-reify-2026-11-10-aaaaaaa", "nightly-reify-2026-11-10-fffffff", []), Move("nightly-reify-2026-11-10-fffffff")),
 		("U2: an at-least user pin does not move", move(">=${r_old}", r_new, []), NotUser),
 		("U2: an at-least user pin, the same build", move(">=${r_new}", r_new, []), NotUser),
 		("a nightly range", move(">=nightly-2026-10-12-2664a27", r_new, []), NotUser),

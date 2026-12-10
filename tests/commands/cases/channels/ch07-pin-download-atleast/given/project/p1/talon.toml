@@ -1,5 +1,5 @@
 [toolchain]
-roc = ">=reify-2026-10-30-abc1234"
+roc = ">=nightly-reify-2026-10-30-abc1234"
 
 [channels.reify]
 shape = "github-release"

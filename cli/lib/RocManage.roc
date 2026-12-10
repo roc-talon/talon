@@ -149,7 +149,7 @@ list_flow! = |fx, args| {
 	ids = Launch.toolchains_all!(fx, roots)
 	paths = ids.join_map(|id| [Roots.item(roots, ToolchainMeta(id)), Roots.item(roots, ToolchainLastUse(id))])
 	reads = if (ids.is_empty()) [] else fx.read_files!(paths)
-	found = Manage.found_of(ids, reads)
+	found = Manage.current_dirs(Manage.found_of(ids, reads), config.channels)
 	facts = { rows: Manage.rows({ found, default: config.default_roc }), origins: Manage.origins(found), default: config.default_roc, users: Manage.users({ found, channels: config.channels }) }
 	# Slice 277c (A21, R-LY4): the setting `safe-roc` gives one line before the table.
 	report = Manage.ls_report({ rows: facts.rows, origins: facts.origins, default: facts.default, users: facts.users, safe: SafeRoc.switch({ env: SafeRoc.env_of(env), config: config.safe_roc }) })
@@ -265,7 +265,22 @@ update_flow! = |fx, args, name| {
 	# Slice 243 (R-CH15, R-CH8): a name gives the list of that channel; no name gives the channel of a user-channel default, else the nightlies (`@latest`).
 	# Slice 269c1 (RQ4 (a)): the word `stable` is `@latest` in the release line.
 	word = line_word(name)
-	text = if (word == Ok(Stable)) "@latest" else Channel.update_ref({ name, default: before })
+	# Slice 305 (Design Q712 (A), (B); R-CH15 (3), R-CH17 (3)): the channel of a user default is the table of its tag-prefix. The project `talon.toml` is read only when `config.toml` has no table of it.
+	text = if word == Ok(Stable) {
+		"@latest"
+	} else {
+		match Channel.update_ref({ name, default: before, config: config.channels, project: [] }) {
+			Ok(ref) => ref
+			Err(NoTable(_)) => match Channel.update_ref({ name, default: before, config: config.channels, project: RocInstall.project_tables!(fx, env) }) {
+				Ok(ref) => ref
+				Err(NoTable(_)) => {
+					id = before ?? ""
+					said = Channel.unknown_pin_text(id) ?? { message: Channel.unknown_text(id) ?? id, hint: "" }
+					return Err(Fail.new(Usage, "${said.message}\n${said.hint}"))
+				}
+			}
+		}
+	}
 	fetched = update_fetch!(fx, args, { env, text, stable: word == Ok(Stable), check: |id, times| update_check({ word, named: name.is_ok(), before, id, times }) }, safe)?
 	match fetched {
 		# Slice 269c1 (R-RU1, R-RU2, Q648): no move back and no move into the other line: nothing is installed, and the default is the newest.

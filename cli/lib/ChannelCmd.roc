@@ -108,6 +108,8 @@ read_add = |args, rest| match rest {
 		match given {
 			Ok(prefix) => match Channel.prefix_given({ given: prefix, tags: [] }) {
 				Err(BadPrefix) => return Err(Fail.new(Usage, Channel.given_text({ given: prefix, kind: BadPrefix, source })))
+				# Slice 305 (Design Q712 (C)): a reserved prefix is refused before the network.
+				Err(ReservedPrefix) => return Err(Fail.new(Usage, Channel.reserved_prefix_text(prefix)))
 				_ => {}
 			}
 			Err(_) => {}
@@ -213,24 +215,29 @@ add_url_flow! = |fx, args, op| {
 		Other(existing) => return Err(Fail.new(Usage, with_hint(Channel.exists_text({ name: op.name, source: op.source, existing }))))
 		Absent => {}
 	}
-	# R-CH12 exit 19: an installed build of the name records another source.
-	entries = RocInstall.toolchain_entries!(fx, Text.join(roots.cache, "toolchains"))
-	ids = Compiler.installed_users(entries).keep_if(|id| Channel.user_parts(id).map_ok(|p| p.name == op.name) == Ok(Bool.True))
-	reads = if (ids.is_empty()) [] else fx.read_files!(ids.map(|id| Roots.item(roots, Item.ToolchainMeta(id))))
-	installed = ids.map2(reads, |id, read| { id, source: recorded_source(read) })
-	match Channel.source_conflict({ name: op.name, source: op.source, installed }) {
-		Err(Conflict(recorded)) => return Err(Fail.new(Input, with_hint(Channel.conflict_text({ name: op.name, source: op.source, recorded }))))
-		Ok({}) => {}
+	# Slice 305 (R-CH12, Design Q712 (B), (C), ruling of TalonRegistry, Q715 (6)): the checks of the tag-prefix. With `--tag-prefix` they run before the network: the form and the reserved prefixes,
+	# then a table of `config.toml` with the prefix (exit 2), then the installed builds of the prefix with another source (exit 19). Else they run after the prefix is read from page 1.
+	match op.given {
+		Ok(given) => {
+			# The form and the reserved prefixes are checked in `read_add`.
+			prefix_checks!(fx, roots, { name: op.name, source: op.source, prefix: given, config: cfg.config.channels })?
+		}
+		Err(_) => {}
 	}
 	if (args.offline) return Err(Fail.new(Network, "--offline is set and tln roc channel add needs the release list of github.com/${op.source}"))
 	listed = list_page!(fx, { env, roots, real, source: op.source })?
 	prefix = match op.given {
 		Ok(given) => match Channel.prefix_given({ given, tags: listed.tags }) {
 			Ok(p) => p
-			Err(kind) => return Err(Fail.new(Usage, Channel.given_text({ given, kind, source: op.source })))
+			Err(BadPrefix) => return Err(Fail.new(Usage, Channel.given_text({ given, kind: BadPrefix, source: op.source })))
+			Err(ReservedPrefix) => return Err(Fail.new(Usage, Channel.reserved_prefix_text(given)))
+			Err(NoTag) => return Err(Fail.new(Usage, Channel.given_text({ given, kind: NoTag, source: op.source })))
 		}
 		Err(_) => match Channel.prefix_of_tags(listed.tags) {
-			Ok(p) => p
+			Ok(p) => {
+				prefix_checks!(fx, roots, { name: op.name, source: op.source, prefix: p, config: cfg.config.channels })?
+				p
+			}
 			Err(failure) => return Err(Fail.new(Usage, Channel.prefix_text(failure)))
 		}
 	}
@@ -256,6 +263,24 @@ add_url_flow! = |fx, args, op| {
 		},
 	)
 	Ok({})
+}
+
+# Slice 305 (R-CH12 (5), Design Q715 (6)): a table of `config.toml` with the tag-prefix (exit 2, no read of the store), then the installed builds of the tag-prefix that record another source (exit 19).
+prefix_checks! : Fx, Roots, { name : Str, source : Str, prefix : Str, config : List({ name : Str, source : Str, tag_prefix : Str }) } => Try({}, Fail)
+prefix_checks! = |fx, roots, op| {
+	match Channel.prefix_taken({ prefix: op.prefix, source: op.source, config: op.config }) {
+		Same(n) => return Err(Fail.new(Usage, Channel.taken_text({ name: op.name, prefix: op.prefix, source: op.source, taken: Same(n) })))
+		Other(n) => return Err(Fail.new(Usage, Channel.taken_text({ name: op.name, prefix: op.prefix, source: op.source, taken: Other(n) })))
+		Free => {}
+	}
+	entries = RocInstall.toolchain_entries!(fx, Text.join(roots.cache, "toolchains"))
+	ids = Compiler.installed_users(entries).keep_if(|id| Channel.prefix_of(id) == Ok(op.prefix))
+	reads = if (ids.is_empty()) [] else fx.read_files!(ids.map(|id| Roots.item(roots, Item.ToolchainMeta(id))))
+	installed = ids.map2(reads, |id, read| { id, source: recorded_source(read) })
+	match Channel.source_conflict({ prefix: op.prefix, source: op.source, installed }) {
+		Err(Conflict(recorded)) => Err(Fail.new(Input, with_hint(Channel.conflict_text({ name: op.name, prefix: op.prefix, source: op.source, recorded }))))
+		Ok({}) => Ok({})
+	}
 }
 
 # The `source` of a `.talon.json`, if it has one.

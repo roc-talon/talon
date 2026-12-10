@@ -1,0 +1,4 @@
+HOME={w}/home
+CI=true
+TALON_REGISTRY=direct
+TALON_NOW=2026-12-10T12:00:00Z

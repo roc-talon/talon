@@ -1,16 +1,17 @@
-== R-CH17 R-GC11 R-PD12: a dry run. Only R0 is listed: the header pins keep R1, R2 and the 2 builds of p4.
+== R-CH17 R-GC11 R-PD12: a dry run. Only R0 is listed: the header pins keep R1, R2, the build of p3 and the build of p4. The old dir is not listed.
 == tln cache gc --dry-run
-would remove toolchain reify-nightly-2026-11-20-aaaaaaa (1.0 KB)
+would remove toolchain nightly-reify-2026-11-20-aaaaaaa (1.0 KB)
 would free 1.0 KB
 dry run: nothing was removed
 exit 0
-== R-CH17 R-PD12: the real run removes R0. R1, R2, the 2 builds of p4 and O stay.
+== R-CH17 R-PD12: the real run removes R0. R1, R2, the builds of p3 and p4, O and the old dir stay.
 == tln cache gc
-removed toolchain reify-nightly-2026-11-20-aaaaaaa (1.0 KB)
+removed toolchain nightly-reify-2026-11-20-aaaaaaa (1.0 KB)
 freed 1.0 KB
 exit 0
-fa-2026-11-22-1111111
-fb-2026-11-22-1111111
 nightly-2026-10-09-258ab27
-reify-nightly-2026-11-24-5e1f0a2
-reify-nightly-2026-11-30-dcc7c46
+nightly-other-2026-11-30-dcc7c46
+nightly-reify-2026-11-24-5e1f0a2
+nightly-reify-2026-11-30-dcc7c46
+nightly-twin-2026-11-22-1111111
+reify-nightly-2026-11-10-bbbbbbb

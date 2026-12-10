@@ -1,5 +1,5 @@
 # R-PH8 R-CH15 R-CH6 R-CH14 R-DL1 (slice 302, Design Q709 ruling Q3): `tln upgrade roc` with no pin and a PATH fork roc, as with an official PATH nightly. The PATH roc reports
-# nightly-reify-2026-11-24-5e1f0a2 (R1) and counts as the build reify-nightly-2026-11-24-5e1f0a2 (the table is in config.toml and in the project talon.toml). The store is empty. The fake list
+# nightly-reify-2026-11-24-5e1f0a2 (R1) and counts as the build nightly-reify-2026-11-24-5e1f0a2 (the table is in config.toml and in the project talon.toml). The store is empty. The fake list
 # (given/http) has R1 and R2 (nightly-reify-2026-11-30-dcc7c46, the newest). Its archive is in given/http/dl (hand made, 585 bytes; its roc passes check and build, and writes prog.log).
 # TALON_AUTO_INSTALL=yes: the download of R2 needs no answer. The baseline runs on the PATH roc. The command moves to R2 and writes its tag: in the app header; for a package in the key of talon.toml.
 # The store is cleared before each step, so that the PATH roc is the only compiler at the start (an installed compiler would win, rank 6). The lines are a TW24 proposal.
