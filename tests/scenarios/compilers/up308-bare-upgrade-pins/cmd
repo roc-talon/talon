@@ -53,4 +53,7 @@ echo "== tln upgrade roc --json --file b1/main.roc"; rm -f "$HOME/.cache/roc/tal
 st tln upgrade --file d1/main.roc
 show
 
+# Slice 310 (Q310-1, user 2026-12-10): a header pin that is the newest build and no package to move: both lines stay (`<id> is the newest` names the build, it is not the text `nothing to change`). Guard, green today.
+st tln upgrade --file e1/main.roc
+
 rm -rf "$XDG_CACHE_HOME/roc/talon/index"

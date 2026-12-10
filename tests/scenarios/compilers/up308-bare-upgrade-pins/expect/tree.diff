@@ -1,7 +1,7 @@
 --- home/.cache/roc/talon/projects.json
 +++ home/.cache/roc/talon/projects.json
 @@ -0,0 +1 @@
-+{"format":1,"projects":[{"path":"$PROJECT/a1/main.roc","last_use":1796472000},{"path":"$PROJECT/a2/main.roc","last_use":1796472000},{"path":"$PROJECT/a3/main.roc","last_use":1796472000},{"path":"$PROJECT/a4/main.roc","last_use":1796472000},{"path":"$PROJECT/a5/main.roc","last_use":1796472000},{"path":"$PROJECT/a6/main.roc","last_use":1796472000},{"path":"$PROJECT/a7/main.roc","last_use":1796472000},{"path":"$PROJECT/a8/main.roc","last_use":1796472000},{"path":"$PROJECT/a9/main.roc","last_use":1796472000},{"path":"$PROJECT/b1/main.roc","last_use":1796472000},{"path":"$PROJECT/d1/main.roc","last_use":1796472000}]}
++{"format":1,"projects":[{"path":"$PROJECT/a1/main.roc","last_use":1796472000},{"path":"$PROJECT/a2/main.roc","last_use":1796472000},{"path":"$PROJECT/a3/main.roc","last_use":1796472000},{"path":"$PROJECT/a4/main.roc","last_use":1796472000},{"path":"$PROJECT/a5/main.roc","last_use":1796472000},{"path":"$PROJECT/a6/main.roc","last_use":1796472000},{"path":"$PROJECT/a7/main.roc","last_use":1796472000},{"path":"$PROJECT/a8/main.roc","last_use":1796472000},{"path":"$PROJECT/a9/main.roc","last_use":1796472000},{"path":"$PROJECT/b1/main.roc","last_use":1796472000},{"path":"$PROJECT/d1/main.roc","last_use":1796472000},{"path":"$PROJECT/e1/main.roc","last_use":1796472000}]}
 --- home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
 +++ home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
 @@ -0,0 +1 @@

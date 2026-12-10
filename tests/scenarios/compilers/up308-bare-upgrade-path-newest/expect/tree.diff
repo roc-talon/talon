@@ -1,7 +1,7 @@
 --- home/.cache/roc/talon/projects.json
 +++ home/.cache/roc/talon/projects.json
 @@ -0,0 +1 @@
-+{"format":1,"projects":[{"path":"$PROJECT/app/main.roc","last_use":1796472000},{"path":"$PROJECT/pkg/main.roc","last_use":1796472000}]}
++{"format":1,"projects":[{"path":"$PROJECT/app/main.roc","last_use":1796472000},{"path":"$PROJECT/app2/main.roc","last_use":1796472000},{"path":"$PROJECT/pkg/main.roc","last_use":1796472000}]}
 --- project/app/main.roc
 +++ project/app/main.roc
 @@ -1,5 +1,5 @@

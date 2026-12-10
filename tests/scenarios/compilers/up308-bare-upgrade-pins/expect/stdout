@@ -103,3 +103,7 @@ resolved at 2026-12-05T12:00:00Z, <n> probes
 exit 0
 -- jb 1.1.0 was checked on:
 nightly-reify-2026-11-30-dcc7c46
+== tln upgrade --file e1/main.roc
+nightly-reify-2026-11-30-dcc7c46 is the newest
+nothing to change
+exit 0

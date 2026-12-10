@@ -6,6 +6,10 @@ D=$TALON_TEST_DIR
 st() { echo "== $*"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; cat $D/st.err >&2; echo "exit $rc"; }
 st tln upgrade --file app/main.roc
 st tln upgrade --file pkg/main.roc
+# Slice 310 (user, 2026-12-10): when BOTH parts change nothing, `nothing to change` is printed ONCE, at the end. app2 has jb 1.1.0 (the newest): the package part has nothing to move, and the PATH roc is the newest (R-PH8).
+# With `--dry-run`: the same line, then `dry run: nothing was written` (as the case up309-upgrade-young-pin). Today the line is printed twice (the compiler part and the package part).
+st tln upgrade --file app2/main.roc
+st tln upgrade --dry-run --file app2/main.roc
 rm -f $D/roc.log
 echo "== app/main.roc has no roc entry"; { grep -c 'roc:' app/main.roc || true; }
 echo "== pkg/talon.toml has no toolchain key"; { grep -c toolchain pkg/talon.toml || true; }

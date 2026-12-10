@@ -161,7 +161,12 @@ Upgrade :: [].{
 					}
 					user_lines!(shown, start.now, done)
 					pending = pending_of(done)
-					match Update.resolve_with!(overlay(shown, RocUse.pending_texts(pending)), args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False, roc_held: Bool.True }, known) {
+					# Slice 310 (Design Q718, R-CH15): the compiler part printed `nothing to change` (`Kept`). The package part prints nothing else when it changes nothing, so its own `nothing to change` is dropped: the line is printed once.
+					once = match done {
+						Kept(_) => { ..shown, out!: |text| if (text == "nothing to change\n") {} else shown.out!(text) }
+						_ => shown
+					}
+					match Update.resolve_with!(overlay(once, RocUse.pending_texts(pending)), args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False, roc_held: Bool.True }, known) {
 						Ok(after) => {
 							if !opts.dry_run {
 								match RocUse.write_pending!(shown, pending) {
