@@ -102,7 +102,7 @@ NightlyFlow :: [].{
 
 # R-UP6, R-UP12: `tln upgrade` with no names, or with the name `roc`, frees the nightly.
 is_free : ResolveBase.Request -> Bool
-is_free = |request| request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Free
+is_free = |request| ResolveBase.free_nightly(request)
 
 # Step 1: the list of the host. `--offline` with no cached page is a failure.
 # Slice 206e2 (R-CV1, R-AP19, Design Q489): with a registry the list is the registry list (`ResolveBase.list_first`, `log:N` hides the rows above N). A list that cannot be read acts as in `direct`.

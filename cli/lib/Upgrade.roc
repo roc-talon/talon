@@ -12,8 +12,11 @@ import NightlyPlan
 import ManageUse
 import Opts
 import Out
+import Net
+import Project
 import Report
 import RocUse
+import Roots
 import ShareHook
 import Update
 
@@ -59,13 +62,15 @@ Upgrade :: [].{
 	}
 
 	## Slice 243, slice 301 (R-CH15, R-CH6): the user pin that `tln upgrade roc` moves. `Key(<id>)`: `[toolchain] roc = "=<user id>"` of the root `talon.toml`. Else `Header(<tag>)`: a fork pin of the header of the project file.
+	## Slice 308 (Design Q718 D1, R-CH15 detail 2): else `Range(<id>)`: `[toolchain] roc = ">=<user id>"`. The compiler part does not move the range (`nothing to change`).
 	## Any other pin is `Err(None)` (the nightly way).
-	user_held : { toml : Try(Str, [NoToml]), source : Try(Str, [None]), file : Str } -> Try([Key(Str), Header(Str)], [None])
+	user_held : { toml : Try(Str, [NoToml]), source : Try(Str, [None]), file : Str } -> Try([Key(Str), Header(Str), Range(Str)], [None])
 	user_held = |facts| {
 		key = match facts.toml {
 			Ok(text) => match Channel.pin_text(text) {
 				Ok(value) => match Channel.user_range(value) {
 					Ok(Exactly(id)) => Ok(Key(id))
+					Ok(AtLeast(id)) => Err(Range(id))
 					_ => Err(None)
 				}
 				Err(_) => Err(None)
@@ -82,14 +87,21 @@ Upgrade :: [].{
 			}
 			Err(None) => Err(None)
 		}
-		match key {
-			Ok(found) => Ok(found)
-			Err(None) => header
+		match (key, header) {
+			(Ok(found), _) => Ok(found)
+			(_, Ok(found)) => Ok(found)
+			(Err(Range(id)), _) => Ok(Range(id))
+			_ => Err(None)
 		}
 	}
 
 	## The exit code of the command. `Upgrade.read` first (a failure is printed as `Common.failed!` does). Then the steps of `Update.run!` (`Install.begin!`, `Install.check_member`, `Known.record!`, `Compiler.toolchain_of`, `Install.compiler!`)
 	## and `Resolve.install!` with `command: Upgrade`, `frozen: Bool.False`, `add` with no platform and no alias. The prints are the ones of `Update.run!`.
+	##
+	## Slice 308 (Design Q718, R-CH15, R-PH8, R-RP4): when the names free the nightly (`NightlyPlan.scope`: no names, or a list with `roc`) and the compiler is a user-channel build, the compiler part runs first, exactly as
+	## `tln upgrade roc`. A failure of it stops the run, and nothing is written. Then, when the names free packages, the package part runs on the build that the compiler part selected (`roc_held`): with `--dry-run` it
+	## reads the planned texts of the compiler part in place of the files. The lines of the compiler part come first, then the lines of the package part, and `dry run: nothing was written` once at the end.
+	## With `--json` the envelope is one: `data` is `{ compiler, packages }`.
 	run! : Fx, Args => I32
 	run! = |fx, args| match Upgrade.read(args) {
 		Err(fail) => Common.failed!(fx, args, fail)
@@ -97,19 +109,19 @@ Upgrade :: [].{
 			shown = Common.shown_fx(fx, args)
 			got = Update.begin_toml!(shown, args)
 			begun = got.map_ok(|g| g.start)
+			scope = NightlyPlan.scope(opts.names)
+			roc_part = scope.nightly == Free
 			# Slice 243 (R-CH15): `tln upgrade roc` on `[toolchain] roc = "=<user id>"` runs the check loop over the builds of that channel and writes talon.toml.
 			# Slice 301 (R-CH6, R-CH15, Design Q708): a fork pin `nightly-<name>-<date>-<sha>` in the header of the project file is a user pin too (the text of the file is from the search, no new call).
+			# Slice 308 (Design Q718): bare `upgrade` and each name list with `roc` take this way too.
 			held_user = match got {
-				Ok(g) if opts.names == ["roc"] => match Upgrade.user_held({ toml: g.toml, source: g.source, file: g.start.project.file ?? "" }) {
-					Ok(held) => Ok(held)
-					Err(None) => Err(None)
-				}
+				Ok(g) if roc_part => Upgrade.user_held({ toml: g.toml, source: g.source, file: g.start.project.file ?? "" })
 				_ => Err(None)
 			}
 			# Slice 302 (R-PH8, R-CH15, Design Q709 ruling Q3): with no user pin, `upgrade roc` asks for the `roc` on `PATH` here (once: `Update.resolve_with!` gets the answer). A channel build there is a user pin
 			# of the project when ranks 3 to 6 select nothing else (`RocUse.upgrade_user!` with `Path`, else `NotPath`). `ROC_TOOLCHAIN` (rank 2) keeps the nightly way.
 			path_held = match (held_user, begun) {
-				(Err(_), Ok(start)) if opts.names == ["roc"] and Compiler.toolchain_of(start.env) == Ok(Err(Unset)) => {
+				(Err(_), Ok(start)) if roc_part and Compiler.toolchain_of(start.env) == Ok(Err(Unset)) => {
 					found = Install.compiler!(shown, start.roots, Ok(start.project), Bool.False)
 					match found {
 						Ok(c) if Channel.user_parts(c.id).is_ok() => Known(Ok(Path(c.id, found)), found)
@@ -123,44 +135,138 @@ Upgrade :: [].{
 				(_, Known(Ok(held), _)) => Ok(held)
 				_ => Err(None)
 			}
-			match held_or {
-				Ok(held) => match begun {
-					Ok(start) => match RocUse.upgrade_user!(shown, args, start, { held, dry_run: opts.dry_run }) {
-						Ok(NotPath) => {}
-						Ok(done) => {
-							print_user!(fx, shown, args, start.now, done)
-							return 0
-						}
+			moves_packages = scope.who != None
+			# Slice 308 (D5, all or nothing): before a package part, the compiler part writes nothing (`planned`). Its pin edits are written after the package part. The lines are printed as the run goes.
+			ran = match (held_or, begun) {
+				(Ok(held), Ok(start)) => {
+					how = if (moves_packages) { dry_run: Bool.True, planned: Bool.True } else { dry_run: opts.dry_run, planned: Bool.False }
+					match user_part!(shown, args, start, held, how) {
+						Ok(NotPath) => Err(None)
+						Ok(done) => Ok(done)
 						Err(fail) => return Common.failed!(fx, args, fail)
 					}
-					Err(fail) => return Common.failed!(fx, args, fail)
 				}
-				Err(_) => {}
+				(Ok(_), Err(fail)) => return Common.failed!(fx, args, fail)
+				_ => Err(None)
 			}
 			known = match path_held {
 				Known(_, found) => Known(found)
 				Ask => Ask
 			}
-			result = match begun {
-				Ok(start) => Update.resolve_with!(shown, args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False }, known)
-				Err(fail) => Err(fail)
-			}
-			match result {
-				Ok(done) => {
-					Update.print!(fx, shown, args, opts, done)
-					ShareHook.send!(fx, done.ran, 0)
-					0
+			match (ran, begun) {
+				(Ok(done), Ok(start)) => {
+					if !moves_packages {
+						print_user!(fx, shown, args, start.now, done)
+						return 0
+					}
+					user_lines!(shown, start.now, done)
+					pending = pending_of(done)
+					match Update.resolve_with!(overlay(shown, RocUse.pending_texts(pending)), args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False, roc_held: Bool.True }, known) {
+						Ok(after) => {
+							if !opts.dry_run {
+								match RocUse.write_pending!(shown, pending) {
+									Ok(_) => {}
+									Err(fail) => return ShareHook.failed!(fx, args, fail)
+								}
+							}
+							Update.lines!(shown, opts, after)
+							if args.json {
+								compiler = if (opts.dry_run) user_data(no_files(done)) else user_data(done)
+								fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("compiler", compiler), ("packages", Update.data(args, after))]) }))
+							}
+							ShareHook.send!(fx, after.ran, 0)
+							0
+						}
+						Err(fail) => {
+							# Slice 308 (D5, TW24 proposal): the compiler lines are on stdout already, so the last line says that the run wrote no pin and no package.
+							code = ShareHook.failed!(fx, args, fail)
+							fx.err!("nothing was written\n")
+							code
+						}
+					}
 				}
-				Err(fail) => ShareHook.failed!(fx, args, fail)
+				_ => {
+					result = match begun {
+						Ok(start) => Update.resolve_with!(shown, args, opts, start, { command: Upgrade, names: opts.names, fixed: [], fresh: Bool.False, roc_held: Bool.False }, known)
+						Err(fail) => Err(fail)
+					}
+					match result {
+						Ok(done) => {
+							Update.print!(fx, shown, args, opts, done)
+							ShareHook.send!(fx, done.ran, 0)
+							0
+						}
+						Err(fail) => ShareHook.failed!(fx, args, fail)
+					}
+				}
 			}
 		}
 	}
 }
 
-# Slice 243 (R-CH15, TW24 proposal): the lines of `tln upgrade roc` on a user pin. `Newest`: `<id> is the newest`. A move: the root `talon.toml` and `  ~ [toolchain] roc: =<old> -> =<new>`, then `resolved at <time>, <n> probes` (and `dry run: nothing was written`).
-# With `--json` the human text goes to stderr and stdout is the envelope; `data` is the `data` of `roc use`. Slice 299 (R-PD19): this way writes only `talon.toml`, so `header_added` is false.
-print_user! : Fx, Fx, Args, U64, [NotPath, Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })] => {}
-print_user! = |fx, shown, args, now, done| match done {
+UserDone : [NotPath, Newest(Str, { lines : List(Str), added : Bool, pending : RocUse.Pending }), Kept({ note : Try(Str, [None]) }), Moved(RocUse.UserMove)]
+
+# Slice 308 (Design Q718 D1, R-CH15 detail 2): the compiler part of a user-channel build. `Range`: a `>=<user id>` range does not move, so the result is `Kept` (`nothing to change`) with no call. Else `RocUse.upgrade_user!`.
+user_part! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, [Key(Str), Header(Str), Range(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], { dry_run : Bool, planned : Bool } => Try(UserDone, Fail)
+user_part! = |fx, args, start, held, run| match held {
+	Range(_) => Ok(Kept({ note: Err(None) }))
+	Key(id) => RocUse.upgrade_user!(fx, args, start, { held: Key(id), dry_run: run.dry_run, planned: run.planned })
+	Header(tag) => RocUse.upgrade_user!(fx, args, start, { held: Header(tag), dry_run: run.dry_run, planned: run.planned })
+	Path(id, found) => RocUse.upgrade_user!(fx, args, start, { held: Path(id, found), dry_run: run.dry_run, planned: run.planned })
+}
+
+# Slice 308 (D5): the pending pin edits of the compiler part.
+pending_of : UserDone -> RocUse.Pending
+pending_of = |done| match done {
+	Moved(moved) => moved.pending
+	Newest(_, moved) => moved.pending
+	_ => { files: [], edited: [] }
+}
+
+# Slice 308 (D4): a dry run names no file in `data.files`.
+no_files : UserDone -> UserDone
+no_files = |done| match done {
+	Moved(moved) => Moved({ ..moved, files: [] })
+	_ => done
+}
+
+# Slice 308 (Design Q718 reading 1): the package part of a dry run resolves on the build that the compiler part selected. Its reads of the files that the compiler part would write give the planned texts. No plan: `fx`.
+overlay : Fx, List({ path : Str, content : Str }) -> Fx
+overlay = |fx, planned| if planned.is_empty() {
+	fx
+} else {
+	{
+		..fx,
+		read_files!: |paths| fx.read_files!(paths).map2(
+			paths,
+			|got, path| match planned.find_first(|p| p.path == path) {
+				Ok(p) => Ok(p.content)
+				Err(_) => got
+			},
+		),
+	}
+}
+
+# Slice 243 (R-CH15, TW24 proposal): the lines of `tln upgrade roc` on a user pin, then the envelope of `--json`. With `--json` the human text goes to stderr and stdout is the envelope; `data` is the `data` of `roc use`.
+print_user! : Fx, Fx, Args, U64, UserDone => {}
+print_user! = |fx, shown, args, now, done| {
+	user_lines!(shown, now, done)
+	match done {
+		Moved(moved) if !moved.written => shown.out!("dry run: nothing was written\n")
+		_ => {}
+	}
+	if args.json {
+		match done {
+			NotPath => {}
+			_ => fx.out!(Out.json_ok({ command: args.typed, data: user_data(done) }))
+		}
+	}
+}
+
+# Slice 243 (R-CH15, TW24 proposal): the lines of `tln upgrade roc` on a user pin. `Newest`: `<id> is the newest`. `Kept`: `nothing to change`. A move: the root `talon.toml` and `  ~ [toolchain] roc: =<old> -> =<new>`
+# (slice 301: the lines of a header move), then `resolved at <time>, <n> probes`. `print_user!` adds `dry run: nothing was written`; slice 308 prints it once, after the package part.
+user_lines! : Fx, U64, UserDone => {}
+user_lines! = |shown, now, done| match done {
 	NotPath => {}
 	Newest(id, moved) => {
 		shown.out!("${id} is the newest\n")
@@ -168,16 +274,10 @@ print_user! = |fx, shown, args, now, done| match done {
 		for line in moved.lines {
 			shown.out!(line)
 		}
-		if args.json {
-			fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("id", JsonDoc.Text(id)), ("changed", JsonDoc.Flag(!moved.lines.is_empty())), ("header_added", JsonDoc.Flag(moved.added))]) }))
-		}
 	}
 	Kept(_) => {
 		# As `upgrade roc` when no later nightly works (ur5-optional): the note, `nothing to change`, exit 0.
 		shown.out!("nothing to change\n")
-		if args.json {
-			fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("changed", JsonDoc.Flag(Bool.False)), ("header_added", JsonDoc.Flag(Bool.False)), ("notes", JsonDoc.Arr([]))]) }))
-		}
 	}
 	Moved(moved) => {
 		match moved.skipped {
@@ -197,12 +297,14 @@ print_user! = |fx, shown, args, now, done| match done {
 			}
 		}
 		shown.out!("${Report.resolved_line({ at: Clock.format_utc(now), log: Err(None), probes: moved.probes })}\n")
-		if !moved.written {
-			shown.out!("dry run: nothing was written\n")
-		}
-		if args.json {
-			files = if (moved.written) [{ file: moved.file, previous: Ok(moved.old) }] else []
-			fx.out!(Out.json_ok({ command: args.typed, data: ManageUse.use_data_header({ id: moved.id, files, probes: moved.probes, downloads: moved.downloads, built: moved.built, notes: moved.notes }, moved.added) }))
-		}
 	}
+}
+
+# Slice 243 (R-CH15): the `data` of `--json` of the compiler part. Slice 299 (R-PD19): `header_added`. Slice 308 (D4): `files` are the files that the run wrote, with their previous pin texts (`RocUse.UserMove.files`).
+user_data : UserDone -> JsonDoc
+user_data = |done| match done {
+	NotPath => JsonDoc.Null
+	Newest(id, moved) => JsonDoc.Obj([("id", JsonDoc.Text(id)), ("changed", JsonDoc.Flag(!moved.lines.is_empty())), ("header_added", JsonDoc.Flag(moved.added))])
+	Kept(_) => JsonDoc.Obj([("changed", JsonDoc.Flag(Bool.False)), ("header_added", JsonDoc.Flag(Bool.False)), ("notes", JsonDoc.Arr([]))])
+	Moved(moved) => ManageUse.use_data_header({ id: moved.id, files: moved.files, probes: moved.probes, downloads: moved.downloads, built: moved.built, notes: moved.notes }, moved.added)
 }

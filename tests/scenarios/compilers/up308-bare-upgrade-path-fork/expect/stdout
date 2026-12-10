@@ -1,0 +1,28 @@
+-- an app: the header gets the tag of R2, jb moves
+== tln upgrade --file app/main.roc
+check: passed
+build: passed
+$PROJECT/app/main.roc
+  + roc: nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+build: passed
+$PROJECT/app/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46
+-- a package: the key in talon.toml, jb moves
+== tln upgrade --file pkg/main.roc
+check: passed
+$PROJECT/pkg/talon.toml
+  + [toolchain] roc: =nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+$PROJECT/pkg/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46

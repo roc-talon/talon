@@ -1,0 +1,56 @@
+# R-CH15 R-PH8 R-RP4 R-UP13 R-SP9 R-CH14 R-CH11 (slice 308, Design Q718): bare `tln upgrade` and `tln upgrade <names> roc` when the compiler is a user-channel build. The compiler part acts as `upgrade roc`; the packages move as usual.
+# The world: R1 (nightly-reify-2026-11-24-5e1f0a2) and R2 (nightly-reify-2026-11-30-dcc7c46, the newest of the channel) are installed, with the fake list of the channel (given/http). The fake official list has a newer
+# official nightly (nightly-2026-12-01-1a1a1a1, not installed): it is no value for a user-channel pin, so today the run stops with exit 10 `no compiler release is in [toolchain] roc` (the bug of research/reify-own-pin-e2e).
+# The package jb has 1.0.0 (in each project) and 1.1.0 (both are in the package cache). Each fake compiler passes check and build and writes prog.log. Each step has its own project. The text `<n> probes` is masked. Each step starts with no stored probe facts (compat.db is removed: a stored fact of jb 1.1.0 on R2 would skip the check, R-PP4, R-CH16), so that each step proves on which build the packages resolve.
+# The output of a step that moves the compiler and the packages is a TW24 proposal: the lines of `upgrade roc`, then the lines of the package part (each part has its own `resolved at` line).
+D=$TALON_TEST_DIR
+st() { echo "== $*"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; cat $D/st.err >&2; echo "exit $rc"; }
+show() {
+    echo "-- jb 1.1.0 was checked on:"
+    if [ -f $D/prog.log ]; then grep 'cwd=EL55' $D/prog.log | cut -d' ' -f1 | sort -u; fi
+    rm -f $D/prog.log
+}
+
+# Reading 1 and Q718 (dry run): the same path, nothing is written; `dry run: nothing was written` is printed once, at the end (user, 2026-12-10). The packages resolve on R2, the build that the compiler part selects (reading 1).
+st tln upgrade --dry-run --file a8/main.roc
+show
+
+# Place 1 (app, header pin R1), bare upgrade: the header moves to R2, jb moves, the packages are checked on R2 (reading 1). The compiler part comes first.
+st tln upgrade --file a1/main.roc
+show
+
+# A name list with roc (Q718): the same as the bare line.
+st tln upgrade jb roc --file a4/main.roc
+show
+
+# Reading 2: R2 is in use and is the newest. The compiler part prints that nothing changes (the text of `upgrade roc`); the packages still move, on R2.
+st tln upgrade --file a2/main.roc
+show
+
+# Place 3 (package, [toolchain] roc = "=R1" in talon.toml): the key moves to R2, jb moves (a package has no build probe).
+st tln upgrade --file a5/main.roc
+show
+
+# Reading 4 (R-RP4, Q709 ruling 6): a name list without roc holds the build. jb moves, R1 stays in the header, jb is checked on R1.
+st tln upgrade jb --file a3/main.roc
+show
+
+# Reading 3: the compiler part stops (exit 19: the table of the channel proj is only in the project talon.toml, R-CH11). The run writes nothing: jb stays 1.0.0, the pin stays. No check ran.
+st tln upgrade --file a6/main.roc
+show
+
+# Q308-1 (user, 2026-12-10): `>=<user id>` in talon.toml. The compiler part acts as `upgrade roc`: the range is not moved (R-CH15 detail 2, Q619 U2). The packages move as usual. a7 has jb 1.0.0. talon.toml stays (see tree.diff).
+# The text of the compiler part is `nothing to change` (the text of a held `upgrade roc` that changes nothing). A real run of `upgrade roc` on this project gives exit 10 today (the same bug in `upgrade roc` itself), so this text is a TW24 proposal.
+st tln upgrade --file a7/main.roc
+
+# Q308-2 (user, 2026-12-10): --json of a run with both parts: one envelope, data = { compiler: <data of `upgrade roc --json`>, packages: <data of `upgrade --json`> }. The human text goes to stderr (not compared here).
+echo "== tln upgrade --json --file a9/main.roc"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; tln upgrade --json --file a9/main.roc 2> /dev/null || rc=$?; echo "exit $rc"
+
+# Finding 2 (user, 2026-12-10): `data.files` lists the file that is really written. For a header pin it is the app file main.roc, `previous` is the old header pin text. The same rule for a plain `upgrade roc --json` (b1, no jb).
+echo "== tln upgrade roc --json --file b1/main.roc"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; tln upgrade roc --json --file b1/main.roc 2> /dev/null || rc=$?; echo "exit $rc"
+
+# D6 (user, 2026-12-10): a header pin and a `>=<user id>` range in [toolchain] roc together. The header pin wins: the header moves to R2, the range stays in talon.toml (no change of d1/talon.toml in tree.diff). jb moves.
+st tln upgrade --file d1/main.roc
+show
+
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

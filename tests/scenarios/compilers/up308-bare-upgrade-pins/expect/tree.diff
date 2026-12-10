@@ -1,0 +1,107 @@
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/a1/main.roc","last_use":1796472000},{"path":"$PROJECT/a2/main.roc","last_use":1796472000},{"path":"$PROJECT/a3/main.roc","last_use":1796472000},{"path":"$PROJECT/a4/main.roc","last_use":1796472000},{"path":"$PROJECT/a5/main.roc","last_use":1796472000},{"path":"$PROJECT/a6/main.roc","last_use":1796472000},{"path":"$PROJECT/a7/main.roc","last_use":1796472000},{"path":"$PROJECT/a8/main.roc","last_use":1796472000},{"path":"$PROJECT/a9/main.roc","last_use":1796472000},{"path":"$PROJECT/b1/main.roc","last_use":1796472000},{"path":"$PROJECT/d1/main.roc","last_use":1796472000}]}
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
+@@ -0,0 +1 @@
++2026-12-05T12:00:00Z
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
+@@ -0,0 +1 @@
++2026-12-05T12:00:00Z
+--- project/a1/main.roc
++++ project/a1/main.roc
+@@ -1,6 +1,6 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
+-	roc: "nightly-reify-2026-11-24-5e1f0a2",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
++	roc: "nightly-reify-2026-11-30-dcc7c46",
+ }
+ 
+ main! = |_args| Ok({})
+--- project/a2/main.roc
++++ project/a2/main.roc
+@@ -1,5 +1,5 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
+ 	roc: "nightly-reify-2026-11-30-dcc7c46",
+ }
+ 
+--- project/a3/main.roc
++++ project/a3/main.roc
+@@ -1,5 +1,5 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
+ 	roc: "nightly-reify-2026-11-24-5e1f0a2",
+ }
+ 
+--- project/a4/main.roc
++++ project/a4/main.roc
+@@ -1,6 +1,6 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
+-	roc: "nightly-reify-2026-11-24-5e1f0a2",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
++	roc: "nightly-reify-2026-11-30-dcc7c46",
+ }
+ 
+ main! = |_args| Ok({})
+--- project/a5/main.roc
++++ project/a5/main.roc
+@@ -1,3 +1,3 @@
+ package [Lib] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
+ }
+--- project/a5/talon.toml
++++ project/a5/talon.toml
+@@ -4,4 +4,4 @@
+ tag-prefix = "nightly-reify-"
+ 
+ [toolchain]
+-roc = "=nightly-reify-2026-11-24-5e1f0a2"
++roc = "=nightly-reify-2026-11-30-dcc7c46"
+--- project/a7/main.roc
++++ project/a7/main.roc
+@@ -1,5 +1,5 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
+ }
+ 
+ main! = |_args| Ok({})
+--- project/a9/main.roc
++++ project/a9/main.roc
+@@ -1,6 +1,6 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
+-	roc: "nightly-reify-2026-11-24-5e1f0a2",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
++	roc: "nightly-reify-2026-11-30-dcc7c46",
+ }
+ 
+ main! = |_args| Ok({})
+--- project/b1/main.roc
++++ project/b1/main.roc
+@@ -1,5 +1,5 @@
+ app [main!] {
+-	roc: "nightly-reify-2026-11-24-5e1f0a2",
++	roc: "nightly-reify-2026-11-30-dcc7c46",
+ }
+ 
+ main! = |_args| Ok({})
+--- project/d1/main.roc
++++ project/d1/main.roc
+@@ -1,6 +1,6 @@
+ app [main!] {
+-	jb: "https://github.com/acme/jb/releases/download/1.0.0/DELiN7LE1kUXFSoiZzid3mMAkg3eCDrqPDnNd6u2ZSFy.tar.zst",
+-	roc: "nightly-reify-2026-11-24-5e1f0a2",
++	jb: "https://github.com/acme/jb/releases/download/1.1.0/EL55X5DJBpH4oq5bgSWZX89r48FeAuACeYUrrGBQaeda.tar.zst",
++	roc: "nightly-reify-2026-11-30-dcc7c46",
+ }
+ 
+ main! = |_args| Ok({})

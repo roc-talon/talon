@@ -93,7 +93,33 @@ RocUse :: [].{
 	## Slice 302 (R-PH8, R-CH15, Design Q709 rulings Q1 and Q3): `Path(<id>)` is a project with no pin whose compiler is the `roc` on `PATH`, a channel build (`compiler`: the answer of `Install.compiler!` that the caller
 	## already has). When the members have a pin, or ranks 4 to 6 select another compiler (`ResolveSelect.peek!`), the result is `NotPath` and the caller goes the nightly way. The move writes what `Channel.path_pin` says:
 	## the tag text in the header of an app, else the key of `talon.toml`. With no newer build the result is `Kept` (`nothing to change`), and nothing is written.
-	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], dry_run : Bool } => Try([NotPath, Newest(Str, { lines : List(Str), added : Bool }), Kept({ note : Try(Str, [None]) }), Moved({ id : Str, old : Str, file : Str, written : Bool, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool })], Fail)
+	## Slice 308 (Design Q718, D4): a move of `upgrade_user!`. `files` are the files that the run wrote, in the order of the write, each with its previous pin text (a header: the old header pin; `talon.toml`: the old key). `planned` are the new texts of the files
+	## Slice 308 (D5, all or nothing): with `planned` the run writes nothing. `pending` has the reads and the new texts of the files that it would write (`RocUse.write_pending!` writes them later), and `files` names them.
+	## The package part of `tln upgrade` reads the new texts in place of the files. With no `planned`: `pending` is empty.
+	UserMove : { id : Str, old : Str, file : Str, written : Bool, files : List({ file : Str, previous : Try(Str, [NoPin]) }), pending : RocUse.Pending, probes : U64, downloads : U64, built : Bool, notes : List(Str), skipped : Try(Str, [None]), lines : Try(List(Str), [None]), added : Bool }
+
+	## Slice 308 (D5): the reads and the new texts of the pin edits that `upgrade_user!` did not write (`edits!`).
+	Pending : { files : List({ path : Str, read : Str, now : Str, spans_read : List(Str), spans_now : List(Str) }), edited : List({ path : Str, now : Str, new : Str }) }
+
+	## Slice 308 (D5): the new texts of `pending` that change a file: the package part reads them in place of the files.
+	pending_texts : RocUse.Pending -> List({ path : Str, content : Str })
+	pending_texts = |pending| pending.edited.keep_if(|e| e.new != e.now).map(|e| { path: e.path, content: e.new })
+
+	## Slice 308 (D5): after the package part, the write of the pending pin edits. A file that the package part wrote already has the pin (it read the new text), so only the files that are still as read are written
+	## (`ResolveBase.write_checked!`, R-CC7). Gives the paths that it wrote.
+	write_pending! : Fx, RocUse.Pending => Try(List(Str), Fail)
+	write_pending! = |fx, pending| {
+		changed = pending.edited.keep_if(|e| e.new != e.now)
+		if (changed.is_empty()) return Ok([])
+		paths = changed.map(|e| e.path)
+		texts = fx.read_files!(paths)
+		left = changed.map2(texts, |e, got| (e, got)).keep_if(|(e, got)| got == Ok(e.now)).map(|(e, _)| e)
+		if (left.is_empty()) return Ok([])
+		names = left.map(|e| e.path)
+		ResolveBase.write_checked!(fx, { files: pending.files.keep_if(|f| names.contains(f.path)), edited: left })
+	}
+
+	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], dry_run : Bool, planned : Bool } => Try([NotPath, Newest(Str, { lines : List(Str), added : Bool, pending : RocUse.Pending }), Kept({ note : Try(Str, [None]) }), Moved(RocUse.UserMove)], Fail)
 	upgrade_user! = |fx, args, start, run| {
 		toolchain = Compiler.toolchain_of(start.env)?
 		compiler = match run.held {
@@ -158,6 +184,20 @@ RocUse :: [].{
 		# Slice 305 (Design Q712 (A)): the tag text of a build is its id.
 		tag_of = |id| id
 		root = toml_path(request.project, loaded)
+		# Slice 308 (D6): a header pin with a `>=<user id>` range in `talon.toml`: the header moves, the range stays.
+		keeps_range = match run.held {
+			Header(_) => match Channel.pin_text(ResolveBase.loaded_text(loaded, root)) {
+				Ok(value) => match Channel.user_range(value) {
+					Ok(AtLeast(_)) => Bool.True
+					_ => Bool.False
+				}
+				Err(_) => Bool.False
+			}
+			_ => Bool.False
+		}
+		plan_for = |id| if (keeps_range) Err(Same) else toml_plan(loaded, { path: root, id, how })
+		no_pending = { files: [], edited: [] }
+		pending_of! = |id, edits, toml| if (run.dry_run and run.planned) edits!(fx, loaded, { id, rows: edits, toml }) else Ok(no_pending)
 		rows_for = |id| loaded.members.map(
 			|m| {
 				file: m.file,
@@ -172,16 +212,17 @@ RocUse :: [].{
 				return Ok(Kept({ note: Err(None) }))
 			}
 			if !header {
-				return Ok(Newest(held, { lines: [], added: Bool.False }))
+				return Ok(Newest(held, { lines: [], added: Bool.False, pending: no_pending }))
 			}
-			toml = toml_plan(loaded, { path: root, id: held, how })
+			toml = plan_for(held)
 			edits = rows_for(held).keep_if(|r| r.op.is_ok())
 			if toml.is_err() and edits.is_empty() {
-				return Ok(Newest(tag_of(held), { lines: [], added: Bool.False }))
+				return Ok(Newest(tag_of(held), { lines: [], added: Bool.False, pending: no_pending }))
 			}
 			written = if (run.dry_run) [] else write!(fx, loaded, { id: held, rows: edits, toml })?
+			pending = pending_of!(held, edits, toml)?
 			report = header_lines(loaded, { tag: tag_of(held), root, toml, rows: edits, written })
-			Ok(Newest(tag_of(held), report))
+			Ok(Newest(tag_of(held), { lines: report.lines, added: report.added, pending }))
 		}
 		settings = ResolveBase.settings_of(request, loaded)
 		system = Toolchain.host(fx.platform!())?
@@ -246,23 +287,36 @@ RocUse :: [].{
 				return Ok(Kept({ note: Err(None) }))
 			}
 		}
-		toml = toml_plan(loaded, { path: root, id: chosen.id, how })
+		toml = plan_for(chosen.id)
 		edits = rows_for(chosen.id).keep_if(|r| r.op.is_ok())
 		if toml.is_err() and edits.is_empty() {
-			return Ok(Newest(tag_of(held), { lines: [], added: Bool.False }))
+			return Ok(Newest(tag_of(held), { lines: [], added: Bool.False, pending: no_pending }))
 		}
 		written = if (run.dry_run) [] else write!(fx, loaded, { id: chosen.id, rows: edits, toml })?
+		pending = pending_of!(chosen.id, edits, toml)?
+		# Slice 308 (D4, D5): the files of the write, or of the pending write.
+		named = if (written.is_empty()) RocUse.pending_texts(pending).map(|p| p.path) else written
+		old_key = match toml {
+			Ok(plan) => plan.old ?? ""
+			Err(Same) => ""
+		}
+		files = named.map(
+			|done| if done == root {
+				{ file: done, previous: Ok(old_key) }
+			} else {
+				{ file: done, previous: edits.find_first(|r| r.file == done).map_ok(|r| r.previous) ?? Err(NoPin) }
+			},
+		)
 		members = rows_for(chosen.id).map(|r| use_member(loaded, r))
 		report = if (header or is_path) Ok(header_lines(loaded, { tag: tag_of(chosen.id), root, toml, rows: edits, written })) else Err(None)
 		Ok(
 			Moved({
 				id: tag_of(chosen.id),
-				old: match toml {
-					Ok(plan) => plan.old ?? ""
-					Err(Same) => ""
-				},
+				old: old_key,
 				file: root,
 				written: !written.is_empty(),
+				files,
+				pending,
 				probes: $probes,
 				downloads: $downloads,
 				built: members.any(|m| m.kind == App),
@@ -746,7 +800,11 @@ missing_baselines = |ctx, run| {
 
 # Step 10, R-CC7, R-WS13: no lock. Each changed header and the root `talon.toml` (slice 243) are read again, checked against the first read, and all of them are written with one `write_atomic!` call. It gives the files that were written.
 write! : Fx, ResolveBase.Loaded, { id : Str, rows : List(ManageUse.UseRow), toml : Try(TomlPlan, [Same]) } => Try(List(Str), Fail)
-write! = |fx, loaded, run| {
+write! = |fx, loaded, run| ResolveBase.write_checked!(fx, edits!(fx, loaded, run)?)
+
+# The reads and the new texts of `write!`, with no write (slice 308: the planned texts of a dry run).
+edits! : Fx, ResolveBase.Loaded, { id : Str, rows : List(ManageUse.UseRow), toml : Try(TomlPlan, [Same]) } => Try({ files : List({ path : Str, read : Str, now : Str, spans_read : List(Str), spans_now : List(Str) }), edited : List({ path : Str, now : Str, new : Str }) }, Fail)
+edits! = |fx, loaded, run| {
 	paths = run.rows.map(|r| r.file)
 	toml_files = match run.toml {
 		Ok(plan) => [plan.path]
@@ -779,7 +837,7 @@ write! = |fx, loaded, run| {
 			$edited = $edited.append({ path, now, new: Locked.edit({ path, text: now, ops })? })
 		}
 	}
-	ResolveBase.write_checked!(fx, { files: $files, edited: $edited })
+	Ok({ files: $files, edited: $edited })
 }
 
 no_files : List({ path : Str, read : Str, now : Str, spans_read : List(Str), spans_now : List(Str) })

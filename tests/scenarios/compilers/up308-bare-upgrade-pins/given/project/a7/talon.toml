@@ -1,0 +1,7 @@
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+
+[toolchain]
+roc = ">=nightly-reify-2026-11-24-5e1f0a2"

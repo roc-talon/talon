@@ -1,0 +1,12 @@
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/c1/main.roc","last_use":1796472000},{"path":"$PROJECT/c2/main.roc","last_use":1796472000}]}
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-24-5e1f0a2/.last-use
+@@ -0,0 +1 @@
++2026-12-05T12:00:00Z
+--- home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
++++ home/.cache/roc/toolchains/nightly-reify-2026-11-30-dcc7c46/.last-use
+@@ -0,0 +1 @@
++2026-12-05T12:00:00Z

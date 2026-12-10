@@ -246,7 +246,7 @@ resolve! = |fx, asked, loaded, built, start| {
 	decision = start.decision
 	settings = ResolveBase.settings_of(asked, loaded)
 	# Slice 039 (R-UP6, D6): the range and the switch do not stop a free nightly. A run with no compiler does.
-	free_nightly = asked.command == Upgrade and NightlyPlan.scope(asked.names).nightly == Free
+	free_nightly = ResolveBase.free_nightly(asked)
 	if free_nightly {
 		match decision.held {
 			Err(NoCompiler) => return Err(Compiler.failure(NoCompiler))

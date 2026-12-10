@@ -1,0 +1,19 @@
+== tln upgrade --file app/main.roc
+nothing to change
+check: passed
+build: passed
+$PROJECT/app/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+== tln upgrade --file pkg/main.roc
+nothing to change
+check: passed
+$PROJECT/pkg/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+== app/main.roc has no roc entry
+0
+== pkg/talon.toml has no toolchain key
+0

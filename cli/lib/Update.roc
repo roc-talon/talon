@@ -8,6 +8,7 @@ import Fail
 import Fx
 import Install
 import InstallFlow
+import JsonDoc
 import Known
 import Mode
 import Net
@@ -106,10 +107,11 @@ Update :: [].{
 	## Slice 072e (R-IN2, R-IN4): `fresh` is true for `init`: the header is new, so the pin of the held compiler is a change of the run (`InstallFlow.install_fresh!`).
 	## `fixed` are the aliases that are never movable (R-SP23, R-IN10).
 	resolve! : Fx, Args, Opts, Start, { command : [Update, Upgrade], names : List(Str), fixed : List(Str), fresh : Bool } => Try(InstallFlow.Done, Fail)
-	resolve! = |fx, args, opts, start, which| Update.resolve_with!(fx, args, opts, start, which, Ask)
+	resolve! = |fx, args, opts, start, which| Update.resolve_with!(fx, args, opts, start, { command: which.command, names: which.names, fixed: which.fixed, fresh: which.fresh, roc_held: Bool.False }, Ask)
 
 	## Slice 302: `resolve!` with the compiler of rank 7 that the caller has already asked for (`Known`, the answer of `Install.compiler!`), so its calls are not made twice. `Ask`: as `resolve!`.
-	resolve_with! : Fx, Args, Opts, Start, { command : [Update, Upgrade], names : List(Str), fixed : List(Str), fresh : Bool }, [Ask, Known(Try({ id : Str, path : Str }, [NoCompiler]))] => Try(InstallFlow.Done, Fail)
+	## Slice 308 (Design Q718): `roc_held` is true for the package part of `tln upgrade` after its compiler part (`ResolveBase.Request.roc_held`): the build stays.
+	resolve_with! : Fx, Args, Opts, Start, { command : [Update, Upgrade], names : List(Str), fixed : List(Str), fresh : Bool, roc_held : Bool }, [Ask, Known(Try({ id : Str, path : Str }, [NoCompiler]))] => Try(InstallFlow.Done, Fail)
 	resolve_with! = |fx, args, opts, start, which, known| {
 		toolchain = Compiler.toolchain_of(start.env)?
 		compiler = match known {
@@ -118,13 +120,22 @@ Update :: [].{
 		}
 		asked = request_of(args, opts, start, { command: which.command, names: which.names, fixed: which.fixed, compiler, toolchain })
 		# Slice 206g (Design Q560): `init` (`fresh`) reads the registry setting for the compiler list only (`InstallFlow.compilers_only`).
-		request = asked
+		request = if (which.roc_held) { ..asked, roc_held: Bool.True } else asked
 		if (which.fresh) Resolve.install_fresh!(fx, request, Ok(args)) else Resolve.install_with!(fx, request, Ok(args))
 	}
 
-	## Step 10 (shared with `Upgrade.run!`): the lines after the flow, or the envelope (as `Install.run!`).
-	print! : Fx, Fx, Args, Opts, InstallFlow.Done => {}
-	print! = |fx, shown, args, opts, done| {
+	## The `data` of the envelope of `--json` (as `Install.run!`). Slice 308: `Upgrade.run!` puts it in `data.packages` after a compiler part.
+	data : Args, InstallFlow.Done -> JsonDoc
+	data = |args, done| {
+		outcome = done.outcome
+		# R-PD19 (Design Q707): `init` (`hatch`) writes a new file and never adds a header, so its `data` has no `header_added`.
+		base = if (args.command == ["init"]) Report.data(outcome) else Report.install_data(outcome, done.header_added)
+		Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base, rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell)
+	}
+
+	## The lines after the flow: the line R-DT5 when the run planned a change, then `dry run: nothing was written`. Slice 308: `Upgrade.run!` prints them after a compiler part.
+	lines! : Fx, Opts, InstallFlow.Done => {}
+	lines! = |shown, opts, done| {
 		outcome = done.outcome
 		planned = !outcome.added.is_empty() or !outcome.moved.is_empty() or outcome.pinned.is_ok() or !outcome.toml.is_empty() or !outcome.renamed.is_empty()
 		if planned {
@@ -133,10 +144,15 @@ Update :: [].{
 		if opts.dry_run {
 			shown.out!("dry run: nothing was written\n")
 		}
+	}
+
+	## Step 10 (shared with `Upgrade.run!`): the lines after the flow, or the envelope (as `Install.run!`).
+	print! : Fx, Fx, Args, Opts, InstallFlow.Done => {}
+	print! = |fx, shown, args, opts, done| {
+		outcome = done.outcome
+		Update.lines!(shown, opts, done)
 		if args.json {
-			# R-PD19 (Design Q707): `init` (`hatch`) writes a new file and never adds a header, so its `data` has no `header_added`.
-			base = if (args.command == ["init"]) Report.data(outcome) else Report.install_data(outcome, done.header_added)
-			fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base, rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell) }))
+			fx.out!(Out.json_ok({ command: args.typed, data: Update.data(args, done) }))
 		}
 		# Slice 289 (R-SY3, R-SY29, R-SY30): `molt` names each moved entry by its alias, with the old and the new version, as the last lines.
 		# `init` (`hatch`) and `upgrade` print with this function too: only `update` gets the line.

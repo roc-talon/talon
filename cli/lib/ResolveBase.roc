@@ -30,6 +30,7 @@ import Mode
 import Net
 import NoRank
 import Nightlies
+import NightlyPlan
 import Pick
 import Pin
 import Probe
@@ -107,7 +108,14 @@ ResolveBase :: [].{
 
 		## Slice 294 (R-HF1): the look of the waits when the command asked the terminal already (a download before the ladder). The ladder then asks no second time. Not set: `Unknown`.
 		look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })],
+
+		## Slice 308 (Design Q718, R-CH15): true when the compiler part of `tln upgrade` (the user-channel way of `upgrade roc`) ran first. The package part then holds the build that it selected, also when the names free the nightly. Not set: false.
+		roc_held ?: Bool,
 	}
+
+	## R-UP6, R-UP12, R-SP9: is the nightly free in this run? `upgrade` with no names, or with the name `roc` (`NightlyPlan.scope`), and not held by the compiler part of slice 308 (`roc_held`).
+	free_nightly : ResolveBase.Request -> Bool
+	free_nightly = |request| request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Free and !(request.?roc_held ?? Bool.False)
 
 	## Slice 031 (R-P5, R-LY4, R-FL11): the probe settings of the run. `Probe.settings` with the flag `--slots` (`request.probe.slots`), the `[resolution] probe` keys of the `talon.toml` of the run
 	## (`loaded.intent.resolution.probe`) and the `[probe]` table of `config.toml` (`loaded.config.probe`).

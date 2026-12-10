@@ -185,7 +185,7 @@ ResolveLoad :: [].{
 		# Slice 039 (Q3): the members of a free nightly can have different pins.
 		# Slice 301 (R-CH6, R-SO17): a fork pin of a header is the build of its channel here; a failure names the pin text.
 		pairs = ResolveBase.fork_pairs(loaded)
-		unified = NightlyPlan.unify({ members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc.map_ok(|pin| ResolveBase.fork_build(pairs, pin)), changes: Bool.False }), free: request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Free })
+		unified = NightlyPlan.unify({ members: loaded.members.map(|m| { file: m.file, pin: m.locked.roc.map_ok(|pin| ResolveBase.fork_build(pairs, pin)), changes: Bool.False }), free: ResolveBase.free_nightly(request) })
 		decided = Pin.decide({
 			members: unified.members,
 			compiler: loaded.selected.id,

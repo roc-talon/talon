@@ -1,0 +1,105 @@
+== tln upgrade --dry-run --file a8/main.roc
+check: passed
+build: passed
+$PROJECT/a8/main.roc
+  ~ roc: nightly-reify-2026-11-24-5e1f0a2 -> nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+build: passed
+$PROJECT/a8/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+dry run: nothing was written
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46
+== tln upgrade --file a1/main.roc
+check: passed
+build: passed
+$PROJECT/a1/main.roc
+  ~ roc: nightly-reify-2026-11-24-5e1f0a2 -> nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+build: passed
+$PROJECT/a1/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46
+== tln upgrade jb roc --file a4/main.roc
+check: passed
+build: passed
+$PROJECT/a4/main.roc
+  ~ roc: nightly-reify-2026-11-24-5e1f0a2 -> nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+build: passed
+$PROJECT/a4/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46
+== tln upgrade --file a2/main.roc
+nightly-reify-2026-11-30-dcc7c46 is the newest
+check: passed
+build: passed
+$PROJECT/a2/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46
+== tln upgrade --file a5/main.roc
+check: passed
+$PROJECT/a5/talon.toml
+  ~ [toolchain] roc: =nightly-reify-2026-11-24-5e1f0a2 -> =nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+$PROJECT/a5/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46
+== tln upgrade jb --file a3/main.roc
+check: passed
+build: passed
+$PROJECT/a3/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-24-5e1f0a2
+== tln upgrade --file a6/main.roc
+exit 19
+-- jb 1.1.0 was checked on:
+== tln upgrade --file a7/main.roc
+nothing to change
+check: passed
+build: passed
+$PROJECT/a7/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+== tln upgrade --json --file a9/main.roc
+{"schema":1,"command":"upgrade","ok":true,"data":{"compiler":{"id":"nightly-reify-2026-11-30-dcc7c46","files":[{"path":"$PROJECT/a9/main.roc","previous":"nightly-reify-2026-11-24-5e1f0a2"}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"packages":{"snapshot":"2026-12-05T12:00:00Z","probes":4,"downloads":0,"dry_run":false,"header_added":false,"check":"passed","build":"passed","added":[],"moved":[{"alias":"jb","from":{"name":"acme/jb","version":"1.0.0"},"to":{"name":"acme/jb","version":"1.1.0"}}],"kept":[],"pinned":null,"toml":[],"renamed":[],"notes":[],"written":["$PROJECT/a9/main.roc"]}},"error":null}
+exit 0
+== tln upgrade roc --json --file b1/main.roc
+{"schema":1,"command":"upgrade","ok":true,"data":{"id":"nightly-reify-2026-11-30-dcc7c46","files":[{"path":"$PROJECT/b1/main.roc","previous":"nightly-reify-2026-11-24-5e1f0a2"}],"header_added":false,"probes":3,"downloads":0,"check":"passed","build":"passed","notes":[]},"error":null}
+exit 0
+== tln upgrade --file d1/main.roc
+check: passed
+build: passed
+$PROJECT/d1/main.roc
+  ~ roc: nightly-reify-2026-11-24-5e1f0a2 -> nightly-reify-2026-11-30-dcc7c46
+resolved at 2026-12-05T12:00:00Z, <n> probes
+check: passed
+build: passed
+$PROJECT/d1/main.roc
+  ~ jb: acme/jb 1.0.0 -> 1.1.0
+resolved at 2026-12-05T12:00:00Z, <n> probes
+exit 0
+-- jb 1.1.0 was checked on:
+nightly-reify-2026-11-30-dcc7c46

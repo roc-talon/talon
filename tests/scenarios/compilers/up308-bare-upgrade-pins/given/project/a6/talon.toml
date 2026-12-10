@@ -1,0 +1,7 @@
+[channels.proj]
+shape = "github-release"
+source = "acme/roc-proj"
+tag-prefix = "nightly-proj-"
+
+[toolchain]
+roc = "=nightly-proj-2026-10-01-aaaaaaa"

@@ -1,0 +1,12 @@
+# R-PH8 R-CH15 R-RP4 (slice 308, Design Q718 reading 2): bare `tln upgrade` with no pin and a PATH fork roc that is the newest build of its channel. The compiler part prints that nothing changes
+# (the text of `upgrade roc`, R-PH8) and writes no pin; the packages still move, on the PATH roc (R-RP3, Q709 ruling 4: `upgrade <package>` writes no pin for a PATH fork roc). The PATH roc reports
+# nightly-reify-2026-11-30-dcc7c46 (R2, the newest of the fake list). Today the run stops with exit 10 `no compiler release is in [toolchain] roc`. The package jb has 1.0.0 (the project) and 1.1.0.
+# The lines are a TW24 proposal: the line of `upgrade roc`, then the lines of the package part. The text `<n> probes` is masked.
+D=$TALON_TEST_DIR
+st() { echo "== $*"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; cat $D/st.err >&2; echo "exit $rc"; }
+st tln upgrade --file app/main.roc
+st tln upgrade --file pkg/main.roc
+rm -f $D/roc.log
+echo "== app/main.roc has no roc entry"; { grep -c 'roc:' app/main.roc || true; }
+echo "== pkg/talon.toml has no toolchain key"; { grep -c toolchain pkg/talon.toml || true; }
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

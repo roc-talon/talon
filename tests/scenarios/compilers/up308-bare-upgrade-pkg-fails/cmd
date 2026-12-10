@@ -1,0 +1,11 @@
+# R-CH15 R-RP4 Q718 (slice 308, decision D5, user 2026-12-10): all or nothing. The compiler part succeeds (R1 to R2: its check and build run in copies and pass), then the package part fails: the package jb 1.1.0 is not in the cache and its download fails
+# (the network is off in L3: exit 15). The run writes NOTHING: no header pin (c1, an app), no talon.toml key (c2, a package), no jb move, no lock change. The run gives the failure of the package part and no other line.
+# Output (user, 2026-12-10, D5): the lines are printed as the run goes, with no hold. So the lines of the compiler part come first on stdout. They are the lines of `upgrade roc` as they are: they show the change that the run plans (the same lines as `--dry-run`),
+# and none of them says that a file was written. The failure then has one closing line on stderr, `nothing was written` (TW24 proposal; the error text of the package part does not say it). `-- stderr` marks the stderr text, which the step prints.
+# The expected tree.diff has only the records that each run writes (projects.json, .last-use of the 2 compilers that ran): no change of c1/main.roc, c2/main.roc or c2/talon.toml.
+D=$TALON_TEST_DIR
+st() { echo "== $*"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; echo "-- stderr"; sed -E 's/[0-9]+ms/Nms/' $D/st.err; echo "exit $rc"; }
+st tln upgrade --file c1/main.roc
+st tln upgrade --file c2/main.roc
+rm -f $D/prog.log
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

@@ -1,0 +1,22 @@
+# R-PH8 R-CH15 R-CH6 R-CH14 R-DL1 R-RP4 (slice 308, Design Q718): bare `tln upgrade` with no pin and a PATH fork roc (place 2 of the bug; the PATH roc is the fork build, the world of ph8-path-fork-upgrade-roc).
+# The PATH roc reports R1 (nightly-reify-2026-11-24-5e1f0a2). The fake list has R1 and R2 (nightly-reify-2026-11-30-dcc7c46, the newest); R2 is downloaded from a fake archive. The fake official list has a newer official nightly: it is no value.
+# Today the run stops with exit 10 `no compiler release is in [toolchain] roc`. With the fix, the compiler part is `upgrade roc` (the tag text in an app header, the key in talon.toml of a package), then the packages move on R2 (reading 1).
+# The package jb has 1.0.0 (the project) and 1.1.0. The store is cleared before each step, so that the PATH roc is the only compiler at the start. Only the downloaded R2 writes prog.log: jb 1.1.0 must be checked on R2.
+# The lines are a TW24 proposal: the lines of `upgrade roc`, then the lines of the package part. The text `<n> probes` is masked.
+D=$TALON_TEST_DIR
+st() { echo "== $*"; rm -f "$HOME/.cache/roc/talon/compat.db"; rc=0; "$@" > $D/st.out 2> $D/st.err || rc=$?; sed -E 's/, [0-9]+ probes/, <n> probes/' $D/st.out; cat $D/st.err >&2; echo "exit $rc"; }
+show() {
+    echo "-- jb 1.1.0 was checked on:"
+    if [ -f $D/prog.log ]; then grep 'cwd=EL55' $D/prog.log | cut -d' ' -f1 | sort -u; fi
+    rm -f $D/prog.log $D/roc.log
+}
+echo "-- an app: the header gets the tag of R2, jb moves"
+rm -rf "$HOME/.cache/roc/toolchains"
+st tln upgrade --file app/main.roc
+show
+rm -rf "$HOME/.cache/roc/toolchains"
+echo "-- a package: the key in talon.toml, jb moves"
+st tln upgrade --file pkg/main.roc
+show
+rm -rf "$HOME/.cache/roc/toolchains"
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"
