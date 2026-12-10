@@ -1,0 +1,21 @@
+-- 1: no name: the channel of default-roc (R-CH15)
+== tln roc update
+nightly-reify-2026-12-08-2ceefc5 is the default and is newer than nightly-reify-2026-11-30-dcc7c46, the newest build that is old enough (min-release-age 2d). It stays the default.
+exit 0
+default-roc = "nightly-reify-2026-12-08-2ceefc5"
+nightly-reify-2026-11-24-5e1f0a2
+nightly-reify-2026-11-30-dcc7c46
+nightly-reify-2026-12-08-2ceefc5
+-- 2: the name of the channel (the list is cached now)
+== tln roc update reify-nightly
+nightly-reify-2026-12-08-2ceefc5 is the default and is newer than nightly-reify-2026-11-30-dcc7c46, the newest build that is old enough (min-release-age 2d). It stays the default.
+exit 0
+default-roc = "nightly-reify-2026-12-08-2ceefc5"
+nightly-reify-2026-11-24-5e1f0a2
+nightly-reify-2026-11-30-dcc7c46
+nightly-reify-2026-12-08-2ceefc5
+-- 3: --json: stdout is only the envelope. id is the default, installed and changed are false (TW24 proposal for the data).
+== tln roc update --json
+{"schema":1,"command":"roc update","ok":true,"data":{"id":"nightly-reify-2026-12-08-2ceefc5","path":"$HOME/.cache/roc/toolchains/nightly-reify-2026-12-08-2ceefc5","installed":false,"previous":"nightly-reify-2026-12-08-2ceefc5","changed":false,"project":null},"error":null}
+exit 0
+default-roc = "nightly-reify-2026-12-08-2ceefc5"

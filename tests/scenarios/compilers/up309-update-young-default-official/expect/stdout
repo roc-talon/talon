@@ -1,0 +1,11 @@
+== tln roc update
+nightly-2026-12-08-aaaaaaa is the default and is newer than nightly-2026-12-01-bbbbbbb, the newest build that is old enough (min-release-age 2d). It stays the default.
+exit 0
+default-roc = "nightly-2026-12-08-aaaaaaa"
+nightly-2026-12-01-bbbbbbb
+nightly-2026-12-08-aaaaaaa
+-- the named form
+== tln roc update nightly
+nightly-2026-12-08-aaaaaaa is the default and is newer than nightly-2026-12-01-bbbbbbb, the newest build that is old enough (min-release-age 2d). It stays the default.
+exit 0
+default-roc = "nightly-2026-12-08-aaaaaaa"

@@ -1,0 +1,18 @@
+# R-RU2 R-RU1 R-CS3 R-C7 R-NS3 (slice 309): the same rule for the official channel. `tln roc update` when the default nightly is NEWER than the newest nightly that min-release-age allows.
+# TALON_NOW is 2026-12-09T12:00:00Z (min-release-age is 2d). The fake list of roc-lang/nightlies has N (nightly-2026-12-08-aaaaaaa, 26 hours old: hidden) and A (nightly-2026-12-01-bbbbbbb). Both are installed. The default is N.
+# R-RU2 moves the default only to a newer compiler. The newest allowed nightly is A, older than N: the default stays N, nothing is installed, config.toml is not written.
+# The line is a TW24 proposal, as in up309-update-young-default. The stale-list case (no build is hidden: the default is only newer than the list, rc4-update-nightly-never-back) keeps `<default> is the newest`.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+C=$XDG_CONFIG_HOME/talon/config.toml
+T=$XDG_CACHE_HOME/roc/toolchains
+
+st tln roc update
+cat $C
+ls $T
+
+echo "-- the named form"
+st tln roc update nightly
+cat $C
+
+# The index pages are not part of the check.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

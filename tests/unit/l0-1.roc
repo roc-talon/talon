@@ -7,6 +7,7 @@ import IdentTest
 import LaunchTest
 import LogsnapshotTest
 import ManageTest
+import ManageupdateTest
 import NetTest
 import OutdatedTest
 import PatchedTest

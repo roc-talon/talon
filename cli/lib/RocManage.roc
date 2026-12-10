@@ -1,6 +1,7 @@
 import Args
 import Bird
 import Channel
+import Clock
 import Common
 import Compiler
 import Fail
@@ -250,7 +251,7 @@ write_config! = |fx, path, decide| {
 }
 
 # What `update!` prints: the compiler, what the default did, and the facts of `ManageUpdate.update_data`.
-Updated : { id : Str, item : Str, installed : Bool, compat : Try(Str, [Unknown, Several(List(Str))]), default : [Set, Moved(Str), Stay(Str), Same, NoDefault], previous : Try(Str, [Unset]), changed : Bool, project : Try({ file : Str, pin : Try(Str, [NoPin]), uses : [Pin, New, Other], line : Try(Str, [None]) }, [None]) }
+Updated : { id : Str, item : Str, installed : Bool, compat : Try(Str, [Unknown, Several(List(Str))]), default : [Set, Moved(Str), Stay(Str), Same, NoDefault], previous : Try(Str, [Unset]), changed : Bool, young : Try(Str, [None]), project : Try({ file : Str, pin : Try(Str, [NoPin]), uses : [Pin, New, Other], line : Try(Str, [None]) }, [None]) }
 
 # Steps 2 to 5 of `roc update`.
 update_flow! : Fx, Args, Try(Str, [NoName]) => Try(Updated, Fail)
@@ -281,12 +282,14 @@ update_flow! = |fx, args, name| {
 			}
 		}
 	}
-	fetched = update_fetch!(fx, args, { env, text, stable: word == Ok(Stable), check: |id, times| update_check({ word, named: name.is_ok(), before, id, times }) }, safe)?
+	# Slice 309 (R-RU2, R-CH8, R-C7): `min-release-age` tells whether a young build hides a newer one than the pick. The time is read only when the pick is not after the default.
+	min_age = config.min_release_age ?? 172800
+	fetched = update_fetch!(fx, args, { env, text, stable: word == Ok(Stable), check: |id, times| update_check({ word, named: name.is_ok(), before, id, times }), min_age }, safe)?
 	match fetched {
 		# Slice 269c1 (R-RU1, R-RU2, Q648): no move back and no move into the other line: nothing is installed, and the default is the newest.
-		Kept(current) => {
+		Kept(current, young) => {
 			project = project_of!(fx, env, { id: current, default: Same })
-			Ok({ id: current, item: Roots.item(roots, Toolchain(current)), installed: Bool.False, compat: Err(Unknown), default: Same, previous: before, changed: Bool.False, project })
+			Ok({ id: current, item: Roots.item(roots, Toolchain(current)), installed: Bool.False, compat: Err(Unknown), default: Same, previous: before, changed: Bool.False, young, project })
 		}
 		Got(got) => {
 			# Slice 277b (Q277-13 (a), M8): the default and the project hint name the plain id of a twin.
@@ -297,7 +300,7 @@ update_flow! = |fx, args, name| {
 				moved_default!(fx, roots, { id: plain, before, word })?
 			}
 			project = project_of!(fx, env, { id: plain, default: moved.default })
-			Ok({ id: got.id, item: Roots.item(roots, Toolchain(got.id)), installed: got.installed, compat: got.compat, default: moved.default, previous: moved.previous, changed: moved.changed, project })
+			Ok({ id: got.id, item: Roots.item(roots, Toolchain(got.id)), installed: got.installed, compat: got.compat, default: moved.default, previous: moved.previous, changed: moved.changed, young: Err(None), project })
 		}
 	}
 }
@@ -319,15 +322,24 @@ update_check = |facts| {
 		(Ok(_), Ok(current)) => ManageUpdate.line_note({ default: current, id: plain }).is_ok()
 		_ => Bool.False
 	}
-	if crossed or (facts.named and facts.word.is_err()) {
+	step = if crossed {
 		Take
 	} else {
-		ManageUpdate.line_step({ default: facts.before, id: plain, times: facts.times })
+		match ManageUpdate.line_step({ default: facts.before, id: plain, times: facts.times }) {
+			# A name of a user channel installs (`Manage.update_move_to` decides the default), except for a move back.
+			Newest(_) if facts.named and facts.word.is_err() => Take
+			other => other
+		}
+	}
+	# Slice 309 (R-RU2, R-CH8): the pick is older than the default (a young build hides the newer one): nothing moves, also in a user channel.
+	match (step, facts.before) {
+		(Take, Ok(current)) => if (Pin.order({ a: plain, b: current, times: facts.times }) == Before) Newest(current) else Take
+		_ => step
 	}
 }
 
 # Step 4 of `roc update`: as `download!`, with the check of `update_check` between the pick and the install. `Kept(default)`: no install.
-update_fetch! : Fx, Args, { env : List((Str, Str)), text : Str, stable : Bool, check : Str, List({ id : Str, published_at : U64 }) -> [Take, Newest(Str)] }, [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] => Try([Got(Fetched), Kept(Str)], Fail)
+update_fetch! : Fx, Args, { env : List((Str, Str)), text : Str, stable : Bool, min_age : U64, check : Str, List({ id : Str, published_at : U64 }) -> [Take, Newest(Str)] }, [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)] => Try([Got(Fetched), Kept(Str, Try(Str, [None]))], Fail)
 update_fetch! = |fx, args, facts, safe| {
 	noted = RocInstall.offer_line!(fx, { id: facts.text, env: facts.env, offline: args.offline, registry: First(args.registry), safe, wait: RocInstall.wait_of(args) }, if (facts.stable) Stable else Any)?
 	picked = match noted.offer {
@@ -335,7 +347,26 @@ update_fetch! = |fx, args, facts, safe| {
 		Download(offer) => offer.id
 	}
 	match (facts.check)(picked, noted.times) {
-		Newest(current) => Ok(Kept(current))
+		Newest(current) => {
+			# Slice 309 (R-RU2, R-CH8, R-C7): a build that `min-release-age` hides is newer than the pick: the line of `ManageUpdate.young_line`, not `<default> is the newest`.
+			plain = SafeRoc.written(picked)
+			# The clock is read only when the list has a build after the pick and the default is after the pick.
+			listed_after = noted.times.any(|row| Pin.order({ a: row.id, b: plain, times: noted.times }) == After)
+			young = if listed_after and Pin.order({ a: current, b: plain, times: noted.times }) == After {
+				now = match Clock.now({ talon_now: RocInstall.env_var(facts.env, "TALON_NOW"), real: fx.clock!() }) {
+					Ok(t) => t
+					Err(BadTime(bad)) => return Err(Fail.new(Usage, "TALON_NOW is not a UTC time: ${bad}"))
+				}
+				if ManageUpdate.hidden_newer({ newest: plain, times: noted.times, now, min_age: facts.min_age }) {
+					Ok(ManageUpdate.young_line({ held: current, newest: plain, min_age: facts.min_age, who: Default }))
+				} else {
+					Err(None)
+				}
+			} else {
+				Err(None)
+			}
+			Ok(Kept(current, young))
+		}
 		Take => match noted.offer {
 			Present(found) => Ok(Got({ id: found.id, installed: Bool.False, compat: Err(Unknown), defaulted: Bool.False }))
 			Download(offer) => {
@@ -416,7 +447,8 @@ print_update! : Fx, Args, Updated => {}
 print_update! = |fx, args, done| {
 	shown = Common.shown_fx(fx, args)
 	lines = ManageUpdate.update_report({ id: done.id, installed: done.installed, default: done.default, compat: done.compat, default_id: SafeRoc.written(done.id) })
-	for line in lines.stdout {
+	# Slice 309: a young build hides a newer one than the pick: the line of `ManageUpdate.young_line` replaces `<id> is the newest`.
+	for line in (if (done.young.is_ok()) [done.young ?? ""] else lines.stdout) {
 		shown.out!(line)
 	}
 	match done.project {

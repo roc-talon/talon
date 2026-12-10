@@ -46,6 +46,44 @@ ManageUpdate :: [].{
 		_ => Take
 	}
 
+	## Slice 309 (R-RU2, R-CH8, R-C7): does the list have a build that `min-release-age` hides and that is after `newest`? `now` and `min_age` are in seconds. A build is hidden when `published_at + min_age > now`.
+	## A pattern of `min-release-age-exclude` keeps a build visible, and such a build is the newest admitted one itself, so it is not after `newest`.
+	hidden_newer : { newest : Str, times : List({ id : Str, published_at : U64 }), now : U64, min_age : U64 } -> Bool
+	hidden_newer = |facts| facts.times.any(|row| row.published_at.plus_saturated(facts.min_age) > facts.now and Pin.order({ a: row.id, b: facts.newest, times: facts.times }) == After)
+
+	## Slice 309 (R-CH15): the newest of the ids that the age rule and the switch admit, by `Pin.order`. `Err(None)` for no id.
+	newest_of : List(Str), List({ id : Str, published_at : U64 }) -> Try(Str, [None])
+	newest_of = |ids, times| ids.fold(
+		Err(None),
+		|best, id| match best {
+			Err(None) => Ok(id)
+			Ok(top) => if (Pin.order({ a: id, b: top, times }) == After) Ok(id) else best
+		},
+	)
+
+	## Slice 309 (R-RU2, R-CH15, R-CH8, TW24 proposal): the line when a young build hides a newer one and the held build (`held`: the default, or a pin) is newer than the newest admitted build `newest`. `min_age` is shown in whole days.
+	## `Default`: `<held> is the default and is newer than <newest>, the newest build that is old enough (min-release-age 2d). It stays the default.`
+	## `Pin`: `<held> is newer than <newest>, the newest build that is old enough (min-release-age 2d). The pin stays.`
+	young_line : { held : Str, newest : Str, min_age : U64, who : [Default, Pin] } -> Str
+	young_line = |facts| {
+		age = "${(facts.min_age // 86400).to_str()}d"
+		match facts.who {
+			Default => "${facts.held} is the default and is newer than ${facts.newest}, the newest build that is old enough (min-release-age ${age}). It stays the default.\n"
+			Pin => "${facts.held} is newer than ${facts.newest}, the newest build that is old enough (min-release-age ${age}). The pin stays.\n"
+		}
+	}
+
+	## Slice 309: `Ok(line)` for a pin `held` that is newer than the newest of `allowed` while a hidden build is newer than that one: `young_line` with `Pin`. Else `Err(None)`.
+	young_pin : { held : Str, allowed : List(Str), times : List({ id : Str, published_at : U64 }), now : U64, min_age : U64 } -> Try(Str, [None])
+	young_pin = |facts| match newest_of(facts.allowed, facts.times) {
+		Ok(newest) => if Pin.order({ a: facts.held, b: newest, times: facts.times }) == After and hidden_newer({ newest, times: facts.times, now: facts.now, min_age: facts.min_age }) {
+			Ok(young_line({ held: facts.held, newest, min_age: facts.min_age, who: Pin }))
+		} else {
+			Err(None)
+		}
+		Err(None) => Err(None)
+	}
+
 	## Slice 269c1 (R-RU2, R-CH15 (1), Q648, Q269c1-2, TW24 proposal): the note when `roc update nightly` or `roc update stable` installs `id` of the other line than the default. The default stays.
 	## Same line, or a default of no line: `Err(None)`.
 	line_note : { default : Str, id : Str } -> Try(Str, [None])

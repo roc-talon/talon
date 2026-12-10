@@ -1,0 +1,34 @@
+== tln upgrade roc --file p1/main.roc
+nightly-reify-2026-12-08-2ceefc5 is newer than nightly-reify-2026-11-30-dcc7c46, the newest build that is old enough (min-release-age 2d). The pin stays.
+exit 0
+-- compiler runs
+== p1/main.roc
+app [main!] { roc: "nightly-reify-2026-12-08-2ceefc5" }
+== tln upgrade roc --file p2/main.roc
+nightly-reify-2026-12-08-2ceefc5 is newer than nightly-reify-2026-11-30-dcc7c46, the newest build that is old enough (min-release-age 2d). The pin stays.
+$PROJECT/p2/talon.toml
+  - [toolchain] roc: =nightly-reify-2026-12-08-2ceefc5
+$PROJECT/p2/main.roc
+  + roc: nightly-reify-2026-12-08-2ceefc5
+exit 0
+-- compiler runs
+== p2/main.roc
+app [main!] { roc: "nightly-reify-2026-12-08-2ceefc5" }
+== p2/talon.toml
+[channels.reify-nightly]
+shape = "github-release"
+source = "Karakatiza666/roc-reify-nightlies"
+tag-prefix = "nightly-reify-"
+== tln upgrade --file p3/main.roc
+nightly-reify-2026-12-08-2ceefc5 is newer than nightly-reify-2026-11-30-dcc7c46, the newest build that is old enough (min-release-age 2d). The pin stays.
+nothing to change
+exit 0
+-- compiler runs
+== p3/main.roc
+app [main!] { roc: "nightly-reify-2026-12-08-2ceefc5" }
+== tln upgrade --dry-run --file p4/main.roc
+nightly-reify-2026-12-08-2ceefc5 is newer than nightly-reify-2026-11-30-dcc7c46, the newest build that is old enough (min-release-age 2d). The pin stays.
+nothing to change
+dry run: nothing was written
+exit 0
+-- compiler runs

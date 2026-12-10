@@ -204,7 +204,7 @@ Upgrade :: [].{
 	}
 }
 
-UserDone : [NotPath, Newest(Str, { lines : List(Str), added : Bool, pending : RocUse.Pending }), Kept({ note : Try(Str, [None]) }), Moved(RocUse.UserMove)]
+UserDone : [NotPath, Newest(Str, { lines : List(Str), added : Bool, pending : RocUse.Pending, young : Try(Str, [None]) }), Kept({ note : Try(Str, [None]) }), Moved(RocUse.UserMove)]
 
 # Slice 308 (Design Q718 D1, R-CH15 detail 2): the compiler part of a user-channel build. `Range`: a `>=<user id>` range does not move, so the result is `Kept` (`nothing to change`) with no call. Else `RocUse.upgrade_user!`.
 user_part! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, [Key(Str), Header(Str), Range(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], { dry_run : Bool, planned : Bool } => Try(UserDone, Fail)
@@ -269,7 +269,8 @@ user_lines! : Fx, U64, UserDone => {}
 user_lines! = |shown, now, done| match done {
 	NotPath => {}
 	Newest(id, moved) => {
-		shown.out!("${id} is the newest\n")
+		# Slice 309 (R-CH15, R-CH8): a young build hides a newer one, and the pin is newer than the newest admitted build: the line of `ManageUpdate.young_line`.
+		shown.out!(moved.young ?? "${id} is the newest\n")
 		# Slice 301 (Design Q708): an old key moves to the header also with no newer build.
 		for line in moved.lines {
 			shown.out!(line)

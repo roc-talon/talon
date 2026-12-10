@@ -1,0 +1,27 @@
+# R-RU2 R-RU1 R-CH15 R-CH8 R-C7 R-CS3 R-NS3 (slice 309, Design Q612, Q718): `tln roc update` when the default is NEWER than the newest build that min-release-age allows (user channel).
+# TALON_NOW is 2026-12-09T12:00:00Z (min-release-age is 2d). The fake list of the channel reify-nightly has N (nightly-reify-2026-12-08-2ceefc5, 26 hours old: hidden by R-C7), A (2026-11-30-dcc7c46) and
+# B (2026-11-24-5e1f0a2). All 3 are installed. The default is N. The newest build that is allowed is A, which is older than N.
+# The bug (found with a real reify build): `tln roc update reify-nightly` printed `A is the newest` and `the default compiler moved from N to A`.
+# The rule: R-RU2 moves the default only to a newer compiler, also in a user channel. R-CH8 hides a young build from the choice of the newest; it does not make an older build newer.
+# So the default stays N, nothing is installed, config.toml is not written.
+# The text is a TW24 proposal: `<default> is the default and is newer than <newest allowed>, the newest build that is old enough (min-release-age <age>). It stays the default.`
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+C=$XDG_CONFIG_HOME/talon/config.toml
+T=$XDG_CACHE_HOME/roc/toolchains
+
+echo "-- 1: no name: the channel of default-roc (R-CH15)"
+st tln roc update
+head -1 $C
+ls $T
+
+echo "-- 2: the name of the channel (the list is cached now)"
+st tln roc update reify-nightly
+head -1 $C
+ls $T
+
+echo "-- 3: --json: stdout is only the envelope. id is the default, installed and changed are false (TW24 proposal for the data)."
+st tln roc update --json
+head -1 $C
+
+# The index pages are not part of the check.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

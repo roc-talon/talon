@@ -1,0 +1,35 @@
+# R-CH15 R-RP1 R-CH8 R-C7 R-NS3 R-PH8 R-UP6 (slice 309, Design Q718): `tln upgrade roc` and the compiler part of bare `tln upgrade`, when the pin is NEWER than the newest build that min-release-age allows.
+# TALON_NOW is 2026-12-09T12:00:00Z (min-release-age is 2d). The fake list of the channel reify-nightly has N (nightly-reify-2026-12-08-2ceefc5, 26 hours old: hidden by R-C7), A (2026-11-30-dcc7c46) and
+# B (2026-11-24-5e1f0a2). All 3 are installed. The newest build that is allowed is A. N is the pin, so the pin is newer than that build. R-CH15: "the newest build of that channel" never moves a pin back.
+# The bug (found with a real build of the research/reify-own-pin-e2e world): the pin moved from N to A (a move back, with a check and a download of A if it is not installed).
+# The rule: a young build is hidden from the choice of the newest (R-CH8); it does not make an older build newer. No pin moves, nothing is checked, no compiler runs, nothing is written.
+# The text of the line is a TW24 proposal: `<pin> is newer than <newest allowed>, the newest build that is old enough (min-release-age <age>). The pin stays.`
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+show() {
+    echo "-- compiler runs"
+    if [ -f $TALON_TEST_DIR/prog.log ]; then sed -E 's/cwd=[0-9a-f]{16}/cwd=<copy>/' $TALON_TEST_DIR/prog.log | sort; fi
+    rm -f $TALON_TEST_DIR/prog.log
+}
+
+# R-CH15 R-CH8 R-C7: p1 pins N in the header (the tag text). Nothing moves.
+st tln upgrade roc --file p1/main.roc
+show
+echo "== p1/main.roc"; head -1 p1/main.roc
+
+# R-CH15 R-CH14 R-C7 (Q708 item 2, as p4 of ch15-header-pin-upgrade): p2 has [toolchain] roc = "=N" in talon.toml (an `=` pin). The pin stays N; the key moves to the header (the place only, no check, no build).
+st tln upgrade roc --file p2/main.roc
+show
+echo "== p2/main.roc"; head -1 p2/main.roc
+echo "== p2/talon.toml"; cat p2/talon.toml
+
+# R-CH15 R-PH8 R-C7 (Q718): bare `tln upgrade` acts for the compiler part exactly as `upgrade roc`: the same line, no move. The package part has nothing to move.
+st tln upgrade --file p3/main.roc
+show
+echo "== p3/main.roc"; head -1 p3/main.roc
+
+# R-CH15 R-C7 (Q718): `--dry-run` follows the same path: the same line, no `dry run` change to write (TW24 proposal: the line `dry run: nothing was written` ends the output, as in slice 308).
+st tln upgrade --dry-run --file p4/main.roc
+show
+
+# The index pages are not part of the check.
+rm -rf "$XDG_CACHE_HOME/roc/talon/index"

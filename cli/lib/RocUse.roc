@@ -14,6 +14,7 @@ import Known
 import Ladder
 import Launch
 import Locked
+import ManageUpdate
 import ManageUse
 import Mode
 import Net
@@ -119,7 +120,7 @@ RocUse :: [].{
 		ResolveBase.write_checked!(fx, { files: pending.files.keep_if(|f| names.contains(f.path)), edited: left })
 	}
 
-	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], dry_run : Bool, planned : Bool } => Try([NotPath, Newest(Str, { lines : List(Str), added : Bool, pending : RocUse.Pending }), Kept({ note : Try(Str, [None]) }), Moved(RocUse.UserMove)], Fail)
+	upgrade_user! : Fx, Args, { env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real : U64, cwd : Str, project : Project }, { held : [Key(Str), Header(Str), Path(Str, Try({ id : Str, path : Str }, [NoCompiler]))], dry_run : Bool, planned : Bool } => Try([NotPath, Newest(Str, { lines : List(Str), added : Bool, pending : RocUse.Pending, young : Try(Str, [None]) }), Kept({ note : Try(Str, [None]) }), Moved(RocUse.UserMove)], Fail)
 	upgrade_user! = |fx, args, start, run| {
 		toolchain = Compiler.toolchain_of(start.env)?
 		compiler = match run.held {
@@ -207,33 +208,36 @@ RocUse :: [].{
 			},
 		)
 		# Slice 301 (Design Q708): no newer build. A header move of an old key still happens, with no check.
-		newest! = |_| {
+		newest! = |young| {
 			if is_path {
 				return Ok(Kept({ note: Err(None) }))
 			}
 			if !header {
-				return Ok(Newest(held, { lines: [], added: Bool.False, pending: no_pending }))
+				return Ok(Newest(held, { lines: [], added: Bool.False, pending: no_pending, young }))
 			}
 			toml = plan_for(held)
 			edits = rows_for(held).keep_if(|r| r.op.is_ok())
 			if toml.is_err() and edits.is_empty() {
-				return Ok(Newest(tag_of(held), { lines: [], added: Bool.False, pending: no_pending }))
+				return Ok(Newest(tag_of(held), { lines: [], added: Bool.False, pending: no_pending, young }))
 			}
 			written = if (run.dry_run) [] else write!(fx, loaded, { id: held, rows: edits, toml })?
 			pending = pending_of!(held, edits, toml)?
 			report = header_lines(loaded, { tag: tag_of(held), root, toml, rows: edits, written })
-			Ok(Newest(tag_of(held), { lines: report.lines, added: report.added, pending }))
+			Ok(Newest(tag_of(held), { lines: report.lines, added: report.added, pending, young }))
 		}
 		settings = ResolveBase.settings_of(request, loaded)
 		system = Toolchain.host(fx.platform!())?
 		listed = Nightlies.list_channel!(fx, { net: start.net, roots: start.roots, now: start.real, offline: args.offline, host: system, channel: RocInstall.first_of_key(loaded.config.channels, table) })?
 		if (listed.source == Missing) return Err(Toolchain.offline_no_list({}))
 		times = listed.releases.map(|r| { id: r.id, published_at: r.published_at })
+		# Slice 309 (R-CH15, R-CH8, R-C7): a pin that is newer than the newest build that `min-release-age` admits, while a young build hides a newer one: the pin stays, with the line of `ManageUpdate.young_line`.
+		admitted = RocInstall.channel_domain({ releases: listed.releases, now: start.now, min_age: settings.min_age, nightly: settings.nightly, exclude: settings.exclude, table }).auto
+		young_now = ManageUpdate.young_pin({ held, allowed: admitted, times, now: start.now, min_age: settings.min_age })
 		picked = Toolchain.range_pick({ releases: listed.releases, req: AtLeast(held), now: start.now, min_age: settings.min_age, snapshot: Err(None), nightly: settings.nightly, exclude: settings.exclude })
 		_ = match picked {
 			Ok(id) => id
 			Err(NoneKnown) => if settings.nightly {
-				return newest!({})
+				return newest!(young_now)
 			} else {
 				return Err(Fail.new(NoTuple, "no build of channel ${table.name} is allowed, and nightly is false (set by ${Pin.source_text(settings.nightly_from)})"))
 			}
@@ -250,7 +254,7 @@ RocUse :: [].{
 			},
 		)
 		candidates = by_newest.take_first(try_limit)
-		if (candidates.is_empty()) return newest!({})
+		if (candidates.is_empty()) return newest!(young_now)
 		installed = Launch.toolchains_all!(fx, start.roots)
 		ctx = { env: start.env, mode, offline: args.offline, auto, flag, yes: args.yes, quiet: args.quiet, installed, path_roc: compiler, registry: First(args.registry) }
 		var $won = no_win
@@ -290,7 +294,7 @@ RocUse :: [].{
 		toml = plan_for(chosen.id)
 		edits = rows_for(chosen.id).keep_if(|r| r.op.is_ok())
 		if toml.is_err() and edits.is_empty() {
-			return Ok(Newest(tag_of(held), { lines: [], added: Bool.False, pending: no_pending }))
+			return Ok(Newest(tag_of(held), { lines: [], added: Bool.False, pending: no_pending, young: Err(None) }))
 		}
 		written = if (run.dry_run) [] else write!(fx, loaded, { id: chosen.id, rows: edits, toml })?
 		pending = pending_of!(chosen.id, edits, toml)?
