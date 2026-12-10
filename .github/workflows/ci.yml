@@ -130,6 +130,42 @@ jobs:
           path: .work/logs
           if-no-files-found: ignore
 
+  # A CI build of tln for Windows x64, so that other projects can test it before a release. The same command as release.yml (--opt=speed, target x64win).
+  # Push to main and by hand only, not for pull requests. The artifact keeps 14 days.
+  windows-binary:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pinned compiler tag
+        run: |
+          . scripts/env.sh
+          echo "ROC_TAG=$ROC_TAG" >> "$GITHUB_ENV"
+
+      - name: Install the compiler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "ROC=$(scripts/get-roc.sh)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          mkdir dist
+          "$ROC" build cli/main.roc --opt=speed --target=x64win --output=dist/tln-x64win.exe
+          (cd dist && sha256sum tln-x64win.exe | tee tln-x64win.exe.sha256)
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: tln-windows-x64
+          path: dist/*
+          retention-days: 14
+          if-no-files-found: error
+
   # Slice 276 (Design Q656): the install tests on each push, with no path filter. Linux and macOS run install/test.sh (R-S7), Windows runs install/test.ps1 on PowerShell 7 and Windows PowerShell 5.1.
   install:
     runs-on: ${{ matrix.os }}
