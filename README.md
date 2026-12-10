@@ -66,7 +66,7 @@ $ tln --version
 Pass options through a pipe with `sh -s --`:
 
 ```sh
-curl -fsSL https://roc-talon.org/install.sh | sh -s -- --yes --version 0.0.4
+curl -fsSL https://roc-talon.org/install.sh | sh -s -- --yes --version 0.0.5
 ```
 
 With `irm | iex` you cannot pass arguments, so use the environment variables.
@@ -81,7 +81,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-ARG TLN_VERSION=0.0.4
+ARG TLN_VERSION=0.0.5
 RUN curl -fsSL https://github.com/roc-talon/talon/releases/download/v${TLN_VERSION}/install.sh \
     | sh -s -- --yes --no-modify-path --version ${TLN_VERSION}
 ENV PATH="/root/.local/bin:${PATH}"
