@@ -109,13 +109,16 @@ windows_absolute = |value| {
 		[first, 58, third, ..] => letter(first) and separator(third)
 		_ => False
 	}
-	drive or value.starts_with("\\\\") or value.starts_with("//")
+	# Q717: a `\\?\` prefix that `Text.plain` did not change (`\\?\x\y`) is not absolute.
+	drive or ((value.starts_with("\\\\") or value.starts_with("//")) and !value.starts_with("\\\\?\\"))
 }
 
 ## The Windows roots (R-LY5 to R-LY7, R-LY10, R-CR1). The cache order is as roc: `XDG_CACHE_HOME`, `LOCALAPPDATA`, `HOME` (Q-W1, Q-W3, Q-W4). `XDG_CACHE_HOME` is not taken as it is: when it is not absolute, the next variable applies.
 ## A root with no variable and no `HOME` is kind `Environment` (exit 18). The `HOME` form of config and data is a choice of the code agent (open questions Q-W2 to Q-W4).
 windows_roots : List((Str, Str)) -> Try(Roots, Fail)
-windows_roots = |env| {
+windows_roots = |raw_env| {
+	# Q717, R-PX6: a root variable with the `\\?\` form gets the plain form first, before R-LY10 and the lexical steps.
+	env = raw_env.map(|(name, value)| (name, Text.plain(value)))
 	var_of = |name| match env.find_first(|(n, _)| n == name) {
 		Ok((_, value)) => if (value.is_empty()) Err(Unset) else Ok(value.drop_suffix("\\"))
 		Err(_) => Err(Unset)

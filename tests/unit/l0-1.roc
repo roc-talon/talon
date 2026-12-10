@@ -15,6 +15,7 @@ import ProjectTest
 import ProjectsTest
 import TalonUpdateTest
 import TempTest
+import TextplainTest
 import ToolTest
 import UnknownvaluesTest
 import UpgradeTest

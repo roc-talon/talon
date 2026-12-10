@@ -275,3 +275,80 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# R-LY10 R-PX6 R-LY5 R-CR1 Q717 (slice 307): a Windows root variable with a `\\?\` prefix gets the plain form before the lexical steps, and the
+# absolute check (R-LY10) runs on the text after the strip. `\\?\D:\c` is `D:\c` (absolute). `\\?\UNC\srv\sh\x` is `\\srv\sh\x` (absolute).
+# `\\?\x\y` is `x\y` (not absolute), so the next variable applies. A `\` at the end is dropped after the strip. The same rule holds for each root variable.
+# Not tested (the questions of the slice file): a value that is only `\\?\` or `\\?\UNC\`.
+expect {
+	local = "C:\\Users\\u\\AppData\\Local"
+	roaming = "C:\\Users\\u\\AppData\\Roaming"
+	win = [("LOCALAPPDATA", local), ("APPDATA", roaming)]
+	rows = [
+		(
+			"XDG_CACHE_HOME with the drive prefix",
+			win.append(("XDG_CACHE_HOME", "\\\\?\\D:\\c")),
+			Ok(("D:\\c\\roc", "D:\\c\\roc\\packages", "D:\\c\\roc", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"XDG_CACHE_HOME with the UNC prefix",
+			win.append(("XDG_CACHE_HOME", "\\\\?\\UNC\\srv\\sh\\x")),
+			Ok(("\\\\srv\\sh\\x\\roc", "\\\\srv\\sh\\x\\roc\\packages", "\\\\srv\\sh\\x\\roc", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"XDG_CACHE_HOME with the prefix and a `\\` at the end",
+			win.append(("XDG_CACHE_HOME", "\\\\?\\D:\\c\\")),
+			Ok(("D:\\c\\roc", "D:\\c\\roc\\packages", "D:\\c\\roc", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"XDG_CACHE_HOME with the prefix and a lower case drive",
+			win.append(("XDG_CACHE_HOME", "\\\\?\\d:\\c")),
+			Ok(("d:\\c\\roc", "d:\\c\\roc\\packages", "d:\\c\\roc", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"XDG_CACHE_HOME with the prefix is not absolute after the strip: the next variable applies",
+			win.append(("XDG_CACHE_HOME", "\\\\?\\x\\y")),
+			Ok(("${local}\\roc", "${local}\\roc\\packages", "${local}\\roc", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"ROC_CACHE_DIR with the prefix",
+			win.append(("ROC_CACHE_DIR", "\\\\?\\D:\\build")),
+			Ok(("${local}\\roc", "${local}\\roc\\packages", "D:\\build", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"ROC_CACHE_DIR with the UNC prefix",
+			win.append(("ROC_CACHE_DIR", "\\\\?\\UNC\\srv\\sh\\b")),
+			Ok(("${local}\\roc", "${local}\\roc\\packages", "\\\\srv\\sh\\b", "${roaming}\\talon", "${local}\\talon")),
+		),
+		(
+			"LOCALAPPDATA with the prefix",
+			[("LOCALAPPDATA", "\\\\?\\D:\\L"), ("APPDATA", roaming)],
+			Ok(("D:\\L\\roc", "D:\\L\\roc\\packages", "D:\\L\\roc", "${roaming}\\talon", "D:\\L\\talon")),
+		),
+		(
+			"APPDATA with the prefix",
+			[("LOCALAPPDATA", local), ("APPDATA", "\\\\?\\D:\\R")],
+			Ok(("${local}\\roc", "${local}\\roc\\packages", "${local}\\roc", "D:\\R\\talon", "${local}\\talon")),
+		),
+		(
+			"a device path is not changed (it is absolute by the `\\\\` rule)",
+			win.append(("XDG_CACHE_HOME", "\\\\.\\D:\\c")),
+			Ok(("\\\\.\\D:\\c\\roc", "\\\\.\\D:\\c\\roc\\packages", "\\\\.\\D:\\c\\roc", "${roaming}\\talon", "${local}\\talon")),
+		),
+	]
+	bad = rows.keep_if(|(_, env, want)| view(Roots.from_env_on(Windows, env)) != want).map(|(label, env, want)| (label, want, view(Roots.from_env_on(Windows, env))))
+	dbg bad
+	bad == []
+}
+
+# R-LY10 R-PX6 Q717 (slice 307): the strip is for Windows only. The roots of Linux and macOS take a value that starts with `\\?\` as it is (a `\` is a letter of a name there).
+expect {
+	linux = [("HOME", "/home/u"), ("ROC_CACHE_DIR", "\\\\?\\D:\\build")]
+	rows = [
+		("Linux", Linux, Ok(("/home/u/.cache/roc", "/home/u/.cache/roc/packages", "\\\\?\\D:\\build", "/home/u/.config/talon", "/home/u/.local/share/talon"))),
+		("macOS", Macos, Ok(("/home/u/.cache/roc", "/home/u/.cache/roc/packages", "\\\\?\\D:\\build", "/home/u/.config/talon", "/home/u/.local/share/talon"))),
+	]
+	bad = rows.keep_if(|(_, os, want)| view(Roots.from_env_on(os, linux)) != want).map(|(label, os, want)| (label, want, view(Roots.from_env_on(os, linux))))
+	dbg bad
+	bad == []
+}

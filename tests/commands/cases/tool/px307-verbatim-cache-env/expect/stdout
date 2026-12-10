@@ -1,0 +1,3 @@
+== env:HOME=C:/u1 env:USERPROFILE={w}/home/u1 env:LOCALAPPDATA=C:/u1/AppData/Local env:APPDATA=C:/u1/AppData/Roaming env:XDG_CACHE_HOME=\\?\C:/u1/AppData/Local env:ROC_CACHE_DIR=\\?\C:/u1/AppData/Local\roc tool update talon --from-source
+updated talon 0.3.1 to git v0.3.4@d0d0d0d0 (roc-talon/talon)
+exit 0

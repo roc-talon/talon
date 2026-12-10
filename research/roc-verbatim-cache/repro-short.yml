@@ -1,0 +1,31 @@
+name: roc-verbatim-short
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  repro:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: |
+          set +e
+          N=2026-11-30-67e986d
+          PF=https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst
+          curl -sSfL -o roc.zip "https://github.com/roc-lang/nightlies/releases/download/nightly-$N/roc_nightly-windows_x86_64-$N.zip"
+          unzip -q roc.zip -d roc-unzip
+          ROC=$(pwd)/$(find roc-unzip -name roc.exe | head -1)
+          mkdir app out
+          OUT=$(cygpath -w "$(pwd)/out")
+          printf '%s\n' "app [main!] { pf: platform \"$PF\" }" "" "import pf.Stdout" "" \
+            "main! = |_args| {" "	Stdout.line!(\"Hello, World!\")?" "	Ok({})" "}" > app/main.roc
+          cd app
+          for kind in verbatim plain; do
+            mkdir -p "../cache-$kind"
+            C=$(cygpath -w "$(pwd)/../cache-$kind")
+            if [ $kind = verbatim ]; then C='\\?\'"$C"; fi
+            echo "== $kind XDG_CACHE_HOME=$C"
+            XDG_CACHE_HOME=$C "$ROC" build main.roc --opt=speed --output="$OUT\\$kind.exe"
+            echo "$kind exit $?"
+          done

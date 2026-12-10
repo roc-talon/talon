@@ -1,0 +1,11 @@
+Slice 307 (Design Q717, CLI R-PX6, R-LY10): a user value with the `\\?\` prefix gets the plain form, so no path that Talon gives roc has the prefix. The case is run 1 of `tool/dx2-source-windows` (`tool update talon --from-source` on the fake Windows, the home `u1`, one build) with 2 more variables in the environment of the run: `XDG_CACHE_HOME=\\?\C:/u1/AppData/Local` and `ROC_CACHE_DIR=\\?\C:/u1/AppData/Local\roc`.
+
+| Check | Expected |
+| --- | --- |
+| The cache root (R-LY5, R-LY10) | The value of `XDG_CACHE_HOME` after the strip is `C:/u1/AppData/Local`, and it is absolute. So the cache root is `C:/u1/AppData/Local\roc`, as with no prefix. Each path in `calls.log` is the same as in `dx2-source-windows` run 1 |
+| `canonical` (R-PX6) | One call with `C:/u1/AppData/Local C:/u1/AppData/Local\roc`: the paths have no `\\?\` |
+| The environment of the build probe (R-PX6) | `XDG_CACHE_HOME=C:/u1/AppData/Local ROC_CACHE_DIR=C:/u1/AppData/Local\roc TALON_IN_PROXY=1`: no `\\?\` in the 2 variables |
+| Output | The same as `dx2-source-windows` run 1 |
+
+Before the slice (red): the cache root is `\\?\C:/u1/AppData/Local\roc`, so the whole log differs from the expected one, and the probe gets the prefix. The fake `canonical!` cannot give the verbatim form of the system (the strip is in the real `Fx`, slice 307 section 4): a prefix from the system is a Windows CI check.
+Rules: R-PX6, R-LY10, R-LY5, R-CR1, R-ST10.

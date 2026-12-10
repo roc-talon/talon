@@ -1,6 +1,7 @@
 import pf.Env
 import pf.IOErr
 import pf.Path
+import pf.System
 import lib.Temp
 import lib.Text
 import RealBase
@@ -77,7 +78,7 @@ RealFiles :: [].{
 		var $results = []
 		for p in paths {
 			one = match Path.canonicalize!(Path.utf8(p)) {
-				Ok(path) => Ok(path.display())
+				Ok(path) => Ok(plain_on_windows!(path.display()))
 				Err(PathErr(err, _)) => Err(RealBase.file_err(err))
 			}
 			$results = $results.append(one)
@@ -181,12 +182,19 @@ RealFiles :: [].{
 					Ok(resolved) => resolved
 					Err(_) => here
 				}
-				runnable_facts!(real.display(), real)
+				runnable_facts!(plain_on_windows!(real.display()), real)
 			}
 			Err(_) => Err(Skip)
 		}
 		{ exe: exe.map_err(|Skip| Unknown), found: $found }
 	}
+}
+
+## Q717, R-PX6: on a Windows host a canonical path has the plain form (`D:\\a`), not the verbatim form (`\\\\?\\D:\\a`).
+plain_on_windows! : Str => Str
+plain_on_windows! = |path| match System.target!().os() {
+	Windows(_) => Text.plain(path)
+	_ => path
 }
 
 ## R-CC1: a temp file `<target>.<16hex>.tmp` in the directory of the target, then `rename` over the target. The

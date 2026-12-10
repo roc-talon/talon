@@ -47,6 +47,25 @@ Text :: [].{
 		"/${Str.join_with(parts, "/")}"
 	}
 
+	## Q717, R-PX6: the plain form of a Windows canonical path. `\\?\X:...` gives `X:...`, and `\\?\UNC\server\...` (a server that is not empty, `UNC` in any case) gives `\\server\...`.
+	## Each other text is the same. Only Windows code calls this function.
+	plain : Str -> Str
+	plain = |path| {
+		prefix = "\\\\?\\"
+		if !path.starts_with(prefix) {
+			path
+		} else {
+			rest = path.drop_prefix(prefix)
+			letter = |b| (b >= 65 and b <= 90) or (b >= 97 and b <= 122)
+			match rest.to_utf8() {
+				[first, 58] if letter(first) => rest
+				[first, 58, 92, ..] if letter(first) => rest
+				[u, n, c, 92, next, ..] if (u == 85 or u == 117) and (n == 78 or n == 110) and (c == 67 or c == 99) and next != 92 => "\\\\${Str.join_with(rest.split_on("\\").drop_first(1), "\\")}"
+				_ => path
+			}
+		}
+	}
+
 	## A directory and a name. The root `/` gives `/name`.
 	join : Str, Str -> Str
 	join = |dir, name| if (dir.ends_with("/")) "${dir}${name}" else "${dir}/${name}"

@@ -70,6 +70,23 @@ expect {
 	bad == []
 }
 
+# R-PD9 R-PX6 Q717 (slice 307, a guard: green before the slice, it must stay green): a record of 0.0.4 with the `\\?\` form is not changed and is not matched.
+# A command that records the plain path of the same file adds a second entry. The old entry keeps its path and its time. The entries stay sorted by path (`D:` is before `\`).
+# In the JSON text a `\` is written `\\`.
+expect {
+	rec = |text, files, now| view(Projects.record({ path, text, cache, files, now, refresh: Always }))
+	old = "{\"format\":1,\"projects\":[{\"path\":\"\\\\\\\\?\\\\D:\\\\p\\\\main.roc\",\"last_use\":100}]}\n"
+	both = "{\"format\":1,\"projects\":[{\"path\":\"D:\\\\p\\\\main.roc\",\"last_use\":200},{\"path\":\"\\\\\\\\?\\\\D:\\\\p\\\\main.roc\",\"last_use\":100}]}\n"
+	again = "{\"format\":1,\"projects\":[{\"path\":\"D:\\\\p\\\\main.roc\",\"last_use\":300},{\"path\":\"\\\\\\\\?\\\\D:\\\\p\\\\main.roc\",\"last_use\":100}]}\n"
+	rows = [
+		("the plain path is a new entry, the old record stays", rec(Ok(old), ["D:\\p\\main.roc"], 200), Ok(Write(both))),
+		("the next run sets the time of the plain entry only", rec(Ok(both), ["D:\\p\\main.roc"], 300), Ok(Write(again))),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
 # R-TF3 R-TF6 R-PD12: `projects.json` cannot be made again, so a newer format and content that does not parse are failures
 # (exit 19, kind input). Content that is JSON but has no array `projects` of objects with a text `path` and an integer
 # `last_use` does not parse.

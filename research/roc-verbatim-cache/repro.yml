@@ -1,0 +1,86 @@
+# Draft repro for a Roc Windows bug: `roc build` fails with "missing files directory" when
+# ROC_CACHE_DIR and/or XDG_CACHE_HOME hold a verbatim path (\\?\D:\...).
+# NOT run yet. Copy to .github/workflows/ of a scratch repo, then use workflow_dispatch.
+# Public platform: basic-cli 0.28.1 (has targets/x64win). Compiler: nightly-2026-11-30-67e986d.
+name: roc-verbatim-cache-repro
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  repro:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      NIGHTLY: 2026-11-30-67e986d
+      PF_URL: https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst
+    steps:
+      - name: Fetch roc
+        run: |
+          set -eu
+          curl -sSfL -o roc.zip "https://github.com/roc-lang/nightlies/releases/download/nightly-$NIGHTLY/roc_nightly-windows_x86_64-$NIGHTLY.zip"
+          mkdir -p roc-unzip && unzip -q roc.zip -d roc-unzip
+          mkdir -p tools && cp "$(find roc-unzip -type f -name roc.exe | head -1)" tools/roc.exe
+          tools/roc.exe version
+      - name: Run the variants (never stops at the first failure)
+        run: |
+          set +e
+          W=$(pwd)
+          ROC=$W/tools/roc.exe
+          # App outside the cache.
+          mkdir -p "$W/outside"
+          printf '%s\n' \
+            "app [main!] { pf: platform \"$PF_URL\" }" \
+            "" "import pf.Stdout" "" \
+            "main! = |_args| {" \
+            "	Stdout.line!(\"Hello, World!\")?" \
+            "	Ok({})" "}" > "$W/outside/main.roc"
+          cat "$W/outside/main.roc"
+          mkdir -p "$W/out"
+          OUTW=$(cygpath -w "$W/out")
+
+          # Prepare one warm cache for the warm runs: plain paths, platform downloaded.
+          WARM=$W/warmcache; mkdir -p "$WARM"
+          WARMW=$(cygpath -w "$WARM")
+          echo "== prepare warm cache (plain paths)"
+          (cd "$W/outside" && XDG_CACHE_HOME=$WARMW ROC_CACHE_DIR=$WARMW\\roc "$ROC" build main.roc --output="$OUTW\\prep.exe" 2>&1; echo "exit $?")
+          PFDIR=$(dirname "$(find "$WARM/roc/packages" -type d -name targets | head -1)")
+          echo "platform dir: $PFDIR"
+          find "$PFDIR/targets" -maxdepth 1
+          # An app dir that is a sibling of the platform dir, as in the failing logs.
+          mkdir -p "$WARM/roc/packages/zz-appdir"; cp "$W/outside/main.roc" "$WARM/roc/packages/zz-appdir/main.roc"
+
+          # run LABEL CACHE_STATE(warm|cold) CWD(inside|outside) XDG ROC_CACHE_DIR (empty = unset)
+          run() {
+            local label=$1 state=$2 where=$3 xdg=$4 rcd=$5 base cwd cache
+            if [ "$state" = warm ]; then cache=$WARM; else cache=$W/cold-$label-$where; rm -rf "$cache"; mkdir -p "$cache"; fi
+            local cachew; cachew=$(cygpath -w "$cache")
+            if [ "$where" = inside ]; then
+              if [ "$state" = cold ]; then echo "SKIP $label (inside needs a warm cache)"; return; fi
+              cwd=$cache/roc/packages/zz-appdir
+            else cwd=$W/outside; fi
+            # %C% is replaced by the cache dir in Windows form.
+            xdg=${xdg//%C%/$cachew}; rcd=${rcd//%C%/$cachew}
+            echo
+            echo "=================== $label cache=$state cwd=$where"
+            echo "XDG_CACHE_HOME=${xdg:-<unset>} ROC_CACHE_DIR=${rcd:-<unset>} cwd=$(cygpath -w "$cwd")"
+            (
+              cd "$cwd" || exit 99
+              unset XDG_CACHE_HOME ROC_CACHE_DIR
+              [ -n "$xdg" ] && export XDG_CACHE_HOME=$xdg
+              [ -n "$rcd" ] && export ROC_CACHE_DIR=$rcd
+              timeout 300 "$ROC" build main.roc --opt=speed --output="$OUTW\\$label-$state-$where.exe" 2>&1
+              echo "RESULT $label cache=$state cwd=$where exit=$?"
+            )
+          }
+          for state in warm cold; do
+            for where in outside inside; do
+              run a-rcd-verbatim-only   $state $where ""                       '\\?\%C%\roc'
+              run b-xdg-verbatim-only   $state $where '\\?\%C%'                ""
+              run c-both-verbatim       $state $where '\\?\%C%'                '\\?\%C%\roc'
+              run d-plain               $state $where '%C%'                    '%C%\roc'
+            done
+          done 2>&1 | tee "$W/results.txt"
+          echo; echo "=========== SUMMARY"; grep '^RESULT' "$W/results.txt"
+          echo "SKIP lines:"; grep '^SKIP' "$W/results.txt" || true
