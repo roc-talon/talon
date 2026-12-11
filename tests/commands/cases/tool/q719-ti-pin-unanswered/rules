@@ -1,0 +1,5 @@
+R-FL12 R-NI8 R-DL5 R-T16 R-T30 (slice 311, Design Q719, red until the code lands): `tool install --allow-downloads` does not answer the pin download (R-NI8). The compiler nightly-2026-10-14-38a3029 is installed (given), so there is no unpack download. No `roc` on PATH, no person, the build with the installed compiler fails (`fx/probes`: one `build-errors` row), the pin nightly-2026-10-11-1a2b3c4 is not installed.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x --allow-downloads` | Args accepts the flag. Step 3 tries the installed compiler: the build fails. Step 4: the flag does not answer the pin download, so exit 13 with the text of R-T16 (the text of `q719-ti-unpack-then-pin`). No download | R-FL12, R-NI8, R-DL5, R-T16, R-T30 |

@@ -1,0 +1,5 @@
+== tool install acme/x env:TALON_INTERACTIVE=0
+exit 13
+== tool install acme/x --allow-downloads env:TALON_INTERACTIVE=0
+installed x 1.0.0 (acme/x)
+exit 0

@@ -1,0 +1,5 @@
+note: default-roc is not set, so nightly-2026-10-14-38a3029, the newest installed compiler, is used. Run: tln setup, or tln roc default nightly-2026-10-14-38a3029
+trying 1 installed compiler release
+platform https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst (hash CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA)
+building acme/x 1.0.0 with nightly-2026-10-14-38a3029
+tln: error[consent]: no installed compiler release built acme/x 1.0.0 (nightly-2026-10-14-38a3029: build failed: type mismatch), and the compiler nightly-2026-10-11-1a2b3c4 is not installed. Pass --roc pinned or --yes, or set TALON_AUTO_INSTALL=yes. (--roc installed tries the installed compilers.)

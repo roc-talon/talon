@@ -1,0 +1,6 @@
+R-FL12 R-NI5 R-DL4 R-DL5 R-FE4 R-T30 (slice 311, Design Q719, red until the code lands): `x` takes `--allow-downloads`. It answers only the unpack download (R-NI5, R-FE4). The world of `tool/q719-ti-allow-unpack` (fresh home, no compiler, no `roc` on PATH, no person), command `x acme/x`.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `x acme/x` | no flag: exit 13 with the text of R-NI5 (green today) | R-NI5, R-DL4 |
+| 2 | `x acme/x --allow-downloads` | the unpack download starts, the try of the unpack compiler builds the app (the build passes), the app runs and gives exit 0 (`fx/exec`) | R-FL12, R-NI5, R-DL5, R-T30 |

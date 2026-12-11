@@ -1,0 +1,8 @@
+R-FL12 R-NI5 R-DL4 R-DL5 R-FE4 R-SO14 R-SO23 R-T30 R-T16 (slice 311, Design Q719, red until the code lands): `tool install` takes `--allow-downloads`. It answers only the download of the compiler that unpacks the app bundle (R-NI5, R-FE4). Fresh home, no compiler, no `roc` on PATH (no `fx/path-roc`), no person (`env:TALON_INTERACTIVE=0`), no `config.toml`, `TALON_REGISTRY=direct`, the pin of acme/x is nightly-2026-10-11-1a2b3c4 (in the nightly list, not installed).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x` | no flag: exit 13 with the text of R-NI5 (`1 compiler download (73.6 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.`). Nothing is downloaded. This run is green today | R-NI5, R-DL4, R-FE4 |
+| 2 | `tool install acme/x --allow-downloads` | Args accepts the flag. The unpack download starts (the line `downloading nightly-2026-10-12-2664a27 (73.6 MB), the default compiler`), no exit 13 at the unpack. The unpack compiler is now an installed release, so step 3 of R-T30 runs in non-interactive mode (no flag is needed for it): `trying 1 installed compiler release`, one build that passes: `installed x 1.0.0 (acme/x)`, exit 0. The pin is never downloaded | R-FL12, R-NI5, R-DL5, R-T30 |
+
+The expected files were made in a scratch copy of the tree with the fix of the code applied (Args allows the flag for `tool install` and `x`; `ToolFlow.downloads_of` reads it into `allow`), then read line by line. The lines of the notes (`note: default-roc is not set ...`, the choice of nightly-2026-10-12) are the output of the code as it is (not part of Q719). The tree diff has the toolchain, the cache and `config.toml`.

@@ -318,6 +318,7 @@ Arguments:
 
 Flags:
   --slots <n>             Run at most <n> probes at the same time
+  --allow-downloads       Download the compilers that the command needs with no prompt
   --roc pinned|installed  Which compiler builds the app
   --allow-unchecked       Use a cached build that was not checked online
 
@@ -339,6 +340,7 @@ Flags:
   --as <name>             The binary name
   --git                   The operand is a git ref
   --path <dir>            The directory of the app in the repository
+  --allow-downloads       Download the compilers that the command needs with no prompt
   --roc pinned|installed  Which compiler builds the app
   --allow-unchecked       Use a cached build that was not checked online
 

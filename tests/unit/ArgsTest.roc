@@ -161,6 +161,21 @@ expect {
 	bad == []
 }
 
+# R-FL12 R-NI5 R-DL5 Q719 (slice 311): `tool install` and `x` take `--allow-downloads`. It answers only the unpack download (R-FE4), not the pin download (R-NI8). Red until Args allows it. `tool update` and `tool rebuild` take it already (Design Q679).
+expect {
+	accepted = [
+		["tool", "install", "acme/app", "--allow-downloads"],
+		["tool", "install", "acme/app@1.0.0", "--allow-downloads", "--roc", "pinned", "--yes"],
+		["x", "acme/app", "--allow-downloads"],
+		["x", "acme/app", "--allow-downloads", "--roc", "installed"],
+		["tool", "update", "--allow-downloads"],
+		["tool", "rebuild", "--allow-downloads"],
+	]
+	bad = accepted.keep_if(|words| Args.parse(words).is_err())
+	dbg bad
+	bad == []
+}
+
 # R-FL12 R-EC2: the failure message names the flag and the command in the long form (R-CM19).
 expect {
 	msg = |words| match Args.parse(words) {

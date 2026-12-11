@@ -1,0 +1,7 @@
+R-FL12 R-NI17 R-NI5 R-DL4 R-DL5 R-FE4 R-T25 Q679 Q719 (slice 311, red until the code lands): `tool update --allow-downloads` answers the unpack download too (R-DL5). The world of `q679-tu-allow-ci` (two installed tools foo and bar with an update each, no person: `env:TALON_INTERACTIVE=0`), but no compiler is installed (no `given/.../toolchains`), no `roc` on PATH, and the nightly list is read from GitHub (`fx/http/api.github.com/repos/roc-lang/nightlies`).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update --allow-downloads` | the unpack of the new bundles needs a compiler (R-FE4, R-SO23): the flag answers it. Today the run stops with exit 13 and the text `1 compiler download (73.6 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.` although the flag is given: a code bug under R-DL5 (Design Q719, no design change). Expected: the unpack download (nightly-2026-10-12, the line `downloading ... the default compiler`), then the pin download of foo (nightly-2026-10-11, answered by the flag under R-NI17, Design Q679), both tools are built and updated, exit 0 | R-FL12, R-NI17, R-NI5, R-DL5, R-T25 |
+
+The expected files were made in a scratch copy of the tree with the fix of the code applied and read line by line. The text of the notes is the output of the code as it is.

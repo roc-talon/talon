@@ -422,11 +422,11 @@ package_text! = |fx, args, facts, pkg| {
 	}
 }
 
-# R-FE4, R-SO14 (2), R-DL1 to R-DL6: the consent facts of the download of a compiler that the unpack of a bundle needs. `tool install` has no `--allow-downloads`.
+# R-FE4, R-SO14 (2), R-DL1 to R-DL6: the consent facts of the download of a compiler that the unpack of a bundle needs. `--allow-downloads` answers this download (R-NI5, Design Q719), in `tool install`, `x`, `tool update` and `tool rebuild`. It does not answer the pin download (R-NI8): that one does not read this record.
 downloads_of : Args, ToolBuild.Facts -> Start.Downloads
 downloads_of = |args, facts| {
 	auto: Consent.auto_install(facts.env),
-	allow: Err(NoFlag),
+	allow: if (args.options.any(|(name, _)| name == "--allow-downloads")) Ok(Yes) else Err(NoFlag),
 	yes: args.yes,
 	mode: Mode.from_env({ env: Dict.from_list(facts.env), json: args.json }),
 	quiet: args.quiet,

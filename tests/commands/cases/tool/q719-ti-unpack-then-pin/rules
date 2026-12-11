@@ -1,0 +1,5 @@
+R-FL12 R-NI5 R-NI8 R-DL5 R-T16 R-T30 (slice 311, Design Q719, red until the code lands): `tool install --allow-downloads` answers the unpack download (R-NI5) and does not answer the pin download (R-NI8). The world of `q719-ti-allow-unpack` (no compiler, no `roc` on PATH, no person), but the build probe fails (`fx/probes`: one `build-errors` row).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x --allow-downloads` | the unpack download starts (`downloading nightly-2026-10-12-2664a27 ...`). The try of the one installed release (the unpack compiler) fails the build. Step 4 (the pin, nightly-2026-10-11-1a2b3c4) needs the answer of R-NI8: the flag is no answer. Exit 13, no second download, with the text of R-T16 (the second stop, as ti3-compiler run 3 and ti4-nothing run 3 give it): `no installed compiler release built acme/x 1.0.0 (...: build failed: type mismatch), and the compiler nightly-2026-10-11-1a2b3c4 is not installed. Pass --roc pinned or --yes, or set TALON_AUTO_INSTALL=yes. (--roc installed tries the installed compilers.)` | R-FL12, R-NI5, R-NI8, R-DL5, R-T16, R-T30 |

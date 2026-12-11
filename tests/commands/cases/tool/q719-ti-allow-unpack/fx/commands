@@ -1,0 +1,2 @@
+tool install acme/x env:TALON_INTERACTIVE=0
+tool install acme/x --allow-downloads env:TALON_INTERACTIVE=0

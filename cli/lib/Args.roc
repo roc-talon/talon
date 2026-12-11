@@ -515,7 +515,7 @@ allows = |cmd, flag| {
 		"--rename-keys" => cmd == "install"
 		"--allow-moves" => one_of(["install", "update", "upgrade"])
 		"--probe-downloads" => one_of(["upgrade", "probe", "init", "publish"])
-		"--allow-downloads" => resolving or one_of(["probe", "roc use", "init", "tool update", "tool rebuild"])
+		"--allow-downloads" => resolving or one_of(["probe", "roc use", "init", "tool install", "x", "tool update", "tool rebuild"])
 		"--roc" | "--allow-unchecked" | "--resolve" => one_of(["tool install", "x"])
 		"--remove-tools" | "--keep-all" => cmd == "tool remove"
 		"--replace-roc" | "--no-modify-path" | "--check" => cmd == "setup"

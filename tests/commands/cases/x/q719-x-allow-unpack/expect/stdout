@@ -1,0 +1,4 @@
+== x acme/x env:TALON_INTERACTIVE=0
+exit 13
+== x acme/x --allow-downloads env:TALON_INTERACTIVE=0
+exit 0

@@ -1,0 +1,7 @@
+R-FL12 R-NI17 R-NI5 R-DL5 R-FE4 R-T7 Q679 Q719 (slice 311, red until the code lands): `tool rebuild --allow-downloads` answers the unpack download too (R-DL5). The world of `q679-tr-allow-ci`, but no compiler is installed (no `given/.../toolchains`), no `roc` on PATH, and the nightly list is read from GitHub (`fx/http/api.github.com/repos/roc-lang/nightlies`).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool rebuild g --allow-downloads` | the unpack of the platform package needs a compiler (R-FE4, R-SO23): the flag answers it. Today the run stops with exit 13 and the text `1 compiler download (73.6 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.` although the flag is given: a code bug under R-DL5 (Design Q719, no design change). Expected: the unpack download (nightly-2026-10-12), then the recorded compiler nightly-2026-10-11 (R-NI17), g is rebuilt, exit 0 | R-FL12, R-NI17, R-NI5, R-DL5 |
+
+The expected files were made in a scratch copy of the tree with the fix of the code applied and read line by line.
