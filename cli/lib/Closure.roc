@@ -195,7 +195,7 @@ edge_of = |dir, from_release, e| match shape_of(e.value) {
 		Ok(url) => Ok({ alias: e.alias, value: e.value, shape: Release, key: key_of(url), target: e.value, is_platform: e.is_platform, url: Ok(url) })
 		Err(_) => Err(Skip)
 	}
-	# A published package cannot name a local file (R-H7).
+	# A path entry of a release names a file of its own bundle (R-H7, Design Q723). It is skipped: the registry accepts it only when each URL of that file is in the header of `main.roc` too (Registry R-PU38 row 14).
 	Path => if from_release {
 		Err(Skip)
 	} else {

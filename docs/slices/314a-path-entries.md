@@ -1,6 +1,6 @@
 # Slice 314a: path entries in the header of `main.roc`
 
-Phase: P2 (registry only). Status: tests (red), waiting for the human review. Parent: `docs/slices/314-apps-as-tools.md` section 4, Design Q723 (3). Style of the rules and the cases: `docs/slices/313-app-beside-platform.md`.
+Phase: P2 (registry only). Status: code (green), waiting for the human review. One old clause in `AppBesideTest.roc` is red (section 10). Not deployed. Parent: `docs/slices/314-apps-as-tools.md` section 4, Design Q723 (3). Style of the rules and the cases: `docs/slices/313-app-beside-platform.md`.
 
 ## 1. Scope
 
@@ -200,3 +200,25 @@ The open points after the answers are in section 9.
 | O3 | Exactly at the limit is accepted |
 | O4 | The `.roc` name first, then the 1 MiB limit |
 | O5 | The code agent passes `max_kept_bytes` in the real read, and the review of the code checks this line |
+
+## 10. Code step (2026-12-19)
+
+| # | Point |
+| --- | --- |
+| 1 | `AppBesideTest.roc:398` (slice 313a) is red. Its second clause says that `header_fields` refuses the header of the joy app (a platform URL and `joy_runtime: "runtime/main.roc"`). P1 and the approved `PathEntryTest.roc:208` say that the same shape is `Ok`. The clause is out of date. The test agent or the human changes it (TW18). |
+| 2 | `collect_choice` collects also when `kept` is equal to the limit. Else a header after that point is not seen, and the answer depends on the order of the members. |
+| 3 | The default `max_collect_bytes` of roc-tar (16 MiB, the sum of all collected files) is raised to 256 MiB. Else a bundle with more than 16 MiB of `.roc` files before `main.roc` is refused. The reader holds one file at a time. |
+| 4 | The kept entries are packed in bytes. A list of records takes about 30 bytes for an entry of 1 byte, so 8 MiB of text could need more memory than the isolate has. |
+| 5 | Choice for the review: a URL that `main.roc` has only as the value of its `roc` entry does not count for P6. That entry gives `roc_pin` and no dep, so the closure of `tln` does not see the URL. |
+| 6 | Choice for the review: the limit of the kept entries is checked before the entries of `main.roc`. So `KeptOver` comes before a bad URL in `main.roc`. |
+| 7 | Not in the rules: a nested header with 2 platform entries is accepted here (roc refuses it, R-PU38 row 13). |
+
+Measured in workerd (Miniflare, one read, CPU of the process; the peak RSS includes about 77 MiB of workerd itself):
+
+| Archive | CPU | Peak RSS |
+| --- | --- | --- |
+| 100 modules of 1 MiB, `main.roc` first, no path entry: the code of 313a | 0.77 s | 159 MiB |
+| The same, the code of 314a | 0.66 s | 157 MiB |
+| 100 modules of 1 MiB, `main.roc` last, with a path entry | 0.74 s | 159 MiB |
+| 4,900 small modules, `main.roc` last, with a path entry (first with no path entry: 0.49 s, 146 MiB) | 0.52 s | 149 MiB |
+| 10 package headers of 1 MiB, full of short entries, `main.roc` last | 0.33 s | 161 MiB |

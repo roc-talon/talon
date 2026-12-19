@@ -15,6 +15,7 @@
 ##    d. `End` ends the loop. `Err(BodyErr(_))` is `Upstream(BodyRead)`.
 ## 5. `Native.ZstdStream.close!(z)` always (it frees the stream). While `reading`, its zstd error goes to `unzip_failed` (an empty or cut stream is `Truncated`; `close!` still has `OutputLimit`).
 ## 6. `Native.Blake3.final!(b3)`, then `ArchiveRead.finish(state, digest, hash)`. Its `Err` is `Refused`.
+##    The path entries of `main.roc` (slice 314a, Design Q723) are checked there, from the headers that `push` kept: one read of the body, no second download.
 import pf.Http
 import pf.Request
 import pf.Response
@@ -31,6 +32,7 @@ Archive :: [].{
 
 	## Slice 313a, J14 (docs/slices/313-app-beside-platform.md section 9, Q313-5): the read of the OTHER bundle of a pair, for its kind only. The same limits as `read!` (size, window, the hash of the WHOLE download).
 	## The kind is the first keyword of `main.roc` (`ArchiveRead.kind_of_header`): the dep URLs and the paths of the header are not checked. After `main.roc` is complete (`ArchiveRead.header_seen`) the zstd and the tar work stop, and the loop goes on with BLAKE3 only.
+	## The state is `ArchiveRead.empty_kind()`: no file other than `main.roc` is collected (slice 314a).
 	## No state of another read is held: the caller keeps only the `Code.Kind` of the first read (R-WH9).
 	read_kind! : Str, Str => Try(Code.Kind, Archive.Error)
 	read_kind! = |url, hash| {
@@ -42,7 +44,7 @@ Archive :: [].{
 		b3 = Native.Blake3.new!() ? |_| Fault("no BLAKE3 state")
 		z = Native.ZstdStream.open!() ? |_| Fault("no zstd stream")
 		body = res.body()
-		var $state = ArchiveRead.empty()
+		var $state = ArchiveRead.empty_kind()
 		var $more = Bool.True
 		while $more {
 			match body.chunk!() {
