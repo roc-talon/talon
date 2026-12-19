@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" class="scheme-light-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talon: packages and platforms for Roc</title>
+<meta name="theme-color" content="#7c38f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1458" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../logo/icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="flex min-h-dvh flex-col bg-page font-sans text-base text-text antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4 focus:text-ink">Skip to content</a>
+<header class="vt-field relative overflow-hidden bg-field">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 relative z-10 flex items-center gap-6 py-4">
+    <a href="/" class="focus-ring-field flex min-h-11 shrink-0 items-center gap-3 font-title text-2xl font-bold text-white"><svg class="h-9 w-auto" viewBox="39 156 804 620" aria-hidden="true"><polygon class="fill-white" points="235.3,702.1 295.9,774.9 340.4,653.4"/><polygon class="fill-[#d3bfff]" points="235.3,702.1 366.4,518.2 483.2,587.2"/><polygon class="fill-white" points="267.4,157.4 40.4,325.6 483.2,587.2"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 789.8,502.8 483.2,587.2"/><polygon class="fill-white" points="414.7,450.6 841.4,309.4 586.5,474.5"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 697.5,195.2 589.5,392.7"/></svg><span>Talon</span></a>
+    <nav aria-label="Site" class="flex"><a href="https://github.com/roc-talon/talon#readme" class="inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Guide</a><a href="https://github.com/roc-talon/talon" class="inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">GitHub</a></nav>
+  </div>
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-28 pb-10 sm:pt-44 sm:pb-14">
+    <div class="relative max-w-4xl">
+      <div class="relative">
+        <svg class="pointer-events-none absolute bottom-2 left-[47%] w-[22rem] max-w-none sm:bottom-3 sm:left-[46%] sm:w-[42rem] lg:left-[36%] lg:w-[64rem]" viewBox="39 156 804 620" aria-hidden="true" stroke-width="0.5" stroke-linejoin="round">
+      <polygon class="fill-bird-beak stroke-bird-beak" points="235.3,702.1 295.9,774.9 340.4,653.4"/>
+      <polygon class="fill-feather stroke-feather" points="235.3,702.1 366.4,518.2 483.2,587.2"/>
+      <polygon class="fill-bird-wing stroke-bird-wing" points="267.4,157.4 40.4,325.6 483.2,587.2"/>
+      <polygon class="fill-feather stroke-feather" points="414.7,450.6 789.8,502.8 483.2,587.2"/>
+      <polygon class="fill-fold stroke-fold" points="414.7,450.6 841.4,309.4 586.5,474.5"/>
+      <polygon class="fill-feather stroke-feather" points="414.7,450.6 697.5,195.2 589.5,392.7"/>
+    </svg>
+        <h1 class="relative pb-7 font-title text-[2.75rem] leading-none font-bold tracking-tight text-white sm:pb-10 sm:text-7xl lg:text-[5.5rem]">Find a Roc<br>package or<br>platform</h1>
+      </div>
+      <form action="/search" method="get" role="search" class="vt-search relative flex h-16 w-full bg-white sm:h-20">
+    <label for="q" class="sr-only">Search packages, platforms and tools by name</label>
+    <input id="q" name="q" type="search" autofocus autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search by name" class="input grow px-5 text-xl sm:px-7 sm:text-2xl">
+    <button class="btn btn-accent w-24 font-title text-lg font-bold sm:w-40 sm:text-2xl">Search</button>
+  </form>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-x-4 max-sm:text-sm sm:gap-x-8"><a href="/search?kind=package" class="focus-ring-field inline-flex min-h-11 items-center gap-2 font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3"><svg class="size-4 shrink-0 fill-white" viewBox="0 0 16 16" aria-hidden="true"><polygon points="16,16 0,14 9,11"/><polygon points="16,16 2,4 11,7"/><polygon points="16,16 11,0 16,5"/></svg>57 packages</a><a href="/search?kind=platform" class="focus-ring-field inline-flex min-h-11 items-center gap-2 font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3"><svg class="size-4 shrink-0 fill-amber" viewBox="0 0 16 16" aria-hidden="true"><polygon points="0,16 4,7 16,0 16,16"/></svg>24 platforms</a><a href="/search?kind=tool" class="focus-ring-field inline-flex min-h-11 items-center gap-2 font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3"><svg class="size-4 shrink-0 fill-white" viewBox="0 0 16 16" aria-hidden="true"><polygon points="16,16 16,5 8,0 0,14 10,9"/></svg>2 tools</a></div>
+  </div>
+</header>
+<main id="main" class="mx-auto w-full max-w-7xl px-4 sm:px-8 py-14 sm:py-20">
+  <section aria-labelledby="recent">
+    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+      <h2 id="recent" class="font-title text-3xl font-bold">Recently published</h2>
+      <a href="/search?sort=newest" class="link inline-flex min-h-11 items-center">All, newest first</a>
+    </div>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h3 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-platform-template-zig" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>platform-<wbr>template-<wbr>zig</a></h3>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Stderr, Stdin and Stdout.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">1.2.0</span> <span class="text-muted"><time datetime="2026-12-19" title="19 Dec 2026">today</time></span></p>
+      <p class="text-muted">Platform for macOS, Linux, Windows and OpenBSD</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-deep stroke-amber-deep" points="67,70 0,100 12,63"/><polygon class="fill-amber-light stroke-amber-light" points="67,70 12,63 56,38"/><polygon class="fill-amber-fold stroke-amber-fold" points="67,70 56,38 100,10"/><polygon class="fill-amber stroke-amber" points="67,70 100,10 100,100"/><polygon class="fill-amber-fold stroke-amber-fold" points="67,70 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h3 class="font-title text-2xl leading-7 font-bold"><a href="/packages/Karakatiza666/roc-reify-squealbee/squealbee" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">Karakatiza666/</span>roc-<wbr>reify-<wbr>squealbee/<wbr>squealbee</a></h3>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Ast, Dialect, Duckdb, Mssql and 4 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.0.6</span> <span class="text-muted"><time datetime="2026-12-17" title="17 Dec 2026">2 days ago</time></span></p>
+      <p class="text-muted">Package, 8 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-beak stroke-beak" points="100,100 15,100 69.8,84.3"/><polygon class="fill-feather stroke-feather" points="100,100 44.1,70.9 76.6,79.7"/><polygon class="fill-fold stroke-fold" points="100,100 41.1,48.8 83.4,68.1"/><polygon class="fill-wing stroke-wing" points="100,100 58,19.3 100,70"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h3 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-ansi" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>ansi</a></h3>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes ANSI, C16, C256, Color and 6 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.14.1</span> <span class="text-muted"><time datetime="2026-12-17" title="17 Dec 2026">2 days ago</time></span></p>
+      <p class="text-muted">Package, 10 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 4,100 55.6,84.7"/><polygon class="fill-beak stroke-beak" points="100,100 14.9,70.7 62.1,65.9"/><polygon class="fill-feather stroke-feather" points="100,100 47.2,52.5 76.5,68.9"/><polygon class="fill-fold stroke-fold" points="100,100 45.8,28.1 89,61.5"/><polygon class="fill-wing stroke-wing" points="100,100 76.6,18.3 100,49"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h3 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-playwright" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>playwright</a></h3>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Playwright.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.16.0</span> <span class="text-muted"><time datetime="2026-12-16" title="16 Dec 2026">2 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 34,100 62.3,84"/><polygon class="fill-beak stroke-beak" points="100,100 39.2,74.2 62.7,76.7"/><polygon class="fill-feather stroke-feather" points="100,100 28.8,55.5 76.5,65.2"/><polygon class="fill-fold stroke-fold" points="100,100 44.6,17.9 85.8,68"/><polygon class="fill-wing stroke-wing" points="100,100 70.3,33.3 100,69"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h3 class="font-title text-2xl leading-7 font-bold"><a href="/packages/Karakatiza666/roc-boink/boink" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">Karakatiza666/</span>roc-<wbr>boink/<wbr>boink</a></h3>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet.</p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.0.4</span> <span class="text-muted"><time datetime="2026-12-15" title="15 Dec 2026">4 days ago</time></span></p>
+      <p class="text-muted">Tool</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-tool-mid stroke-tool-mid" points="100,100 100,33 66,59"/><polygon class="fill-tool stroke-tool" points="100,33 59,10 66,59"/><polygon class="fill-tool-light stroke-tool-light" points="59,10 14,84 66,59"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h3 class="font-title text-2xl leading-7 font-bold"><a href="/packages/kili-ilo/roc-random" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">kili-<wbr>ilo/</span>roc-<wbr>random</a></h3>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Random.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.10.0</span> <span class="text-muted"><time datetime="2026-12-14" title="14 Dec 2026">4 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 33,100 66.7,86.2"/><polygon class="fill-beak stroke-beak" points="100,100 21.5,67.5 68,71.2"/><polygon class="fill-feather stroke-feather" points="100,100 42,47.8 84.3,69.8"/><polygon class="fill-fold stroke-fold" points="100,100 61.2,25.5 100,53"/></svg>
+  </article>
+</li>
+</ul>
+  </section>
+  <section aria-labelledby="install" class="mt-16 sm:mt-24">
+    <h2 id="install" class="font-title text-3xl font-bold">Install Talon</h2>
+    <p class="mt-2 mb-6 max-w-prose text-lg text-muted">Talon is a community package manager and compiler manager for Roc. Its command is <code class="font-mono text-base text-text">tln</code>.</p>
+    <div class="grid gap-1">
+    <div class="grid items-center bg-sheet md:grid-cols-[11rem_1fr_auto]">
+      <h3 class="px-5 pt-4 font-semibold md:py-4">Linux and macOS</h3>
+      <code class="px-5 py-3 font-mono text-sm break-words lg:text-base">curl -fsSL <span class="whitespace-nowrap">https://roc-talon.org/install.sh</span> | sh</code>
+      <div class="px-1 pb-2 md:p-2"><button type="button" data-copy="curl -fsSL https://roc-talon.org/install.sh | sh" class="btn btn-quiet"><span data-copy-label aria-live="polite">Copy</span><span class="sr-only"> the Linux and macOS command</span></button></div>
+    </div>
+    <div class="grid items-center bg-sheet md:grid-cols-[11rem_1fr_auto]">
+      <h3 class="px-5 pt-4 font-semibold md:py-4">Windows</h3>
+      <code class="px-5 py-3 font-mono text-sm break-words lg:text-base">irm <span class="whitespace-nowrap">https://roc-talon.org/install.ps1</span> | iex</code>
+      <div class="px-1 pb-2 md:p-2"><button type="button" data-copy="irm https://roc-talon.org/install.ps1 | iex" class="btn btn-quiet"><span data-copy-label aria-live="polite">Copy</span><span class="sr-only"> the Windows command</span></button></div>
+    </div>
+    </div>
+  </section>
+</main>
+<footer class="mt-auto border-t border-rule">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-2 py-8 text-muted">
+    <p class="max-w-prose">Talon is not affiliated with or endorsed by the Roc core team.</p>
+    <nav aria-label="Project" class="-mx-3 flex flex-wrap"><a href="https://github.com/roc-talon/talon#readme" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Guide</a><a href="https://github.com/roc-talon/talon/issues" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Report a problem</a><a href="https://www.roc-lang.org" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Roc language</a></nav>
+  </div>
+</footer>
+</body>
+</html>

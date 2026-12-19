@@ -1,0 +1,46 @@
+<script lang="roc">
+import core.Query
+import Api
+import Load
+import NotFound
+import Package
+import Trouble
+
+full : Str, Str, Try(Str, [Missing]) -> Str
+full = |owner, repo, shown| match shown {
+	Ok(s) => "${owner}/${repo}/${s}"
+	Err(_) => "${owner}/${repo}"
+}
+
+title : Query(Api.Pkg, Api.Problem), Str, Str -> Str
+title = |cache, key, name| match cache.get(key) {
+	Ready(p) => "${p.card.name} - Talon"
+	Failed(Absent) => "Not found - Talon"
+	_ => "${name} - Talon"
+}
+</script>
+
+<div class="contents">
+	<boink:title>{title(root.pkgs, Router.path(nav.url), full(params.owner, params.repo, params.shown))}</boink:title>
+	<boink:effect key={root.pkgs.marker(Router.path(nav.url))} on={|_, ctx| if root.pkgs.needs(Router.path(nav.url)) { ctx.at(root.pkgs).latest!("package", |io, w| Load.pkg!(Router.path(nav.url), io, w)) }} />
+	{#match root.pkgs.get(Router.path(nav.url))}
+		{:case Ready(p)}<Package p={p} />
+		{:case Failed(Absent)}<NotFound />
+		{:case Failed(e)}
+			<main id="main" class="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-8 pb-16 sm:pt-12">
+				<h1 class="mb-6 font-title text-3xl font-bold break-words sm:text-4xl">{full(params.owner, params.repo, params.shown)}</h1>
+				<Trouble problem={e}><button type="button" id="retry" class="btn btn-strong" onclick={|_| root.pkgs = root.pkgs.remove(Router.path(nav.url))}>Try again</button></Trouble>
+			</main>
+		{:case _}
+			<main id="main" aria-busy={Bool.True}>
+				<div class="bg-sheet"><div class="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-8 pb-10 sm:pt-12">
+					<p role="status" class="sr-only">Loading the package</p>
+					<p class="min-h-11 text-lg leading-11 text-muted sm:text-xl">{params.owner}/</p>
+					<h1 class="font-title text-[2.5rem] leading-none font-bold tracking-tight break-words sm:text-7xl">{full("", params.repo, params.shown).drop_prefix("/")}</h1>
+					<div class="skeleton mt-6 h-5 w-64 max-w-full motion-safe:animate-pulse"></div>
+					<div class="skeleton mt-9 h-14 max-w-lg motion-safe:animate-pulse lg:max-w-2xl"></div>
+				</div></div>
+				<div class="mx-auto min-h-dvh w-full max-w-7xl px-4 sm:px-8"></div>
+			</main>
+	{/match}
+</div>

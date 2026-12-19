@@ -1,0 +1,4 @@
+<main id="not-found" class="mx-auto max-w-5xl p-4">
+	<boink:title>Not found - Talon</boink:title>
+	<h1 class="text-2xl font-bold">Not found</h1>
+</main>

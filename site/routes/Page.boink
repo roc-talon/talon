@@ -1,0 +1,45 @@
+<script lang="roc">
+import core.Query
+import Api
+import Load
+import Card
+import SkeletonCard
+import Trouble
+import InstallRow
+</script>
+
+<main id="main" class="mx-auto w-full max-w-7xl px-4 sm:px-8 py-14 sm:py-20">
+	<boink:title>Talon: packages and platforms for Roc</boink:title>
+	<boink:effect key={root.home.marker("home")} on={|_, ctx| if root.home.needs("home") { ctx.at(root.home).latest!("home", |io, w| Load.home!("home", io, w)) }} />
+	<section aria-labelledby="recent">
+		<div class="mb-6 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+			<h2 id="recent" class="font-title text-3xl font-bold">Recently published</h2>
+			<a href="/search?sort=newest" class="link inline-flex min-h-11 items-center">All, newest first</a>
+		</div>
+		{#match root.home.get("home")}
+			{:case Ready(h)}
+				<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					{#each h.recent as c (c.name)}<Card card={c} level="3" />{/each}
+				</ul>
+			{:case Failed(e)}
+				<Trouble problem={e}><button type="button" class="btn btn-strong" onclick={|_| root.home = root.home.remove("home")}>Try again</button></Trouble>
+			{:case _}
+				<ul aria-hidden="true" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					{#each 0.U64..<6 as n (n)}<SkeletonCard />{/each}
+				</ul>
+		{/match}
+	</section>
+	<section aria-labelledby="install" class="mt-16 sm:mt-24">
+		<h2 id="install" class="font-title text-3xl font-bold">Install Talon</h2>
+		<p class="mt-2 mb-6 max-w-prose text-lg text-muted">Talon is a community package manager and compiler manager for Roc. Its command is <code class="font-mono text-base text-text">tln</code>.</p>
+		<div class="grid gap-1">
+			<InstallRow system="Linux and macOS" before="curl -fsSL" url="https://roc-talon.org/install.sh" after="| sh" />
+			<InstallRow system="Windows" before="irm" url="https://roc-talon.org/install.ps1" after="| iex" />
+		</div>
+	</section>
+	<section id="register" aria-labelledby="register-title" class="mt-16 scroll-mt-6 sm:mt-24">
+		<h2 id="register-title" class="font-title text-3xl font-bold">Make your package discoverable</h2>
+		<p class="mt-2 max-w-prose text-lg">Publish your package in a GitHub release, using <code class="font-mono text-base">roc bundle</code> or the <a class="link" href="https://github.com/roc-lang/release-package">release-package</a> action. Talon lists it after the first <code class="font-mono text-base">tln add you/your-package</code>.</p>
+		<a href="/about#publish" class="link mt-2 inline-flex min-h-11 items-center">How publishing works</a>
+	</section>
+</main>

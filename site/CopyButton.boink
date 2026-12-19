@@ -1,0 +1,6 @@
+<script lang="roc" component>
+# www/site.js does the copy. The button shows only when the page is alive (the variant `live:`), because it needs a script.
+Props : { text : Str, what : Str, look : Str }
+</script>
+
+<button type="button" data-copy={text} class={look}><span data-copy-label="" aria-live="polite">Copy</span><span class="sr-only">&nbsp;{what}</span></button>

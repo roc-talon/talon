@@ -1,0 +1,17 @@
+<script lang="roc" component>
+# One small sign for each kind: feather fan, block, claw.
+import lib.Catalog
+
+Props : { kind : Catalog.Kind }
+</script>
+
+<span class="contents">
+	{#match kind}
+		{:case Platform}
+			<svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true"><polygon class="fill-amber" points="4,7 16,0 10,10" /><polygon class="fill-amber-deep" points="0,16 4,7 10,10" /><polygon class="fill-amber-fold" points="16,0 16,16 0,16 10,10" /></svg>
+		{:case App}
+			<svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true"><polygon class="fill-tool-mid" points="16,16 16,5 10,9" /><polygon class="fill-tool" points="16,5 8,0 10,9" /><polygon class="fill-tool-light" points="8,0 0,14 10,9" /></svg>
+		{:case _}
+			<svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true"><polygon class="fill-beak" points="16,16 0,14 9,11" /><polygon class="fill-wing" points="16,16 2,4 11,7" /><polygon class="fill-feather" points="16,16 11,0 16,5" /></svg>
+	{/match}
+</span>

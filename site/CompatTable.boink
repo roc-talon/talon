@@ -1,0 +1,30 @@
+<script lang="roc" component>
+# The test history of each release. The nightlies go from left to right: passed is tall and violet, failed is low and grey.
+import Api
+
+Props : { start : Str, end : Str, rows : List(Api.CompatRow) }
+
+tested : Api.CompatRow -> Bool
+tested = |r| !r.bars.is_empty() or r.lines != ["Not tested yet"]
+</script>
+
+<div>
+	<table class="block w-full bg-sheet text-left sm:table">
+		<caption class="sr-only">Test results of each release on the Roc nightly compilers</caption>
+		<thead class="block text-sm text-muted sm:table-header-group"><tr class="flex sm:table-row"><th scope="col" class="hidden px-5 pt-4 pb-2 font-normal sm:table-cell">Version</th><th scope="col" class="block w-full px-5 pt-4 pb-2 font-normal sm:table-cell sm:w-1/2"><span class="flex justify-between"><span>{start}</span><span>Roc nightlies</span><span>{end}</span></span></th><th scope="col" class="hidden px-5 pt-4 pb-2 font-normal sm:table-cell">Result</th></tr></thead>
+		<tbody class="block sm:table-row-group">
+			{#each rows as r (r.version)}
+				<tr class="grid grid-cols-[5rem_1fr] border-t border-rule px-5 py-3 sm:table-row sm:p-0">
+					<th scope="row" class="font-semibold whitespace-nowrap sm:px-5 sm:py-3">{r.version}</th>
+					<td class="order-last col-span-2 pt-2 sm:px-5 sm:py-3 sm:align-middle"><svg class="h-6 w-full" viewBox="0 0 10000 10" preserveAspectRatio="none" aria-hidden="true"><rect class="fill-rule" x="0" y="9.4" width="10000" height="0.6" />{#each r.bars as b (b.x)}<rect class={if b.tall "fill-wing dark:fill-feather" else "fill-muted"} x={b.x.to_str()} width={b.width.to_str()} y={if b.tall "0" else "7"} height={if b.tall "10" else "3"} />{/each}</svg></td>
+					<td class="text-[0.9375rem] whitespace-nowrap sm:px-5 sm:py-3">{#each r.lines as l (l)}<span class={if (tested(r)) "block" else "block text-muted"}>{l}</span>{/each}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+	<p class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem] text-muted">
+		<span class="inline-flex items-center gap-2"><svg class="h-4 w-5 fill-wing dark:fill-feather" viewBox="0 0 20 16" aria-hidden="true"><rect width="20" height="16" /></svg>Passed</span>
+		<span class="inline-flex items-center gap-2"><svg class="h-4 w-5 fill-muted" viewBox="0 0 20 16" aria-hidden="true"><rect y="11" width="20" height="5" /></svg>Failed</span>
+		<span class="inline-flex items-center gap-2"><svg class="h-4 w-5 fill-rule" viewBox="0 0 20 16" aria-hidden="true"><rect y="15" width="20" height="1" /></svg>Not tested</span>
+	</p>
+</div>

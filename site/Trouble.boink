@@ -1,0 +1,24 @@
+<script lang="roc" component>
+# The text for a page with no data. The retry is the slot: a handler of the page.
+import Api
+
+Props : { problem : Api.Problem }
+
+title : Api.Problem -> Str
+title = |p| match p {
+	Offline => "You are offline"
+	_ => "The registry does not answer"
+}
+
+text : Api.Problem -> Str
+text = |p| match p {
+	Offline => "The page could not reach the network. Check the connection and try again."
+	_ => "This is a problem on our side. Try again in a minute."
+}
+</script>
+
+<div role="alert" class="bg-sheet p-6 sm:p-8">
+	<p class="font-title text-xl font-bold">{title(problem)}</p>
+	<p class="mt-1 mb-5 max-w-prose text-muted">{text(problem)}</p>
+	{@render children()}
+</div>

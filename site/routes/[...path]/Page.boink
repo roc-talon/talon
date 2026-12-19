@@ -1,0 +1,8 @@
+<script lang="roc">
+import NotFound
+</script>
+
+<div class="contents">
+	<boink:title>Not found - Talon</boink:title>
+	<NotFound />
+</div>

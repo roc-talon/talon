@@ -1,0 +1,13 @@
+<script lang="roc">
+full : Str, Str, Try(Str, [Missing]) -> Str
+full = |owner, repo, name| match name {
+	Ok(n) => "${owner}/${repo}/${n}"
+	Err(_) => "${owner}/${repo}"
+}
+</script>
+
+<main id="package" class="mx-auto max-w-5xl p-4">
+	<boink:title>{full(params.owner, params.repo, params.name)} - Talon</boink:title>
+	<h1 class="text-2xl font-bold">{full(params.owner, params.repo, params.name)}</h1>
+	<p>The description is not available yet.</p>
+</main>

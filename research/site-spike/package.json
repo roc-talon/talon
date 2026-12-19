@@ -1,0 +1,8 @@
+{
+  "name": "site-spike",
+  "private": true,
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

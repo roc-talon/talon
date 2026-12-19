@@ -1,0 +1,48 @@
+<script lang="roc">
+import core.Http
+import core.Io
+import core.Query
+import core.Writer
+import Api
+import RoutesLayout
+
+## `<boink:query>` is not allowed in a page or a layout (boink 0.0.5, error QUERY), so an effect loads the cache.
+## A canceled load writes nothing: the key stays missing, and the next mount loads it.
+load! : Str, Io({}), Writer(Query(Api.Found, Http.Error)) => Try({}, [Canceled])
+load! = |q, io, w|
+	match Http.get("/api/packages").query("q", q).send!(io, Http.as_json({})) {
+		Err(Canceled) => Err(Canceled)
+		answer => {
+			at = io.now!()
+			w.write!(|c| c.finished(q, answer, at))
+			Ok({})
+		}
+	}
+
+link_of : Str -> Str
+link_of = |name|
+	match name.split_on("/") {
+		[owner, repo] => Route.href(PackagesOwnerRepoName({ owner, repo, name: Err(Missing) }))
+		[owner, repo, sub] => Route.href(PackagesOwnerRepoName({ owner, repo, name: Ok(sub) }))
+		_ => Route.href(Index)
+	}
+</script>
+
+<main id="search" class="@container mx-auto max-w-5xl p-4">
+	<boink:title>{RoutesLayout.q_of(nav)} - Talon search</boink:title>
+	<boink:effect key={RoutesLayout.q_of(nav)} on={|_, ctx| if root.results.needs(RoutesLayout.q_of(nav)) { ctx.at(root.results).latest!("search", |io, w| load!(RoutesLayout.q_of(nav), io, w)) }} />
+	{#match root.results.get(RoutesLayout.q_of(nav))}
+		{:case Ready(found)}
+			<ul id="results" class="grid grid-cols-1 gap-4 @md:grid-cols-2 @4xl:grid-cols-[repeat(3,minmax(0,1fr))]">
+				{#each found.items as p (p.name)}
+					<li class={"rounded border border-black/10 p-4 dark:border-white/10 ${if p.state == "moved" "opacity-50" else "md:hover:bg-sky-500/10"}"}>
+						<a class={if p.state == "moved" "before:content-['moved:_']" else "hover:text-[#7c3aed] @md:bg-sky-500/10"} href={link_of(p.name)}>{p.name}</a>
+					</li>
+				{/each}
+			</ul>
+		{:case Failed(e)}
+			<p id="failed">{Http.message(e)}</p>
+		{:case _}
+			<p id="loading">Loading</p>
+	{/match}
+</main>

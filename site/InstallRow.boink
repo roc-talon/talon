@@ -1,0 +1,11 @@
+<script lang="roc" component>
+import CopyButton
+
+Props : { system : Str, before : Str, url : Str, after : Str }
+</script>
+
+<div class="grid items-center bg-sheet md:grid-cols-[11rem_1fr_auto]">
+	<h3 class="px-5 pt-4 font-semibold md:py-4">{system}</h3>
+	<code class="px-5 py-3 font-mono text-sm break-words lg:text-base">{before} <span class="whitespace-nowrap">{url}</span> {after}</code>
+	<div class="hidden px-1 pb-2 md:p-2 live:block"><CopyButton text={"${before} ${url} ${after}"} what={"the ${system} command"} look="btn btn-quiet" /></div>
+</div>

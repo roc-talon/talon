@@ -1,0 +1,15 @@
+<script lang="roc" component>
+# One row of the lists "Dependencies" and "Used by". No link when the package is not in the registry.
+import Api
+import KindIcon
+
+Props : { row : Api.Row }
+</script>
+
+<li class="border-t border-rule first:border-t-0">
+	{#if row.path.is_ok()}
+		<a href={row.path ?? ""} class="focus-ring flex min-h-14 items-center gap-x-3 px-5 py-3 hover:bg-hollow"><KindIcon kind={row.kind} /><span class="min-w-0 font-semibold break-words">{row.name}</span><span class="ml-auto text-muted">{row.note}</span></a>
+	{:else}
+		<div class="flex min-h-14 items-center gap-x-3 px-5 py-3"><KindIcon kind={row.kind} /><span class="min-w-0 font-semibold break-words">{row.name}</span><span class="ml-auto text-muted">{row.note}</span></div>
+	{/if}
+</li>

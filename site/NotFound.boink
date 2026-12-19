@@ -1,0 +1,13 @@
+<script lang="roc" component>
+import Mark
+
+Props : {}
+</script>
+
+<main id="main" class="relative flex grow overflow-hidden">
+	<Mark kind={Package} name="roc-lang/unicode" box="absolute right-0 bottom-0 size-64 sm:size-[32rem]" />
+	<div class="mx-auto w-full max-w-7xl px-4 sm:px-8 relative pt-12 pb-64 sm:pt-20 sm:pb-72">
+		<h1 class="max-w-2xl font-title text-5xl leading-none text-balance font-bold tracking-tight sm:text-7xl">This page does not exist</h1>
+		<p class="mt-6 max-w-md text-lg text-muted">The package may have a new name, or it is not in the registry. Search for a part of its name, or go to the <a href="/" class="link">home page</a>.</p>
+	</div>
+</main>

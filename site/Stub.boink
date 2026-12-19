@@ -1,0 +1,10 @@
+<script lang="roc" component>
+# An empty sheet with a folded corner: the one look of all missing content.
+Props : { title : Str }
+</script>
+
+<div class="relative overflow-hidden bg-sheet p-6 pr-20 sm:p-8 sm:pr-28">
+	<svg class="absolute top-0 right-0 size-14 sm:size-20" viewBox="0 0 80 80" aria-hidden="true"><polygon class="fill-page" points="0,0 80,0 80,80" /><polygon class="fill-hollow" points="0,0 80,80 22,62" /><polygon class="fill-rule" points="0,0 22,62 6,50" /></svg>
+	<p class="font-title text-xl font-bold">{title}</p>
+	<p class="mt-1 max-w-prose text-muted">{@render children()}</p>
+</div>

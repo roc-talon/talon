@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="scheme-light-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graphql - Talon search</title>
+<meta name="theme-color" content="#7c38f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1458" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../logo/icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="flex min-h-dvh flex-col bg-page font-sans text-base text-text antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4 focus:text-ink">Skip to content</a>
+<header class="vt-field bg-field">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+    <a href="/" class="focus-ring-field flex min-h-11 shrink-0 items-center gap-3 font-title text-2xl font-bold text-white"><svg class="h-9 w-auto" viewBox="39 156 804 620" aria-hidden="true"><polygon class="fill-white" points="235.3,702.1 295.9,774.9 340.4,653.4"/><polygon class="fill-[#d3bfff]" points="235.3,702.1 366.4,518.2 483.2,587.2"/><polygon class="fill-white" points="267.4,157.4 40.4,325.6 483.2,587.2"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 789.8,502.8 483.2,587.2"/><polygon class="fill-white" points="414.7,450.6 841.4,309.4 586.5,474.5"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 697.5,195.2 589.5,392.7"/></svg><span>Talon</span></a>
+    <form action="/search" method="get" role="search" class="vt-search order-last flex h-12 w-full bg-white md:order-none md:w-auto md:max-w-2xl md:grow">
+    <label for="q" class="sr-only">Search packages, platforms and tools by name</label>
+    <input id="q" name="q" type="search" value="graphql" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search by name" class="input grow px-4 text-lg">
+    <button class="btn btn-accent w-24 font-title text-lg font-bold">Search</button>
+  </form>
+    <nav aria-label="Site" class="-mr-3 ml-auto flex"><a href="/search?kind=package" class="hidden lg:inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Packages</a><a href="/search?kind=platform" class="hidden lg:inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Platforms</a><a href="https://github.com/roc-talon/talon" class="inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">GitHub</a></nav>
+  </div>
+</header>
+<main id="main" class="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-8 pb-16 sm:pt-12">
+  <h1 class="font-title text-3xl font-bold sm:text-4xl">Nothing found for “graphql”</h1>
+  <p class="mt-4 max-w-prose text-lg text-muted">Search looks only at names, because packages have no descriptions yet. Try a shorter word, or one part of the name, such as <a href="/search?q=graph" class="link">graph</a>.</p>
+  <ul class="mt-8 grid gap-4 md:grid-cols-3">
+    <li class="bg-sheet"><a href="/search?kind=package" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Browse packages</span><span class="text-muted">All 57, newest first</span></a></li>
+    <li class="bg-sheet"><a href="/search?kind=platform" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Browse platforms</span><span class="text-muted">All 24, newest first</span></a></li>
+    <li class="bg-sheet"><a href="https://github.com/search?q=graphql+language%3ARoc&amp;type=repositories" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Search GitHub</span><span class="text-muted">For Roc code that is not in the registry</span></a></li>
+  </ul>
+  <p class="mt-8 max-w-prose text-muted">Is it your package? <a href="https://github.com/roc-talon/talon#for-package-authors-in-github-actions" class="link">Publish it with <code class="font-mono text-[0.9375rem]">tln publish</code></a>.</p>
+</main>
+<footer class="mt-auto border-t border-rule">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-2 py-8 text-muted">
+    <p class="max-w-prose">Talon is not affiliated with or endorsed by the Roc core team.</p>
+    <nav aria-label="Project" class="-mx-3 flex flex-wrap"><a href="https://github.com/roc-talon/talon#readme" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Guide</a><a href="https://github.com/roc-talon/talon/issues" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Report a problem</a><a href="https://www.roc-lang.org" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Roc language</a></nav>
+  </div>
+</footer>
+</body>
+</html>

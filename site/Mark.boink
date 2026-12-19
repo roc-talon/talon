@@ -1,0 +1,9 @@
+<script lang="roc" component>
+# The facet mark of a package: the same name gives the same drawing. `box` is the size and the place.
+import lib.Catalog
+import Look
+
+Props : { kind : Catalog.Kind, name : Str, box : Str }
+</script>
+
+<svg class={box} viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round">{#each Look.mark(kind, name) as p (p.id)}<polygon class={p.paint} points={p.points} />{/each}</svg>

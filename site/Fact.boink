@@ -1,0 +1,5 @@
+<script lang="roc" component>
+Props : { term : Str }
+</script>
+
+<div class="border-t border-rule py-4"><dt class="text-sm text-muted">{term}</dt><dd class="mt-0.5 break-words">{@render children()}</dd></div>

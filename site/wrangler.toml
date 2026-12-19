@@ -1,0 +1,31 @@
+# The staging Worker. No routes and no custom domain: roc-talon.org belongs to the Worker talon-install for now.
+name = "talon-site-staging"
+main = "worker.js"
+workers_dev = true
+compatibility_date = "2026-10-01"
+compatibility_flags = ["enable_request_signal", "global_fetch_strictly_public"]
+
+[vars]
+REGISTRY_URL = "https://registry.roc-talon.org"
+# The address in canonical links, Open Graph and the sitemap.
+SITE_URL = "https://roc-talon.org"
+# "no": robots.txt refuses all, and each answer has X-Robots-Tag: noindex. Production: "yes".
+INDEXABLE = "no"
+
+# The catalogue. `wrangler kv namespace create CATALOG` gives the id: put it here before the first deploy.
+[[kv_namespaces]]
+binding = "CATALOG"
+id = "e98e958ca5f64789bf67d33f5167f955"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
+
+# The Worker answers every page. Only these paths go straight to the files of `boink build`.
+[assets]
+directory = "dist"
+binding = "ASSETS"
+html_handling = "none"
+run_worker_first = ["/*", "!/_boink/*", "!/site.*", "!/fonts/*", "!/favicon*", "!/icon-*", "!/apple-touch-icon.png", "!/app.webmanifest", "!/social-preview.png"]

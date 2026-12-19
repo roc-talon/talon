@@ -1,0 +1,11 @@
+name = "site-spike"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["enable_request_signal", "global_fetch_strictly_public"]
+
+# The Worker answers every page. Only these paths go straight to the files of `boink build`.
+[assets]
+directory = "dist"
+binding = "ASSETS"
+html_handling = "none"
+run_worker_first = ["/*", "!/_boink/*", "!/site.*"]

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" class="scheme-light-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found - Talon</title>
+<meta name="theme-color" content="#7c38f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1458" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../logo/icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="flex min-h-dvh flex-col bg-page font-sans text-base text-text antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4 focus:text-ink">Skip to content</a>
+<header class="vt-field bg-field">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+    <a href="/" class="focus-ring-field flex min-h-11 shrink-0 items-center gap-3 font-title text-2xl font-bold text-white"><svg class="h-9 w-auto" viewBox="39 156 804 620" aria-hidden="true"><polygon class="fill-white" points="235.3,702.1 295.9,774.9 340.4,653.4"/><polygon class="fill-[#d3bfff]" points="235.3,702.1 366.4,518.2 483.2,587.2"/><polygon class="fill-white" points="267.4,157.4 40.4,325.6 483.2,587.2"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 789.8,502.8 483.2,587.2"/><polygon class="fill-white" points="414.7,450.6 841.4,309.4 586.5,474.5"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 697.5,195.2 589.5,392.7"/></svg><span>Talon</span></a>
+    <form action="/search" method="get" role="search" class="vt-search order-last flex h-12 w-full bg-white md:order-none md:w-auto md:max-w-2xl md:grow">
+    <label for="q" class="sr-only">Search packages, platforms and tools by name</label>
+    <input id="q" name="q" type="search" value="" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search by name" class="input grow px-4 text-lg">
+    <button class="btn btn-accent w-24 font-title text-lg font-bold">Search</button>
+  </form>
+    <nav aria-label="Site" class="-mr-3 ml-auto flex"><a href="/search?kind=package" class="hidden lg:inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Packages</a><a href="/search?kind=platform" class="hidden lg:inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Platforms</a><a href="https://github.com/roc-talon/talon" class="inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">GitHub</a></nav>
+  </div>
+</header>
+<main id="main" class="relative flex grow overflow-hidden">
+  <svg class="absolute right-0 bottom-0 size-64 sm:size-[32rem]" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-fold stroke-fold" points="100,100 14,100 56.5,77.4"/><polygon class="fill-wing stroke-wing" points="100,100 43.2,70.4 72.2,71.2"/><polygon class="fill-feather stroke-feather" points="100,100 45.8,43.9 87.1,71.8"/><polygon class="fill-beak stroke-beak" points="100,100 64.3,21.7 100,65"/></svg>
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 relative pt-12 pb-64 sm:pt-20 sm:pb-72">
+    <h1 class="max-w-2xl font-title text-5xl leading-none text-balance font-bold tracking-tight sm:text-7xl">This page does not exist</h1>
+    <p class="mt-6 max-w-md text-lg text-muted">The package may have a new name, or it is not in the registry. Search for a part of its name, or go to the <a href="/" class="link">home page</a>.</p>
+  </div>
+</main>
+<footer class="mt-auto border-t border-rule">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-2 py-8 text-muted">
+    <p class="max-w-prose">Talon is not affiliated with or endorsed by the Roc core team.</p>
+    <nav aria-label="Project" class="-mx-3 flex flex-wrap"><a href="https://github.com/roc-talon/talon#readme" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Guide</a><a href="https://github.com/roc-talon/talon/issues" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Report a problem</a><a href="https://www.roc-lang.org" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Roc language</a></nav>
+  </div>
+</footer>
+</body>
+</html>

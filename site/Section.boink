@@ -1,0 +1,8 @@
+<script lang="roc" component>
+Props : { id : Str, title : Str }
+</script>
+
+<section id={id} aria-labelledby={"${id}-title"} class="scroll-mt-16 pt-12">
+	<h2 id={"${id}-title"} class="mb-5 font-title text-3xl font-bold">{title}</h2>
+	{@render children()}
+</section>

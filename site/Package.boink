@@ -1,0 +1,132 @@
+<script lang="roc" component>
+# The page of one package.
+import lib.Words
+import lib.Search
+import Api
+import Mark
+import KindIcon
+import CopyButton
+import Stub
+import MiniRow
+import Section
+import Fact
+import CompatTable
+
+Props : { p : Api.Pkg }
+
+last : Api.Card -> Str
+last = |c| if (c.shown == "") c.repo else "${c.repo}/${c.shown}"
+
+Tab : { id : Str, text : Str, number : Str }
+
+tabs : Api.Pkg -> List(Tab)
+tabs = |p| {
+	mods = if (p.module_names.is_empty()) [] else [{ id: "modules", text: "Modules", number: p.module_names.len().to_str() }]
+	[{ id: "overview", text: "Overview", number: "" }].concat(mods).concat([
+		{ id: "dependencies", text: "Dependencies", number: p.deps.len().to_str() },
+		{ id: "versions", text: "Versions", number: p.versions.len().to_str() },
+		{ id: "compatibility", text: "Compatibility", number: "" },
+	])
+}
+
+owner_search : Str -> Str
+owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
+</script>
+
+<main id="main">
+	<div class="relative overflow-hidden bg-sheet">
+		<Mark kind={p.card.kind} name={p.card.name} box="absolute right-0 bottom-0 size-28 sm:size-44 lg:size-80" />
+		<div class="mx-auto w-full max-w-7xl px-4 sm:px-8 relative pt-8 pb-10 sm:pt-12">
+			<div class="max-w-4xl lg:pr-16">
+				<p><a href={owner_search(p.card.owner)} class="focus-ring inline-flex min-h-11 items-center text-lg text-muted underline-offset-4 hover:underline sm:text-xl">{p.card.owner}/</a></p>
+				<h1 class="font-title text-[2.5rem] leading-none font-bold tracking-tight break-words sm:text-7xl">{last(p.card)}</h1>
+				<p class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg sm:pr-48"><span class="inline-flex items-center gap-2 font-semibold"><KindIcon kind={p.card.kind} />{Words.kind_label(p.card.kind)}</span><span>{p.card.version}</span><span class="text-muted">published <time datetime={p.card.date} title={p.card.date}>{p.card.age}</time></span></p>
+				{#if p.moved.is_ok()}
+					<p class="mt-6 max-w-lg border-l-4 border-amber bg-page px-5 py-4">This package moved to {#match p.moved}{:case Ok(row) if row.path.is_ok()}<a href={row.path ?? ""} class="link">{row.name}</a>{:case Ok(row)}<a href={"https://github.com/${row.name}"} class="link">{row.name}</a>{:case _}<span></span>{/match}. Use the new name.</p>
+				{/if}
+				{#if p.gone}
+					<p class="mt-6 max-w-lg border-l-4 border-amber bg-page px-5 py-4">All releases of this package are yanked or withdrawn. Do not use it in new code.</p>
+				{/if}
+			</div>
+			{#if p.install.is_ok() and !p.gone}
+				<div class="mt-8 max-w-lg max-sm:pb-20 lg:max-w-2xl"><div class="flex items-stretch bg-ink text-white dark:bg-hollow">
+					<code class="min-w-0 grow self-center px-5 py-4 font-mono text-sm break-words sm:text-base">{p.install ?? ""}</code>
+					<CopyButton text={p.install ?? ""} what="the install command" look="btn btn-accent min-h-14 w-24 not-live:invisible" />
+				</div></div>
+			{:else}
+				<div class="max-sm:pb-20"></div>
+			{/if}
+		</div>
+	</div>
+	<nav aria-label="On this page" class="sticky top-0 z-20 border-b border-rule bg-page">
+		<div class="mx-auto w-full max-w-7xl px-4 sm:px-8"><ul class="-mx-4 flex overflow-x-auto">{#each tabs(p) as t (t.id)}<li class="shrink-0"><a href={"#${t.id}"} class="focus-ring inline-flex min-h-13 items-center gap-2 px-4 font-semibold underline-offset-8 hover:underline hover:decoration-3 focus-visible:-outline-offset-4">{t.text}{#if t.number != ""}<span class="font-normal text-muted">{t.number}</span>{/if}</a></li>{/each}</ul></div>
+	</nav>
+	<div class="mx-auto w-full max-w-7xl px-4 sm:px-8 grid gap-x-16 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]">
+		<div class="min-w-0">
+			<Section id="overview" title="Overview">
+				<div class="grid gap-4">
+					{#if p.card.description.is_ok()}<p class="max-w-prose text-lg">{p.card.description ?? ""}</p>{/if}
+					{#if p.readme.is_ok()}
+						<div class="max-w-prose bg-sheet p-6 break-words whitespace-pre-wrap sm:p-8">{p.readme ?? ""}</div>
+					{:else}
+						<Stub title={if (p.card.description.is_ok()) "No README yet" else "No description yet"}>The registry does not hold descriptions or READMEs yet. Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
+					{/if}
+					{#if p.examples.is_ok()}
+						<pre class="bg-sheet p-6 font-mono text-sm leading-6 break-words whitespace-pre-wrap sm:p-8">{p.examples ?? ""}</pre>
+					{:else}
+						<Stub title="No examples yet">Examples from the package author will be shown here.</Stub>
+					{/if}
+				</div>
+				{#if p.header_line.is_ok()}
+					<div>
+						<h3 class="mt-10 mb-2 font-title text-xl font-bold">In the app header</h3>
+						<p class="mb-4 max-w-prose text-muted">The command writes this line for you.</p>
+						<div class="flex flex-col items-start bg-sheet sm:flex-row"><pre class="w-full min-w-0 grow px-5 py-4 font-mono text-sm leading-6 break-all whitespace-pre-wrap">{p.header_line ?? ""}</pre><div class="hidden p-1 live:block"><CopyButton text={p.header_line ?? ""} what="the header line" look="btn btn-quiet" /></div></div>
+					</div>
+				{/if}
+			</Section>
+			{#if !p.module_names.is_empty()}
+				<Section id="modules" title="Modules"><ul class="grid grid-cols-2 gap-1 sm:grid-cols-3">{#each p.module_names as m (m)}<li class="bg-sheet px-4 py-3 font-mono text-[0.9375rem] break-words">{m}</li>{/each}</ul></Section>
+			{/if}
+			<Section id="dependencies" title="Dependencies">
+				{#if p.deps.is_empty()}<p class="text-muted">None.</p>{:else}<ul class="bg-sheet">{#each p.deps as d (d.name)}<MiniRow row={d} />{/each}</ul>{/if}
+				<h3 class="mt-10 mb-4 font-title text-xl font-bold">Used by</h3>
+				{#if p.users.is_empty()}<p class="text-muted">No package in the registry uses it yet.</p>{:else}<ul class="bg-sheet">{#each p.users as u (u.name)}<MiniRow row={u} />{/each}</ul>{/if}
+			</Section>
+			<Section id="versions" title="Versions">
+				<table class="w-full bg-sheet text-left">
+					<thead class="text-sm text-muted"><tr><th scope="col" class="px-5 pt-4 pb-2 font-normal">Version</th><th scope="col" class="px-3 pt-4 pb-2 font-normal sm:px-5">Published</th><th scope="col" class="px-5 pt-4 pb-2 text-right font-normal"><span class="sr-only">File</span></th></tr></thead>
+					<tbody>{#each p.versions as v (v.version.concat(v.url ?? v.date))}<tr class="border-t border-rule"><th scope="row" class="py-3 pl-5 font-semibold">{#if v.state == ""}<span>{v.version}</span>{:else}<span><span class="font-normal text-muted line-through">{v.version}</span> <span class="inline-block bg-hollow px-2 text-sm font-semibold">{v.state}</span>{#if v.why != ""}<span class="block text-sm font-normal text-muted">{v.why}</span>{/if}</span>{/if}</th><td class="px-3 py-3 whitespace-nowrap text-muted sm:px-5"><time datetime={v.date}>{v.date}</time></td><td class="px-2 text-right">{#if v.url.is_ok()}<a href={v.url ?? ""} rel="external" class="link inline-flex min-h-11 items-center px-3">Download<span class="sr-only">&nbsp;{v.version}</span></a>{/if}</td></tr>{/each}</tbody>
+				</table>
+			</Section>
+			<Section id="compatibility" title="Compatibility">
+				{#match p.compat}
+					{:case Tested(t)}
+						<div>
+							{#if t.verdict.is_ok()}<p class="mb-5 max-w-prose text-muted">{t.verdict ?? ""}</p>{/if}
+							<CompatTable start={t.from} end={t.to} rows={t.rows} />
+						</div>
+					{:case NothingTested}
+						<Stub title="No test results yet">A bot tests releases on the Roc nightly compilers. It has not tested this one.</Stub>
+					{:case NoAnswer}
+						<Stub title="No answer from the registry">The test results could not be read. Load the page again in a minute.</Stub>
+				{/match}
+			</Section>
+		</div>
+		<aside aria-label="Facts" class="pt-12 lg:pt-14">
+			<dl>
+				<Fact term="Repository"><a href={p.repo_url} class="link">{p.card.owner}/{p.card.repo}</a></Fact>
+				{#if !p.runs_on.is_empty()}<Fact term="Runs on"><ul>{#each p.runs_on as t (t)}<li>{t}</li>{/each}</ul></Fact>{/if}
+				{#if p.size != ""}<Fact term="Size">{p.size}</Fact>{/if}
+				<Fact term="Content hash"><code class="font-mono text-sm break-all">{p.hash}</code><div class="-ml-4 hidden live:block"><CopyButton text={p.hash} what="the content hash" look="btn btn-quiet" /></div></Fact>
+				{#match p.versions.find_first(|v| v.version == p.card.version and v.url.is_ok())}
+					{:case Ok(v)}<Fact term="Download"><a href={v.url ?? ""} rel="external" class="link">{v.version} (.tar.zst)</a></Fact>
+					{:case _}<div class="hidden"></div>
+				{/match}
+				<Fact term="License"><span class={if (p.license.is_ok()) "" else "text-muted"}>{p.license ?? "Not known yet"}</span></Fact>
+				<Fact term="Downloads"><span class={if (p.downloads.is_ok()) "" else "text-muted"}>{p.downloads ?? "Not counted yet"}</span></Fact>
+				{#if !p.siblings.is_empty()}<Fact term="In the same repository"><ul class="grid sm:grid-cols-2 lg:grid-cols-1">{#each p.siblings as s (s.note)}<li><a href={s.path ?? ""} class="focus-ring flex min-h-11 items-center gap-2 hover:text-link hover:underline"><KindIcon kind={s.kind} /><span>{s.name}</span></a></li>{/each}</ul></Fact>{/if}
+			</dl>
+		</aside>
+	</div>
+</main>

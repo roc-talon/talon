@@ -1,0 +1,101 @@
+import lib.Catalog
+
+## The data that the Worker and the browser share: the answers of the routes under `/api/`, and the seed of the first page.
+## All times and sizes are texts that the Worker made, so the browser shows the same words as the server.
+Api :: [].{
+
+	## One card of a grid. `shown` is "" when the package has no shown part. `path` is its page.
+	Card : {
+		name : Str,
+		owner : Str,
+		repo : Str,
+		shown : Str,
+		path : Str,
+		kind : Catalog.Kind,
+		fact : Str,
+		version : Str,
+		date : Str,
+		age : Str,
+		description : Try(Str, [Missing]),
+		module_text : Try(Str, [Missing]),
+	}
+
+	## `GET /api/home`.
+	Home : { pkgs : U64, plats : U64, tools : U64, recent : List(Api.Card) }
+
+	## `GET /api/search?q=&kind=&sort=&page=`. `hint` is a shorter word that finds something, for a search with no results.
+	Found : { items : List(Api.Card), total : U64, all : U64, pkgs : U64, plats : U64, tools : U64, hint : Try(Str, [Missing]) }
+
+	## A row that names another package. `path` is missing when the package is not in the registry.
+	Row : { name : Str, note : Str, path : Try(Str, [Missing]), kind : Catalog.Kind }
+
+	## `state` is "" or `Yanked` or `Withdrawn`. `why` is the reason, "" for none.
+	Version : { version : Str, date : Str, state : Str, why : Str, url : Try(Str, [Missing]) }
+
+	Bar : { x : U64, width : U64, tall : Bool }
+
+	CompatRow : { version : Str, bars : List(Api.Bar), lines : List(Str) }
+
+	## `NoAnswer`: the registry did not answer, so the page leaves the part out and says so.
+	Compat : [NoAnswer, NothingTested, Tested({ from : Str, to : Str, verdict : Try(Str, [Missing]), rows : List(Api.CompatRow) })]
+
+	## `GET /api/packages/{owner}/{repo}[/{shown}]`.
+	Pkg : {
+		card : Api.Card,
+
+		## All releases are yanked or withdrawn.
+		gone : Bool,
+		moved : Try(Api.Row, [Missing]),
+		install : Try(Str, [Missing]),
+		header_line : Try(Str, [Missing]),
+		readme : Try(Str, [Missing]),
+		examples : Try(Str, [Missing]),
+		license : Try(Str, [Missing]),
+		downloads : Try(Str, [Missing]),
+		repo_url : Str,
+		hash : Str,
+		size : Str,
+		runs_on : List(Str),
+		module_names : List(Str),
+		deps : List(Api.Row),
+		users : List(Api.Row),
+		siblings : List(Api.Row),
+		versions : List(Api.Version),
+		compat : Api.Compat,
+	}
+
+	## Why a page has no data. `Absent`: there is no such package.
+	Problem : [Offline, Broken, Absent]
+
+	Part : [NoPart, HomePart(Api.Home), FoundPart(Api.Found), PkgPart(Api.Pkg), ProblemPart(Api.Problem)]
+
+	## The data of the first page. `key` is the key in the query cache of the browser, `at` the time (ms).
+	Seed : { key : Str, at : I64, part : Api.Part }
+
+	seed_text : Api.Seed -> Str
+	seed_text = |s| Json.to_str(s)
+
+	seed_of : Str -> Try(Api.Seed, [NoSeed])
+	seed_of = |text| if (text == "") Err(NoSeed) else {
+		parsed : Try(Api.Seed, _)
+		parsed = Json.parse(text)
+		parsed.map_err(|_| NoSeed)
+	}
+
+	card_key : Api.Card -> Str
+	card_key = |c| c.name.with_ascii_lowercased()
+}
+
+expect {
+	s : Api.Seed
+	s = { key: "a", at: 5, part: ProblemPart(Absent) }
+	Api.seed_of(Api.seed_text(s)) == Ok(s)
+}
+expect {
+	card : Api.Card
+	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: App, fact: "Tool", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A.") }
+	s : Api.Seed
+	s = { key: "", at: 5, part: HomePart({ pkgs: 1, plats: 2, tools: 3, recent: [card] }) }
+	Api.seed_of(Api.seed_text(s)) == Ok(s)
+}
+expect Api.seed_of("") == Err(NoSeed)

@@ -1,0 +1,128 @@
+@import "tailwindcss" source(none);
+@source "../routes/**/*.boink";
+@source "../*.boink";
+@source "../lib/Facet.roc";
+@source "../shell/index.html";
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("/fonts/familjen-grotesk.414d5dfe.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  /* The file's own metrics put the text 7% too low in its line. */
+  ascent-override: 94%;
+  descent-override: 32%;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/hanken-grotesk.e9201edd.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono.7ced5342.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@theme {
+  /* Only the palette of the site: the default colours and fonts are removed. */
+  --color-*: initial;
+  --font-*: initial;
+
+  --font-title: "Familjen Grotesk", "Arial Narrow", Arial, sans-serif;
+  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* The logo */
+  --color-white: #ffffff;
+  --color-ink: #2a1458;
+  --color-pale: #f4f2fc;
+  --color-wing: #7c38f5;
+  --color-feather: #a371f9;
+  --color-fold: #7445d9;
+  --color-beak: #7037d2;
+
+  /* The accent: search, the main copy button, platforms */
+  --color-amber: #ffc21a;
+  --color-amber-light: #ffdb73;
+  --color-amber-deep: #f0a100;
+  --color-amber-fold: #cf7f00;
+
+  /* Roles, light and dark */
+  --color-page: light-dark(#f4f2fc, #15121c);
+  --color-sheet: light-dark(#ffffff, #211c2c);
+  --color-hollow: light-dark(#e7e2f6, #2d273b);
+  --color-rule: light-dark(#d5cdeb, #3d354f);
+  --color-text: light-dark(#2a1458, #f1edfb);
+  --color-muted: light-dark(#62577c, #b0a6c6);
+  --color-link: light-dark(#6427d8, #bb9bff);
+  --color-strong: light-dark(#2a1458, #f1edfb);
+  --color-on-strong: light-dark(#ffffff, #2a1458);
+
+  /* The field behind the search: violet by day, ink by night */
+  --color-field: light-dark(#7c38f5, #2a1458);
+  --color-bird-wing: light-dark(#7037d2, #7c38f5);
+  --color-bird-beak: light-dark(#2a1458, #7037d2);
+
+  /* Tools: the darkest facets by day, the palest by night */
+  --color-tool: light-dark(#2a1458, #f4f2fc);
+  --color-tool-mid: light-dark(#4b3285, #cfc3ec);
+  --color-tool-light: light-dark(#6f58a8, #a594cf);
+}
+
+/* View transitions: no Tailwind utility exists for the name. */
+@utility vt-field {
+  view-transition-name: site-field;
+}
+@utility vt-search {
+  view-transition-name: site-search;
+}
+
+/* Small elements. Larger blocks keep their utilities in the markup. */
+@utility focus-ring {
+  @apply focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-link;
+}
+@utility focus-ring-field {
+  @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white;
+}
+@utility link {
+  @apply focus-ring font-medium text-link underline decoration-1 underline-offset-4 hover:decoration-3;
+}
+@utility btn {
+  @apply focus-ring inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center px-4 font-semibold;
+}
+@utility btn-quiet {
+  @apply text-link hover:bg-hollow;
+}
+@utility btn-strong {
+  @apply bg-strong text-on-strong hover:bg-link;
+}
+@utility btn-accent {
+  @apply bg-amber text-ink hover:bg-amber-light focus-visible:-outline-offset-5 focus-visible:outline-ink;
+}
+@utility input {
+  @apply min-w-0 appearance-none bg-white text-ink placeholder:text-[#6b5f87] focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-ink;
+}
+@utility skeleton {
+  @apply bg-hollow;
+}
+
+/* Shown only when www/site.js runs: it puts the class `live` on <html>. */
+@custom-variant live (html.live &);
+@custom-variant not-live (html:not(.live) &);
+
+/* The router gives its root element `display: contents` by a style attribute. If a policy blocks it, this does the same. */
+@layer base {
+  #app > div:first-child:last-child {
+    @apply contents;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+}

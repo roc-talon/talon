@@ -1,0 +1,34 @@
+<script lang="roc" component>
+# One package in a grid. The whole card is the link. `level` 3 is for a grid below an h2.
+import Api
+import Mark
+
+Props : { card : Api.Card, level : Str }
+
+note : Api.Card -> Str
+note = |c| match c.description {
+	Ok(text) => text
+	Err(_) => "No description yet."
+}
+
+mods : Api.Card -> Str
+mods = |c| match c.description {
+	Ok(_) => ""
+	Err(_) => c.module_text ?? ""
+}
+
+last : Api.Card -> Str
+last = |c| if (c.shown == "") c.repo else "${c.repo}/${c.shown}"
+</script>
+
+<li class="flex">
+	<article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+		<div class="font-title text-2xl leading-7 font-bold" role="heading" aria-level={level}><a href={card.path} class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal break-words text-muted">{card.owner}/</span><span class="break-words">{last(card)}</span></a></div>
+		<p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 break-words text-muted">{note(card)} <span class="text-text">{mods(card)}</span></p>
+		<div class="mt-auto pt-6 pr-24">
+			<p><span class="font-semibold">{card.version}</span> <time class="text-muted" datetime={card.date} title={card.date}>{card.age}</time></p>
+			<p class="text-muted">{card.fact}</p>
+		</div>
+		<Mark kind={card.kind} name={card.name} box="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" />
+	</article>
+</li>

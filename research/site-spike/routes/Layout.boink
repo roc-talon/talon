@@ -1,0 +1,51 @@
+<script lang="roc">
+import core.Http
+import core.Codec
+import core.Query
+import Api
+
+## `typed` is what the user typed and did not submit yet. Else the field shows the `q` of the URL.
+Model : { typed : Try(Str, [FromUrl]), results : Query(Api.Found, Http.Error) }
+
+Search : { q : Try(Str, [Missing]) }
+
+field : Try(Str, [FromUrl]), Router.Nav -> Str
+field = |typed, nav| typed ?? RoutesLayout.q_of(nav)
+</script>
+
+<script module lang="roc">
+## The seed of the Worker goes in the query cache, so the first page starts no request.
+init : Str -> Model
+init = |seed| {
+	results = match Api.seed_of(seed) {
+		Ok(s) => Query.empty(20).set(s.q, s.found, s.at.to_i64_wrap())
+		Err(_) => Query.empty(20)
+	}
+	{ typed: Err(FromUrl), results }
+}
+
+q_of : Router.Nav -> Str
+q_of = |nav|
+	match Router.search(nav, Codec.form({})) {
+		Ok(s) => {
+			typed : Search
+			typed = s
+			typed.q ?? ""
+		}
+		Err(_) => ""
+	}
+
+href_of : Str -> Str
+href_of = |q| "${Route.href(Search)}?q=${Api.encode(q)}"
+</script>
+
+<div class="min-h-screen bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+	<boink:title>Talon</boink:title>
+	<header class="mx-auto flex max-w-5xl items-center gap-4 p-4">
+		<a id="home" class="text-lg font-bold hover:underline" href={Route.href(Index)}>Talon</a>
+		<form id="search-form" class="w-full md:w-1/2" method="get" action="/search" onsubmit={|_, ctx| Router.push!(ctx, href_of(field(typed, nav))); typed = Err(FromUrl)}>
+			<input id="q" name="q" type="search" aria-label="Search packages" class="w-full rounded border border-black/20 px-3 py-2 focus:outline-2" value={field(typed, nav)} oninput={|e| typed = Ok(e)} />
+		</form>
+	</header>
+	{@render children()}
+</div>

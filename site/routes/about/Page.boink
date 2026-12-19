@@ -1,0 +1,36 @@
+<script lang="roc">
+import CopyButton
+
+publish_command : Str
+publish_command = "curl https://registry.roc-talon.org/v1/releases --json '{\"url\":\"https://github.com/you/your-package/releases/download/1.0.0/<hash>.tar.zst\"}'"
+
+code : Str
+code = "font-mono text-base"
+</script>
+
+<main id="main" class="mx-auto w-full max-w-3xl px-4 sm:px-8 py-14 sm:py-20">
+	<boink:title>About Talon</boink:title>
+	<h1 class="font-title text-5xl font-bold tracking-tight">About Talon</h1>
+	<p class="mt-4 text-lg">Talon is a community package manager and compiler manager for Roc. Its command is <code class={code}>tln</code>. It finds a compiler, a platform and packages that work together, and pins them in your app's header.</p>
+	<section aria-labelledby="indexes" class="mt-12">
+		<h2 id="indexes" class="font-title text-3xl font-bold">What Talon indexes</h2>
+		<p class="mt-2 text-lg">The Talon registry is an index of published Roc packages, platforms and tools, and of Roc compiler releases and nightlies. It records the version, hash, link and dependencies of each release. The files stay on GitHub.</p>
+		<p class="mt-3 text-lg">A bot checks many packages against the newest stable Roc release and the newest nightly, and each package page shows the results.</p>
+	</section>
+	<section id="publish" aria-labelledby="publish-title" class="mt-12 scroll-mt-6">
+		<h2 id="publish-title" class="font-title text-3xl font-bold">Publish your package</h2>
+		<ol class="mt-4 grid list-decimal gap-3 pl-6 text-lg marker:font-semibold">
+			<li>Bundle the package with <code class={code}>roc bundle</code>. Keep the file name that it gives: it is the hash of the content.</li>
+			<li>Attach the <code class={code}>.tar.zst</code> file to a release in a public GitHub repository. The tag is the version, such as <code class={code}>1.0.0</code>. The <a class="link" href="https://github.com/roc-lang/release-package">release-package</a> action can make the release for you in GitHub Actions.</li>
+			<li>
+				Tell Talon about it one time. Run <code class={code}>tln add you/your-package</code> in a Roc project, or send the link of the file:
+				<div class="mt-2 grid items-center bg-sheet md:grid-cols-[1fr_auto]">
+					<code id="publish-command" class="px-5 py-3 font-mono text-sm wrap-anywhere lg:text-base">{publish_command}</code>
+					<div class="hidden px-1 pb-2 md:p-2 live:block"><CopyButton text={publish_command} what="the command that registers your package" look="btn btn-quiet" /></div>
+				</div>
+			</li>
+		</ol>
+		<p class="mt-4 text-lg">Talon finds your later releases by itself, usually within an hour or two. Drafts are not indexed.</p>
+	</section>
+	<p class="mt-12 text-lg text-muted">More in the <a class="link" href="https://github.com/roc-talon/talon#readme">guide</a>. To report a problem, <a class="link" href="https://github.com/roc-talon/talon/issues">open an issue</a>.</p>
+</main>

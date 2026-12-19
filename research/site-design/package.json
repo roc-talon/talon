@@ -1,0 +1,13 @@
+{
+  "name": "talon-site-design",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pages": "node gen.mjs",
+    "css": "tailwindcss -i input.css -o site.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

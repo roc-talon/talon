@@ -1,0 +1,207 @@
+import lib.Search
+import lib.Catalog
+import Fx
+
+SearchTest :: [].{}
+
+# Tests of site/lib/Search.roc: rules S-20 to S-31. The catalogue is hand-made (Fx.search_cat, Fx.many_cat), so a search test does not depend on `Catalog.build`.
+
+d = Search.default_query
+
+run = |q| Search.run(Fx.search_cat, { ..d, q })
+
+run_with = |query| Search.run(Fx.search_cat, query)
+
+keys_of = |r| r.items.map(|p| p.key)
+
+# ---- S-20: parse ----
+
+# S-20: no parameters give the default query. The default page size is 24.
+expect Search.parse([]) == { q: "", kind: All, sort: Relevance, page: 1 }
+expect Search.page_size == 24
+
+# S-20: each value of `kind` and `sort`.
+expect Search.parse([("kind", "packages")]).kind == Packages
+expect Search.parse([("kind", "platforms")]).kind == Platforms
+expect Search.parse([("kind", "tools")]).kind == Tools
+expect Search.parse([("kind", "all")]).kind == All
+expect Search.parse([("sort", "newest")]).sort == Newest
+expect Search.parse([("sort", "name")]).sort == Name
+expect Search.parse([("sort", "relevance")]).sort == Relevance
+
+# S-20: an unknown value (also another letter case, or an empty one) gives the default.
+expect Search.parse([("kind", "tool")]).kind == All
+expect Search.parse([("kind", "PACKAGES")]).kind == All
+expect Search.parse([("kind", "")]).kind == All
+expect Search.parse([("sort", "date")]).sort == Relevance
+
+# S-20: `page` is a decimal number from 1. Zero, a sign, a bad text or an empty text give 1.
+expect Search.parse([("page", "3")]).page == 3
+expect Search.parse([("page", "0")]).page == 1
+expect Search.parse([("page", "-2")]).page == 1
+expect Search.parse([("page", "2x")]).page == 1
+expect Search.parse([("page", "")]).page == 1
+
+# S-20: `q` is read as it is (the search trims it, S-22). The first value of a name wins. Another name is ignored.
+expect Search.parse([("q", " Json ")]).q == " Json "
+expect Search.parse([("q", "a"), ("q", "b")]).q == "a"
+expect Search.parse([("x", "a"), ("q", "b")]).q == "b"
+
+# S-20: `q` of more than 100 code points is cut to 100 code points (not bytes). 100 stay.
+expect Search.parse([("q", "x".repeat(101))]).q == "x".repeat(100)
+expect Search.parse([("q", "x".repeat(100))]).q == "x".repeat(100)
+expect Search.parse([("q", "\u(e9)".repeat(150))]).q == "\u(e9)".repeat(100)
+
+# ---- S-21: print ----
+
+# S-21: the default prints no parameter. The URL is `/search`.
+expect Search.to_query(d) == ""
+expect Search.to_url(d) == "/search"
+
+# S-21: only the values that are not the default, in the order q, kind, sort, page.
+expect Search.to_query({ ..d, q: "json" }) == "q=json"
+expect Search.to_query({ ..d, kind: Platforms }) == "kind=platforms"
+expect Search.to_query({ ..d, kind: Packages }) == "kind=packages"
+expect Search.to_query({ ..d, kind: Tools }) == "kind=tools"
+expect Search.to_query({ ..d, sort: Newest }) == "sort=newest"
+expect Search.to_query({ ..d, sort: Name }) == "sort=name"
+expect Search.to_query({ ..d, page: 2 }) == "page=2"
+expect Search.to_query({ q: "x", kind: Platforms, sort: Newest, page: 2 }) == "q=x&kind=platforms&sort=newest&page=2"
+expect Search.to_url({ ..d, q: "json" }) == "/search?q=json"
+
+# S-21: `q` is percent-encoded by bytes, upper case hex. `-._~` and the letters and digits stay.
+expect Search.to_query({ ..d, q: "a b&c" }) == "q=a%20b%26c"
+expect Search.to_query({ ..d, q: "\u(e9)" }) == "q=%C3%A9"
+expect Search.to_query({ ..d, q: "a-b.c_d~1" }) == "q=a-b.c_d~1"
+
+# S-20: all four parameters together.
+expect Search.parse([("q", "a b"), ("kind", "tools"), ("sort", "name"), ("page", "4")]) == { q: "a b", kind: Tools, sort: Name, page: 4 }
+
+# ---- S-22: words ----
+
+# S-22 (S-23, S-25): the query is trimmed and case-insensitive. All forms give the same answer.
+expect keys_of(run("json")) == ["acme/json", "acme/roc-json", "unk/json", "eve/jsonx", "bob/roc-jsonschema", "cat/basic-json-cli", "bob/parser"]
+expect run("  JSON  ") == run("json")
+expect run("JsOn") == run("json")
+
+# S-22: the words are split by spaces (any number); every word must match. "acme" matches only the two packages of acme.
+expect keys_of(run("json acme")) == ["acme/json", "acme/roc-json"]
+expect run("json    acme") == run("json acme")
+expect run("acme json") == run("json acme")
+
+# S-22: one word that matches nothing gives no item.
+expect keys_of(run("json zzz")) == []
+expect run("zzz").total == 0
+
+# ---- S-23: ranks ----
+
+# S-23 rank 1: equal to the name, the repo part, the short part (repo without `roc-`) or the shown part. A name with a slash matches as a whole.
+expect keys_of(run("acme/json")) == ["acme/json"]
+# S-23: `roc-json` is exact for acme/roc-json (rank 1) and a prefix of bob/roc-jsonschema (rank 2), so both match, the exact one first.
+expect keys_of(run("roc-json")) == ["acme/roc-json", "bob/roc-jsonschema"]
+expect keys_of(run("engine")) == ["dan/roc-signals/engine"]
+
+# S-23: the short part of `roc-signals` is `signals`: both the main package and the prefixed one match it exactly (the repo is the same).
+expect keys_of(run("signals")) == ["dan/roc-signals", "dan/roc-signals/engine"]
+
+# S-23 rank 2 (same rank: the newest first, S-25): the name or one part starts with the word. `acme/j` starts the name, `roc-j` the repo, `jsonsch` the short part.
+expect keys_of(run("acme/j")) == ["acme/json"]
+expect keys_of(run("roc-js")) == ["bob/roc-jsonschema", "acme/roc-json"]
+expect keys_of(run("jsonsch")) == ["bob/roc-jsonschema"]
+
+# S-23 rank 3: the word is inside the name only.
+expect keys_of(run("me/js")) == ["acme/json"]
+expect keys_of(run("c-json-c")) == ["cat/basic-json-cli"]
+
+# S-23 rank 4: an exposed module name starts with the word (case-insensitive). `deco` is the module `Decode` of acme/roc-json.
+expect keys_of(run("deco")) == ["acme/roc-json"]
+expect keys_of(run("DECODE")) == ["acme/roc-json"]
+
+# S-23: a word in the middle of a module name does not match.
+expect keys_of(run("ecode")) == []
+
+# S-23: rank 1 is before rank 2, 3, 4 (the order of "json"): exact (3 mains), prefix (2), inside the name (1), module (1).
+expect keys_of(run("json")).take_first(3) == ["acme/json", "acme/roc-json", "unk/json"]
+
+# ---- S-24, S-25: the worst word, the ties ----
+
+# S-24: the rank of a package is the rank of its worst word. For "bob json": bob/roc-jsonschema is 2 and 2, bob/parser is 2 and 4. So the schema package is first, though its key is after bob/parser.
+expect keys_of(run("bob json")) == ["bob/roc-jsonschema", "bob/parser"]
+
+# S-25: a tie of the rank: the main package before its prefixed packages (the prefixed engine is newer, 900 against 700), then the newest, then the key.
+expect keys_of(run("signals")) == ["dan/roc-signals", "dan/roc-signals/engine"]
+expect keys_of(run("jsonx json")) == ["eve/jsonx"]
+
+# S-25: rank 2 of "json": acme... none; eve/jsonx (800) is before bob/roc-jsonschema (300): the newest first, not the key.
+expect keys_of(run("jsonsch json")) == ["bob/roc-jsonschema"]
+expect keys_of(Search.run({ entries: [Fx.pkg_of({ name: "tie/b", kind: Package, published_at: 10, modules: [] }), Fx.pkg_of({ name: "tie/a", kind: Package, published_at: 10, modules: [] }), Fx.pkg_of({ name: "tie/c", kind: Package, published_at: 20, modules: [] })] }, { ..d, q: "tie" })) == ["tie/c", "tie/a", "tie/b"]
+
+# ---- S-26: the empty query ----
+
+# S-26: an empty query, and a query of spaces only, give all listed packages. Relevance means Newest: published_at high to low.
+expect keys_of(run("")) == ["dan/roc-signals/engine", "eve/jsonx", "dan/roc-signals", "cat/basic-json-cli", "bob/parser", "bob/roc-jsonschema", "acme/json", "acme/roc-json", "unk/json"]
+expect run("   ") == run("")
+expect run("").total == 9
+
+# S-26: the empty query with `Newest` is the same list as with `Relevance`.
+expect run_with({ ..d, sort: Newest }) == run("")
+
+# ---- S-27: sort ----
+
+# S-27: Newest: published_at high to low (the query "json").
+expect keys_of(run_with({ ..d, q: "json", sort: Newest })) == ["eve/jsonx", "cat/basic-json-cli", "bob/parser", "bob/roc-jsonschema", "acme/json", "acme/roc-json", "unk/json"]
+
+# S-27: Name: the key in byte order.
+expect keys_of(run_with({ ..d, q: "json", sort: Name })) == ["acme/json", "acme/roc-json", "bob/parser", "bob/roc-jsonschema", "cat/basic-json-cli", "eve/jsonx", "unk/json"]
+
+# S-27: Name with the empty query: all, by key. `dan/roc-signals` is before `dan/roc-signals/engine`.
+expect keys_of(run_with({ ..d, sort: Name })) == ["acme/json", "acme/roc-json", "bob/parser", "bob/roc-jsonschema", "cat/basic-json-cli", "dan/roc-signals", "dan/roc-signals/engine", "eve/jsonx", "unk/json"]
+
+# ---- S-28: kind filter and counts ----
+
+# S-28: the counts are for the query, not for the selected kind. App is a Tool. The package of unknown kind is in All only.
+expect run("json").counts == { all: 7, pkgs: 4, plats: 1, tools: 1 }
+expect run_with({ ..d, q: "json", kind: Platforms }).counts == { all: 7, pkgs: 4, plats: 1, tools: 1 }
+expect run_with({ ..d, q: "json", kind: Tools }).counts == { all: 7, pkgs: 4, plats: 1, tools: 1 }
+
+# S-28: the filter keeps one kind, `total` is the count of that kind.
+expect keys_of(run_with({ ..d, q: "json", kind: Platforms })) == ["cat/basic-json-cli"]
+expect keys_of(run_with({ ..d, q: "json", kind: Tools })) == ["eve/jsonx"]
+expect keys_of(run_with({ ..d, q: "json", kind: Packages })) == ["acme/json", "acme/roc-json", "bob/roc-jsonschema", "bob/parser"]
+expect run_with({ ..d, q: "json", kind: Packages }).total == 4
+expect run_with({ ..d, kind: Platforms }).total == 2
+
+# S-28: the empty query has counts too.
+expect run("").counts == { all: 9, pkgs: 5, plats: 2, tools: 1 }
+
+# ---- S-29: pages ----
+
+many = |query| Search.run(Fx.many_cat, query)
+
+# S-29: 24 items on page 1, 6 on page 2. `total` is 30. Newest first.
+expect many(d).items.len() == 24
+expect many(d).total == 30
+expect many({ ..d, page: 2 }).items.len() == 6
+expect many({ ..d, page: 2 }).total == 30
+expect keys_of(many(d)).first() == Ok("p/n29")
+expect keys_of(many({ ..d, page: 2 })) == ["p/n05", "p/n04", "p/n03", "p/n02", "p/n01", "p/n00"]
+
+# S-29: a page beyond the end has no item and the true total.
+expect many({ ..d, page: 3 }).items == []
+expect many({ ..d, page: 3 }).total == 30
+expect many({ ..d, page: 999 }).total == 30
+
+# S-29: the result says the page that it shows.
+expect many({ ..d, page: 2 }).page == 2
+
+# ---- S-30: packages that are not listed ----
+
+# S-30: a Gone package (`zed/json`) and a moved one (`moved/json`) are not in the items and not in the counts, also when the name is the query.
+expect keys_of(run("zed/json")) == []
+expect keys_of(run("moved/json")) == []
+expect run("zed").counts == { all: 0, pkgs: 0, plats: 0, tools: 0 }
+
+# ---- S-31: the same answer ----
+
+# S-31: the same catalogue and the same query give the same result.
+expect run("json") == run("json")

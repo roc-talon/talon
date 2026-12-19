@@ -1,0 +1,18 @@
+{
+  "name": "talon-site",
+  "private": true,
+  "scripts": {
+    "css": "./build.sh css",
+    "build": "./build.sh",
+    "check": "\"${ROC:-roc}\" test tests/unit/w0.roc && \"${ROC:-roc}\" test checks.roc",
+    "dev": "wrangler dev --local --test-scheduled --port 8799",
+    "test": "node tests/e2e/e2e.mjs http://localhost:8799",
+    "shots": "node tests/e2e/shots.mjs http://localhost:8799 .tmp/shots",
+    "deploy": "if grep -q '^id = \"0*\"' wrangler.toml; then echo 'put the id of the KV namespace in wrangler.toml first' >&2; exit 1; fi; wrangler deploy"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "axe-core": "4.14.1",
+    "tailwindcss": "4.3.5"
+  }
+}

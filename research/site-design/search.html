@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en" class="scheme-light-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>roc - Talon search</title>
+<meta name="theme-color" content="#7c38f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1458" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../logo/icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="flex min-h-dvh flex-col bg-page font-sans text-base text-text antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4 focus:text-ink">Skip to content</a>
+<header class="vt-field bg-field">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+    <a href="/" class="focus-ring-field flex min-h-11 shrink-0 items-center gap-3 font-title text-2xl font-bold text-white"><svg class="h-9 w-auto" viewBox="39 156 804 620" aria-hidden="true"><polygon class="fill-white" points="235.3,702.1 295.9,774.9 340.4,653.4"/><polygon class="fill-[#d3bfff]" points="235.3,702.1 366.4,518.2 483.2,587.2"/><polygon class="fill-white" points="267.4,157.4 40.4,325.6 483.2,587.2"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 789.8,502.8 483.2,587.2"/><polygon class="fill-white" points="414.7,450.6 841.4,309.4 586.5,474.5"/><polygon class="fill-[#d3bfff]" points="414.7,450.6 697.5,195.2 589.5,392.7"/></svg><span>Talon</span></a>
+    <form action="/search" method="get" role="search" class="vt-search order-last flex h-12 w-full bg-white md:order-none md:w-auto md:max-w-2xl md:grow">
+    <label for="q" class="sr-only">Search packages, platforms and tools by name</label>
+    <input id="q" name="q" type="search" value="roc" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search by name" class="input grow px-4 text-lg">
+    <button class="btn btn-accent w-24 font-title text-lg font-bold">Search</button>
+  </form>
+    <nav aria-label="Site" class="-mr-3 ml-auto flex"><a href="/search?kind=package" class="hidden lg:inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Packages</a><a href="/search?kind=platform" class="hidden lg:inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">Platforms</a><a href="https://github.com/roc-talon/talon" class="inline-flex focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline">GitHub</a></nav>
+  </div>
+</header>
+<main id="main" class="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-8 pb-16 sm:pt-12">
+  <h1 class="font-title text-3xl font-bold sm:text-4xl">74 results for “roc”</h1>
+  <div class="mt-5 mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+    <nav aria-label="Kind" class="-mx-4 flex overflow-x-auto px-4 sm:mx-0 sm:px-0"><a href="/search?q=roc&amp;kind=all" aria-current="page" class="btn btn-strong gap-2 focus-visible:-outline-offset-5 focus-visible:outline-on-strong">All <span class="font-normal">74</span></a><a href="/search?q=roc&amp;kind=package" class="btn gap-2 hover:bg-hollow focus-visible:-outline-offset-3"><svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true"><polygon class="fill-beak" points="16,16 0,14 9,11"/><polygon class="fill-wing" points="16,16 2,4 11,7"/><polygon class="fill-feather" points="16,16 11,0 16,5"/></svg>Packages <span class="font-normal text-muted">51</span></a><a href="/search?q=roc&amp;kind=platform" class="btn gap-2 hover:bg-hollow focus-visible:-outline-offset-3"><svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true"><polygon class="fill-amber" points="4,7 16,0 10,10"/><polygon class="fill-amber-deep" points="0,16 4,7 10,10"/><polygon class="fill-amber-fold" points="16,0 16,16 0,16 10,10"/></svg>Platforms <span class="font-normal text-muted">21</span></a><a href="/search?q=roc&amp;kind=tool" class="btn gap-2 hover:bg-hollow focus-visible:-outline-offset-3"><svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true"><polygon class="fill-tool-mid" points="16,16 16,5 10,9"/><polygon class="fill-tool" points="16,5 8,0 10,9"/><polygon class="fill-tool-light" points="8,0 0,14 10,9"/></svg>Tools <span class="font-normal text-muted">2</span></a></nav>
+    <nav aria-label="Sort" class="-ml-3 flex items-center lg:-mr-3 lg:ml-0"><span class="px-3 text-muted max-lg:sr-only">Sort by</span><a href="/search?q=roc&amp;sort=relevance" aria-current="true" class="focus-ring inline-flex min-h-11 items-center px-3 font-semibold underline decoration-3 underline-offset-8">Relevance</a><a href="/search?q=roc&amp;sort=newest" class="focus-ring inline-flex min-h-11 items-center px-3 text-muted hover:text-text hover:underline">Newest</a><a href="/search?q=roc&amp;sort=name" class="focus-ring inline-flex min-h-11 items-center px-3 text-muted hover:text-text hover:underline">Name</a></nav>
+  </div>
+  <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-platform-template-zig" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>platform-<wbr>template-<wbr>zig</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Stderr, Stdin and Stdout.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">1.2.0</span> <span class="text-muted"><time datetime="2026-12-19" title="19 Dec 2026">today</time></span></p>
+      <p class="text-muted">Platform for macOS, Linux, Windows and OpenBSD</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-deep stroke-amber-deep" points="67,70 0,100 12,63"/><polygon class="fill-amber-light stroke-amber-light" points="67,70 12,63 56,38"/><polygon class="fill-amber-fold stroke-amber-fold" points="67,70 56,38 100,10"/><polygon class="fill-amber stroke-amber" points="67,70 100,10 100,100"/><polygon class="fill-amber-fold stroke-amber-fold" points="67,70 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/Karakatiza666/roc-reify-squealbee/squealbee" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">Karakatiza666/</span>roc-<wbr>reify-<wbr>squealbee/<wbr>squealbee</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Ast, Dialect, Duckdb, Mssql and 4 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.0.6</span> <span class="text-muted"><time datetime="2026-12-17" title="17 Dec 2026">2 days ago</time></span></p>
+      <p class="text-muted">Package, 8 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-beak stroke-beak" points="100,100 15,100 69.8,84.3"/><polygon class="fill-feather stroke-feather" points="100,100 44.1,70.9 76.6,79.7"/><polygon class="fill-fold stroke-fold" points="100,100 41.1,48.8 83.4,68.1"/><polygon class="fill-wing stroke-wing" points="100,100 58,19.3 100,70"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-ansi" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>ansi</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes ANSI, C16, C256, Color and 6 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.14.1</span> <span class="text-muted"><time datetime="2026-12-17" title="17 Dec 2026">2 days ago</time></span></p>
+      <p class="text-muted">Package, 10 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 4,100 55.6,84.7"/><polygon class="fill-beak stroke-beak" points="100,100 14.9,70.7 62.1,65.9"/><polygon class="fill-feather stroke-feather" points="100,100 47.2,52.5 76.5,68.9"/><polygon class="fill-fold stroke-fold" points="100,100 45.8,28.1 89,61.5"/><polygon class="fill-wing stroke-wing" points="100,100 76.6,18.3 100,49"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-playwright" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>playwright</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Playwright.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.16.0</span> <span class="text-muted"><time datetime="2026-12-16" title="16 Dec 2026">2 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 34,100 62.3,84"/><polygon class="fill-beak stroke-beak" points="100,100 39.2,74.2 62.7,76.7"/><polygon class="fill-feather stroke-feather" points="100,100 28.8,55.5 76.5,65.2"/><polygon class="fill-fold stroke-fold" points="100,100 44.6,17.9 85.8,68"/><polygon class="fill-wing stroke-wing" points="100,100 70.3,33.3 100,69"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/Karakatiza666/roc-boink/boink" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">Karakatiza666/</span>roc-<wbr>boink/<wbr>boink</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet.</p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.0.4</span> <span class="text-muted"><time datetime="2026-12-15" title="15 Dec 2026">4 days ago</time></span></p>
+      <p class="text-muted">Tool</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-tool-mid stroke-tool-mid" points="100,100 100,33 66,59"/><polygon class="fill-tool stroke-tool" points="100,33 59,10 66,59"/><polygon class="fill-tool-light stroke-tool-light" points="59,10 14,84 66,59"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/kili-ilo/roc-random" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">kili-<wbr>ilo/</span>roc-<wbr>random</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Random.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.10.0</span> <span class="text-muted"><time datetime="2026-12-14" title="14 Dec 2026">4 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 33,100 66.7,86.2"/><polygon class="fill-beak stroke-beak" points="100,100 21.5,67.5 68,71.2"/><polygon class="fill-feather stroke-feather" points="100,100 42,47.8 84.3,69.8"/><polygon class="fill-fold stroke-fold" points="100,100 61.2,25.5 100,53"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-pdf" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>pdf</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Color, Conformance, Document, Encode and 10 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.8.0</span> <span class="text-muted"><time datetime="2026-12-13" title="13 Dec 2026">6 days ago</time></span></p>
+      <p class="text-muted">Package, 14 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 30,100 72,89.2"/><polygon class="fill-beak stroke-beak" points="100,100 19.7,69.2 70.5,76.1"/><polygon class="fill-feather stroke-feather" points="100,100 44,54.7 72.6,69.5"/><polygon class="fill-fold stroke-fold" points="100,100 45.8,39.8 88.1,55.6"/><polygon class="fill-wing stroke-wing" points="100,100 84,40.1 100,67"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-parser" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>parser</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes AsciiDoc, CSV, HTTP, Html and 11 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">8.0.0</span> <span class="text-muted"><time datetime="2026-12-12" title="12 Dec 2026">6 days ago</time></span></p>
+      <p class="text-muted">Package, 15 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-fold stroke-fold" points="100,100 17,100 61.3,83.6"/><polygon class="fill-wing stroke-wing" points="100,100 32.8,71.5 63.6,79"/><polygon class="fill-feather stroke-feather" points="100,100 16.9,52 79.9,66.6"/><polygon class="fill-beak stroke-beak" points="100,100 68.1,46.9 87.8,54.6"/><polygon class="fill-feather stroke-feather" points="100,100 82.4,34.3 100,49"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-star" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>star</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Arbitrary, Bench, Fuzz, Health and 4 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.10.0</span> <span class="text-muted"><time datetime="2026-12-12" title="12 Dec 2026">7 days ago</time></span></p>
+      <p class="text-muted">Platform for macOS, Linux and Windows</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-deep stroke-amber-deep" points="77,58 0,100 31,61"/><polygon class="fill-amber-light stroke-amber-light" points="77,58 31,61 62,24"/><polygon class="fill-amber-fold stroke-amber-fold" points="77,58 62,24 100,1"/><polygon class="fill-amber stroke-amber" points="77,58 100,1 100,100"/><polygon class="fill-amber-fold stroke-amber-fold" points="77,58 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-signals" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>signals</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Base64, Clipboard, Engine, FileType and 12 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.10.1</span> <span class="text-muted"><time datetime="2026-12-11" title="11 Dec 2026">8 days ago</time></span></p>
+      <p class="text-muted">Platform for macOS, Linux, Windows and WebAssembly</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-deep stroke-amber-deep" points="79,63 0,100 22,66"/><polygon class="fill-amber-light stroke-amber-light" points="79,63 22,66 50,21"/><polygon class="fill-amber-fold stroke-amber-fold" points="79,63 50,21 100,16"/><polygon class="fill-amber stroke-amber" points="79,63 100,16 100,100"/><polygon class="fill-amber-fold stroke-amber-fold" points="79,63 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-blueprint" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>blueprint</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Config, EnvName, FlakeRef, InputName and 13 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.15.0</span> <span class="text-muted"><time datetime="2026-12-10" title="10 Dec 2026">9 days ago</time></span></p>
+      <p class="text-muted">Platform for macOS, Linux and Windows</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-light stroke-amber-light" points="58,64 0,100 22,52"/><polygon class="fill-amber-fold stroke-amber-fold" points="58,64 22,52 46,37"/><polygon class="fill-amber stroke-amber" points="58,64 46,37 100,1"/><polygon class="fill-amber-deep stroke-amber-deep" points="58,64 100,1 100,100"/><polygon class="fill-amber stroke-amber" points="58,64 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-sendgrid" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>sendgrid</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes SendGrid.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.3.0</span> <span class="text-muted"><time datetime="2026-12-09" title="9 Dec 2026">9 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 28,100 66.9,92.4"/><polygon class="fill-fold stroke-fold" points="100,100 25,82.7 67.1,72.4"/><polygon class="fill-wing stroke-wing" points="100,100 28.8,40.2 75,56.7"/><polygon class="fill-feather stroke-feather" points="100,100 60.5,31.6 86.1,65.7"/><polygon class="fill-beak stroke-beak" points="100,100 63.3,9.1 100,51"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-base64" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>base64</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Base64.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">1.0.3</span> <span class="text-muted"><time datetime="2026-11-25" title="25 Nov 2026">23 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 29,100 64,87.9"/><polygon class="fill-fold stroke-fold" points="100,100 15.6,71.8 79.5,78.1"/><polygon class="fill-wing stroke-wing" points="100,100 44.8,40.8 87.1,72.9"/><polygon class="fill-feather stroke-feather" points="100,100 73.3,44 100,70"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-pandoc" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>pandoc</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Author and Pandoc.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.2.4</span> <span class="text-muted"><time datetime="2026-11-24" title="24 Nov 2026">25 days ago</time></span></p>
+      <p class="text-muted">Package, 2 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-fold stroke-fold" points="100,100 17,100 55.4,85.1"/><polygon class="fill-wing stroke-wing" points="100,100 40.3,80 71.9,68.8"/><polygon class="fill-feather stroke-feather" points="100,100 41.1,34.6 79.8,57.6"/><polygon class="fill-beak stroke-beak" points="100,100 71.2,39.5 100,55"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/Karakatiza666/roc-semver" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">Karakatiza666/</span>roc-<wbr>semver</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Semver and VersionReq.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.2.1</span> <span class="text-muted"><time datetime="2026-11-23" title="23 Nov 2026">25 days ago</time></span></p>
+      <p class="text-muted">Package, 2 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-beak stroke-beak" points="100,100 35,100 70.2,85.8"/><polygon class="fill-feather stroke-feather" points="100,100 39.5,71.2 67.1,72.4"/><polygon class="fill-fold stroke-fold" points="100,100 39.5,49.2 82.6,61.8"/><polygon class="fill-wing stroke-wing" points="100,100 74.3,43.6 100,65"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-pg" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>pg</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Client, Statement, Param, PgResult and 5 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.5.4</span> <span class="text-muted"><time datetime="2026-11-21" title="21 Nov 2026">27 days ago</time></span></p>
+      <p class="text-muted">Package, 9 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-beak stroke-beak" points="100,100 14,100 51.9,83"/><polygon class="fill-feather stroke-feather" points="100,100 35.9,77.3 72.2,74.1"/><polygon class="fill-fold stroke-fold" points="100,100 51,54.3 86.2,71.1"/><polygon class="fill-wing stroke-wing" points="100,100 59.1,14.3 100,49"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-openapi" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>openapi</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes OpenApi and ValidationError.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.2.3</span> <span class="text-muted"><time datetime="2026-11-21" title="21 Nov 2026">27 days ago</time></span></p>
+      <p class="text-muted">Package, 2 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 10,100 67.2,91.2"/><polygon class="fill-fold stroke-fold" points="100,100 36.2,82.9 65.4,80"/><polygon class="fill-wing stroke-wing" points="100,100 27.3,58 74.2,57.1"/><polygon class="fill-feather stroke-feather" points="100,100 55.2,25.4 82.8,59.5"/><polygon class="fill-beak stroke-beak" points="100,100 64.4,16.2 100,60"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-md5" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>md5</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Md5.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.2.1</span> <span class="text-muted"><time datetime="2026-11-21" title="21 Nov 2026">27 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 18,100 55.6,84.7"/><polygon class="fill-beak stroke-beak" points="100,100 36.7,78.2 66.1,73.5"/><polygon class="fill-feather stroke-feather" points="100,100 48,59.4 75.1,71.3"/><polygon class="fill-fold stroke-fold" points="100,100 54.7,47.9 92.7,70.9"/><polygon class="fill-wing stroke-wing" points="100,100 82.1,28.2 100,55"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-platform-template-rust" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>platform-<wbr>template-<wbr>rust</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Stderr, Stdin and Stdout.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">1.3.0</span> <span class="text-muted"><time datetime="2026-11-21" title="21 Nov 2026">28 days ago</time></span></p>
+      <p class="text-muted">Platform for macOS and Linux</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber stroke-amber" points="56,59 0,100 19,48"/><polygon class="fill-amber-deep stroke-amber-deep" points="56,59 19,48 60,28"/><polygon class="fill-amber-light stroke-amber-light" points="56,59 60,28 100,16"/><polygon class="fill-amber-fold stroke-amber-fold" points="56,59 100,16 100,100"/><polygon class="fill-amber-light stroke-amber-light" points="56,59 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-platform-template-go" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>platform-<wbr>template-<wbr>go</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Stderr, Stdin and Stdout.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.2.0</span> <span class="text-muted"><time datetime="2026-11-21" title="21 Nov 2026">28 days ago</time></span></p>
+      <p class="text-muted">Platform for macOS, Linux and Windows</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-deep stroke-amber-deep" points="66,75 0,100 19,52"/><polygon class="fill-amber-light stroke-amber-light" points="66,75 19,52 60,20"/><polygon class="fill-amber-fold stroke-amber-fold" points="66,75 60,20 100,15"/><polygon class="fill-amber stroke-amber" points="66,75 100,15 100,100"/><polygon class="fill-amber-fold stroke-amber-fold" points="66,75 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/lukewilliamboswell/roc-fuzz" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">lukewilliamboswell/</span>roc-<wbr>fuzz</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">Moved to lukewilliamboswell/<wbr>roc-<wbr>star.</p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.7.0</span> <span class="text-muted"><time datetime="2026-11-18" title="18 Nov 2026">30 days ago</time></span></p>
+      <p class="text-muted">Platform for macOS and Linux</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-amber-light stroke-amber-light" points="58,58 0,100 13,64"/><polygon class="fill-amber-fold stroke-amber-fold" points="58,58 13,64 49,38"/><polygon class="fill-amber stroke-amber" points="58,58 49,38 100,5"/><polygon class="fill-amber-deep stroke-amber-deep" points="58,58 100,5 100,100"/><polygon class="fill-amber stroke-amber" points="58,58 100,100 0,100"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/obust/terrocotta" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">obust/</span>terrocotta</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Color, Element, Event, Geom and 9 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.3.0</span> <span class="text-muted"><time datetime="2026-11-18" title="18 Nov 2026">31 days ago</time></span></p>
+      <p class="text-muted">Package, 13 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-beak stroke-beak" points="100,100 27,100 67.2,85.1"/><polygon class="fill-feather stroke-feather" points="100,100 25.4,66 65.6,67.9"/><polygon class="fill-fold stroke-fold" points="100,100 37.1,41.3 80.1,54.1"/><polygon class="fill-wing stroke-wing" points="100,100 64.5,18.4 100,56"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-vcr" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>vcr</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Vcr.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.2.3</span> <span class="text-muted"><time datetime="2026-11-18" title="18 Nov 2026">31 days ago</time></span></p>
+      <p class="text-muted">Package, 1 module</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-wing stroke-wing" points="100,100 35,100 71.9,84.7"/><polygon class="fill-feather stroke-feather" points="100,100 27.9,60.9 78.4,79.2"/><polygon class="fill-beak stroke-beak" points="100,100 37.4,39.6 80.6,59.4"/><polygon class="fill-feather stroke-feather" points="100,100 59.1,14.3 100,66"/></svg>
+  </article>
+</li>
+<li class="flex">
+  <article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
+    <h2 class="font-title text-2xl leading-7 font-bold"><a href="/packages/niclas-ahden/roc-spec" class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal text-muted">niclas-<wbr>ahden/</span>roc-<wbr>spec</a></h2>
+    <p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 text-muted">No description yet. <span class="text-text">Exposes Assert, Spec, Pg, Wait and 2 more.</span></p>
+    <div class="mt-auto pt-6 pr-24">
+      <p><span class="font-semibold">0.7.1</span> <span class="text-muted"><time datetime="2026-11-17" title="17 Nov 2026">31 days ago</time></span></p>
+      <p class="text-muted">Package, 6 modules</p>
+    </div>
+    <svg class="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" viewBox="0 0 100 100" aria-hidden="true" stroke-width="0.4" stroke-linejoin="round"><polygon class="fill-feather stroke-feather" points="100,100 14,100 53,82.9"/><polygon class="fill-fold stroke-fold" points="100,100 27.6,73.7 67.4,80.4"/><polygon class="fill-wing stroke-wing" points="100,100 42.6,65.5 80.4,68.6"/><polygon class="fill-feather stroke-feather" points="100,100 56,29.6 89.5,65.6"/><polygon class="fill-beak stroke-beak" points="100,100 80.4,35.9 100,66"/></svg>
+  </article>
+</li>
+</ul>
+  <nav aria-label="Pages" class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <a href="/search?q=roc&amp;kind=all&amp;page=2" rel="next" class="btn btn-strong min-h-12 px-6">Next 24</a>
+    <p class="text-muted">1 to 24 of 74</p>
+  </nav>
+</main>
+<footer class="mt-auto border-t border-rule">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-2 py-8 text-muted">
+    <p class="max-w-prose">Talon is not affiliated with or endorsed by the Roc core team.</p>
+    <nav aria-label="Project" class="-mx-3 flex flex-wrap"><a href="https://github.com/roc-talon/talon#readme" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Guide</a><a href="https://github.com/roc-talon/talon/issues" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Report a problem</a><a href="https://www.roc-lang.org" class="focus-ring inline-flex min-h-11 items-center px-3 hover:text-text hover:underline">Roc language</a></nav>
+  </div>
+</footer>
+</body>
+</html>

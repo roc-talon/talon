@@ -1,0 +1,148 @@
+<script lang="roc">
+import core.Query
+import lib.Search
+import Api
+import Load
+import Look
+import Card
+import KindIcon
+import SkeletonCard
+import Trouble
+import RoutesLayout
+
+query : Str -> Search.Query
+query = |url| RoutesLayout.query_of(url)
+
+key : Str -> Str
+key = |url| RoutesLayout.key_of(RoutesLayout.query_of(url))
+
+## What the page shows: the results of the URL; or the last results while the new ones load; or the skeleton; or the problem.
+Shown : [Results({ found : Api.Found, query : Search.Query, busy : Bool }), Skeleton, Trouble(Api.Problem)]
+
+shown : Query(Api.Found, Api.Problem), Str, Str -> Shown
+shown = |cache, url, grid| {
+	k = key(url)
+	match cache.last(k) {
+		Ok(found) => Results({ found, query: query(url), busy: cache.loading(k) })
+		Err(_) => match cache.get(k) {
+			Failed(e) => Trouble(e)
+			_ => match cache.last(grid) {
+				Ok(found) => Results({ found, query: RoutesLayout.query_of("/search${grid}"), busy: Bool.True })
+				Err(_) => Skeleton
+			}
+		}
+	}
+}
+
+status : Shown -> Str
+status = |s| match s {
+	Results(r) => if (r.busy) "Loading results" else Look.heading(r.query, r.found.total)
+	Skeleton => "Loading results"
+	Trouble(_) => ""
+}
+
+Filter : { kind : Search.Kind, text : Str, number : Str }
+
+filters : Shown -> List(Filter)
+filters = |s| {
+	n = match s {
+		Results(r) => |f| f(r.found).to_str()
+		_ => |_| ""
+	}
+	[
+		{ kind: All, text: "All", number: n(|f| f.all) },
+		{ kind: Packages, text: "Packages", number: n(|f| f.pkgs) },
+		{ kind: Platforms, text: "Platforms", number: n(|f| f.plats) },
+		{ kind: Tools, text: "Tools", number: n(|f| f.tools) },
+	]
+}
+
+Sorting : { sort : Search.Sort, text : Str }
+
+sorts : List(Sorting)
+sorts = [{ sort: Relevance, text: "Relevance" }, { sort: Newest, text: "Newest" }, { sort: Name, text: "Name" }]
+
+head : Shown, Str -> Str
+head = |s, url| match s {
+	Results(r) => Look.heading(r.query, r.found.total)
+	Skeleton => Look.searching(query(url))
+	Trouble(_) => Look.searching(query(url))
+}
+
+## Nothing of any kind: the page has no filters, only ways to go on.
+is_empty : Shown -> Bool
+is_empty = |s| match s {
+	Results(r) => r.found.all == 0
+	_ => Bool.False
+}
+</script>
+
+<main id="main" class="mx-auto w-full max-w-7xl px-4 sm:px-8 pt-8 pb-16 sm:pt-12">
+	<boink:title>{Look.title(query(nav.url))}</boink:title>
+	<boink:effect key={root.found.marker(key(nav.url))} on={|_, ctx| if root.found.needs(key(nav.url)) { ctx.at(root.found).latest!("search", |io, w| Load.found!(key(nav.url), io, w)) }} />
+	<boink:effect key={if (root.found.last(key(nav.url)).is_ok()) key(nav.url) else ""} on={|_, _ctx| if root.found.last(key(nav.url)).is_ok() { root.grid = key(nav.url) }} />
+	<boink:effect key={query(nav.url).page} on={|_, ctx| if root.page != 0 and root.page != query(nav.url).page and root.sent != nav.url { ctx.focus!("#results-title") }; root.page = query(nav.url).page} />
+	<h1 id="results-title" tabindex="-1" class="font-title text-3xl font-bold break-words outline-none sm:text-4xl">{head(shown(root.found, nav.url, root.grid), nav.url)}</h1>
+	<p role="status" class="sr-only">{status(shown(root.found, nav.url, root.grid))}</p>
+	{#if !is_empty(shown(root.found, nav.url, root.grid))}
+		<div class="mt-5 mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+			<nav aria-label="Kind" class="-mx-4 flex overflow-x-auto px-4 sm:mx-0 sm:px-0">
+				{#each filters(shown(root.found, nav.url, root.grid)) as f (f.text)}
+					<a href={Look.with_kind(query(nav.url), f.kind)} aria-current={if (query(nav.url).kind == f.kind) "page" else "false"} class={if (query(nav.url).kind == f.kind) "btn btn-strong gap-2 focus-visible:-outline-offset-5 focus-visible:outline-on-strong" else "btn gap-2 hover:bg-hollow focus-visible:-outline-offset-3"}>
+						{#match f.kind}
+							{:case Packages if query(nav.url).kind != Packages}<KindIcon kind={Package} />
+							{:case Platforms if query(nav.url).kind != Platforms}<KindIcon kind={Platform} />
+							{:case Tools if query(nav.url).kind != Tools}<KindIcon kind={App} />
+							{:case _}<span class="hidden"></span>
+						{/match}
+						<span>{f.text}</span>
+						{#if f.number == ""}<span class="skeleton inline-block h-4 w-4.5 align-middle"></span>{:else}<span class={if (query(nav.url).kind == f.kind) "font-normal" else "font-normal text-muted"}>{f.number}</span>{/if}
+					</a>
+				{/each}
+			</nav>
+			<nav aria-label="Sort" class="-ml-3 flex items-center lg:-mr-3 lg:ml-0">
+				<span class="px-3 text-muted max-lg:sr-only">Sort by</span>
+				{#each sorts as s (s.text)}
+					<a href={Look.with_sort(query(nav.url), s.sort)} aria-current={if (query(nav.url).sort == s.sort) "true" else "false"} class={if (query(nav.url).sort == s.sort) "focus-ring inline-flex min-h-11 items-center px-3 font-semibold underline decoration-3 underline-offset-8" else "focus-ring inline-flex min-h-11 items-center px-3 text-muted hover:text-text hover:underline"}>{s.text}</a>
+				{/each}
+			</nav>
+		</div>
+	{/if}
+	{#match shown(root.found, nav.url, root.grid)}
+		{:case Skeleton}
+			<ul id="skeleton" aria-hidden="true" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				{#each 0.U64..<9 as n (n)}<SkeletonCard />{/each}
+			</ul>
+		{:case Trouble(e)}
+			<Trouble problem={e}><button type="button" id="retry" class="btn btn-strong" onclick={|_| root.found = root.found.remove(key(nav.url))}>Try again</button></Trouble>
+		{:case Results(r)}
+			<div aria-busy={r.busy}>
+				{#if r.found.all == 0}
+					<div>
+						<p class="mt-4 max-w-prose text-lg text-muted">Search looks only at the names of packages and modules, because there are no descriptions yet. Try a shorter word, or one part of the name{#if r.found.hint.is_ok()}<span>, such as <a href={Search.to_url({ ..Search.default_query, q: r.found.hint ?? "" })} class="link">{r.found.hint ?? ""}</a></span>{/if}.</p>
+						<ul class="mt-8 grid gap-4 md:grid-cols-3">
+							<li class="bg-sheet"><a href="/search?kind=packages" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Browse packages</span><span class="text-muted">All of them, newest first</span></a></li>
+							<li class="bg-sheet"><a href="/search?kind=platforms" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Browse platforms</span><span class="text-muted">All of them, newest first</span></a></li>
+							<li class="bg-sheet"><a href={"https://github.com/${Search.to_url({ ..Search.default_query, q: "${r.query.q} language:Roc" }).drop_prefix("/")}&type=repositories"} class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Search GitHub</span><span class="text-muted">For Roc code that is not in the registry</span></a></li>
+						</ul>
+						<p class="mt-8 max-w-prose text-muted">Is it your package? <a href="https://github.com/roc-talon/talon#for-package-authors-in-github-actions" class="link">Publish it with <code class="font-mono text-[0.9375rem]">tln publish</code></a>.</p>
+					</div>
+				{:else if r.found.items.is_empty()}
+					<p class="max-w-prose text-lg text-muted">{if (r.found.total == 0) "There are results of another kind." else "This page is after the last one."} <a href={if (r.found.total == 0) Look.with_kind(r.query, All) else Look.with_page(r.query, 1)} class="link">{if (r.found.total == 0) "Show all ${r.found.all.to_str()}" else "Go to the first page"}</a></p>
+				{:else}
+					<div>
+						<ul id="results" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+							{#each r.found.items as c (c.name)}<Card card={c} level="2" />{/each}
+						</ul>
+						{#if r.found.total > Search.page_size}
+							<nav aria-label="Pages" class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+								{#if r.query.page > 1}<a href={Look.with_page(r.query, r.query.page - 1)} rel="prev" class="btn btn-strong min-h-12 px-6">Previous 24</a>{/if}
+								{#if Look.next_count(r.query.page, r.found.total) > 0}<a href={Look.with_page(r.query, r.query.page + 1)} rel="next" class="btn btn-strong min-h-12 px-6">Next {Look.next_count(r.query.page, r.found.total)}</a>{/if}
+								<p class="text-muted">{Look.range(r.query.page, r.found.total)}</p>
+							</nav>
+						{/if}
+					</div>
+				{/if}
+			</div>
+	{/match}
+</main>
