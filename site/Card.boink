@@ -21,7 +21,8 @@ last = |c| if (c.shown == "") c.repo else "${c.repo}/${c.shown}"
 <li class="flex">
 	<article class="relative flex min-h-68 w-full flex-col overflow-hidden bg-sheet p-6 sm:min-h-64 group has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-link">
 		<div class="font-title text-2xl leading-7 font-bold" role="heading" aria-level={level}><a href={card.path} class="outline-none after:absolute after:inset-0 after:z-10 group-hover:text-link"><span class="block font-sans text-base leading-6 font-normal break-words text-muted">{card.owner}/</span><span class="break-words">{last(card)}</span></a></div>
-		<p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 break-words text-muted">{note(card)} <span class="text-text">{mods(card)}</span></p>
+		{#if card.description.is_ok() or card.module_text.is_err()}<p class="mt-2 line-clamp-2 text-[0.9375rem] leading-6 break-words text-muted">{note(card)}</p>{/if}
+		{#if card.module_text.is_ok()}<p class={if (card.description.is_ok()) "mt-1 truncate text-[0.9375rem] leading-6 text-text" else "mt-2 truncate text-[0.9375rem] leading-6 text-text"}>{mods(card)}</p>{/if}
 		<div class="mt-auto pt-6 pr-24">
 			<p><span class="font-semibold">{card.version}</span> <time class="text-muted" datetime={card.date} title={card.date}>{card.age}</time></p>
 			<p class="text-muted">{card.fact}</p>

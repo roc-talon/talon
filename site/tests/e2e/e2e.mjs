@@ -340,7 +340,7 @@ const tests = {
     await p.close();
     p = await chrome.page();
     await p.open('/search?q=roc-parser');
-    ok('card: hostile description is text, no element', await p.until(`${card}.includes('<script>alert(1)</script>')`) && await p.ev("document.querySelector('#results li p').children.length === 1 && !document.querySelector('#results li script')"), await p.ev(card));
+    ok('card: hostile description is text, no element', await p.until(`${card}.includes('<script>alert(1)</script>')`) && await p.ev("document.querySelector('#results li p').children.length === 0 && !document.querySelector('#results li script')"), await p.ev(card));
     ok('card: the hole, the entity and the quotes stay as text', await p.ev(`${card}.includes('{hole}') && ${card}.includes('&amp; end')`));
     clean('card', p);
     await p.close();
@@ -361,6 +361,29 @@ const tests = {
     ok('search: the text inside a word of the description', await p.until("[...document.querySelectorAll('#results a')].some((a) => a.getAttribute('href').toLowerCase().startsWith('/packages/karakatiza666/roc-boink'))"));
     clean('search', p);
     await p.close();
+    // The module text of a card (R-MD8) is its own line, visible in full: measure the boxes, a text match does not see a clamp.
+    const boxes = `(() => {
+      const li = [...document.querySelectorAll('#results > li')].find((x) => x.querySelector('a').getAttribute('href').toLowerCase().includes('roc-parser'));
+      if (!li) return 'no card';
+      const art = li.querySelector('article');
+      const el = [...art.querySelectorAll('p, span')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('Exposes ')));
+      if (!el) return 'no module text';
+      const r = el.getBoundingClientRect(), a = art.getBoundingClientRect(), facts = art.querySelector('.mt-auto').getBoundingClientRect();
+      const out = [];
+      if (r.height < 1 || r.width < 1) out.push('no box');
+      if (r.top < a.top - 0.5 || r.bottom > a.bottom + 0.5 || r.left < a.left - 0.5 || r.right > a.right + 0.5) out.push('outside the card');
+      for (let n = el.parentElement; n && n !== art; n = n.parentElement) { const c = getComputedStyle(n); if (c.overflow !== 'visible') { const b = n.getBoundingClientRect(); if (r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5 || r.right > b.right + 0.5) out.push('cut by ' + n.tagName); } }
+      if (el.scrollWidth > el.clientWidth + 1) out.push('truncated');
+      if (el.closest('p').innerText.includes('Parser combinators')) out.push('shares the paragraph with the description');
+      if (r.bottom > facts.top + 0.5) out.push('over the facts');
+      return out.join(', ');
+    })()`;
+    for (const width of [360, 768, 1440]) {
+      p = await chrome.page({ width });
+      await p.open('/search?q=parser');
+      ok(`card at ${width}: the module text is visible in full, in its own line`, await p.until("[...document.querySelectorAll('#results > li')].some((x) => x.innerText.includes('Exposes '))") && (await p.ev(boxes)) === '', await p.ev(boxes));
+      await p.close();
+    }
     // A package with a file prefix (roc-boink/boink) has the text of its repository (R-MD1).
     p = await chrome.page();
     await p.open('/packages/Karakatiza666/roc-boink/boink');
