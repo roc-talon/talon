@@ -1,6 +1,6 @@
 # Slice 314a: path entries in the header of `main.roc`
 
-Phase: P2 (registry only). Status: code (green), waiting for the human review. One old clause in `AppBesideTest.roc` is red (section 10). Not deployed. Parent: `docs/slices/314-apps-as-tools.md` section 4, Design Q723 (3). Style of the rules and the cases: `docs/slices/313-app-beside-platform.md`.
+Phase: P2 (registry only). Status: deployed 2026-12-20 (`docs/registry/deploy.md`). Parent: `docs/slices/314-apps-as-tools.md` section 4, Design Q723 (3). Style of the rules and the cases: `docs/slices/313-app-beside-platform.md`.
 
 ## 1. Scope
 
