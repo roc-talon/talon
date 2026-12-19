@@ -767,3 +767,111 @@ expect {
 expect
 	ArchiveRead.problem(KeptOver(8388608))
 		== nac("the package headers of the bundle have more than 8388608 bytes of entries")
+
+# ================= traps of the code step (docs/slices/314a-path-entries.md section 10) =================
+
+# The read with a chunk of 1 MiB (a big archive: a chunk of 4096 bytes would take long).
+read_big : List(U8) -> Try(Artifact.Row, ArchiveRead.Refusal)
+read_big = |bytes| read_with(bytes, 1048576, b58(bytes))
+
+# `n` members `M1.roc` to `Mn.roc` of 1 MiB of spaces each.
+blank_mods : U64 -> List(List(U8))
+blank_mods = |n| {
+	blank = List.repeat(32, 1048576)
+	var $mods = []
+	for i in 1.U64..=n {
+		$mods = $mods.append(bytes_file("M${i.to_str()}.roc", blank))
+	}
+	$mods
+}
+
+# `n` members `k1.roc` to `kn.roc` with the entry `a: <big URL>`.
+url_mods : U64 -> List(List(U8))
+url_mods = |n| {
+	var $files = []
+	for i in 1.U64..=n {
+		$files = $files.append(file("k${i.to_str()}.roc", "package [K] {\n\ta: \"${big_url}\",\n}\n"))
+	}
+	$files
+}
+
+# P15 (trap 3): more than 16 MiB of `.roc` text before main.roc, with a path entry: accepted. The default limit of roc-tar for the sum of the collected files (16 MiB) would refuse it.
+expect {
+	mods = blank_mods(17)
+	bytes = tar_of(mods.concat([util_main, file("main.roc", pkg_h([util_entry])), file("Zeta.roc", mod_text("Zeta"))]))
+	read_big(bytes).map_ok(|row| row.kind) == Ok(Package)
+}
+
+# P15 (trap 3): the same with main.roc first. Its path entry is known, so each `.roc` file is collected.
+expect {
+	mods = blank_mods(17)
+	bytes = tar_of([file("main.roc", pkg_h([util_entry])), file("Zeta.roc", mod_text("Zeta")), util_main].concat(mods))
+	read_big(bytes).map_ok(|row| row.kind) == Ok(Package)
+}
+
+# A URL of exactly 524287 bytes (`big`): with the alias `a` (1 byte) one entry has 524288 bytes, and 16 of them are 8 MiB.
+big_url : Str
+big_url = "https://github.com/t/${Str.from_utf8(List.repeat('a', 524189)) ?? ""}/releases/download/1.0.0/${json_hash}.tar.zst"
+
+# A bundle with 15 nested `.roc` files that have the entry `a: <big URL>` (7864320 bytes of entries), and a 16th file `roc: "<r bytes>"` (3 + r bytes: the pin is no URL, so it is not checked).
+# `main.roc` has the URL (so no nested URL is hidden) and a path entry. The bytes of entries are 7864320 + 3 + r. `first`: main.roc is the first member, else the last.
+kept_bundle : U64, Bool -> List(U8)
+kept_bundle = |r, first| {
+	var $files = url_mods(15)
+	pin = Str.from_utf8(List.repeat('b', r)) ?? ""
+	$files = $files.append(file("kz.roc", "package [K] {\n\troc: \"${pin}\",\n}\n"))
+	main = file("main.roc", pkg_h([ent("big", big_url), util_entry]))
+	rest = [file("Zeta.roc", mod_text("Zeta")), util_main].concat($files)
+	if (first) tar_of([main].concat(rest)) else tar_of(rest.append(main))
+}
+
+kept_over_text = "the package headers of the bundle have more than 8388608 bytes of entries"
+
+# P15 (trap 2): the real limit, end to end. 8388607 and 8388608 bytes of entries pass, 8388609 are refused, with main.roc first and with main.roc last: the same answer.
+expect {
+	ok_kind = |bytes| read_big(bytes).map_ok(|row| row.kind) == Ok(Package)
+	over = |bytes| read_big(bytes).map_err(ArchiveRead.problem) == Err(nac(kept_over_text))
+	ok_kind(kept_bundle(524284, Bool.True))
+		and ok_kind(kept_bundle(524284, Bool.False))
+		and ok_kind(kept_bundle(524285, Bool.True))
+		and ok_kind(kept_bundle(524285, Bool.False))
+		and over(kept_bundle(524286, Bool.True))
+		and over(kept_bundle(524286, Bool.False))
+}
+
+# P15 (trap 2): over the limit with NO path entry in main.roc: no effect (the files are not kept, or are dropped when main.roc comes last).
+expect {
+	files = url_mods(17)
+	main = file("main.roc", pkg_h([ent("big", big_url)]))
+	a = tar_of([main, file("Zeta.roc", mod_text("Zeta"))].concat(files))
+	b = tar_of([file("Zeta.roc", mod_text("Zeta"))].concat(files).append(main))
+	read_big(a).map_ok(|row| row.kind) == Ok(Package) and read_big(b).map_ok(|row| row.kind) == Ok(Package)
+}
+
+# P15 (trap, kind read): `empty_kind` collects only main.roc. The choice for another file with the state of a kind read (`main` is `NoPath`) is `Skip`, and for main.roc it is `Collect(1048576)`.
+expect {
+	entry = |path, size| { path, kind: File, size, mode: 0o644, link: "", offset: 0, type_byte: '0' }
+	ArchiveRead.choose({ main: NoPath, kept: 0 }, entry("util/main.roc", 10)) == Skip
+		and ArchiveRead.choose({ main: NoPath, kept: 0 }, entry("A.roc", 0)) == Skip
+		and ArchiveRead.choose({ main: NoPath, kept: 0 }, entry("main.roc", 100)) == Collect(1048576)
+		and ArchiveRead.choose({ main: HasPath, kept: 0 }, entry("util/main.roc", 10)) == Collect(1048576)
+}
+
+# P15 (trap, kind read): a kind read of a bundle with a path entry, a nested file that does not exist and 17 MiB of `.roc` text gives the kind and nothing else: no path is checked, nothing is walked.
+expect {
+	mods = blank_mods(17)
+	bytes = tar_of([file("main.roc", pkg_h([ent("gone", "../gone/main.roc"), util_entry]))].concat(mods))
+	var $s = ArchiveRead.empty_kind()
+	for chunk in bytes.chunks_of(1048576) {
+		$s = if ($s.reading()) $s.push(chunk) else $s
+	}
+	$s.finish_kind(Crypto.BLAKE3.hash(bytes).to_bytes(), b58(bytes)) == Ok(Package)
+}
+
+# ---- P6 (section 10, point 5): a URL that main.roc has only as the value of its `roc` entry is hidden ----
+
+# P6: the `roc` entry of main.roc gives the pin and no dep, so `tln` does not see its URL. A nested header with that URL is refused. The nested header has the URL under another alias.
+expect {
+	nested = file("util/main.roc", "package [Util] {\n${ent("json", json_url)}}\n")
+	refused(pkg_with([ent("roc", json_url), util_entry], [nested]), hidden("util/main.roc", "json", json_url))
+}

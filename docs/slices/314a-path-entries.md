@@ -135,6 +135,8 @@ Generator of the W2 cases: `worker/tests/tools/mk-path-entries.mjs` (writes only
 | `ArchiveReadTest.roc` `bad_deps` (`header_fields` of a package) | The list had `"../util/main.roc"`: `Err(BadDep({ alias: "util", url: "../util/main.roc" }))` | The item is removed. A path entry has its own rules (P1 to P9) in `PathEntryTest.roc` | Row 14 is replaced for a path entry. `header_fields` of such a header now gives no dep |
 | `ArchiveReadTest.roc` `bad_platforms` (`header_fields` of an app) | The list had `"../pf/main.roc"`: `Err(BadDep({ alias: "pf", ... }))` | The item is removed. The case is P5 (`pf: platform "util/main.roc"`) with a new `detail`, in `PathEntryTest.roc` and `archive/p314-refused` | The refusal stays (R-PU38 row 18), but its text names the failed condition. The `header_fields` result is the choice of the code agent |
 
+| `AppBesideTest.roc` line 398, second clause (slice 313a, J14) | `ArchiveRead.header_fields(joy_app.to_utf8()).is_err()` (R-PU38 row 14: the path entry `joy_runtime` is a bad dep) | `ArchiveRead.header_fields(joy_app.to_utf8()) == Ok({ kind: App, exposed: [], platform_hash: Ok(h_plat), roc_pin: Err(None), deps: [] })`. The first clause (`kind_of_header == Ok(App)`) is unchanged | P1: the same header shape is `Ok` with no dep row for the path entry (`PathEntryTest.roc`, approved). Changed in the code step (code agent finding 1, section 10) |
+
 Not changed, and still green: `ArchiveReadTest.roc` `problem` text of `BadDep({ alias: "util", url: "../util/main.roc" })` (a `BadDep` value keeps its text for any URL), and the 313a cases that have a path entry in an app that is read for its kind only (`a313-ingest-platform-beside-app-path-entry`, `a313-job-platform-beside-app-path-entry`; `read_kind!` checks no path).
 
 ## 6. Questions (first round; all nine are answered in section 8 and have tests now)
@@ -222,3 +224,15 @@ Measured in workerd (Miniflare, one read, CPU of the process; the peak RSS inclu
 | 100 modules of 1 MiB, `main.roc` last, with a path entry | 0.74 s | 159 MiB |
 | 4,900 small modules, `main.roc` last, with a path entry (first with no path entry: 0.49 s, 146 MiB) | 0.52 s | 149 MiB |
 | 10 package headers of 1 MiB, full of short entries, `main.roc` last | 0.33 s | 161 MiB |
+
+## 11. Tests added after the code step
+
+| Case | Rule | Layer |
+| --- | --- | --- |
+| 17 MiB of `.roc` text before main.roc, with a path entry: accepted (the 16 MiB default of roc-tar for collected files would refuse it); the same with main.roc first | P15 | W0 |
+| The real limit end to end: 15 nested files with a 524287 byte URL entry and one file with a `roc` pin of 524284, 524285 or 524286 bytes: 8388607 and 8388608 bytes of entries pass, 8388609 are refused (`KeptOver` text), with main.roc first and last | P15 | W0 |
+| 17 big files and no path entry in main.roc: no effect, main.roc first or last | P15 | W0 |
+| `choose` with the state of a kind read (`NoPath`): only main.roc is collected. A kind read of a bundle with a missing path and 17 MiB of `.roc` text gives the kind (`empty_kind`, `finish_kind`) | P15 | W0 |
+| A nested URL that main.roc has only as the value of its `roc` entry: refused (hidden URL text) | P6 | W0 |
+
+The W0 run of all modules takes 3.3 s and has a peak of 660 MB (cap 16 GB). Counts: W0 `PathEntryTest.roc` 72 `expect`s, all green with the code; W0 total 1238 pass; W2 421 pass (fresh build `1091101309-832861`). The kind-read case (`empty_kind`) cannot be seen through the public API of the state, so the test uses `choose` with `main: NoPath` and the result of a kind read.

@@ -393,11 +393,11 @@ expect {
 
 joy_app = "app [main!] {\n\tpf: platform \"https://github.com/acme/joy/releases/download/0.35.0/${h_plat}.tar.zst\",\n\tjoy_runtime: \"runtime/main.roc\",\n}\n\nmain! = |_args| Ok({})\n"
 
-# J14 Q313-5: an app header with a path entry (`joy_runtime: "runtime/main.roc"`) gives its kind. The full header read refuses the same text (R-PU38 row 14), so the kind read must not use it (guard: the second part is green now).
+# J14 Q313-5: an app header with a path entry (`joy_runtime: "runtime/main.roc"`) gives its kind. Slice 314a (P1): the full header read does not refuse the same text any more: `header_fields` is `Ok` with no dep row for the path entry (slice 313a said `is_err()`, R-PU38 row 14 before 314a).
 # A text that is not UTF-8, a text with no header, and a header that does not parse are refused as `header_fields` refuses them.
 expect {
 	ArchiveRead.kind_of_header(joy_app.to_utf8()) == Ok(App)
-		and ArchiveRead.header_fields(joy_app.to_utf8()).is_err()
+		and ArchiveRead.header_fields(joy_app.to_utf8()) == Ok({ kind: App, exposed: [], platform_hash: Ok(h_plat), roc_pin: Err(None), deps: [] })
 		and ArchiveRead.kind_of_header("package [Zeta] {}\n".to_utf8()) == Ok(Package)
 		and ArchiveRead.kind_of_header("platform \"\"\n\trequires {}\n\texposes []\n\tpackages {}\n\tprovides {}\n".to_utf8()) == Ok(Platform)
 		and ArchiveRead.kind_of_header([255, 254, 253]) == ArchiveRead.header_fields([255, 254, 253]).map_ok(|f| f.kind)
