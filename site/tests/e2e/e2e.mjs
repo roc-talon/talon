@@ -326,6 +326,67 @@ const tests = {
     const html = await (await fetch(base + '/')).text();
     ok('no JavaScript: the server page has the link and the target', html.includes('href="#register"') && html.includes('id="register"'));
   },
+  // Slice 312b (R-MD1, R-MD8, G8): needs the fake registry of `fake-registry.mjs` (the live one has no `/v1/repos` yet). Run it as `FAKE_REGISTRY=1 node e2e.mjs <base> repo_text`.
+  // Proposals for the layout (the code agent may change them with the test): the tags of a package are links inside an element with aria-label="Tags"; the licence is in the Fact "License".
+  async repo_text() {
+    if (!process.env.FAKE_REGISTRY) { console.log('     skipped: set FAKE_REGISTRY=1 (needs tests/e2e/fake-registry.mjs)'); return; }
+    const PARSER = '/packages/lukewilliamboswell/roc-parser';
+    const get = (u) => fetch(base + u, { redirect: 'manual' });
+    // The card of a search result: the description of the repository, with the text as text (R-MD1, hostile text).
+    let p = await chrome.page();
+    await p.open('/search?q=roc-boink');
+    const card = "document.querySelector('#results li').innerText";
+    ok('card: shows the description', await p.until(`${card}.includes('Native <desktop> apps in Roc')`), await p.ev(card));
+    await p.close();
+    p = await chrome.page();
+    await p.open('/search?q=roc-parser');
+    ok('card: hostile description is text, no element', await p.until(`${card}.includes('<script>alert(1)</script>')`) && await p.ev("document.querySelector('#results li p').children.length === 1 && !document.querySelector('#results li script')"), await p.ev(card));
+    ok('card: the hole, the entity and the quotes stay as text', await p.ev(`${card}.includes('{hole}') && ${card}.includes('&amp; end')`));
+    clean('card', p);
+    await p.close();
+    // A package with no text keeps the stub of today (null fields, R-MD1).
+    p = await chrome.page();
+    await p.open('/packages/roc-lang/path');
+    ok('null fields: the page still has its stubs', await p.ev("document.body.innerText.includes('No description yet')") && await p.ev("document.body.innerText.includes('Not known yet')"));
+    await p.close();
+    // The search: by the whole tag, and by a word of the description (R-MD8).
+    p = await chrome.page();
+    await p.open('/search?q=parsing');
+    ok('search: the tag finds the package (the description has no such word)', await p.until("[...document.querySelectorAll('#results a')].some((a) => a.getAttribute('href') === '/packages/lukewilliamboswell/roc-parser')"));
+    await p.open('/search?q=parsin');
+    ok('search: a part of a tag finds nothing by the tag (the whole tag only)', !(await p.until("[...document.querySelectorAll('#results a')].some((a) => a.getAttribute('href') === '/packages/lukewilliamboswell/roc-parser')", 1500)));
+    await p.open('/search?q=NATIVE');
+    ok('search: a word of the description, with no letter case', await p.until("[...document.querySelectorAll('#results a')].some((a) => a.getAttribute('href').toLowerCase().startsWith('/packages/karakatiza666/roc-boink'))"));
+    await p.open('/search?q=ative');
+    ok('search: the text inside a word of the description', await p.until("[...document.querySelectorAll('#results a')].some((a) => a.getAttribute('href').toLowerCase().startsWith('/packages/karakatiza666/roc-boink'))"));
+    clean('search', p);
+    await p.close();
+    // A package with a file prefix (roc-boink/boink) has the text of its repository (R-MD1).
+    p = await chrome.page();
+    await p.open('/packages/Karakatiza666/roc-boink/boink');
+    ok('prefixed package: the description of the repository', await p.ev("document.body.innerText.includes('Native <desktop> apps in Roc')"));
+    await p.close();
+    // The package page: description, tags as links to the search, licence (R-MD1, R-MD8).
+    p = await chrome.page();
+    await p.open(PARSER);
+    ok('page: the hostile description is text', await p.ev("document.body.innerText.includes('Parser combinators </script><script>alert(1)</script> \"quoted\"')"));
+    ok('page: the licence', await p.ev("[...document.querySelectorAll('dt')].some((dt) => dt.textContent.trim() === 'License' && dt.nextElementSibling?.textContent.trim() === 'UPL-1.0')"), await p.ev("document.querySelector('aside')?.innerText"));
+    const tags = await p.ev("[...document.querySelectorAll('[aria-label=\"Tags\"] a')].map((a) => a.textContent.trim() + ' ' + a.getAttribute('href'))");
+    ok('page: each tag links to the search for it', JSON.stringify(tags) === JSON.stringify(['parsing /search?q=parsing', 'combinators /search?q=combinators']), JSON.stringify(tags));
+    await p.ev("document.querySelector('[aria-label=\"Tags\"] a').click()");
+    ok('page: a tag opens the search, which finds this package', await p.until(`${at} === '/search?q=parsing' && document.querySelectorAll('#results > li').length > 0`));
+    clean('page', p);
+    await p.close();
+    // The head: the description of the repository, escaped, in `meta description` and `og:description` (R-MD1).
+    const html = await (await get(PARSER)).text();
+    const metas = [...html.matchAll(/<meta (?:name="description"|property="og:description") content="([^"]*)"/g)].map((m) => m[1]);
+    ok('head: both descriptions have the text, escaped', metas.length === 2 && metas.every((m) => m.includes('Parser combinators &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; &quot;quoted&quot;')), metas.join(' | '));
+    ok('head: no raw script in the page from the text', !html.includes('alert(1)</script><script>') && !html.includes('</script><script>alert'));
+    const plain = await (await get('/packages/roc-lang/path')).text();
+    ok('head: no description: the text of today', /<meta name="description" content="roc-lang\/path [^"]* for the Roc language\./.test(plain) || /<meta name="description" content="roc-lang\/path [^"]*Package/.test(plain), (/<meta name="description"[^>]*>/.exec(plain) ?? [''])[0]);
+    // The seed in the page: the hostile text cannot close the script (R-MD1, hostile text).
+    ok('hydrate: the page with a hostile description hydrates', await (async () => { const q2 = await chrome.page(); const up = await q2.open(PARSER); await sleep(250); const good = up?.hydrated === true && !(up.repairs > 0); await q2.close(); return good; })());
+  },
   async axe() {
     for (const dark of [false, true]) for (const u of ['/', '/about', '/search?q=roc', '/search?q=zzzz', PKG, '/packages/roc-lang/basic-cli', '/nope']) {
       const p = await chrome.page({ dark, width: dark ? 360 : 1280 });

@@ -1,3 +1,4 @@
+import records.About
 import records.Release
 import records.Artifact
 import records.Closure
@@ -28,6 +29,10 @@ import Paths
 ## | S-16 | `build` keeps the facts of an old version, and takes the facts of a hash from `fetched` first. |
 ## | S-17 | `Facts.deps` are the deps of the artifact: `name` is the name of the dep as S-1 and S-2 give it from the dep group (`owner/repo[/shown]`, the letter case of the URL), `version` the dep version ("" for none). |
 ## | S-18 | `dependencies` are the deps of the newest version (a Gone package: its highest version), in the order of the artifact. `link` is the page path of the package in the catalogue (any state; `Paths.package_path` of its `name`), else `Err(NoPage)`: then the page shows the name with no link. |
+## | S-60 | `Meta.tags` are the tags of the repository (Registry R-MD1, G4), `[]` for none. `description` and `license` come from the same place. |
+## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `readme` and `examples` do not change. `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
+## | S-62 | `about_after(page)` is the `after` of the next request of `GET /v1/repos` (R-AP84): `Ok(name of the last item)` when `more` is true, else `Err(Done)`. A page with `more` and no item is `Err(Done)` (no endless loop). |
+## | S-63 | An old catalogue text (schema 1, saved before `tags`) with no `tags` member: `from_json` gives `Ok` with `tags = []` for each package, or `Err(OtherSchema(_))` (the cron then builds it again). It is never a bad page and never `Err(BadJson(_))`. `from_json(to_json(c)) == Ok(c)` also for `tags`. |
 ## | S-19 | `used_by` are the packages of the catalogue, with a newest version, whose newest version has a dep with the key of this package. Sorted by key. Not the package itself. |
 Catalog :: [].{
 
@@ -48,7 +53,7 @@ Catalog :: [].{
 	Version : { version : Str, hash : Str, published_at : U64, state : Catalog.State, facts : Try(Catalog.Facts, [Missing]) }
 
 	## S-14: the text fields of the package page. All are `Err(Missing)` today.
-	Meta : { description : Try(Str, [Missing]), readme : Try(Str, [Missing]), examples : Try(Str, [Missing]), license : Try(Str, [Missing]) }
+	Meta : { description : Try(Str, [Missing]), tags : List(Str), readme : Try(Str, [Missing]), examples : Try(Str, [Missing]), license : Try(Str, [Missing]) }
 
 	Package : {
 		key : Str,
@@ -197,7 +202,7 @@ Catalog :: [].{
 	Context : { fetched : Dict(Str, Catalog.Facts), old : Dict(Str, Catalog.Facts), moved : Dict(Str, Str), metas : Dict(Str, Catalog.Meta) }
 
 	no_meta : Catalog.Meta
-	no_meta = { description: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing) }
+	no_meta = { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) }
 
 	## S-16: the facts of a hash from `fetched` first, then from the old catalogue.
 	facts_for : Catalog.Context, Str -> Try(Catalog.Facts, [Missing])
@@ -326,6 +331,43 @@ Catalog :: [].{
 	repo_key_of : Catalog.Package -> Str
 	repo_key_of = |p| "${p.owner}/${p.repo}".with_ascii_lowercased()
 
+	## S-61.
+	apply_about : Catalog.Data, Try(List(About.Item), [Failed]) -> Catalog.Data
+	apply_about = |data, about| match about {
+		Err(Failed) => data
+		Ok(items) => {
+			var $by_repo = Dict.empty()
+			for item in items {
+				$by_repo = $by_repo.insert(item.name.with_ascii_lowercased(), item)
+			}
+			by_repo = $by_repo
+			{
+				entries: data.entries.map(
+					|p| {
+						meta = match by_repo.get(Catalog.repo_key_of(p)) {
+							Ok(item) => { ..p.meta, description: Catalog.to_missing(item.description), tags: item.tags, license: Catalog.to_missing(item.license) }
+							Err(_) => { ..p.meta, description: Err(Missing), tags: [], license: Err(Missing) }
+						}
+						{ ..p, meta }
+					},
+				),
+			}
+		}
+	}
+
+	to_missing : Try(Str, _) -> Try(Str, [Missing])
+	to_missing = |t| match t {
+		Ok(x) => Ok(x)
+		Err(_) => Err(Missing)
+	}
+
+	## S-62.
+	about_after : About.Page -> Try(Str, [Done])
+	about_after = |page| if (page.more) match page.repos.last() {
+		Ok(item) => Ok(item.name)
+		Err(_) => Err(Done)
+	} else Err(Done)
+
 	## S-12.
 	missing_hashes : Catalog.Data, List(Release.Row) -> List(Str)
 	missing_hashes = |old, releases| {
@@ -400,7 +442,8 @@ Catalog :: [].{
 
 	VersionWire : { version : Str, hash : Str, published_at : U64, state : Str, reason : Str, facts : List(Catalog.FactsWire) }
 
-	PackageWire : {
+	## `tags` has a default: a catalogue saved before `tags` is read with `[]` (S-63).
+	PackageWire := {
 		key : Str,
 		name : Str,
 		owner : Str,
@@ -417,9 +460,13 @@ Catalog :: [].{
 		siblings : List(Str),
 		versions : List(Catalog.VersionWire),
 		description : List(Str),
+		tags : List(Str) ?? [],
 		readme : List(Str),
 		examples : List(Str),
 		license : List(Str),
+	}.{
+		parser_for : _
+		encoder_for : _
 	}
 
 	opt : Try(Str, _) -> List(Str)
@@ -501,7 +548,7 @@ Catalog :: [].{
 	}
 
 	package_to_wire : Catalog.Package -> Catalog.PackageWire
-	package_to_wire = |p| {
+	package_to_wire = |p| Catalog.PackageWire.{
 		key: p.key,
 		name: p.name,
 		owner: p.owner,
@@ -518,6 +565,7 @@ Catalog :: [].{
 		siblings: p.siblings,
 		versions: p.versions.map(Catalog.version_to_wire),
 		description: Catalog.opt(p.meta.description),
+		tags: p.meta.tags,
 		readme: Catalog.opt(p.meta.readme),
 		examples: Catalog.opt(p.meta.examples),
 		license: Catalog.opt(p.meta.license),
@@ -545,6 +593,7 @@ Catalog :: [].{
 			versions,
 			meta: {
 				description: Catalog.unopt(w.description),
+				tags: w.tags,
 				readme: Catalog.unopt(w.readme),
 				examples: Catalog.unopt(w.examples),
 				license: Catalog.unopt(w.license),

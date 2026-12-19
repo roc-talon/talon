@@ -18,6 +18,7 @@ import Paths
 ## | S-29 | The page size is 24. `page` starts at 1. A page beyond the end has no items and the true `total`. `total` is the count of the selected kind. |
 ## | S-30 | A package that is not listed (Gone or moved) is not in the items and not in the counts. |
 ## | S-31 | The same catalogue and the same query give the same answer (no random order). |
+## | S-64 | Ranks after the name (R-MD8, ASCII case-insensitive): 4 a tag of the repository is equal to the word (the whole tag). 5 a word of the description has the word inside (the description is split at spaces, so `json.` has `json`). 6 an exposed module name starts with the word. |
 ## | S-32 | `module_hits(p, q)` gives the names, in their original letter case and in the order of `p.modules`, of all modules of `p` whose name starts with a word of `q` (words as S-22, ASCII case-insensitive). It does not depend on the rank: a package that matches by its name also lists its matching modules. Empty query or no match: `[]`. A module is listed once. `Make.found` uses it for the text of the card (S-58). |
 Search :: [].{
 
@@ -32,7 +33,7 @@ Search :: [].{
 	Result : { items : List(Catalog.Package), total : U64, counts : Search.Counts, page : U64 }
 
 	## One searchable package: the lower-case texts are made once.
-	Entry : { pkg : Catalog.Package, repo : Str, short : Str, shown : Str, mods : List(Str), main : U64 }
+	Entry : { pkg : Catalog.Package, repo : Str, short : Str, shown : Str, mods : List(Str), tags : List(Str), words : List(Str), main : U64 }
 
 	page_size : U64
 	page_size = 24
@@ -132,6 +133,11 @@ Search :: [].{
 				Err(_) => ""
 			},
 			mods: p.modules.map(|m| m.with_ascii_lowercased()),
+			tags: p.meta.tags.map(|t| t.with_ascii_lowercased()),
+			words: match p.meta.description {
+				Ok(d) => d.with_ascii_lowercased().split_on(" ").keep_if(|x| !x.is_empty())
+				Err(_) => []
+			},
 			main: match p.shown {
 				Ok(_) => 1
 				Err(_) => 0
@@ -147,7 +153,9 @@ Search :: [].{
 		if (key == w or e.repo == w or e.short == w or (has_shown and e.shown == w)) 1
 		else if (key.starts_with(w) or e.repo.starts_with(w) or e.short.starts_with(w) or (has_shown and e.shown.starts_with(w))) 2
 		else if (key.contains(w)) 3
-		else if (e.mods.any(|m| m.starts_with(w))) 4
+		else if (e.tags.contains(w)) 4
+		else if (e.words.any(|x| x.contains(w))) 5
+		else if (e.mods.any(|m| m.starts_with(w))) 6
 		else 0
 	}
 

@@ -22,6 +22,10 @@ Look :: [].{
 		if (m % 10 == 0) "${sign}${(m // 10).to_str()}" else "${sign}${(m // 10).to_str()}.${(m % 10).to_str()}"
 	}
 
+	## The link of a tag on the package page: the search for the tag (R-MD8, S-21).
+	tag_path : Str -> Str
+	tag_path = |tag| Search.to_url({ ..Search.default_query, q: tag })
+
 	## The decoded parameters of a query string: `+` is a space. A pair with a bad escape is left out.
 	pairs : Str -> List((Str, Str))
 	pairs = |text| text.drop_prefix("?").split_on("&").keep_oks(

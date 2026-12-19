@@ -53,6 +53,9 @@ Api :: [].{
 		readme : Try(Str, [Missing]),
 		examples : Try(Str, [Missing]),
 		license : Try(Str, [Missing]),
+
+		## The tags of the repository (R-MD1). Each links to the search for it (`Look.tag_path`).
+		tags : List(Str),
 		downloads : Try(Str, [Missing]),
 		repo_url : Str,
 		hash : Str,

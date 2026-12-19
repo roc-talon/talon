@@ -163,6 +163,7 @@ Make :: [].{
 			readme: p.meta.readme,
 			examples: p.meta.examples,
 			license: p.meta.license,
+			tags: p.meta.tags,
 			downloads: Err(Missing),
 			repo_url: "https://github.com/${Paths.encode(p.owner)}/${Paths.encode(p.repo)}",
 			hash: shown_version.map_ok(|v| v.hash) ?? "",
@@ -264,7 +265,7 @@ expect Make.runs_of("h", "{\"runs\":[{\"from\":\"a\",\"to\":\"b\",\"result\":\"o
 # (`Fx` is not in reach of this file, so the hand-made package is built here.)
 expect {
 	base : Catalog.Package
-	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing) } }
+	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) } }
 	texts = |p, q| Make.found({ entries: [p] }, { ..Search.default_query, q }, 20).items.map(|c| c.module_text)
 	named = { ..base, key: "a/sql", name: "a/sql", repo: "sql" }
 	described = { ..base, meta: { ..base.meta, description: Ok("A database.") } }

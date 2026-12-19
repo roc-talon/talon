@@ -265,3 +265,62 @@ expect run("zed").counts == { all: 0, pkgs: 0, plats: 0, tools: 0 }
 
 # S-31: the same catalogue and the same query give the same result.
 expect run("json") == run("json")
+
+# ---- R-MD8, S-64 (slice 312b): tag, description, module ----
+
+# S-64 (R-MD8): the order of the ranks, best first: name (S-23 1 to 3), tag (the whole tag is the word), description (a word of the description has the text inside), exposed module (prefix). All compare with no letter case. The catalogue is hand-made. `published_at` goes the other way, so that only the rank can give the order.
+text = |p, description, tags| Fx.with_text(p, { description, tags, license: Err(Missing) })
+
+about_cat = {
+	entries: [
+		Fx.pkg_of({ name: "acme/sql", kind: Package, published_at: 100, modules: [] }),
+		text(Fx.pkg_of({ name: "bob/store", kind: Package, published_at: 200, modules: [] }), Err(Missing), ["sql", "db"]),
+		text(Fx.pkg_of({ name: "bob/store2", kind: Package, published_at: 250, modules: [] }), Err(Missing), ["sql"]),
+		text(Fx.pkg_of({ name: "cat/lib", kind: Package, published_at: 300, modules: [] }), Ok("Migrations for a SQLite database"), []),
+		Fx.pkg_of({ name: "dan/tools", kind: Package, published_at: 400, modules: ["SqlMigration"] }),
+		text(Fx.pkg_of({ name: "eve/other", kind: Package, published_at: 500, modules: [] }), Ok("Nothing here"), ["sqlite"]),
+		text(Fx.pkg_of({ name: "fay/upper", kind: Package, published_at: 600, modules: [] }), Err(Missing), ["SQL"]),
+		text(Fx.pkg_of({ name: "gus/tool", kind: Package, published_at: 700, modules: [] }), Ok("A JSON PARSER"), []),
+		text(Fx.pkg_of({ name: "hal/both", kind: Package, published_at: 50, modules: ["Sql"] }), Ok("SQL helpers"), []),
+	],
+}
+
+about_run = |q| Search.run(about_cat, { ..d, q })
+
+about_keys = |q| keys_of(about_run(q))
+
+# R-MD8: name, then tag (newest first inside a rank, S-25), then description, then module. `eve/other` has the tag `sqlite`, not `sql`, so it has no match.
+expect about_keys("sql") == ["acme/sql", "fay/upper", "bob/store2", "bob/store", "cat/lib", "hal/both", "dan/tools"]
+
+# R-MD8: no letter case, in the query and in the texts (the tag `SQL`, the description `A JSON PARSER`).
+expect about_keys("SQL") == about_keys("sql")
+expect about_keys("Parser") == ["gus/tool"]
+expect about_keys("pArSeR") == ["gus/tool"]
+
+# R-MD8: a tag matches only as a whole: `sq` is not the tag `sql`. The name, the description and the module still match by their own rules.
+expect about_keys("sq") == ["acme/sql", "cat/lib", "hal/both", "dan/tools"]
+expect about_keys("db") == ["bob/store"]
+expect about_keys("sqlit") == ["cat/lib"]
+
+# R-MD8: a word of the description has the text inside (not only at the start): `igrat` is in `Migrations`. The module `SqlMigration` is a prefix match only, so `igrat` does not find `dan/tools`.
+expect about_keys("igrat") == ["cat/lib"]
+
+# R-MD8: the tag of a package is found by the word. The tag `sqlite` is the whole tag.
+expect about_keys("sqlite") == ["eve/other", "cat/lib"]
+
+# R-MD8: the worst word gives the rank (S-24). `sql` is a tag (4) and `store` is a name (1 or 2): rank 4, and inside the rank the newer package is first.
+expect about_keys("sql store") == ["bob/store2", "bob/store"]
+
+# R-MD8: all words must match (S-22). `sql` and `database` are both in the description of `cat/lib` only.
+expect about_keys("sql database") == ["cat/lib"]
+expect about_keys("sql nothingmatches") == []
+
+# R-MD8: a text of the description does not give a name rank: the same word as a name part stays rank 1 to 3 (the ranking of names does not change).
+expect about_keys("sql").first() == Ok("acme/sql")
+expect about_keys("lib") == ["cat/lib"]
+
+# R-MD8: the counts and the kind filter see the new matches (S-28).
+expect about_run("sql").counts == { all: 7, pkgs: 7, plats: 0, tools: 0 }
+
+# R-MD8: a package with no text gets no new match: the old catalogue of the tests gives the same result for a query that no text has.
+expect about_keys("zzz") == []

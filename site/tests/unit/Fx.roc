@@ -88,9 +88,13 @@ Fx :: [].{
 			size: 0,
 			siblings: [],
 			versions: [],
-			meta: { description: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing) },
+			meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) },
 		}
 	}
+
+	## The texts of a package, as `apply_about` gives them.
+	with_text : Catalog.Package, { description : Try(Str, [Missing]), tags : List(Str), license : Try(Str, [Missing]) } -> Catalog.Package
+	with_text = |p, t| { ..p, meta: { ..p.meta, description: t.description, tags: t.tags, license: t.license } }
 
 	gone : Catalog.Package -> Catalog.Package
 	gone = |p| { ..p, newest: Err(Gone) }

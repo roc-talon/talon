@@ -4,6 +4,7 @@ app [main!] {
 }
 
 ## Runs the `expect`s of the pure modules of the site: `roc test checks.roc`.
+import AboutChecks
 import Api
 import Head
 import Look

@@ -1,4 +1,5 @@
 import lib.Catalog
+import records.About
 import records.Release
 import Fx
 import RealRows
@@ -278,16 +279,16 @@ expect Catalog.from_json("{\"entries\":[]}").is_err()
 expect Catalog.from_json("{\"schema\":1}").is_err()
 
 # S-14: the text fields are Missing today.
-expect Fx.in_built(bp).meta == { description: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing) }
+expect Fx.in_built(bp).meta == { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) }
 
 # S-14: when the fields are present they survive the JSON form.
 expect (
 	{
 		p = Fx.in_built("roc-lang/path")
-		full = { ..p, meta: { description: Ok("Paths"), readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0") } }
+		full = { ..p, meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0") } }
 		data = { entries: [full] }
 		Catalog.from_json(Catalog.to_json(data))
-	} == Ok({ entries: [{ ..Fx.in_built("roc-lang/path"), meta: { description: Ok("Paths"), readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0") } }] })
+	} == Ok({ entries: [{ ..Fx.in_built("roc-lang/path"), meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0") } }] })
 )
 
 # ---- S-17, S-18, S-19: dependencies and used by ----
@@ -333,3 +334,121 @@ expect (
 		Catalog.used_by({ entries: [selfdep] }, selfdep).map(|q| q.key)
 	} == []
 )
+
+# ---- S-60 to S-63: description, tags and licence of the repository (slice 312b) ----
+
+about_item = |name, description, tags, license| { name, description, tags, license }
+
+# A hand-made catalogue: a repository with 2 packages (one with a file prefix), one with a main package only, one that has no item.
+about_data = {
+	entries: [
+		Fx.pkg_of({ name: "acme/sql", kind: Package, published_at: 1, modules: [] }),
+		Fx.pkg_of({ name: "acme/sql/engine", kind: Package, published_at: 2, modules: [] }),
+		Fx.pkg_of({ name: "bob/other", kind: Package, published_at: 3, modules: [] }),
+		Fx.pkg_of({ name: "cat/none", kind: Package, published_at: 4, modules: [] }),
+	],
+}
+
+texts_of = |data, key| Catalog.find(data, key).map_ok(|p| (p.meta.description, p.meta.tags, p.meta.license))
+
+old_texts = { entries: about_data.entries.map(|p| Fx.with_text(p, { description: Ok("Old"), tags: ["old"], license: Ok("MIT") })) }
+
+# S-61, R-MD1: a package gets the description, the tags and the licence of its repository.
+expect {
+	data = Catalog.apply_about(about_data, Ok([about_item("acme/sql", Ok("A SQL toolkit"), ["sql", "database"], Ok("MIT"))]))
+	texts_of(data, "acme/sql") == Ok((Ok("A SQL toolkit"), ["sql", "database"], Ok("MIT")))
+}
+
+# S-61: a package with a file prefix (`owner/repo/engine`) gets the text of its repository.
+expect {
+	data = Catalog.apply_about(about_data, Ok([about_item("acme/sql", Ok("A SQL toolkit"), ["sql"], Ok("MIT"))]))
+	texts_of(data, "acme/sql/engine") == Ok((Ok("A SQL toolkit"), ["sql"], Ok("MIT")))
+}
+
+# S-61: the names match with no letter case (the package keeps the case of the URL, the item has any case).
+expect {
+	cased = { entries: [Fx.pkg_of({ name: "Acme/SQL", kind: Package, published_at: 1, modules: [] })] }
+	data = Catalog.apply_about(cased, Ok([about_item("acme/sql", Ok("A SQL toolkit"), ["sql"], Err(None))]))
+	texts_of(data, "acme/sql") == Ok((Ok("A SQL toolkit"), ["sql"], Err(Missing)))
+}
+expect {
+	data = Catalog.apply_about(about_data, Ok([about_item("ACME/Sql", Ok("Upper"), [], Err(None))]))
+	texts_of(data, "acme/sql") == Ok((Ok("Upper"), [], Err(Missing)))
+}
+
+# S-61, R-MD1: a repository with no item gives no text.
+expect {
+	data = Catalog.apply_about(about_data, Ok([about_item("acme/sql", Ok("A SQL toolkit"), ["sql"], Ok("MIT"))]))
+	texts_of(data, "cat/none") == Ok((Err(Missing), [], Err(Missing)))
+}
+
+# S-61, R-MD1: an item with null fields gives no text for these fields. Another field of the item still counts.
+expect {
+	data = Catalog.apply_about(about_data, Ok([about_item("bob/other", Err(None), [], Err(None)), about_item("acme/sql", Err(None), ["sql"], Ok("MIT"))]))
+	texts_of(data, "bob/other") == Ok((Err(Missing), [], Err(Missing))) and texts_of(data, "acme/sql") == Ok((Err(Missing), ["sql"], Ok("MIT")))
+}
+
+# S-61: the route answered, so the list is the truth: new text replaces the old one, and a repository with no item loses it (the registry deleted the row: R-MD7, G7).
+expect {
+	data = Catalog.apply_about(old_texts, Ok([about_item("acme/sql", Ok("New"), ["new"], Err(None))]))
+	texts_of(data, "acme/sql") == Ok((Ok("New"), ["new"], Err(Missing))) and texts_of(data, "cat/none") == Ok((Err(Missing), [], Err(Missing)))
+}
+
+# S-61: an empty list (the route answered 200 with no rows) gives no text, and no package goes away.
+expect {
+	data = Catalog.apply_about(old_texts, Ok([]))
+	data.entries.map(|p| (p.key, p.meta.description, p.meta.tags)) == about_data.entries.map(|p| (p.key, Err(Missing), []))
+}
+
+# S-61: `readme` and `examples` do not change.
+expect {
+	one = Fx.get(about_data, "acme/sql")
+	filled = { entries: [{ ..one, meta: { ..one.meta, readme: Ok("R"), examples: Ok("E") } }] }
+	data = Catalog.apply_about(filled, Ok([about_item("acme/sql", Ok("A"), ["a"], Ok("MIT"))]))
+	Catalog.find(data, "acme/sql").map_ok(|p| (p.meta.readme, p.meta.examples)) == Ok((Ok("R"), Ok("E")))
+}
+
+# S-61: nothing is added (an item of no package) and nothing is dropped; the order stays.
+expect {
+	data = Catalog.apply_about(about_data, Ok([about_item("zed/new", Ok("Not in the catalogue"), [], Err(None)), about_item("acme/sql", Ok("A"), [], Err(None))]))
+	data.entries.map(|p| p.key) == about_data.entries.map(|p| p.key)
+}
+
+# S-61: failure (404, 5xx, bad JSON): the data does not change, so the packages keep the texts that they had and never disappear.
+expect Catalog.apply_about(old_texts, Err(Failed)) == old_texts
+expect Catalog.apply_about(about_data, Err(Failed)) == about_data
+expect Catalog.apply_about(Catalog.empty, Err(Failed)) == Catalog.empty
+
+# S-61 with S-16: a failed read after a good one. `build` takes the texts of the old catalogue, and `apply_about(Err)` keeps them.
+expect {
+	old = { entries: [Fx.with_text(Fx.in_built("roc-lang/path"), { description: Ok("Paths"), tags: ["path", "files"], license: Ok("UPL-1.0") })] }
+	built = Catalog.build({ old, releases: Fx.path_rows, repos: [], fetched: RealRows.artifacts })
+	texts_of(Catalog.apply_about(built, Err(Failed)), "roc-lang/path") == Ok((Ok("Paths"), ["path", "files"], Ok("UPL-1.0")))
+}
+
+# S-61: the texts apply to packages that `build` made from real rows, also the one with a file prefix.
+expect {
+	data = Catalog.apply_about(Fx.built, Ok([about_item("lukewilliamboswell/roc-signals", Ok("Signals"), ["signals"], Ok("MIT"))]))
+	texts_of(data, "${sig}/engine") == Ok((Ok("Signals"), ["signals"], Ok("MIT"))) and texts_of(data, sig) == Ok((Ok("Signals"), ["signals"], Ok("MIT")))
+}
+
+# S-62: the next `after`.
+page_of = |names, more| { repos: names.map(|n| about_item(n, Err(None), [], Err(None))), more }
+expect Catalog.about_after(page_of(["acme/a", "acme/b"], Bool.True)) == Ok("acme/b")
+expect Catalog.about_after(page_of(["acme/a"], Bool.False)) == Err(Done)
+expect Catalog.about_after(page_of([], Bool.False)) == Err(Done)
+expect Catalog.about_after(page_of([], Bool.True)) == Err(Done)
+
+# S-63: the JSON form keeps the tags.
+expect {
+	p = Fx.with_text(Fx.get(about_data, "acme/sql"), { description: Ok("A SQL toolkit"), tags: ["sql", "database"], license: Ok("MIT") })
+	Catalog.from_json(Catalog.to_json({ entries: [p] })) == Ok({ entries: [p] })
+}
+
+# S-63: a catalogue text that was saved before `tags` (no member `tags`) is read with no tags, or is `OtherSchema` (the cron builds it again). It is never `BadJson`.
+old_text = "{\"schema\":1,\"entries\":[{\"key\":\"a/b\",\"name\":\"a/b\",\"owner\":\"a\",\"repo\":\"b\",\"shown\":[],\"prefix\":\"\",\"kind\":\"package\",\"newest\":[\"1.0.0\"],\"moved\":[],\"published_at\":5,\"modules\":[\"M\"],\"target_names\":[],\"size\":0,\"siblings\":[],\"versions\":[],\"description\":[\"Old text\"],\"readme\":[],\"examples\":[],\"license\":[\"MIT\"]}]}"
+expect match Catalog.from_json(old_text) {
+	Ok(d) => d.entries.map(|p| (p.key, p.meta.description, p.meta.tags, p.meta.license)) == [("a/b", Ok("Old text"), [], Ok("MIT"))]
+	Err(OtherSchema(_)) => Bool.True
+	Err(BadJson(_)) => Bool.False
+}

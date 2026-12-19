@@ -9,6 +9,8 @@ import pf.Request
 import pf.Response
 import lib.Catalog
 import lib.Facet
+import lib.Paths
+import records.About
 import records.Artifact
 import records.Closure
 import records.Index
@@ -66,6 +68,62 @@ Registry :: [].{
 			$after = next
 		}
 		Ok({ releases: $releases, repos: $repos })
+	}
+
+	## At most this many pages of `GET /v1/repos`.
+	about_pages : U64
+	about_pages = 20
+
+	## All pages of `GET /v1/repos?after=` (R-AP84): the description, tags and licence of each repository (R-MD1).
+	## `Err(Failed)` for 404, 5xx, no answer, bad JSON or too many pages: the catalogue then keeps its texts (S-61). Logs one line.
+	about! : Str => Try(List(About.Item), [Failed])
+	about! = |root| {
+		var $items = []
+		var $after = ""
+		var $left = Registry.about_pages
+		var $done = Bool.False
+		while !$done {
+			if $left == 0 {
+				Log.info!("about", { why: "more than ${Registry.about_pages.to_str()} pages" })
+				return Err(Failed)
+			}
+			$left = $left - 1
+			url = if ($after == "") "${root}/v1/repos" else "${root}/v1/repos?after=${Paths.encode($after)}"
+			body = match Registry.text!(url) {
+				Ok(b) => b
+				Err(Problem(why)) => {
+					Log.info!(
+						"about",
+						{
+							why
+						},
+					)
+					return Err(Failed)
+				}
+			}
+			page = match About.decode_page(body) {
+				Ok(pg) => pg
+				Err(BadJson(why)) => {
+					Log.info!("about", { why: "bad JSON: ${why}" })
+					return Err(Failed)
+				}
+			}
+			$items = $items.concat(page.repos)
+			match Catalog.about_after(page) {
+				Ok(next) => {
+					# The `after` must move forward (byte order, as the registry sorts): else the loop would not end.
+					if Artifact.compare(next, $after) != After {
+						Log.info!("about", { why: "after does not move: ${next}" })
+						return Err(Failed)
+					}
+					$after = next
+				}
+				Err(Done) => {
+					$done = Bool.True
+				}
+			}
+		}
+		Ok($items)
 	}
 
 	## The answers for these hashes. `gone` are the hashes with the answer 404: they are recorded with no facts (S-11).
@@ -129,7 +187,8 @@ Registry :: [].{
 		if ready.is_empty() {
 			return Err(Problem("the registry gave no releases"))
 		}
-		data = Catalog.build({ old, releases: ready, repos: pages.repos, fetched: got.rows })
+		built = Catalog.build({ old, releases: ready, repos: pages.repos, fetched: got.rows })
+		data = Catalog.apply_about(built, Registry.about!(root))
 		text = Catalog.to_json(data)
 		light = "${Registry.stamp_of(text)}\n${Catalog.to_json(Make.light(data))}"
 		changed = text != old_text

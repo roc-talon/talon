@@ -119,7 +119,7 @@ is_empty = |s| match s {
 			<div aria-busy={r.busy}>
 				{#if r.found.all == 0}
 					<div>
-						<p class="mt-4 max-w-prose text-lg text-muted">Search looks only at the names of packages and modules, because there are no descriptions yet. Try a shorter word, or one part of the name{#if r.found.hint.is_ok()}<span>, such as <a href={Search.to_url({ ..Search.default_query, q: r.found.hint ?? "" })} class="link">{r.found.hint ?? ""}</a></span>{/if}.</p>
+						<p class="mt-4 max-w-prose text-lg text-muted">Nothing matches. Search looks at names, tags, descriptions and module names. Try a shorter word, or one part of the name{#if r.found.hint.is_ok()}<span>, such as <a href={Search.to_url({ ..Search.default_query, q: r.found.hint ?? "" })} class="link">{r.found.hint ?? ""}</a></span>{/if}.</p>
 						<ul class="mt-8 grid gap-4 md:grid-cols-3">
 							<li class="bg-sheet"><a href="/search?kind=packages" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Browse packages</span><span class="text-muted">All of them, newest first</span></a></li>
 							<li class="bg-sheet"><a href="/search?kind=platforms" class="focus-ring flex h-full flex-col gap-1 p-6 hover:bg-hollow"><span class="font-title text-xl font-bold text-link">Browse platforms</span><span class="text-muted">All of them, newest first</span></a></li>
