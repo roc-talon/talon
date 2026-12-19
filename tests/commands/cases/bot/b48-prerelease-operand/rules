@@ -1,0 +1,1 @@
+R-MX18 R-EC2 (slice 270, Q720, B3): the operands 0.1.0 and 0.1.0_RC1. The second is a prerelease tag: exit 2 before any request (no token, no PUT), also for the good first operand. The text names the bad operand.

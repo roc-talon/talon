@@ -1,0 +1,1 @@
+tln: error[network]: the list of releases at api.github.com has no release tag (4 releases read). The bot went on with the other list, and the next run starts again.

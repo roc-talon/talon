@@ -1,0 +1,1 @@
+R-MX18 D-DONE (slice 270, Q720, B5, M5): the operand 0.1.0. PUT /v1/toolchains/0.1.0 answers 422 not-a-candidate. The bot skips the tag with the warning `warning: skipping 0.1.0: the registry refused the compiler (422). <body>`: no work list, no probe, no post. The audit read follows. Exit 0. The rule of 1 day is not in this slice.

@@ -90,11 +90,60 @@ expect {
 	Bot.audit_groups([pair(ha, tag, "any"), pair(hb, tag, "x64glibc"), pair(hc, n2, "any"), pair(hd, tag, "any")]) == [{ nightly: tag, hashes: [ha, hd] }, { nightly: n2, hashes: [hc] }] and Bot.audit_groups([pair(hb, tag, "x64glibc")]) == [] and Bot.audit_groups([]) == []
 }
 
-# R-MX18 item 2 (Q567): the tags of the GitHub list: the nightly tags only, oldest first.
+# R-MX18 item 2 (Q720, B1, B2): the newest nightly of the GitHub list (newest first): one tag, no `-safe` twin, no other tag. Slice 270: this replaces the test of `Bot.tags` (all nightlies, oldest first).
 expect {
-	item = |t| "{'tag_name':'${t}','draft':false}"
-	body = js("[${item("nightly-2026-10-29-aaaaaaa")},${item("latest")},${item("nightly-2026-10-28-bbbbbbb")},${item("nightly-2026-10-27-ccccccc")}]")
-	Bot.tags(body) == Ok(["nightly-2026-10-27-ccccccc", "nightly-2026-10-28-bbbbbbb", "nightly-2026-10-29-aaaaaaa"]) and Bot.tags("[]") == Ok([]) and Bot.tags(js("[{'tag_name':'latest'}]")) == Ok([]) and Bot.tags("{}").is_err() and Bot.tags("x").is_err()
+	item = |t| "{'tag_name':'${t}','draft':false,'prerelease':false}"
+	n1 = "nightly-2026-12-18-7727458"
+	n2 = "nightly-2026-12-17-47f9cd2"
+	live = js("[${item("${n1}-safe")},${item(n1)},${item("${n2}-safe")},${item(n2)}]")
+	other_first = js("[${item("latest")},${item(n2)},${item(n1)}]")
+	only_safe = js("[${item("${n1}-safe")},${item("${n2}-safe")}]")
+	Bot.newest_nightly(live) == Ok(n1) and Bot.newest_nightly(other_first) == Ok(n2) and Bot.newest_nightly(js("[${item(n1)}]")) == Ok(n1) and Bot.newest_nightly(only_safe) == Err(None) and Bot.newest_nightly("[]") == Err(None) and Bot.newest_nightly(js("[{'tag_name':'latest'}]")) == Err(None) and Bot.newest_nightly("{}").is_err() and Bot.newest_nightly("x").is_err()
+}
+
+# R-MX18 item 2 (Q720, B4): the newest stable release of the list of roc-lang/roc: `X.Y.Z`, not a draft, not a prerelease. The real tags of 2026-12-19 and the traps: a draft and a prerelease with an `X.Y.Z` tag, an RC, an alpha tag.
+expect {
+	item = |t, draft, pre| "{'tag_name':'${t}','draft':${draft},'prerelease':${pre}}"
+	live = js("[${item("0.1.0", "false", "false")},${item("0.1.0-RC2", "false", "true")},${item("0.1.0_RC1", "false", "true")},${item("alpha4-rolling", "false", "false")},${item("alpha3-rolling", "false", "false")},${item("0.0.0-alpha2-rolling", "false", "false")},${item("nightly", "false", "true")}]")
+	traps = js("[${item("0.1.2", "true", "false")},${item("0.1.1", "false", "true")},${item("0.1.0-RC2", "false", "false")},${item("alpha4-rolling", "false", "false")},${item("0.1.0", "false", "false")},${item("0.0.9", "false", "false")}]")
+	two = js("[${item("0.1.1", "false", "false")},${item("0.1.0", "false", "false")}]")
+	no_flags = js("[{'tag_name':'0.1.0'}]")
+	Bot.newest_release(live) == Ok("0.1.0") and Bot.newest_release(traps) == Ok("0.1.0") and Bot.newest_release(two) == Ok("0.1.1") and Bot.newest_release(no_flags) == Ok("0.1.0") and Bot.newest_release(js("[${item("alpha4-rolling", "false", "false")},${item("0.1.0-RC2", "false", "true")}]")) == Err(None) and Bot.newest_release("[]") == Err(None) and Bot.newest_release("{}").is_err() and Bot.newest_release("x").is_err()
+}
+
+# R-MX18 item 2 (Q720, B3): the operand forms. A nightly tag (the 2 forms of the month are read by `Nightlies.parts`) and a release tag `X.Y.Z` are good. A prerelease, a `-safe` tag, `v0.1.0` and other text are not.
+expect {
+	good = ["nightly-2026-12-18-7727458", "0.1.0", "0.1.1", "10.20.30"].all(|t| Bot.operand_ok(t))
+	bad = ["0.1.0-RC2", "0.1.0_RC1", "alpha4-rolling", "nightly-2026-12-18-7727458-safe", "v0.1.0", "0.1", "0.1.0.0", "1.2.x", "latest", "nightly", ""].all(|t| !Bot.operand_ok(t))
+	rel = ["0.1.0", "0.0.0", "12.0.3"].all(|t| Bot.is_release_tag(t)) and ["0.1.0-RC2", "0.1.0_RC1", "0.1.0-safe", "nightly-2026-12-18-7727458", "0.1", "0..1", "-1.0.0", "1.0.0 ", ""].all(|t| !Bot.is_release_tag(t))
+	good and bad and rel
+}
+
+# R-MX18 item 2 (Q720, Q567 changed): the URL of each list. One request, per_page=30 (the doc of `Bot.list_url` says why).
+expect {
+	Bot.list_url(Releases) == "https://api.github.com/repos/roc-lang/roc/releases?per_page=30" and Bot.list_url(Nightlies) == "https://api.github.com/repos/roc-lang/nightlies/releases?per_page=30"
+}
+
+# R-MX18 item 2, item 13 (Q720 changes Q596, Q582): a list that failed or has no wanted tag is exit 15 (kind network) at the END of the run: the texts name the list.
+expect {
+	got = |list, found| {
+		f = Bot.list_fail({ list, found })
+		(f.kind.name(), f.kind.code(), f.message)
+	}
+	tail = "The bot went on with the other list, and the next run starts again."
+	got(Releases, Failed("503")) == ("network", 15, "the list of releases at api.github.com did not answer (503). ${tail}") and got(Nightlies, Failed("no answer")) == ("network", 15, "the list of nightlies at api.github.com did not answer (no answer). ${tail}") and got(Releases, Empty(8)) == ("network", 15, "the list of releases at api.github.com has no release tag (8 releases read). ${tail}") and got(Nightlies, Empty(7)) == ("network", 15, "the list of nightlies at api.github.com has no nightly tag (7 releases read). ${tail}")
+}
+
+# R-MX18 item 1, R-MX17 (Q720, B7): the row of a probe on a release. The compiler id of the probe is the release tag, which is no nightly id: the row is good when it is equal to the tag. Another release is no fact.
+expect {
+	r = |t, compiler| row_text(Bot.row({ tag: t, hash: ha, stdout: unit_doc(ha, compiler, "pass") }))
+	r("0.1.0", "0.1.0") == "${ha} 0.1.0 any pass null" and r("0.1.0", "0.1.1") == "none" and r("0.1.0", tag) == "none" and r(tag, "0.1.0") == "none"
+}
+
+# R-MX13 (Q720, B7): the audit groups take a release tag as they take a nightly: one group for each tag text, in the order of the first pair. The probe job runs on the release.
+expect {
+	pair = |hash, nightly, target| { hash, nightly, target, pass_count: 1, fail_count: 1, crash_count: 0 }
+	Bot.audit_groups([pair(ha, "0.1.0", "any"), pair(hb, tag, "any"), pair(hc, "0.1.0", "any")]) == [{ nightly: "0.1.0", hashes: [ha, hc] }, { nightly: tag, hashes: [hb] }] and Bot.probe_job({ dir: "/t", tag: "0.1.0", hash: ha }) == ["env", "ROC_TOOLCHAIN=0.1.0", "tln", "probe", "--json", "--yes", "/t/${ha}.tar.zst"]
 }
 
 # R-MX18 item 7 (Q572): a work list with nothing to do: no `missing` and a sweep bound that is at least the log size.
@@ -141,11 +190,9 @@ expect {
 	n429 = got(Put(tag), Ok({ status: 429, body: problem("rate-limited", 429) }))
 	n502 = got(PostAudit(tag), Ok({ status: 502, body: problem("upstream", 502) }))
 	none = got(Put(tag), Err(NoAnswer("no answer in 20 s")))
-	list503 = got(List, Ok({ status: 503, body: "{}" }))
-	list_none = got(List, Err(NoAnswer("connection refused")))
-	all = [r401, r403, r422, r404, r400, r409, n503, n429, n502, none, list503, list_none]
+	all = [r401, r403, r422, r404, r400, r409, n503, n429, n502, none]
 	no_token = all.all(|(_, _, m)| !m.contains("Bearer") and !m.contains("jwt") and !m.contains("eyJ"))
-	r401 == ("rejected", 20, token_text("unauthenticated", "D")) and r403 == ("rejected", 20, token_text("forbidden", "D")) and r422 == ("rejected", 20, fault_text("put ${tag}", "not-a-candidate")) and r404 == ("rejected", 20, fault_text("post audit ${tag}", "not-found")) and r400 == ("rejected", 20, fault_text("post ${tag}", "bad-request")) and r409 == ("rejected", 20, fault_text("post ${tag}", "label-conflict")) and n503 == ("network", 15, gave_up("post ${tag}", "503")) and n429 == ("network", 15, gave_up("put ${tag}", "429")) and n502 == ("network", 15, gave_up("post audit ${tag}", "502")) and none == ("network", 15, gave_up("put ${tag}", "no answer")) and list503 == ("network", 15, "the list of nightlies at api.github.com did not answer (503). The bot stops, and the next run starts again.") and list_none == ("network", 15, "the list of nightlies at api.github.com did not answer (no answer). The bot stops, and the next run starts again.") and no_token
+	r401 == ("rejected", 20, token_text("unauthenticated", "D")) and r403 == ("rejected", 20, token_text("forbidden", "D")) and r422 == ("rejected", 20, fault_text("put ${tag}", "not-a-candidate")) and r404 == ("rejected", 20, fault_text("post audit ${tag}", "not-found")) and r400 == ("rejected", 20, fault_text("post ${tag}", "bad-request")) and r409 == ("rejected", 20, fault_text("post ${tag}", "label-conflict")) and n503 == ("network", 15, gave_up("post ${tag}", "503")) and n429 == ("network", 15, gave_up("put ${tag}", "429")) and n502 == ("network", 15, gave_up("post audit ${tag}", "502")) and none == ("network", 15, gave_up("put ${tag}", "no answer")) and no_token
 }
 
 # R-MX18 items 13, 14 (Q594): `Bot.failure` for the 3 read steps `get sweeps <tag>`, `get audit` and `get artifact <hash>`: no answer, 429, 5xx and busy after the retries are 15; a 4xx is 20. No text has a token.

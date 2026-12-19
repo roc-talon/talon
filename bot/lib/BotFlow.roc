@@ -15,18 +15,25 @@ import Bot
 ## The exit codes (R-MX18 item 8): 0 done, 1 a hash has no fact or a sweep stays open (reported at the end), 2 usage, 15 no answer, 20 refusal. 2, 15 and 20 stop at once.
 BotFlow :: [].{
 
-	## One run of the bot. The operands are the nightly tags to sweep (R-MX18 item 2). Then the hint audit (R-MX13).
+	## One run of the bot. The operands are the compiler tags to sweep (nightly tags or release tags) (R-MX18 item 2). Then the hint audit (R-MX13).
 	run! : Fx => I32
 	run! = |fx| match flow!(fx) {
 		Err(fail) => {
 			fx.err!("${fail.line()}\n")
 			fail.kind.code()
 		}
-		Ok(problems) => {
-			for problem in problems {
+		Ok(done) => {
+			for late in done.lists {
+				fx.err!("${late.line()}\n")
+			}
+			for problem in done.problems {
 				fx.err!("tln: error[internal]: ${problem}\n")
 			}
-			if (problems.is_empty()) 0 else 1
+			# A failed list (15) wins over a problem of the run (1).
+			match done.lists.first() {
+				Ok(late) => late.kind.code()
+				Err(_) => if (done.problems.is_empty()) 0 else 1
+			}
 		}
 	}
 }
@@ -56,7 +63,8 @@ Write : { step : [Put(Str), Post(Str), PostAudit(Str), List, GetSweeps(Str), Get
 
 State : { token : Str, retries : U64, tries : U64, renewed : Bool }
 
-flow! : Fx => Try(List(Str), Fail)
+# `lists` are the failures of the 2 GitHub lists: the run went on, and they are the exit at its end.
+flow! : Fx => Try({ problems : List(Str), lists : List(Fail) }, Fail)
 flow! = |fx| {
 	operands = fx.args!()
 	env = fx.env_all!()
@@ -71,7 +79,8 @@ flow! = |fx| {
 		Err(Unset) => Err(Off)
 	}
 	run = { origin, oidc, dir, stats }
-	tags = if (operands.is_empty()) listed!(fx)? else named(operands)?
+	chosen = if (operands.is_empty()) listed!(fx) else { tags: named(operands)?, lists: [] }
+	tags = chosen.tags
 	finished = sweeps!(fx, run, tags)
 	acc = match finished {
 		Ok(out) => out.acc
@@ -79,7 +88,7 @@ flow! = |fx| {
 	}
 	write_stats!(fx, run, acc)
 	match finished {
-		Ok(out) => Ok(out.problems)
+		Ok(out) => Ok({ problems: out.problems, lists: chosen.lists })
 		Err(stop) => Err(stop.fail)
 	}
 }
@@ -143,31 +152,56 @@ oidc_of = |env| {
 no_oidc : Str -> Fail
 no_oidc = |name| Fail.new(Usage, "the compat bot needs an OIDC token, and ${name} is not set. In a GitHub Actions job, set permissions: id-token: write.")
 
-# Step 2 (R-MX18 item 2): the operands must be nightly tags.
+# Step 2 (R-MX18 item 2): the operands must be nightly tags or release tags `X.Y.Z`.
 named : List(Str) -> Try(List(Str), Fail)
 named = |operands| {
 	for operand in operands {
-		if Nightlies.parts(operand).is_err() {
-			return Err(Fail.new(Usage, "'${operand}' is not a nightly tag. Use nightly-<date>-<sha>."))
+		if !Bot.operand_ok(operand) {
+			return Err(Fail.new(Usage, "'${operand}' is not a compiler tag. Use nightly-<date>-<sha> or a release tag X.Y.Z."))
 		}
 	}
 	Ok(operands)
 }
 
-# Step 2 (R-MX18 item 2): no operand, so the newest 7 nightly tags of GitHub, oldest first. One request, no retry.
-listed! : Fx => Try(List(Str), Fail)
+# Step 2 (R-MX18 item 2, Q720): no operand, so the newest stable release, then the newest nightly. One request for each list, no retry.
+# A list that fails or has no wanted tag does not stop the other: its failure comes back in `lists`, for the exit at the end.
+listed! : Fx => { tags : List(Str), lists : List(Fail) }
 listed! = |fx| {
-	reply = fx.http_get!({ url: "https://api.github.com/repos/roc-lang/nightlies/releases?per_page=7", headers: Net.headers({ token: Err(None), etag: Err(None) }) })
-	failed = |answer| Bot.failure({ origin: "", step: List, reply: answer })
+	releases = newest!(fx, Releases)
+	nightlies = newest!(fx, Nightlies)
+	var $tags = []
+	var $lists = []
+	for found in [releases, nightlies] {
+		match found {
+			Ok(tag) => {
+				$tags = $tags.append(tag)
+			}
+			Err(fail) => {
+				$lists = $lists.append(fail)
+			}
+		}
+	}
+	{ tags: $tags, lists: $lists }
+}
+
+# One list of GitHub: its newest wanted tag, or the failure of the list.
+newest! : Fx, [Releases, Nightlies] => Try(Str, Fail)
+newest! = |fx, list| {
+	reply = fx.http_get!({ url: Bot.list_url(list), headers: Net.headers({ token: Err(None), etag: Err(None) }) })
+	failed = |what| Bot.list_fail({ list, found: Failed(what) })
 	match reply {
-		Err(Timeout) => Err(failed(Err(NoAnswer("no answer in 20 s"))))
-		Err(Failed(why)) => Err(failed(Err(NoAnswer(why))))
+		Err(Timeout) => Err(failed("no answer"))
+		Err(Failed(_)) => Err(failed("no answer"))
 		Ok(answer) => {
-			if (answer.status != 200) return Err(failed(Ok({ status: answer.status, body: answer.body })))
-			match Bot.tags(answer.body) {
-				Err(BadJson(_)) => Err(failed(Ok({ status: answer.status, body: answer.body })))
-				Ok([]) => Err(Fail.new(Network, "the list of nightlies at api.github.com has no nightly tag (${count_text(releases_in(answer.body), "release")} read). The bot stops, and the next run starts again."))
-				Ok(list) => Ok(list)
+			if (answer.status != 200) return Err(failed(answer.status.to_str()))
+			picked = match list {
+				Releases => Bot.newest_release(answer.body)
+				Nightlies => Bot.newest_nightly(answer.body)
+			}
+			match picked {
+				Err(BadJson(_)) => Err(failed(answer.status.to_str()))
+				Err(None) => Err(Bot.list_fail({ list, found: Empty(releases_in(answer.body)) }))
+				Ok(tag) => Ok(tag)
 			}
 		}
 	}
@@ -179,7 +213,7 @@ sweep_tag! = |fx, run, tag, before| {
 	acc = { ..before, tags: before.tags + 1 }
 	put = write!(fx, run, { step: Put(tag), method: Put, url: Bot.url({ origin: run.origin, route: Put(tag) }), body: "", soft: Bool.True }).map_err(halt(acc))?
 	if put.status == 422 {
-		fx.err!("warning: skipping ${tag}: the registry refused the nightly (422). ${put.body}\n")
+		fx.err!("warning: skipping ${tag}: the registry refused the compiler (422). ${put.body.trim()}\n")
 		return Ok({ acc, problems: [] })
 	}
 	fx.out!("put ${tag}: ${if (put.status == 201) "new" else "known"}\n")

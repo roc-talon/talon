@@ -1,7 +1,7 @@
 # The compat bot (slice 223, Registry R-MX1, R-MX15, R-MX17, R-TP7; Design Q66). It is written here and is not run by a test.
 # It runs on one Linux runner, on `schedule` and `workflow_dispatch` only (R-TP7: the Worker checks `event_name`).
 # The Worker setting BOT_WORKFLOW_REF is `roc-talon/talon/.github/workflows/compat-bot.yml@refs/heads/<default branch>`: do not rename this file (R-MX15).
-# The GitHub list of nightlies is read with no token (Q567): the sweep step has no GitHub token variable. Only the install of the compiler has one (scripts/get-roc.sh).
+# With no operand the bot sweeps the newest stable release of roc-lang/roc, then the newest nightly of roc-lang/nightlies (Q720). A list that fails does not stop the other, and the run ends with exit 15. The 2 GitHub lists are read with no token: the sweep step has no GitHub token variable. Only the install of the compiler has one (scripts/get-roc.sh).
 # The job `bot` needs `id-token: write` for the OIDC token (R-TP2). Nothing else of that job writes (no `contents: write`).
 # Slice 229 (Design Q606): the job `bot` sets COMPAT_STATS_DIR, so the bot writes the stats files of the probes there, and it uploads them as the artifact `compat-stats`.
 # The job `stats` has `contents: write` and no OIDC token. It merges the artifact into stats/compat/ on the branch `compat-stats` (scripts/compat-stats-merge.sh) and pushes that branch. It writes nothing else.
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       tags:
-        description: 'Nightly tags to sweep, separated by spaces (Q567: empty, the bot reads the newest 7 nightlies)'
+        description: 'Compiler tags to sweep, separated by spaces: nightly tags or release tags X.Y.Z (Q720: empty, the bot sweeps the newest stable release and the newest nightly)'
         required: false
         default: ''
 

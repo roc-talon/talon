@@ -1,7 +1,5 @@
-put nightly-2026-10-27-ccccccc: known
-sweep nightly-2026-10-27-ccccccc: done
-put nightly-2026-10-28-bbbbbbb: known
-sweep nightly-2026-10-28-bbbbbbb: done
+put 0.1.0: known
+sweep 0.1.0: done
 put nightly-2026-10-29-aaaaaaa: known
 sweep nightly-2026-10-29-aaaaaaa: 0 of 3 members to probe
 posted nightly-2026-10-29-aaaaaaa: 0 rows, sweep up to 8

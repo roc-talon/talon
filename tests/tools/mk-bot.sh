@@ -202,9 +202,24 @@ problem() { echo "{\"type\":\"/errors/$1\",\"title\":\"T\",\"status\":$2,\"detai
 SWEEPT() { echo "{\"nightly\":\"$T\",\"target\":\"any\",\"upto_log_index\":$1}"; }
 GH="api.github.com/repos/roc-lang/nightlies"
 T1=nightly-2026-10-27-ccccccc; T2=nightly-2026-10-28-bbbbbbb
-GH_LINES="http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=7
+# Slice 270 (Q720): the 2 lists, one request each, per_page=30: first the releases of roc-lang/roc, then the nightlies of roc-lang/nightlies.
+GHR="api.github.com/repos/roc-lang/roc"
+GHR_LINES="http_get https://api.github.com/repos/roc-lang/roc/releases?per_page=30
 $UA"
-gh_item() { echo "{\"tag_name\":\"$1\",\"draft\":false,\"prerelease\":false}"; }
+GHN_LINES="http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=30
+$UA"
+# gh_list <host/path> <status> <body>: the answer of one GitHub list (a 200 has the 2 `require` lines).
+gh_list() {
+    local f=$C/fx/http/$1/releases%3Fper_page=30
+    mkdir -p "$C/fx/http/$1"
+    w "$f" "$3"
+    if [ "$2" = 200 ]; then printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/<tln-version>' 'require-none authorization' > "$f.meta"
+    else printf '%s\n' "status $2" 'header Content-Type: application/json' > "$f.meta"; fi
+}
+gh_item() { echo "{\"tag_name\":\"$1\",\"draft\":${2:-false},\"prerelease\":${3:-false}}"; }
+# join <item>...: a JSON array.
+join() { local IFS=,; echo "[$*]"; }
+TAILTXT="The bot went on with the other list, and the next run starts again."
 
 # --- b7: the first release of the artifact is withdrawn and it is the only one: no archive, no job, a warning, no row, so no sweep, no post. Exit 1.
 newcase b7-no-release 'R-MX18 R-MX4 R-AP2 R-MX17 R-MX1 (slice 223, Q566): 1 missing hash. GET /v1/artifacts/<hash> has one release and it is withdrawn: no curl job, no probe job (no spawn_all call), a warning, no row. With no row and no sweep there is no post and no token. The audit read follows. Exit 1.'
@@ -222,52 +237,54 @@ w "$C/expect/exit" 1
 printf '%s\n' "put $T: new" "sweep $T: 1 of 3 members to probe" "audit: 0 pairs" > "$C/expect/stdout"
 printf '%s\n' "warning: no fact for $HA on $T: the artifact has no release that is not withdrawn" "tln: error[internal]: 1 probe gave no fact, so there is no sweep for $T" > "$C/expect/stderr"
 
-# --- b8: no operand: the newest 7 releases of roc-lang/nightlies (GitHub, no token, one request): 3 nightly tags and `latest`. They go oldest first. The first 2 tags are done (bound 8 at least the log size 8, nothing missing): a token, a PUT and a read, no post. The third has nothing missing and no sweep row: the sweep alone.
-newcase b8-find-tags 'R-MX18 R-MX1 R-MX4 R-MX15 R-AP39 R-AP6 (slice 223, Q567, Q572): no operand. The GitHub list has latest and 3 nightly tags (newest first). Order of the work: oldest first. Tags 1 and 2 are done: PUT and one read each, line `sweep <tag>: done`. Tag 3: the sweep alone. A token for each write (4).'
+# --- b8 (slice 270, Q720): no operand: the newest stable release of roc-lang/roc and the newest nightly of roc-lang/nightlies, in this order, 2 tags. The release list has traps: a draft and a prerelease with an `X.Y.Z` tag, an alpha tag; the nightly list has `latest`, `-safe` twins and an older nightly. The release is done (PUT, one read); the nightly has the sweep alone.
+newcase b8-find-tags 'R-MX18 R-MX1 R-MX4 R-MX15 R-AP39 R-AP6 (slice 223, Q567, Q572, slice 270, Q720): no operand. 2 lists of GitHub, one request each: the releases (a draft 0.1.2, a prerelease 0.1.1, 0.1.0, alpha4-rolling) and the nightlies (latest, a -safe twin, the nightly, an older nightly). Only 2 tags: 0.1.0 first (done: PUT and one read), then the newest nightly (the sweep alone). A token for each write (3).'
 : > "$C/fx/args"
-token 1 jwt1; token 2 jwt2; token 3 jwt3; token 4 jwt4
-mkdir -p "$C/fx/http/$GH"
-f=$C/fx/http/$GH/releases%3Fper_page=7
-w "$f" "[$(gh_item $T),$(gh_item latest),$(gh_item $T2),$(gh_item $T1)]"
-printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/<tln-version>' 'require-none authorization' > "$f.meta"
-put_route_t $T1 200 jwt1; put_route_t $T2 200 jwt2; put_route_t $T 200 jwt3
-sweeps_route_t $T1 "$(work_body 8 3 "" "$(sweep_row $T1 8)")"
-sweeps_route_t $T2 "$(work_body 8 3 "" "$(sweep_row $T2 8)")"
+token 1 jwt1; token 2 jwt2; token 3 jwt3
+gh_list $GHR 200 "$(join "$(gh_item 0.1.2 true false)" "$(gh_item 0.1.1 false true)" "$(gh_item 0.1.0)" "$(gh_item alpha4-rolling)")"
+gh_list $GH 200 "$(join "$(gh_item latest)" "$(gh_item $T-safe)" "$(gh_item $T)" "$(gh_item $T2-safe)" "$(gh_item $T2)")"
+put_route_t 0.1.0 200 jwt1; put_route_t $T 200 jwt2
+sweeps_route_t 0.1.0 "$(work_body 8 3 "" "$(sweep_row 0.1.0 8)")"
 sweeps_route_t $T "$(sweep_body "")"
 audit_route '{"pairs":[]}'
-route compat.POST 200 '{"written":0}' 'require authorization: Bearer jwt4' "${WRITE_REQ[@]}"
+route compat.POST 200 '{"written":0}' 'require authorization: Bearer jwt3' "${WRITE_REQ[@]}"
 {
-    printf '%s\n' args env_all "$GH_LINES"
-    printf '%s\n' "$TOKEN_REQ"; putlines_t $T1 jwt1; get_sweeps_t $T1
-    printf '%s\n' "$TOKEN_REQ"; putlines_t $T2 jwt2; get_sweeps_t $T2
-    printf '%s\n' "$TOKEN_REQ"; putlines_t $T jwt3; get_sweeps_t $T
+    printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES"
+    printf '%s\n' "$TOKEN_REQ"; putlines_t 0.1.0 jwt1; get_sweeps_t 0.1.0
+    printf '%s\n' "$TOKEN_REQ"; putlines_t $T jwt2; get_sweeps_t $T
     printf '%s\n' "$TOKEN_REQ"
-    post_lines jwt4 "{\"rows\":[],\"sweep\":$(SWEEPT 8)}"
+    post_lines jwt3 "{\"rows\":[],\"sweep\":$(SWEEPT 8)}"
     printf '%s\n' "$GET_AUDIT"
 } > "$C/expect/calls.log"
 w "$C/expect/exit" 0
-printf '%s\n' "put $T1: known" "sweep $T1: done" "put $T2: known" "sweep $T2: done" "put $T: known" "sweep $T: 0 of 3 members to probe" "posted $T: 0 rows, sweep up to 8" "audit: 0 pairs" > "$C/expect/stdout"
+printf '%s\n' "put 0.1.0: known" "sweep 0.1.0: done" "put $T: known" "sweep $T: 0 of 3 members to probe" "posted $T: 0 rows, sweep up to 8" "audit: 0 pairs" > "$C/expect/stdout"
 : > "$C/expect/stderr"
 
-# --- b9: no operand and GitHub answers 503: exit 15, no other request. One request, no retry (reading, Q14).
-newcase b9-list-fails 'R-MX18 R-MX1 (slice 223, Q567, Q573): no operand. The GitHub list answers 503: exit 15, stop at once, no token, no registry request. Reading: the list read is one request (Q567 says one request), with no retry (Q14).'
+# --- b9 (slice 270, Q720 changes Q596/b9): the list of nightlies answers 503: the release is still swept (done, one token), then the audit, and the run ends with exit 15 and the line of the failed list.
+newcase b9-list-fails 'R-MX18 R-MX1 (slice 223, Q567, Q573, slice 270, Q720): no operand. The list of releases has 0.1.0 (done). The GitHub list of nightlies answers 503: one request, no retry. The release is swept first, then the audit; the run ends with exit 15 and the line of the failed list on stderr. No token for the list.'
 : > "$C/fx/args"
-mkdir -p "$C/fx/http/$GH"
-f=$C/fx/http/$GH/releases%3Fper_page=7
-w "$f" '{"message":"unavailable"}'
-printf '%s\n' 'status 503' 'header Content-Type: application/json' > "$f.meta"
-printf '%s\n' args env_all "$GH_LINES" > "$C/expect/calls.log"
+token 1 jwt1
+gh_list $GHR 200 "$(join "$(gh_item 0.1.0)")"
+gh_list $GH 503 '{"message":"unavailable"}'
+put_route_t 0.1.0 200 jwt1
+sweeps_route_t 0.1.0 "$(work_body 8 3 "" "$(sweep_row 0.1.0 8)")"
+audit_route '{"pairs":[]}'
+{
+    printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES"
+    printf '%s\n' "$TOKEN_REQ"; putlines_t 0.1.0 jwt1; get_sweeps_t 0.1.0
+    printf '%s\n' "$GET_AUDIT"
+} > "$C/expect/calls.log"
 w "$C/expect/exit" 15
-: > "$C/expect/stdout"
-w "$C/expect/stderr" 'tln: error[network]: the list of nightlies at api.github.com did not answer (503). The bot stops, and the next run starts again.'
+printf '%s\n' "put 0.1.0: known" "sweep 0.1.0: done" "audit: 0 pairs" > "$C/expect/stdout"
+w "$C/expect/stderr" "tln: error[network]: the list of nightlies at api.github.com did not answer (503). $TAILTXT"
 
-# --- b10: an operand that is not a nightly tag: exit 2, no request.
-newcase b10-bad-tag 'R-MX18 R-EC2 R-IK4 (slice 223, Q567, Q573): the operand latest is not a nightly tag: exit 2 and no request.'
+# --- b10 (slice 270, Q720): an operand that is no compiler tag: exit 2, no request. The text names both forms.
+newcase b10-bad-tag 'R-MX18 R-EC2 R-IK4 (slice 223, Q567, Q573, slice 270, Q720): the operand latest is not a compiler tag (a nightly tag or a release tag X.Y.Z): exit 2 and no request.'
 w "$C/fx/args" latest
 printf '%s\n' args env_all > "$C/expect/calls.log"
 w "$C/expect/exit" 2
 : > "$C/expect/stdout"
-w "$C/expect/stderr" "tln: error[usage]: 'latest' is not a nightly tag. Use nightly-<date>-<sha>."
+w "$C/expect/stderr" "tln: error[usage]: 'latest' is not a compiler tag. Use nightly-<date>-<sha> or a release tag X.Y.Z."
 
 # post_base <name> <rules>: the common part of b11, b12, b17: as b2 up to the first post.
 sweep_only_head() {
@@ -561,17 +578,162 @@ w "$C/expect/exit" 15
 printf '%s\n' "put $T: new" "sweep $T: 1 of 3 members to probe" > "$C/expect/stdout"
 w "$C/expect/stderr" "tln: error[network]: the registry http://127.0.0.1:9 did not take the get artifact $HA after 4 requests (503). $RETRY_TXT"
 
-# --- b27: no operand and the GitHub list answers 200 with 7 releases, none is a nightly tag: exit 15 with the line of item 14.
-newcase b27-list-no-nightly 'R-MX18 R-MX1 (slice 223, Q596): no operand. The GitHub list has 7 releases with the tags v1.0 to v1.6: no nightly tag, so exit 15 with the line `has no nightly tag (7 releases read)`, no other request.'
+# --- b27 (slice 270, Q720): the list of nightlies answers 200 with 7 releases, none is a nightly tag: the release is still swept; exit 15 at the end with the line `has no nightly tag (7 releases read)`.
+newcase b27-list-no-nightly 'R-MX18 R-MX1 (slice 223, Q596, slice 270, Q720): no operand. The list of releases has 0.1.0 (done). The list of nightlies has 7 releases with the tags v1.0 to v1.6: no nightly tag. The release is swept, then the audit; exit 15 with the line `has no nightly tag (7 releases read)`.'
 : > "$C/fx/args"
-mkdir -p "$C/fx/http/$GH"
-f=$C/fx/http/$GH/releases%3Fper_page=7
-w "$f" "[$(for i in 0 1 2 3 4 5 6; do gh_item "v1.$i"; done | paste -sd, -)]"
-printf '%s\n' 'status 200' 'header Content-Type: application/json' 'require user-agent: tln/<tln-version>' 'require-none authorization' > "$f.meta"
-printf '%s\n' args env_all "$GH_LINES" > "$C/expect/calls.log"
+token 1 jwt1
+gh_list $GHR 200 "$(join "$(gh_item 0.1.0)")"
+gh_list $GH 200 "[$(for i in 0 1 2 3 4 5 6; do gh_item "v1.$i"; done | paste -sd, -)]"
+put_route_t 0.1.0 200 jwt1
+sweeps_route_t 0.1.0 "$(work_body 8 3 "" "$(sweep_row 0.1.0 8)")"
+audit_route '{"pairs":[]}'
+{
+    printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES"
+    printf '%s\n' "$TOKEN_REQ"; putlines_t 0.1.0 jwt1; get_sweeps_t 0.1.0
+    printf '%s\n' "$GET_AUDIT"
+} > "$C/expect/calls.log"
 w "$C/expect/exit" 15
+printf '%s\n' "put 0.1.0: known" "sweep 0.1.0: done" "audit: 0 pairs" > "$C/expect/stdout"
+w "$C/expect/stderr" "tln: error[network]: the list of nightlies at api.github.com has no nightly tag (7 releases read). $TAILTXT"
+
+# ---------------------------------------------------------------- slice 270 (Design Q720, Registry R-MX1, R-MX18 item 2): the compilers of a run: the newest stable release and the newest nightly.
+# --- b40: the real lists of 2026-12-19, cut to `tag_name`, `draft`, `prerelease`. The nightly list has each nightly twice and the `-safe` twin first. 2 tags are swept: 0.1.0 and the newest plain nightly. Both are done.
+NEW=nightly-2026-12-18-7727458
+newcase b40-safe-tags 'R-MX18 R-MX1 R-MX4 R-AP39 R-AP6 (slice 270, Q720, B1, B4): no operand. The real release list of roc-lang/roc (8 entries: 0.1.0, 0.1.0-RC2, 0.1.0_RC1, alpha tags) and the real first page of roc-lang/nightlies (6 nights, each plain and -safe, the -safe twin first). 0.1.0 and nightly-2026-12-18-7727458 are swept: no -safe tag, no older nightly, no prerelease. Both are done: PUT and one read each. Before slice 270, 3 nightlies of 7 entries were swept.'
+: > "$C/fx/args"
+token 1 jwt1; token 2 jwt2
+gh_list $GHR 200 "$(join "$(gh_item 0.1.0)" "$(gh_item 0.1.0-RC2 false true)" "$(gh_item 0.1.0_RC1 false true)" "$(gh_item alpha4-rolling)" "$(gh_item alpha3-rolling)" "$(gh_item 0.0.0-alpha2-rolling)" "$(gh_item 0.0.0-alpha1)" "$(gh_item nightly false true)")"
+gh_list $GH 200 "$(join $(for n in nightly-2026-12-18-7727458 nightly-2026-12-17-47f9cd2 nightly-2026-12-16-0107675 nightly-2026-12-15-ab2d50c nightly-2026-12-14-4c927cf nightly-2026-12-13-baadc6a; do echo "$(gh_item $n-safe)" "$(gh_item $n)"; done | tr ' ' '\n'))"
+put_route_t 0.1.0 200 jwt1; put_route_t $NEW 200 jwt2
+sweeps_route_t 0.1.0 "$(work_body 8 3 "" "$(sweep_row 0.1.0 8)")"
+sweeps_route_t $NEW "$(work_body 8 3 "" "$(sweep_row $NEW 8)")"
+audit_route '{"pairs":[]}'
+{
+    printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES"
+    printf '%s\n' "$TOKEN_REQ"; putlines_t 0.1.0 jwt1; get_sweeps_t 0.1.0
+    printf '%s\n' "$TOKEN_REQ"; putlines_t $NEW jwt2; get_sweeps_t $NEW
+    printf '%s\n' "$GET_AUDIT"
+} > "$C/expect/calls.log"
+w "$C/expect/exit" 0
+printf '%s\n' "put 0.1.0: known" "sweep 0.1.0: done" "put $NEW: known" "sweep $NEW: done" "audit: 0 pairs" > "$C/expect/stdout"
+: > "$C/expect/stderr"
+
+# rel_probe_case <name> <rules> <args>: the sweep of 0.1.0 with one missing hash (HA), probed on 0.1.0 with the result `pass`: PUT 201, the work list, the artifact, the fetch, the probe, a new token, the post with the row and the sweep. The compiler id of the row is the tag 0.1.0.
+# After it: the case adds its own lines to calls.log (the file is open for append), and sets stdout, exit and the audit.
+rel_probe_case() {
+    newcase "$1" "$2"
+    w "$C/fx/args" "$3"
+    token 1 jwt1; token 2 jwt2
+    put_route_t 0.1.0 201 jwt1
+    sweeps_route_t 0.1.0 "$(sweep_body "\"$HA\"")"
+    artifact $HA
+    audit_route '{"pairs":[]}'
+    route compat.POST 201 '{"written":1}' 'require authorization: Bearer jwt2' "${WRITE_REQ[@]}"
+    printf '%s\n' "# the download, then one rule for each hash" > "$C/fx/jobs"
+    printf 'curl\t0\t-\t-\t-\n%s\t0\t%s\t-\t-\n' "$HA.tar.zst" "$(unit_doc $HA 0.1.0 pass)" >> "$C/fx/jobs"
+}
+REL_BODY="{\"rows\":[$(row $HA 0.1.0 pass)],\"sweep\":{\"nightly\":\"0.1.0\",\"target\":\"any\",\"upto_log_index\":8}}"
+REL_STDOUT=("put 0.1.0: new" "sweep 0.1.0: 1 of 3 members to probe" "probe $HA on 0.1.0: pass" "posted 0.1.0: 1 row, sweep up to 8")
+rel_calls() {
+    printf '%s\n' "$TOKEN_REQ"; putlines_t 0.1.0 jwt1; get_sweeps_t 0.1.0
+    get_artifact $HA
+    echo "spawn_all limit=4"; fetch_job $HA
+    echo "spawn_all limit=4"; probe_job 0.1.0 $HA
+    printf '%s\n' "$TOKEN_REQ"
+    post_lines jwt2 "$REL_BODY"
+}
+
+# --- b41: the operand 0.1.0 (a release tag): PUT, the work list, the sweep and the post, as for a nightly. The probe runs with ROC_TOOLCHAIN=0.1.0; the row and the sweep name 0.1.0. No list is read.
+rel_probe_case b41-release-operand 'R-MX18 R-MX1 R-MX4 R-MX15 R-MX17 R-AP6 R-AP39 (slice 270, Q720, B3): the operand 0.1.0 is a release tag. PUT /v1/toolchains/0.1.0 (201), the work list (1 missing of 3), the archive and the probe of the hash on ROC_TOOLCHAIN=0.1.0 (pass), a new token, POST /v1/compat with the row and the sweep, both with the tag 0.1.0. The audit read (no pair). No GitHub list.' 0.1.0
+{ printf '%s\n' args env_all; rel_calls; printf '%s\n' "$GET_AUDIT"; } > "$C/expect/calls.log"
+w "$C/expect/exit" 0
+{ printf '%s\n' "${REL_STDOUT[@]}" "audit: 0 pairs"; } > "$C/expect/stdout"
+: > "$C/expect/stderr"
+
+# --- b42: no operand, the release 0.1.0 has work: it is swept and posted first; the newest nightly (done) follows.
+rel_probe_case b42-release-in-list 'R-MX18 R-MX1 R-MX4 R-MX17 (slice 270, Q720, B4, B7): no operand. The release list has 0.1.0 and the nightly list has the nightly nightly-2026-10-29-aaaaaaa (done). 0.1.0 has 1 missing hash: the probe runs on ROC_TOOLCHAIN=0.1.0 and its row and sweep are posted BEFORE the PUT of the nightly. 3 requests of PUT, sweep read and post come in the order: release, nightly.' ""
+: > "$C/fx/args"
+token 3 jwt3
+gh_list $GHR 200 "$(join "$(gh_item 0.1.0)" "$(gh_item alpha4-rolling)")"
+gh_list $GH 200 "$(join "$(gh_item $T-safe)" "$(gh_item $T)")"
+put_route_t $T 200 jwt3
+sweeps_route_t $T "$(work_body 8 3 "" "$(sweep_row $T 8)")"
+{ printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES"; rel_calls; printf '%s\n' "$TOKEN_REQ"; putlines_t $T jwt3; get_sweeps_t $T; printf '%s\n' "$GET_AUDIT"; } > "$C/expect/calls.log"
+w "$C/expect/exit" 0
+{ printf '%s\n' "${REL_STDOUT[@]}" "put $T: known" "sweep $T: done" "audit: 0 pairs"; } > "$C/expect/stdout"
+: > "$C/expect/stderr"
+
+# --- b43: the PUT of a release answers 422 (the release is not complete): the skip of the nightlies: a warning on stderr, no work list, no post; exit 0. The next run takes it.
+newcase b43-release-422 'R-MX18 D-DONE (slice 270, Q720, B5, M5): the operand 0.1.0. PUT /v1/toolchains/0.1.0 answers 422 not-a-candidate. The bot skips the tag with the warning `warning: skipping 0.1.0: the registry refused the compiler (422). <body>`: no work list, no probe, no post. The audit read follows. Exit 0. The rule of 1 day is not in this slice.'
+w "$C/fx/args" 0.1.0
+token 1 jwt1
+route toolchains/0.1.0.PUT 422 "$(problem not-a-candidate 422)" 'require authorization: Bearer jwt1' 'require user-agent: tln/<tln-version>' 'require-none content-type'
+audit_route '{"pairs":[]}'
+{ printf '%s\n' args env_all "$TOKEN_REQ"; putlines_t 0.1.0 jwt1; printf '%s\n' "$GET_AUDIT"; } > "$C/expect/calls.log"
+w "$C/expect/exit" 0
+w "$C/expect/stdout" "audit: 0 pairs"
+w "$C/expect/stderr" "warning: skipping 0.1.0: the registry refused the compiler (422). $(problem not-a-candidate 422)"
+
+# --- b45: the list of releases answers 503: the nightly is still swept (done, one token), then the audit; exit 15 at the end with the line of the releases list.
+newcase b45-release-list-fails 'R-MX18 R-MX1 (slice 270, Q720, B4, M4): no operand. The GitHub list of releases answers 503: one request, no retry. The nightly of the second list (done) is still swept; the audit follows; exit 15 at the end with the line of the failed list. A failed list does not stop the other (it changes Q596/b9).'
+: > "$C/fx/args"
+token 1 jwt1
+gh_list $GHR 503 '{"message":"unavailable"}'
+gh_list $GH 200 "$(join "$(gh_item $T-safe)" "$(gh_item $T)")"
+put_route_t $T 200 jwt1
+sweeps_route_t $T "$(work_body 8 3 "" "$(sweep_row $T 8)")"
+audit_route '{"pairs":[]}'
+{ printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES" "$TOKEN_REQ"; putlines_t $T jwt1; get_sweeps_t $T; printf '%s\n' "$GET_AUDIT"; } > "$C/expect/calls.log"
+w "$C/expect/exit" 15
+printf '%s\n' "put $T: known" "sweep $T: done" "audit: 0 pairs" > "$C/expect/stdout"
+w "$C/expect/stderr" "tln: error[network]: the list of releases at api.github.com did not answer (503). $TAILTXT"
+
+# --- b47: the list of releases answers 200 and has no stable release (alpha tags, a prerelease, an `X.Y.Z` draft): the nightly is still swept; exit 15 at the end with `has no release tag (4 releases read)`.
+newcase b47-release-list-empty 'R-MX18 R-MX1 (slice 270, Q720, B4): no operand. The list of releases has 4 entries and none is a stable release: alpha4-rolling, 0.1.0-RC2 (prerelease), 0.1.1 (draft) and 0.1.0_RC1. The nightly (done) is swept; exit 15 at the end with the line `has no release tag (4 releases read)`.'
+: > "$C/fx/args"
+token 1 jwt1
+gh_list $GHR 200 "$(join "$(gh_item alpha4-rolling)" "$(gh_item 0.1.0-RC2 false true)" "$(gh_item 0.1.1 true false)" "$(gh_item 0.1.0_RC1 false true)")"
+gh_list $GH 200 "$(join "$(gh_item $T-safe)" "$(gh_item $T)")"
+put_route_t $T 200 jwt1
+sweeps_route_t $T "$(work_body 8 3 "" "$(sweep_row $T 8)")"
+audit_route '{"pairs":[]}'
+{ printf '%s\n' args env_all "$GHR_LINES" "$GHN_LINES" "$TOKEN_REQ"; putlines_t $T jwt1; get_sweeps_t $T; printf '%s\n' "$GET_AUDIT"; } > "$C/expect/calls.log"
+w "$C/expect/exit" 15
+printf '%s\n' "put $T: known" "sweep $T: done" "audit: 0 pairs" > "$C/expect/stdout"
+w "$C/expect/stderr" "tln: error[network]: the list of releases at api.github.com has no release tag (4 releases read). $TAILTXT"
+
+# --- b46: the audit has 1 unit pair on the release 0.1.0 (a pair of an old fact): the hash is probed with ROC_TOOLCHAIN=0.1.0, the row has the compiler 0.1.0, posted with no sweep. The sweep part is as b2.
+newcase b46-audit-release 'R-MX13 R-MX10 R-MX17 R-AP40 (slice 270, Q720, B7): the sweep part is as b2. The audit read has 1 unit pair of the compiler 0.1.0 (a release tag). The probe runs with ROC_TOOLCHAIN=0.1.0, the row has the compiler 0.1.0 and the bot does not crash; a new token and POST /v1/compat with the row and no sweep (201).'
+token 1 jwt1; token 2 jwt2; token 3 jwt3
+put_route 200
+sweeps_route "$(sweep_body "")"
+artifact $HC
+audit_route "{\"pairs\":[{\"crash_count\":0,\"fail_count\":1,\"hash\":\"$HC\",\"nightly\":\"0.1.0\",\"pass_count\":5,\"target\":\"any\"}]}"
+route compat.POST 200 '{"written":0}' 'require authorization: Bearer jwt2' "${WRITE_REQ[@]}"
+route compat.POST.2 201 '{"written":1}' 'require authorization: Bearer jwt3' "${WRITE_REQ[@]}"
+printf '%s\n' "# the download, then one rule for each hash" > "$C/fx/jobs"
+printf 'curl\t0\t-\t-\t-\n%s\t0\t%s\t-\t-\n' "$HC.tar.zst" "$(unit_doc $HC 0.1.0 pass)" >> "$C/fx/jobs"
+{
+    printf '%s\n' args env_all "$TOKEN_REQ" "$PUTLINES" "$GET_SWEEPS" "$TOKEN_REQ"
+    post_lines jwt2 "{\"rows\":[],\"sweep\":{\"nightly\":\"$T\",\"target\":\"any\",\"upto_log_index\":8}}"
+    printf '%s\n' "$GET_AUDIT"
+    get_artifact $HC
+    echo "spawn_all limit=4"; fetch_job $HC
+    echo "spawn_all limit=4"; probe_job 0.1.0 $HC
+    printf '%s\n' "$TOKEN_REQ"
+    post_lines jwt3 "{\"rows\":[$(row $HC 0.1.0 pass)]}"
+} > "$C/expect/calls.log"
+w "$C/expect/exit" 0
+printf '%s\n' "put $T: known" "sweep $T: 0 of 3 members to probe" "posted $T: 0 rows, sweep up to 8" "audit: 1 pair" "probe $HC on 0.1.0: pass" "posted audit 0.1.0: 1 row" > "$C/expect/stdout"
+: > "$C/expect/stderr"
+
+# --- b48: 2 operands, the second is a prerelease: exit 2 before any request, also for the first (good) operand.
+newcase b48-prerelease-operand 'R-MX18 R-EC2 (slice 270, Q720, B3): the operands 0.1.0 and 0.1.0_RC1. The second is a prerelease tag: exit 2 before any request (no token, no PUT), also for the good first operand. The text names the bad operand.'
+printf '%s\n' 0.1.0 0.1.0_RC1 > "$C/fx/args"
+printf '%s\n' args env_all > "$C/expect/calls.log"
+w "$C/expect/exit" 2
 : > "$C/expect/stdout"
-w "$C/expect/stderr" "tln: error[network]: the list of nightlies at api.github.com has no nightly tag (7 releases read). $RETRY_TXT"
+w "$C/expect/stderr" "tln: error[usage]: '0.1.0_RC1' is not a compiler tag. Use nightly-<date>-<sha> or a release tag X.Y.Z."
 
 # --- Slice 229 (Design Q606): the stats of the probes. The stats are on when COMPAT_STATS_DIR is set (a proposal): the cases b1 to b27 do not set it and are not changed. The stats dir is {w}/home/stats (the file tree
 # compare leaves out the dir `tmp`, so RUNNER_TEMP could not hold it). The time files are in RUNNER_TEMP: the fake job writes each one with `copy:` from fx/times/<hash> (no rule copy: no time file).

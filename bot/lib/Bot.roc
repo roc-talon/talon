@@ -2,6 +2,7 @@ import lib.Clock
 import lib.Fail
 import lib.JsonDoc
 import lib.Nightlies
+import lib.PinOrder
 import lib.Registry
 import records.Audit
 import records.Compat
@@ -185,7 +186,8 @@ Bot :: [].{
 				Ok(Text(c)) => c
 				_ => return Err("the output has no compiler")
 			}
-			if (!Nightlies.same_nightly(compiler, x.tag)) return Err("the output is for the compiler ${compiler}")
+			same = if (is_release_tag(x.tag)) compiler == x.tag else Nightlies.same_nightly(compiler, x.tag)
+			if (!same) return Err("the output is for the compiler ${compiler}")
 			match field(data, "outcome") {
 				Ok(Text(outcome)) if outcome == "pass" or outcome == "fail" or outcome == "hang" or outcome == "crash" => Ok({ hash: x.hash, nightly: x.tag, target: "any", result: outcome, error_digest: Err(None) })
 				_ => Err("the output has no outcome")
@@ -217,10 +219,47 @@ Bot :: [].{
 		},
 	)
 
-	## R-MX18 item 2 (Q567): the tags of a GitHub release list (`GET https://api.github.com/repos/roc-lang/nightlies/releases?per_page=7`, an array of objects with `tag_name`): the tags that read as a nightly (R-IK4), the others dropped,
-	## in the order of R-NS1, oldest first (the list is newest first). Not JSON, or not an array: `BadJson`. An empty result is `Ok([])` (the flow makes the exit 15 `no nightly in the list`).
-	tags : Str -> Try(List(Str), [BadJson(Str)])
-	tags = |text| match JsonDoc.parse(text) {
+	## Slice 270 (Q720, R-MX18 item 2): the URL of a GitHub list, no token, one request, `per_page=30` for both. Releases: `https://api.github.com/repos/roc-lang/roc/releases?per_page=30`;
+	## nightlies: `https://api.github.com/repos/roc-lang/nightlies/releases?per_page=30`. Why 30: `roc-lang/roc` has 8 releases in all (2026-12-19) and a prerelease can stand before the newest stable one; the nightlies list has each nightly twice (plain and `-safe`),
+	## so the newest plain tag is in the first 2 entries, and 30 leaves room for other tags and a changed order.
+	list_url : [Releases, Nightlies] -> Str
+	list_url = |which| match which {
+		Releases => "https://api.github.com/repos/roc-lang/roc/releases?per_page=30"
+		Nightlies => "https://api.github.com/repos/roc-lang/nightlies/releases?per_page=30"
+	}
+
+	## Slice 270 (Q720): is the text a release tag, `X.Y.Z` with 3 numbers of digits only (`0.1.0`)? A prerelease (`0.1.0-RC2`, `0.1.0_RC1`), `v0.1.0`, `0.1`, `1.2.3.4`, a `-safe` tag and the empty text are not.
+	is_release_tag : Str -> Bool
+	is_release_tag = |text| PinOrder.is_release(text) and !PinOrder.over_limit(text)
+
+	## Slice 270 (Q720, B3): an operand of the bot: a nightly tag (`Nightlies.parts` reads it, no `-safe`) or a release tag (`is_release_tag`).
+	operand_ok : Str -> Bool
+	operand_ok = |text| Nightlies.parts(text).is_ok() or is_release_tag(text)
+
+	## Slice 270 (Q720, B4): the newest stable release of a list of `roc-lang/roc` releases (an array of objects with `tag_name`, `draft`, `prerelease`; the list is newest first, R-NS1 for releases is the order of the list):
+	## the first object whose tag is `is_release_tag`, with `draft` and `prerelease` not true (a missing flag is false). Not JSON or not an array: `BadJson`. No such object: `Err(None)`.
+	newest_release : Str -> Try(Str, [BadJson(Str), None])
+	newest_release = |text| match JsonDoc.parse(text) {
+		Ok(Arr(items)) => {
+			flagged = |item, name| field(item, name) == Ok(Flag(Bool.True))
+			stable = items.keep_oks(
+				|item| match field(item, "tag_name") {
+					Ok(Text(name)) if is_release_tag(name) and !flagged(item, "draft") and !flagged(item, "prerelease") => Ok(name)
+					_ => Err(None)
+				},
+			)
+			match stable.first() {
+				Ok(name) => Ok(name)
+				Err(_) => Err(None)
+			}
+		}
+		_ => Err(BadJson("the list is not a JSON array"))
+	}
+
+	## Slice 270 (Q720, B1): the newest nightly of a list of `roc-lang/nightlies` releases (newest first): the first tag that reads as a nightly (R-IK4, `Nightlies.parts`). `-safe` twins and other tags are dropped.
+	## Not JSON or not an array: `BadJson`. No such tag: `Err(None)`.
+	newest_nightly : Str -> Try(Str, [BadJson(Str), None])
+	newest_nightly = |text| match JsonDoc.parse(text) {
 		Ok(Arr(items)) => {
 			names = items.keep_oks(
 				|item| match field(item, "tag_name") {
@@ -228,9 +267,41 @@ Bot :: [].{
 					_ => Err(None)
 				},
 			)
-			Ok(names.fold([], |acc, name| [name].concat(acc)))
+			match names.first() {
+				Ok(name) => Ok(name)
+				Err(_) => Err(None)
+			}
 		}
 		_ => Err(BadJson("the list is not a JSON array"))
+	}
+
+	## Slice 270 (Q720, B4; text is a proposal, R-OUT2): the failure of a list at the end of the run. The run swept the other list first (the exit is 15, kind `network`).
+	## `Failed(what)`: no answer, 429, 5xx or a body that does not decode (`what` is the status or `no answer`). `Empty(n)`: the answer is 200, `n` releases were read, and none is a wanted tag.
+	##
+	## | Case | Text |
+	## | --- | --- |
+	## | `Failed`, `Releases` | `the list of releases at api.github.com did not answer (<what>). The bot went on with the other list, and the next run starts again.` |
+	## | `Failed`, `Nightlies` | `the list of nightlies at api.github.com did not answer (<what>). The bot went on with the other list, and the next run starts again.` |
+	## | `Empty`, `Releases` | `the list of releases at api.github.com has no release tag (<n> releases read). The bot went on with the other list, and the next run starts again.` |
+	## | `Empty`, `Nightlies` | `the list of nightlies at api.github.com has no nightly tag (<n> releases read). The bot went on with the other list, and the next run starts again.` |
+	list_fail : { list : [Releases, Nightlies], found : [Failed(Str), Empty(U64)] } -> Fail
+	list_fail = |x| {
+		name = match x.list {
+			Releases => "releases"
+			Nightlies => "nightlies"
+		}
+		tail = "The bot went on with the other list, and the next run starts again."
+		text = match x.found {
+			Failed(what) => "the list of ${name} at api.github.com did not answer (${what}). ${tail}"
+			Empty(n) => {
+				want = match x.list {
+					Releases => "release"
+					Nightlies => "nightly"
+				}
+				"the list of ${name} at api.github.com has no ${want} tag (${n.to_str()} releases read). ${tail}"
+			}
+		}
+		Fail.new(Network, text)
 	}
 
 	## R-MX18 item 7 (Q572): a work list with nothing to do: no `missing` and a `sweep` row whose `upto_log_index` is at least `log_size`.

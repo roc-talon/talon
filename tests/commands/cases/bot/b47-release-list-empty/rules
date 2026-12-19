@@ -1,0 +1,1 @@
+R-MX18 R-MX1 (slice 270, Q720, B4): no operand. The list of releases has 4 entries and none is a stable release: alpha4-rolling, 0.1.0-RC2 (prerelease), 0.1.1 (draft) and 0.1.0_RC1. The nightly (done) is swept; exit 15 at the end with the line `has no release tag (4 releases read)`.

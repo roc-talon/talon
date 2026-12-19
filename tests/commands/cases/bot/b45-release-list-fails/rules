@@ -1,0 +1,1 @@
+R-MX18 R-MX1 (slice 270, Q720, B4, M4): no operand. The GitHub list of releases answers 503: one request, no retry. The nightly of the second list (done) is still swept; the audit follows; exit 15 at the end with the line of the failed list. A failed list does not stop the other (it changes Q596/b9).

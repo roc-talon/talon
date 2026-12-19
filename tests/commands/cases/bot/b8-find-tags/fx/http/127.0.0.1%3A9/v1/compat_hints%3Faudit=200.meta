@@ -1,7 +1,6 @@
 status 200
 header Content-Type: application/json
-header Cache-Control: max-age=300
-header ETag: "h1"
+header Cache-Control: no-store
 require user-agent: tln/<tln-version>
 require cache-control: no-cache
 require-none authorization

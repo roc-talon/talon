@@ -1,6 +1,6 @@
 # 270 The compat bot: nightlies past `-safe`, releases, smoke
 
-Phase: P2. Status: scope, 2026-12-02. No tests, no code. Evidence: `research/roc-0.1.0/AUDIT.md` section 4 and F22, `RELEASE.md` section 8. Labels (NOW, RQn, ID): `269a-release-lines-and-ids.md`. Needs the Worker of slices 267 and 268 for B3 to B6.
+Phase: P2. Status: scope, 2026-12-02. 2026-12-19: Q720 narrows it (B1 to B6, parts of B7 and B8): tests approved and GREEN (L0 `BotTest`, L2 `bot/b8`, `b9`, `b10`, `b27`, `b40` to `b48`). Done: B1 to B4, B5 (the skip on 422), B7, and the text part of B8 (the run sweeps the newest stable release, then the newest nightly; a failed list does not stop the other, exit 15 at the end). Open: B6 (the hash check of the install against the PUT answer) and the 1-day rule of B5. `Bot.tags` is removed; the `List` step of `Bot.failure` stays (the test types use it). Evidence: `research/roc-0.1.0/AUDIT.md` section 4 and F22, `RELEASE.md` section 8. Labels (NOW, RQn, ID): `269a-release-lines-and-ids.md`. Needs the Worker of slices 267 and 268 for B3 to B6.
 
 ## 1. Rules
 

@@ -1,0 +1,1 @@
+R-MX13 R-MX10 R-MX17 R-AP40 (slice 270, Q720, B7): the sweep part is as b2. The audit read has 1 unit pair of the compiler 0.1.0 (a release tag). The probe runs with ROC_TOOLCHAIN=0.1.0, the row has the compiler 0.1.0 and the bot does not crash; a new token and POST /v1/compat with the row and no sweep (201).

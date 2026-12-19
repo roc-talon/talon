@@ -1,1 +1,1 @@
-R-MX18 R-MX1 (slice 223, Q596): no operand. The GitHub list has 7 releases with the tags v1.0 to v1.6: no nightly tag, so exit 15 with the line `has no nightly tag (7 releases read)`, no other request.
+R-MX18 R-MX1 (slice 223, Q596, slice 270, Q720): no operand. The list of releases has 0.1.0 (done). The list of nightlies has 7 releases with the tags v1.0 to v1.6: no nightly tag. The release is swept, then the audit; exit 15 with the line `has no nightly tag (7 releases read)`.

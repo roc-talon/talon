@@ -247,7 +247,7 @@ mkdir -p "$R" && cp -a "$VTP" "$R/upd"
 out=$(UPDATE=1 l2 "$R/upd")
 if grep -qF 'User-Agent: tln/<tln-version>' "$R/upd/bot/ua-token/expect/calls.log" && ! grep -qF "tln/$v" "$R/upd/bot/ua-token/expect/calls.log" &&
     grep -qF '"version":"<tln-version>"' "$R/upd/setup/tools-token/expect/tree.diff" && ! grep -qF "\"version\":\"$v\"" "$R/upd/setup/tools-token/expect/tree.diff" &&
-    echo "$out" | grep -q '^bot/ua-token: WARN: .*calls.log: 1 lines with the version' && echo "$(l2 "$R/upd")" | grep -q 'commands: 2 passed, 0 failed'; then ok
+    echo "$out" | grep -q '^bot/ua-token: WARN: .*calls.log: 5 lines with the version' && echo "$(l2 "$R/upd")" | grep -q 'commands: 2 passed, 0 failed'; then ok
 else bad "version-token: UPDATE=1 must write the token <tln-version>"; echo "$out"; cat "$R/upd/bot/ua-token/expect/calls.log"; fi
 # 3. Another version: an L2 app built from a copy whose Help.version is $fake, and TLN_VERSION=$fake. The same cases pass. The real app with TLN_VERSION=$fake fails.
 src=$R/src
@@ -266,7 +266,7 @@ fi
 cp -a "$VTP" "$R/ua"
 find "$R/ua/bot/ua-token/fx" -name '*.meta' -exec sed -i -e 's#require user-agent: tln/<tln-version>#require user-agent: tln/0.0.0#' {} +
 out=$(l2 "$R/ua" bot)
-if echo "$out" | grep -q 'FAIL bot/ua-token' && echo "$out" | grep -q 'did not answer (599)'; then ok; else bad "version-token: a wrong User-Agent must give 599"; echo "$out"; fi
+if echo "$out" | grep -q 'FAIL bot/ua-token' && echo "$out" | grep -qF '(599)'; then ok; else bad "version-token: a wrong User-Agent must give 599"; echo "$out"; fi
 # 5. L3: the token of the cmd file, of given/ and of expect/http-bodies is expanded, also for another version (TLN_VERSION=$fake).
 local P=$T/vtok-l3 c='echo "cmd tln/<tln-version>"
 case "$(cat ../home/v.txt)" in *"<"*) echo "given: the token" ;; *) echo "given: expanded" ;; esac

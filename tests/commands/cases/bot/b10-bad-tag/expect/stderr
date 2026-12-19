@@ -1,1 +1,1 @@
-tln: error[usage]: 'latest' is not a nightly tag. Use nightly-<date>-<sha>.
+tln: error[usage]: 'latest' is not a compiler tag. Use nightly-<date>-<sha> or a release tag X.Y.Z.

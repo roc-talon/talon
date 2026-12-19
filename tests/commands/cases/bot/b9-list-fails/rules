@@ -1,1 +1,1 @@
-R-MX18 R-MX1 (slice 223, Q567, Q573): no operand. The GitHub list answers 503: exit 15, stop at once, no token, no registry request. Reading: the list read is one request (Q567 says one request), with no retry (Q14).
+R-MX18 R-MX1 (slice 223, Q567, Q573, slice 270, Q720): no operand. The list of releases has 0.1.0 (done). The GitHub list of nightlies answers 503: one request, no retry. The release is swept first, then the audit; the run ends with exit 15 and the line of the failed list on stderr. No token for the list.
