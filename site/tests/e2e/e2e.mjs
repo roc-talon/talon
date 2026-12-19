@@ -132,6 +132,22 @@ const tests = {
     clean('typing', p);
     await p.close();
   },
+  async module_text() {
+    const p = await chrome.page();
+    const exposes = "[...document.querySelectorAll('li')].filter((li) => li.innerText.includes('Exposes ')).length";
+    await p.open('/search?q=sqlite');
+    ok('sqlite: a card says it exposes Sqlite', await p.until("[...document.querySelectorAll('#results > li')].some((li) => li.innerText.includes('Exposes Sqlite'))"), `${await p.ev(cards)} cards`);
+    await p.open('/search?q=sql');
+    ok('sql: a card of roc-ray says what else it exposes', await p.until("[...document.querySelectorAll('#results > li')].some((li) => li.querySelector('a').getAttribute('href').includes('/roc-ray') && /Exposes Sqlite and \\d+ more\\./.test(li.innerText))"), `${await p.ev(cards)} cards`);
+    await p.open('/');
+    ok('home: the cards have no module text', await p.until("document.querySelector('#recent li')") && (await p.ev(exposes)) === 0);
+    await p.open('/search');
+    ok('an empty query: the cards have no module text', await p.until(`${cards} > 0`) && (await p.ev(exposes)) === 0);
+    await p.open('/packages/roc-lang/basic-cli');
+    ok('the package page has no text that starts with Exposes', await p.until("document.querySelector('#versions')") && (await p.ev("[...document.querySelectorAll('main *')].some((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().startsWith('Exposes ')))")) === false);
+    clean('module_text', p);
+    await p.close();
+  },
   async stale() {
     const p = await chrome.page();
     await route(p, (u) => u.includes('q=slow') ? { ms: 900 } : u.includes('q=quick') ? { ms: 50 } : {});

@@ -12,10 +12,7 @@ note = |c| match c.description {
 }
 
 mods : Api.Card -> Str
-mods = |c| match c.description {
-	Ok(_) => ""
-	Err(_) => c.module_text ?? ""
-}
+mods = |c| c.module_text ?? ""
 
 last : Api.Card -> Str
 last = |c| if (c.shown == "") c.repo else "${c.repo}/${c.shown}"

@@ -17,6 +17,8 @@ Api :: [].{
 		date : Str,
 		age : Str,
 		description : Try(Str, [Missing]),
+
+		## S-58: only in a search result (`Make.found`), when a module matched the query.
 		module_text : Try(Str, [Missing]),
 	}
 

@@ -32,7 +32,7 @@ Head :: [].{
 		c = p.card
 		what = match c.description {
 			Ok(d) => d
-			Err(_) => "${c.fact} for the Roc language. ${c.module_text ?? ""}".trim()
+			Err(_) => "${c.fact} for the Roc language."
 		}
 		"${c.name} ${c.version}. ${what}"
 	}
@@ -89,3 +89,12 @@ expect Head.matches(Ok("W/\"a\", W/\"b\""), "W/\"b\"")
 expect !Head.matches(Err(NotFound), "x")
 expect Head.robots({ site: "https://x", index: Bool.False }).contains("Disallow: /\n")
 expect !Head.tags("https://x", { title: "\"><b>", description: "<i>", path: "/?q=\"", index: Bool.True }).contains("<b>")
+
+# S-58: the description of a page has no module text: `<name> <version>. <fact> for the Roc language.` A card with a `module_text` (a search result) does not change it.
+expect {
+	card : Api.Card
+	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: Package, fact: "Package, 2 modules", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A and 1 more.") }
+	pkg : Api.Pkg
+	pkg = { card, gone: Bool.False, moved: Err(Missing), install: Err(Missing), header_line: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing), downloads: Err(Missing), repo_url: "", hash: "", size: "", runs_on: [], module_names: [], deps: [], users: [], siblings: [], versions: [], compat: NoAnswer }
+	Head.pkg_text(pkg) == "a/b 1.0.0. Package, 2 modules for the Roc language."
+}

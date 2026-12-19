@@ -1742,6 +1742,42 @@ Why the check uses module names and not symbols. A Roc package header lists its 
 | R-PU29 | `tln add <owner>/<repo>` of a name with a successor does not follow it. When the old name has a candidate, Talon adds it and prints the note of R-PU28. When it has none (state `missing`, or each release withdrawn), Talon stops with exit code 2, and the message names the successor. A short name gives the successor already (R-AP33). Details (Design Q634, CLI slice 254, built in P2): (1) The message names the `successor` member of the item (the first link), with no extra read: `tln: error[usage]: someone/roc-json has no release that Talon can use: each release is yanked or withdrawn. Its successor is acme/roc-json. Run: tln add acme/roc-json`. (2) With a selector (the text of `Add.no_release`, Design Q430), the same sentence ` Its successor is acme/roc-json. Run: tln add acme/roc-json` is added when the item has a successor. (3) With `--offline`, the stop names the successor from the kept copy (CLI R-IX6); the R-PU28 note is not printed. (4) `tln install <names>` behaves as `tln add`. |
 | R-PU30 | When the `repos` row of a header entry had a `transfer` or `recreate` event (R-TP13) after the release of the header value, `tln update` and `tln outdated` print one note: `json: the repository was made again by the same owner on <date>`, or `transferred to <owner> on <date>`. Reason: a person can see an owner change before an update takes a new release (Design 8, R-SE14). The registry part (Design Q626): each `repos` item (R-AP32) has the optional member `owner_changed`: `null`, or `{"action": "transfer" | "recreate", "at": <ms>}` of the last such event of the repo. Details (Design Q634, CLI slice 254, built in P2): (1) The client compares `at` with `published_at` of the release of the header value (R-AP50), and prints the note only when `at` is greater (the same ms is not after). (2) When the header value is not in the answer (an unknown release), the note is printed. (3) `<owner>` is the owner part of the `successor` of the item; with no successor the text is `transferred to another GitHub account on <date>`. `<date>` is `YYYY-MM-DD` of `at` in UTC. (4) The note is `warning: <alias>: <text>` on stderr, kept with `--quiet` (CLI R-FL4); it comes after the CLI R-AU7 and R-AU14 lines of the run. (5) `tln update` and `tln upgrade` (all forms) and `tln outdated` print it. (6) There is no note with `--offline`. (7) The header value is the value before the command. (8) One note for each (alias, name) pair, once in a run, sorted by alias (bytes). (9) The note is printed only after `update` or `upgrade` succeeds; there is no note after a failure. (The CLI R-AU7 and R-AU14 lines still print before a later failure.) (10) Only the row of the name of the header entry is checked, not the rows of a successor chain. `--json`: `data.owner_changes[]`, `{alias, name, action, at, owner, text}` (`owner` `null` for a recreate and for a transfer with no successor), the last member of `data` before `index_notes`, left out when empty; its texts are not in `data.notes`. The texts are proposals (CLI 3, R-OUT2; docs/slices/254-add-moved-owner-note.md T1 to T9). |
 
+### 7.4 Package metadata (Design Q721, not built yet)
+
+The metadata is for people: the website, search, and later `tln`. The resolver never reads it, and it is not in a log leaf.
+
+| # | Rule |
+| --- | --- |
+| R-MD1 | Each field has its own source: the first of these that has a valid value. (1) `package.toml` in the release archive. (2) The GitHub repository: `description`, `topics` (as `tags`) and `license.spdx_id` (not `NOASSERTION`). `icon` and `docs` have no GitHub source. A field with no value is absent in the API, and the website shows its stub. |
+| R-MD2 | `package.toml` is the member with that exact path at the archive root, next to `main.roc`. The author names it, and the icon, in the `roc bundle` command. The name is not bound to Talon: each Roc tool can read it. `talon.toml` is not used: it holds the intent of a project (Design 4.3). |
+| R-MD3 | The hash of the package covers the file. So the metadata of a release never changes, and a new text needs a new release. Each package of a repository with 2 or more packages (CLI R-DI4) has its own file. |
+| R-MD4 | The page of a package and the search use the newest release that is not yanked, not withdrawn and not a prerelease. |
+| R-MD5 | A fault in the metadata never refuses a release. A file that is not valid TOML or not UTF-8, or that is over 16 KiB, counts as absent. A bad value makes that one field absent (a bad tag: that one tag). An unknown key is ignored. `tln publish` warns for each of these and goes on. |
+
+| Key | Form | Limits (first guesses) |
+| --- | --- | --- |
+| `description` | One line of plain text: no markup, no control character (as R-YK6) | 1 to 200 code points. A longer GitHub description is cut, with `…` |
+| `tags` | A list of text, free-form. `[a-z0-9]` and `-`, not first or last | 8 tags of at most 30 bytes. A GitHub topic has the same form. `roc`, `roc-lang`, `package`, `library` and `platform` are dropped: they say nothing here. Duplicates are dropped |
+| `icon` | A path in the archive, under the rules of R-PU38 row 6 | R-MD6 |
+| `license` | An SPDX expression, shown as text | 100 bytes |
+| `docs` | An `https://` URL | 500 bytes |
+
+R-MD6: Icons.
+
+| # | Rule |
+| --- | --- |
+| 1 | The formats are PNG, JPEG, WebP and SVG. The first bytes give the format, not the file name: the signature for the first 3, and a UTF-8 text whose root element is `svg` for SVG. Another format: no icon. |
+| 2 | At most 64 KiB. A PNG, JPEG or WebP is square, 64 to 512 px. An SVG has a square `viewBox` (first guesses). |
+| 3 | The Worker puts the bytes in R2 under their hash and never changes them. The website shows our copy, so a page sends no request to another host. |
+| 4 | An SVG can hold scripts and links to other hosts. So a page shows an icon only with `<img>`, never inline: a browser then runs no script and loads no other file. The icon route sends `content-type` of rule 1, `x-content-type-options: nosniff` and `content-security-policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`. So an icon that is opened as a page also runs nothing. |
+| 5 | A package with no icon shows the mark that the website draws from its name. |
+
+R-MD7: The reads. The archive read of R-PU38 also keeps `package.toml`, and the members with an icon extension at most 64 KiB each and 1 MiB together, until `package.toml` names one (the order of the members is not fixed). The GitHub fields are in the answer of the reads of R-PU31 (`GET /repos/{owner}/{repo}`, `GET /repositories/{repository_id}`), so they need no more requests. A 304 changes nothing. The migration sets each `repo_checks.repo_etag` to NULL one time, so that the next pass reads each repository in full. A publish with a token does not make this read: its GitHub fields come with the next reconcile.
+
+R-MD8: Search on the website, best first: name, tag (the whole tag), description (a word has the text inside), exposed module (the name starts with the word). A result that has modules that match names them first, then counts the rest: `Exposes Sqlite, SqlMigration and 20 more.` No other place lists a few of the modules: the package page lists all of them. `GET /v1/packages?q=` (R-SN5) does not change.
+
+README and examples are not designed yet.
+
 ## 8. Worker host: JSPI
 
 JSPI (JavaScript Promise Integration) lets a synchronous wasm import wait for a JS promise. So Roc code calls `fetch!` as a normal effect, and the Roc compiler needs no async support. The host is in Zig.

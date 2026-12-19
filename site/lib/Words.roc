@@ -10,7 +10,7 @@ import Catalog
 ## | S-53 | `target_name`: the table of the 15 target names found in prod (2026-12-19), as in `research/site-design/gen.mjs` (`TARGETS`). `target_system` is the system of a target. |
 ## | S-54 | A target name that is not in the table is shown as it is, and has no system (`Err(NoSystem)`). |
 ## | S-57 | `systems`: the systems of a list of targets, each once, in the order macOS, Linux, Windows, OpenBSD, WebAssembly. A target with no system is left out. |
-## | S-58 | `exposes_text` (card): `Exposes A, B, C and D.` for up to 4 modules: 1 `A`, 2 `A and B`, 3 `A, B and C`, 4 `A, B, C and D`. More than 4: the first 4 and ` and N more`: `Exposes A, B, C, D and 6 more.` No module: `Err(None)`. |
+## | S-58 | `exposes_text` (card of a search result): `hits` are the modules that matched the query, `total` is the count of all exposed modules. It names the first 4 hits at most, then counts all other modules: rest = `total` - named. Rest 0: `Exposes A, B and C.` (1 `A`, 2 `A and B`, 3 `A, B and C`, 4 `A, B, C and D`). Rest above 0: `Exposes Sqlite, SqlMigration and 20 more.`; 1 hit: `Exposes Sqlite and 32 more.`; 6 hits of 10: `Exposes A, B, C, D and 6 more.` No hit: `Err(None)`, also when `total` is above 0. |
 ## | S-59 | `kind_fact` (card): Package `Package, 10 modules` (`1 module`, `0 modules`); Platform `Platform for macOS, Linux and Windows` (systems as S-57; none: `Platform`); App `Tool`; Unknown `Unknown`. |
 ## | S-55 | `install_command` of a name (`owner/repo` or `owner/repo/<shown>`, as shown): a package `tln add <name>`, a platform `tln add --platform <name>` (CLI R-AD29, R-AD33: `tln add` of a platform is an error; a prefixed platform is `tln add --platform owner/repo/<shown>`, read as a full name, Design Q664: question Q4), a tool `tln tool install <name>`. `Unknown` kind: `Err(UnknownKind)`. |
 ## | S-56 | `kind_label`: `Tool` for App, `Package`, `Platform`, `Unknown`. |
@@ -120,12 +120,13 @@ Words :: [].{
 	}
 
 	## S-58.
-	exposes_text : List(Str) -> Try(Str, [None])
-	exposes_text = |modules| {
-		n = modules.len()
-		if (n == 0) Err(None)
-		else if (n <= 4) Ok("Exposes ${Words.list_text(modules)}.")
-		else Ok("Exposes ${Str.join_with(modules.take_first(4), ", ")} and ${(n - 4).to_str()} more.")
+	exposes_text : { hits : List(Str), total : U64 } -> Try(Str, [None])
+	exposes_text = |a| {
+		named = a.hits.take_first(4)
+		rest = if (a.total > named.len()) a.total - named.len() else 0
+		if (named.is_empty()) Err(None)
+		else if (rest == 0) Ok("Exposes ${Words.list_text(named)}.")
+		else Ok("Exposes ${Words.list_text(named.append("${rest.to_str()} more"))}.")
 	}
 
 	## S-59.

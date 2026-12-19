@@ -92,13 +92,25 @@ expect Words.systems(["wasm32", "x64openbsd", "riscv64gc"]) == ["OpenBSD", "WebA
 expect Words.systems([]) == []
 
 # S-58: the card text of the modules.
-expect Words.exposes_text([]) == Err(None)
-expect Words.exposes_text(["A"]) == Ok("Exposes A.")
-expect Words.exposes_text(["A", "B"]) == Ok("Exposes A and B.")
-expect Words.exposes_text(["A", "B", "C"]) == Ok("Exposes A, B and C.")
-expect Words.exposes_text(["A", "B", "C", "D"]) == Ok("Exposes A, B, C and D.")
-expect Words.exposes_text(["A", "B", "C", "D", "E"]) == Ok("Exposes A, B, C, D and 1 more.")
-expect Words.exposes_text(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]) == Ok("Exposes A, B, C, D and 6 more.")
+expect Words.exposes_text({ hits: [], total: 0 }) == Err(None)
+# S-58: no hit gives `Err(None)`, also when the package has modules.
+expect Words.exposes_text({ hits: [], total: 5 }) == Err(None)
+
+# S-58: all modules are hits (rest 0): the list, `and` before the last.
+expect Words.exposes_text({ hits: ["A"], total: 1 }) == Ok("Exposes A.")
+expect Words.exposes_text({ hits: ["A", "B"], total: 2 }) == Ok("Exposes A and B.")
+expect Words.exposes_text({ hits: ["A", "B", "C"], total: 3 }) == Ok("Exposes A, B and C.")
+expect Words.exposes_text({ hits: ["A", "B", "C", "D"], total: 4 }) == Ok("Exposes A, B, C and D.")
+
+# S-58: rest above 0: the hits, then ` and N more` (N = total - named).
+expect Words.exposes_text({ hits: ["Sqlite", "SqlMigration"], total: 22 }) == Ok("Exposes Sqlite, SqlMigration and 20 more.")
+expect Words.exposes_text({ hits: ["Sqlite"], total: 33 }) == Ok("Exposes Sqlite and 32 more.")
+expect Words.exposes_text({ hits: ["A"], total: 2 }) == Ok("Exposes A and 1 more.")
+
+# S-58: more than 4 hits: the first 4 are named, the other hits count in the rest.
+expect Words.exposes_text({ hits: ["A", "B", "C", "D", "E", "F"], total: 10 }) == Ok("Exposes A, B, C, D and 6 more.")
+expect Words.exposes_text({ hits: ["A", "B", "C", "D", "E"], total: 5 }) == Ok("Exposes A, B, C, D and 1 more.")
+expect Words.exposes_text({ hits: ["A", "B", "C", "D"], total: 5 }) == Ok("Exposes A, B, C, D and 1 more.")
 
 # S-59: the fact line of a card.
 expect Words.kind_fact({ kind: Package, modules: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"], target_names: [] }) == "Package, 10 modules"

@@ -34,7 +34,7 @@ Make :: [].{
 		date: Words.date(p.published_at),
 		age: Words.age({ now, then: p.published_at }),
 		description: p.meta.description,
-		module_text: Make.to_missing(Words.exposes_text(p.modules)),
+		module_text: Err(Missing),
 	}
 
 	## The home page: the counts, and the 6 newest packages with at most one of each repository.
@@ -74,7 +74,7 @@ Make :: [].{
 	found = |data, query, now| {
 		r = Search.run(data, query)
 		{
-			items: r.items.map(|p| Make.card(p, now)),
+			items: r.items.map(|p| { ..Make.card(p, now), module_text: Make.to_missing(Words.exposes_text({ hits: Search.module_hits(p, query.q), total: p.modules.len() })) }),
 			total: r.total,
 			all: r.counts.all,
 			pkgs: r.counts.pkgs,
@@ -259,3 +259,28 @@ expect Make.fetch_order([{ group: "a", hash: "1", log_index: 1 }, { group: "a", 
 expect Make.hint(Catalog.empty, "graphql") == Err(Missing)
 expect Make.runs_of("h", "{\"hints\":[],\"runs\":[{\"error_digest\":null,\"from\":\"a\",\"to\":\"b\",\"hash\":\"h\",\"result\":\"pass\",\"source\":\"bot\",\"target\":\"any\"}]}").map_ok(|l| l.len()) == Ok(1)
 expect Make.runs_of("h", "{\"runs\":[{\"from\":\"a\",\"to\":\"b\",\"result\":\"odd\",\"source\":\"bot\",\"target\":\"any\"}]}").is_err()
+
+# S-58, S-32: `module_text`. `found` fills it from the modules that match the query; `home` and `card` give `Err(Missing)`.
+# (`Fx` is not in reach of this file, so the hand-made package is built here.)
+expect {
+	base : Catalog.Package
+	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing) } }
+	texts = |p, q| Make.found({ entries: [p] }, { ..Search.default_query, q }, 20).items.map(|c| c.module_text)
+	named = { ..base, key: "a/sql", name: "a/sql", repo: "sql" }
+	described = { ..base, meta: { ..base.meta, description: Ok("A database.") } }
+	# a prefix finds the modules; the rest counts the other modules.
+	texts(base, "sql") == [Ok("Exposes Sqlite, SqlMigration and 1 more.")]
+		and texts(base, "sqlite") == [Ok("Exposes Sqlite and 2 more.")]
+		# all modules match: no rest.
+		and texts({ ..base, modules: ["Sqlite", "SqlMigration"] }, "sql") == [Ok("Exposes Sqlite and SqlMigration.")]
+		# a package that matches by its name also lists its modules.
+		and texts(named, "sql") == [Ok("Exposes Sqlite, SqlMigration and 1 more.")]
+		# a package with a description gets the text too.
+		and texts(described, "sql") == [Ok("Exposes Sqlite, SqlMigration and 1 more.")]
+		# an empty query: no text. The name matches and no module does: no text.
+		and texts(base, "") == [Err(Missing)]
+		and texts(base, "db") == [Err(Missing)]
+		# home and card: no text.
+		and Make.home({ entries: [base] }, 20).recent.map(|c| c.module_text) == [Err(Missing)]
+		and Make.card(base, 20).module_text == Err(Missing)
+}

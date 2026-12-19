@@ -2,7 +2,7 @@ import records.Artifact
 import Catalog
 import Paths
 
-## The search of the website. Pure. Rules S-20 to S-31. Only packages with `Catalog.listed` are searched (S-30).
+## The search of the website. Pure. Rules S-20 to S-32. Only packages with `Catalog.listed` are searched (S-30).
 ##
 ## | Rule | Text |
 ## | --- | --- |
@@ -18,6 +18,7 @@ import Paths
 ## | S-29 | The page size is 24. `page` starts at 1. A page beyond the end has no items and the true `total`. `total` is the count of the selected kind. |
 ## | S-30 | A package that is not listed (Gone or moved) is not in the items and not in the counts. |
 ## | S-31 | The same catalogue and the same query give the same answer (no random order). |
+## | S-32 | `module_hits(p, q)` gives the names, in their original letter case and in the order of `p.modules`, of all modules of `p` whose name starts with a word of `q` (words as S-22, ASCII case-insensitive). It does not depend on the rank: a package that matches by its name also lists its matching modules. Empty query or no match: `[]`. A module is listed once. `Make.found` uses it for the text of the card (S-58). |
 Search :: [].{
 
 	Kind : [All, Packages, Platforms, Tools]
@@ -150,6 +151,23 @@ Search :: [].{
 		else 0
 	}
 
+	## S-22: the words of a query text.
+	words_of : Str -> List(Str)
+	words_of = |text| text.trim().with_ascii_lowercased().split_on(" ").keep_if(|w| !w.is_empty())
+
+	## S-32: the modules whose name starts with a word of the query, each once, in the order of the package.
+	module_hits : Catalog.Package, Str -> List(Str)
+	module_hits = |p, q| {
+		words = Search.words_of(q)
+		p.modules.fold(
+			[],
+			|acc, m| {
+				low = m.with_ascii_lowercased()
+				if (!acc.contains(m) and words.any(|w| low.starts_with(w))) acc.append(m) else acc
+			},
+		)
+	}
+
 	## S-24: the rank of the worst word, 0 when a word does not match. No word: 1.
 	rank : Search.Entry, List(Str) -> U64
 	rank = |e, words| {
@@ -183,7 +201,7 @@ Search :: [].{
 	## S-22 to S-31.
 	run : Catalog.Data, Search.Query -> Search.Result
 	run = |data, query| {
-		words = query.q.trim().with_ascii_lowercased().split_on(" ").keep_if(|w| !w.is_empty())
+		words = Search.words_of(query.q)
 		ranked = data.entries.keep_if(|p| Catalog.listed(p)).keep_oks(
 			|p| {
 				e = Search.entry_of(p)

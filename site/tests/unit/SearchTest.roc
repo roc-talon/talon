@@ -120,10 +120,70 @@ expect keys_of(run("DECODE")) == ["acme/roc-json"]
 # S-23: a word in the middle of a module name does not match.
 expect keys_of(run("ecode")) == []
 
+# S-23 rank 4: `sql` finds both `Sql` and `Sqlite` (a prefix), newest first (S-25, same rank). A longer word than the module does not match.
+sql_cat = {
+	entries: [
+		Fx.pkg_of({ name: "a/db-one", kind: Package, published_at: 10, modules: ["Sql"] }),
+		Fx.pkg_of({ name: "b/db-two", kind: Package, published_at: 20, modules: ["Sqlite"] }),
+		Fx.pkg_of({ name: "c/db-three", kind: Package, published_at: 30, modules: ["Other", "SQL"] }),
+		Fx.pkg_of({ name: "d/db-four", kind: Package, published_at: 40, modules: ["Mysql"] }),
+	],
+}
+
+sql_run = |q| keys_of(Search.run(sql_cat, { ..d, q }))
+expect sql_run("sql") == ["c/db-three", "b/db-two", "a/db-one"]
+expect sql_run("Sql") == ["c/db-three", "b/db-two", "a/db-one"]
+expect sql_run("sqlite") == ["b/db-two"]
+expect sql_run("sqlites") == []
+
 # S-23: rank 1 is before rank 2, 3, 4 (the order of "json"): exact (3 mains), prefix (2), inside the name (1), module (1).
 expect keys_of(run("json")).take_first(3) == ["acme/json", "acme/roc-json", "unk/json"]
 
 # ---- S-24, S-25: the worst word, the ties ----
+
+# ---- S-32: module_hits ----
+
+hit_pkg = |modules| Fx.pkg_of({ name: "owner/roc-lib", kind: Package, published_at: 1, modules })
+
+hits = |modules, q| Search.module_hits(hit_pkg(modules), q)
+
+# S-32: the names keep their original letter case, though the query has not.
+expect hits(["Sqlite"], "sqlite") == ["Sqlite"]
+expect hits(["Sqlite"], "SQLITE") == ["Sqlite"]
+expect hits(["SQLite"], "sqlite") == ["SQLite"]
+
+# S-32: a module that starts with the word is a hit. The word is not the whole name.
+expect hits(["Sqlite"], "sql") == ["Sqlite"]
+expect hits(["Sqlite", "SqlMigration", "Other"], "sql") == ["Sqlite", "SqlMigration"]
+
+# S-32: the middle or the end of a module name is no hit.
+expect hits(["Sqlite"], "lite") == []
+expect hits(["Decode"], "code") == []
+
+# S-32: all matching modules, in the order of `p.modules` (not the order of the words).
+expect hits(["Json", "Decode", "Encode"], "decode json") == ["Json", "Decode"]
+expect hits(["Json", "Decode", "Encode"], "code") == []
+expect hits(["Json", "Decode", "Encode"], "e") == ["Encode"]
+
+# S-32: a module is listed once, also when two words match it.
+expect hits(["Sqlite"], "sql sqlite") == ["Sqlite"]
+expect hits(["Sqlite"], "sql sql") == ["Sqlite"]
+
+# S-32: no rank: a package that matches by its name also lists its matching modules.
+expect Search.module_hits(Fx.pkg_of({ name: "owner/json", kind: Package, published_at: 1, modules: ["Json", "JsonEncode", "Other"] }), "json") == ["Json", "JsonEncode"]
+expect Search.module_hits(Fx.pkg_of({ name: "owner/roc-json", kind: Package, published_at: 1, modules: ["Decode"] }), "owner") == []
+
+# S-32: a word that matches only by the name gives no module; a word that matches a module gives it.
+expect Search.module_hits(Fx.pkg_of({ name: "acme/roc-json", kind: Package, published_at: 1, modules: ["Json", "Decode"] }), "acme dec") == ["Decode"]
+
+# S-32: an empty query, a query of spaces, no match, no module.
+expect hits(["Sqlite"], "") == []
+expect hits(["Sqlite"], "   ") == []
+expect hits(["Sqlite"], "zzz") == []
+expect hits([], "sqlite") == []
+
+# S-32: the spaces around the words do not change the answer.
+expect hits(["Sqlite"], "  sqlite  ") == ["Sqlite"]
 
 # S-24: the rank of a package is the rank of its worst word. For "bob json": bob/roc-jsonschema is 2 and 2, bob/parser is 2 and 4. So the schema package is first, though its key is after bob/parser.
 expect keys_of(run("bob json")) == ["bob/roc-jsonschema", "bob/parser"]
