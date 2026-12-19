@@ -1,0 +1,1 @@
+Slice 314a P12, P13: the app of the joy shape (a path entry joy_runtime: runtime/main.roc to a package file) with the file prefix joy-: its own package, the label has the prefix. 201.

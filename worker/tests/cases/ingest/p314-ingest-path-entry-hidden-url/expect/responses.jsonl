@@ -1,0 +1,1 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry json with the URL https://github.com/t/json/releases/download/v0.25.1/7Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst that main.roc does not have: a path entry must hide no URL"}}

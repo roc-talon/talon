@@ -1,0 +1,2 @@
+@ SELECT idx, grp, version, hash FROM log ORDER BY idx
+1	github.com/acme/joy/releases/download/{v}/	1.0.0	41jFswy5sFuqNUtzwNArsnfrV1Pir9hWx8zf8cM72bfQ

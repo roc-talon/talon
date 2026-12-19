@@ -112,6 +112,8 @@ ArchiveRead :: {
 		MultiplePlatforms(List(Str)),
 		# Row 4
 		HashMismatch({ expected : Str, actual : Str }),
+		# Slice 314a, P15: the entries of the nested headers have more bytes than the limit. The payload is the limit.
+		KeptOver(U64),
 	]
 
 	## The fields of the header (R-RE1, R-RE19, R-AP49, row 13). `exposed` is empty for an app. `platform_hash` is the hash of the platform URL of an app (`None` for an app
@@ -150,6 +152,29 @@ ArchiveRead :: {
 		hash = PackageUrl.parse("https://h/1.0.0/${last}").map_ok(|p| p.hash()) ?? ""
 		if (last.ends_with(".tar.zst") and hash != "") Ok(hash) else Err(NoHash)
 	}
+
+	## Slice 314a, P2 (docs/slices/314a-path-entries.md, condition 1): why a path entry is not a path inside the bundle. `Absolute`: the path starts with `/`. `Leaves`: after `.` and `..` are
+	## resolved from the directory of the header file, a `..` goes above the root of the bundle.
+	PathFault : [Absolute, Leaves, Backslash, DriveLetter]
+
+	## Slice 314a, P2 (condition 1): the member path that the entry `value` names, from the header file `from` (a member path such as `main.roc` or `a/b/main.roc`).
+	## The result has `/` between its parts, and has no `.` part and no `..` part. Pure: it never looks at the archive.
+	resolve_path : Str, Str -> Try(Str, ArchiveRead.PathFault)
+	resolve_path = |_from, _value| crash "todo"
+
+	## Slice 314a, P15 (answer Q314a-1): the most bytes of kept entries (alias and value text of all collected nested headers): 8 MiB.
+	max_kept_bytes : U64
+	max_kept_bytes = 8388608
+
+	## Slice 314a, P15: the choice for a file member that is not `main.roc`. `main` is what the read knows: `Unknown` (`main.roc` is not complete yet), `NoPath` (complete, no path entry), `HasPath`.
+	## `Collect` only for a name that ends with `.roc`, a `size` of at most `max_header_bytes`, `main` that is not `NoPath`, and `kept` below `limit` (the parameter is `max_kept_bytes` in the real read).
+	collect_choice : { name : Str, size : U64, main : [Unknown, NoPath, HasPath], kept : U64, limit : U64 } -> [Skip, Collect]
+	collect_choice = |_in| crash "todo"
+
+	## Slice 314a, P15: the verdict at the end of the read. `offered` is the bytes of entries that the nested headers had (the reader kept no more than `limit`). Over `limit` with a path entry in `main.roc`:
+	## `Err(KeptOver(limit))`. With no path entry in `main.roc` it has no effect.
+	kept_verdict : U64, U64, Bool -> Try({}, ArchiveRead.Refusal)
+	kept_verdict = |_offered, _limit, _has_path| crash "todo"
 
 	## Row 2, before the read: the value of `Content-Length`. No header passes (the count still applies). A value of decimal digits over `max_packed_bytes` is
 	## `TooLarge({ bytes, from: ContentLength })`. A value that is not decimal digits passes (proposal: workerd checks the framing; the count still applies).
@@ -501,6 +526,7 @@ detail = |refusal| match refusal {
 
 	BadDep({ alias, url }) => bad_dep_text(alias, url)
 	MultiplePlatforms(aliases) => "main.roc has more than one platform entry (roc refuses it: multiple_platforms): ${Str.join_with(aliases, ", ")}"
+	KeptOver(_) => crash "todo"
 	HashMismatch({ expected, actual }) => "the BLAKE3 hash of the asset is ${actual}, not the hash ${expected} of the URL"
 }
 

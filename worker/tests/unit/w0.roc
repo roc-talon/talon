@@ -22,6 +22,7 @@ import CompatReadsTest
 import DailyTest
 import GithubAppTest
 import OidcTest
+import PathEntryTest
 import PrefixTest
 import ArchiveReadTest
 import ProblemTest

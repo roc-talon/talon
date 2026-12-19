@@ -1,0 +1,17 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (/util/main.roc): the path is not relative"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (../util/main.roc): the path leaves the bundle"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (a/../../util/main.roc): the path leaves the bundle"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the bundle has no file util/main.roc"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util): util is a directory, not a file"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the file util/main.roc has an app header, not a package header"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the file util/main.roc has an app header, not a package header"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the file util/main.roc has a platform header, not a package header"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the file util/main.roc has no valid header: it starts with no app, package or platform header"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry pf (util/main.roc): the entry has the word platform: a path entry names a package, not a platform"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry json with the URL https://github.com/t/json/releases/download/v0.25.1/7Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst that main.roc does not have: a path entry must hide no URL"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry json with the URL https://github.com/t/json/releases/download/v0.25.1/7Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst that main.roc does not have: a path entry must hide no URL"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry semver with the URL https://github.com/Karakatiza666/roc-semver/releases/download/0.2.1/BzgH68Q1yBkg7F1ZpFsiEg73ZwkaBrFdcLpX2pUkay9i.tar.zst that main.roc does not have: a path entry must hide no URL"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"a/main.roc has a path entry up (../../x/main.roc): the path leaves the bundle"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry m33 (m33/main.roc): more than 32 nested headers"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the file util/main.roc has 1048577 bytes, more than the header limit of 1048576 bytes"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the file util/main.roc has 1048577 bytes, more than the header limit of 1048576 bytes"}}

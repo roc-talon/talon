@@ -1,0 +1,1 @@
+Slice 314a P4, P13: the webhook job of a release whose path entry names an app file: not a candidate. The job acks (R-PU45 "Refusals": no retry) with the line `index job refused`, and writes nothing.

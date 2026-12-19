@@ -1,0 +1,1 @@
+Slice 314a P13: a publish with a token of a package that has a path entry: 201, provenance oidc. The same check as the ingest.

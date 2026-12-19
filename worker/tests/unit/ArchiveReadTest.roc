@@ -223,10 +223,10 @@ expect
 	ArchiveRead.header_fields("app [main!] { json: \"${json_url}\" }\n".to_utf8())
 		== Ok({ kind: App, exposed: [], platform_hash: Err(None), roc_pin: Err(None), deps: [json_dep] })
 
-# R-PU38 row 14, R-RE19: each `deps` entry is an `https://` package URL whose hash is base58 of 32 bytes. A path, `http://`, no hash, 2 versions, `0.0.0`,
+# Slice 314a: a path entry such as `../util/main.roc` is not a bad dep any more: it has its own rules (`PathEntryTest.roc`, docs/slices/314a-path-entries.md).
+# R-PU38 row 14, R-RE19: each `deps` entry is an `https://` package URL whose hash is base58 of 32 bytes. `http://`, no hash, 2 versions, `0.0.0`,
 # a bad base58 character in the middle (slice 273b: a bad character at the start is a file prefix, Design Q658 part 2; the hash after it is then too short), a number over 256 bits (44 `z`) and a text of 45 characters are refused (slice 273a, Design Q658: no length rule, so a short text of 31 bytes is a hash). A URL with no version passes (the app row above).
 bad_deps = [
-	"../util/main.roc",
 	"http://github.com/t/u/releases/download/1.0.0/${json_hash}.tar.zst",
 	"https://github.com/t/u/releases/download/1.0.0/main.roc",
 	"https://github.com/t/u/releases/download/1.0.0/2.0.0/${json_hash}.tar.zst",
@@ -240,9 +240,8 @@ expect
 	bad_deps.map(|u| ArchiveRead.header_fields("package [A] { util: \"${u}\" }\n".to_utf8()))
 		== bad_deps.map(|u| Err(BadDep({ alias: "util", url: u })))
 
-# R-PU38 row 18 (Design Q136): the platform URL of an app gets the checks of row 14: a path, a URL with no `<hash>.tar.zst`, `http://`, a number over 256 bits
+# R-PU38 row 18 (Design Q136): the platform URL of an app gets the checks of row 14: a URL with no `<hash>.tar.zst`, `http://`, a number over 256 bits
 bad_platforms = [
-	"../pf/main.roc",
 	"https://github.com/t/plat/releases/download/1.2.3/main.roc",
 	"http://github.com/t/plat/releases/download/1.2.3/3wQ1i3oJpeXzvm6Sdb7KsQRrxmGiz2Rn4WpTnZcbXtfe.tar.zst",
 	"https://github.com/t/plat/releases/download/1.2.3/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.tar.zst",

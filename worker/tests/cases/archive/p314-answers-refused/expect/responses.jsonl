@@ -1,0 +1,21 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (..\\util\\main.roc): the path has a backslash"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (C:/util/main.roc): the path starts with a drive letter"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (C:util/main.roc): the path starts with a drive letter"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a path entry up (..\\x\\main.roc): the path has a backslash"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (Util/main.roc): the bundle has no file Util/main.roc"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a header entry util that is not a package URL with a hash: ftp://x/y"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a header entry util that is not a package URL with a hash: file:///x"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a header entry util that is not a package URL with a hash: "}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry x with the URL ftp://x/y that main.roc does not have: a path entry must hide no URL"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry x that is not a package URL with a hash: "}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry roc with the URL https://github.com/t/json/releases/download/v0.25.1/7Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst that main.roc does not have: a path entry must hide no URL"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"a/main.roc has a path entry root (../main.roc): the file main.roc has an app header, not a package header"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.txt): the file util/main.txt is not a .roc file"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry b (../x/main.roc): the path leaves the bundle"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry b (b/main.roc): the file b/main.roc has an app header, not a package header"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"a/main.roc has a path entry ga (../ga/main.roc): the bundle has no file ga/main.roc"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry pf (../x/main.roc): the entry has the word platform: a path entry names a package, not a platform"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a path entry util (util/main.roc): the bundle has no file util/main.roc"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"main.roc has a header entry bad that is not a package URL with a hash: http://github.com/t/u/releases/download/1.0.0/7Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a path entry gone (gone/main.roc): the bundle has no file util/gone/main.roc"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"util/main.roc has a header entry json with the URL https://github.com/t/json/releases/download/v0.25.1/7Hc1J9u5WrD1NGTHxmFr6t3CQ4F9VXPUCyRcZ1HGnFno.tar.zst that main.roc does not have: a path entry must hide no URL"}}

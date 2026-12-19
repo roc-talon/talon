@@ -1,0 +1,1 @@
+Slice 314a P2, P13: the ingest of a package whose path entry leaves the bundle: 422 not-a-candidate, the detail names the file, the alias and the condition. No write.
