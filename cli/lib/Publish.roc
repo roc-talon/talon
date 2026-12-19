@@ -7,6 +7,7 @@ import Fail
 import Github
 import Ident
 import Index
+import Release as Header
 import JsonDoc
 import PinOrder
 import ProbeShare
@@ -148,6 +149,95 @@ Publish :: [].{
 			}
 		}
 		found.map_try(|a| checked_url(input, pairs, a.name, other))
+	}
+
+	# ---- Slice 313b (docs/slices/313-app-beside-platform.md section 9.3, J18 to J20): a prefix with 2 bundles, one an app. Stubs: the code agent writes the bodies (TW18). ----
+
+	## J18: one item of the plan, in the order of the first asset of each prefix. `One(url)`: one bundle for the prefix. `Pair`: exactly 2 bundles of the prefix (`first` and `second` are their URLs, in asset order).
+	Planned : [One(Str), Pair({ prefix : Str, first : Str, second : Str })]
+
+	## J19: the read of one bundle. `Fault(fail)`: a failure of kind `Network` (exit 15). `Unreadable(why)`: each other failure (`Integrity`, `Input`, `Environment`).
+	KindRead : [Read([App, Package, Platform]), Unreadable(Str), Fault(Fail)]
+
+	## J18 (R-PUB2, R-DI4): as `Publish.assets`, but a prefix with exactly 2 package assets is a `Pair`, not a failure. 3 or more of a prefix stop the whole publish with the text P9 of `assets`.
+	## The failures that come before (no release, a draft, no asset, a bad URL or tag) are those of `assets`. Before the token request.
+	plan : { api : Str, owner : Str, repo : Str, tag : Str, now : U64, reply : Publish.Reply } -> Try(List(Publish.Planned), Fail)
+	plan = |input| {
+		name = "${input.owner}/${input.repo}"
+		other = Github.status_failure({ url: Publish.release_url({ api: input.api, owner: input.owner, repo: input.repo, tag: input.tag }), status: 200 })
+		pairs = Publish.release_pairs_of(input)?
+		found = Index.assets_of(pairs)
+		if found.is_empty() {
+			return Err(Fail.new(Usage, "the release ${input.tag} of ${name} has no <hash>.tar.zst asset. The upload must run before tln publish."))
+		}
+		prefixes = found.fold([], |seen, a| if (seen.contains(a.prefix)) seen else seen.append(a.prefix))
+		for prefix in prefixes {
+			same = found.keep_if(|a| a.prefix == prefix)
+			if same.len() > 2 {
+				return Err(Publish.many_assets(input.tag, name, prefix, same.map(|a| a.hash)))
+			}
+		}
+		prefixes.map_try(
+			|prefix| match found.keep_if(|a| a.prefix == prefix) {
+				[a, b] => Ok(Pair({ prefix, first: checked_url(input, pairs, a.name, other)?, second: checked_url(input, pairs, b.name, other)? }))
+				[one] => Ok(One(checked_url(input, pairs, one.name, other)?))
+				_ => Err(Fail.new(Internal, "a prefix of the release has no package asset"))
+			},
+		)
+	}
+
+	## P9 (TW24): the failure of 2 or more package assets of one prefix. `which` is `with no prefix` or `with the prefix <prefix>`.
+	many_assets : Str, Str, Str, List(Str) -> Fail
+	many_assets = |tag, name, prefix, hashes| {
+		which = if (prefix.is_empty()) "with no prefix" else "with the prefix ${prefix}"
+		Fail.new(Usage, "the release ${tag} of ${name} has ${hashes.len().to_str()} package assets ${which} (${Str.join_with(hashes, ", ")}). A release has one for each prefix.")
+	}
+
+	## J19: `Ok(release)` is `Read(release.kind)`. `Err(fail)` of kind `Network` is `Fault(fail)`. Each other kind is `Unreadable(fail.message)`.
+	read_of : Try(Header, Fail) -> Publish.KindRead
+	read_of = |result| match result {
+		Ok(release) => Read(release.kind)
+		Err(fail) => match fail.kind {
+			Network => Fault(fail)
+			_ => Unreadable(fail.message)
+		}
+	}
+
+	## J20 (J2): only `Read(_)` is true: after `Unreadable` or `Fault` of the first bundle, the flow reads no second bundle.
+	needs_second : Publish.KindRead -> Bool
+	needs_second = |first| match first {
+		Read(_) => Bool.True
+		_ => Bool.False
+	}
+
+	## J20: the URL of the package of a pair (`Ok`), or the failure. One app and one non-app: `Ok(url of the non-app)`. 2 non-apps or 2 apps: `Usage` with the text P9 of `assets`
+	## (`... has 2 package assets with the prefix <p> (<hash>, <hash>). A release has one for each prefix.`, bare: `with no prefix`). `first` `Unreadable(why)`, or `second` `Unreadable(why)` after a `first` that was read: `Usage`:
+	## `the release <tag> of <owner>/<repo> has 2 package assets <which>, and <file name> cannot be read: <why>. A release has one for each prefix.` (`<which>` as in P9; the name is of the bundle that failed).
+	## A `Fault(fail)` of either read: `Err(fail)` (kind `Network`, exit 15). The first bundle decides first.
+	settle : { tag : Str, owner : Str, repo : Str, pair : { prefix : Str, first : Str, second : Str }, first : Publish.KindRead, second : Publish.KindRead } -> Try(Str, Fail)
+	settle = |input| {
+		name = "${input.owner}/${input.repo}"
+		file_of = |url| url.split_on("/").last() ?? ""
+		hash_of = |url| file_of(url).drop_prefix(input.pair.prefix).drop_suffix(".tar.zst")
+		unreadable = |url, why| {
+			which = if (input.pair.prefix.is_empty()) "with no prefix" else "with the prefix ${input.pair.prefix}"
+			Fail.new(Usage, "the release ${input.tag} of ${name} has 2 package assets ${which}, and ${file_of(url)} cannot be read: ${why}. A release has one for each prefix.")
+		}
+		match input.first {
+			Fault(fail) => Err(fail)
+			Unreadable(why) => Err(unreadable(input.pair.first, why))
+			Read(a) => match input.second {
+				Fault(fail) => Err(fail)
+				Unreadable(why) => Err(unreadable(input.pair.second, why))
+				Read(b) => if a == App and b != App {
+					Ok(input.pair.second)
+				} else if a != App and b == App {
+					Ok(input.pair.first)
+				} else {
+					Err(Publish.many_assets(input.tag, name, input.pair.prefix, [hash_of(input.pair.first), hash_of(input.pair.second)]))
+				}
+			}
+		}
 	}
 
 	## The release object of the answer of `release_url` (the failure rows of `asset` before the asset rows).

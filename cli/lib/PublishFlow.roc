@@ -8,7 +8,9 @@ import Compiler
 import Db
 import Fail
 import Fx
+import Gather
 import Github
+import Release as Header
 import HeldRoc
 import Help
 import IndexQuery
@@ -115,7 +117,7 @@ flow! = |fx, args| {
 	Publish.operand(args.operands)?
 	job = Publish.job(env)?
 	oidc = Publish.oidc(env)?
-	urls = release!(fx, net, job)?
+	urls = release!(fx, net, job, roots)?
 	run = { origin, setting: IndexQuery.source({ flag: args.registry, env: net.registry, config: config.registry }), net, oidc }
 	# Slice 279b (R-PUB2, Q279-8): each package in asset order, one OIDC token (read before the first request). A failure stops after the earlier ones.
 	var $reports = no_reports
@@ -158,8 +160,8 @@ one! = |fx, args, facts| {
 }
 
 # Step 3: the release of the tag, and the asset URL of each package (slice 279b, `Publish.assets`).
-release! : Fx, Net.Settings, Publish.Job => Try(List(Str), Fail)
-release! = |fx, net, job| {
+release! : Fx, Net.Settings, Publish.Job, Roots => Try(List(Str), Fail)
+release! = |fx, net, job, roots| {
 	url = Publish.release_url({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag })
 	gh = match net.token {
 		AskGh => Github.ask_gh!(fx)
@@ -171,7 +173,31 @@ release! = |fx, net, job| {
 		Ok(answer) => if (answer.status == 403 or answer.status == 429) fx.clock!() else 0
 		Err(_) => 0
 	}
-	Publish.assets({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag, now, reply })
+	planned = Publish.plan({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag, now, reply })?
+	# Slice 313b (J18 to J20, R-DI4, R-DI7): a prefix with 2 bundles. Each bundle is fetched and unpacked in its turn (never 2 at once), before the token. The second one only after a first one that was read (J2).
+	var $urls = []
+	for item in planned {
+		match item {
+			One(one) => {
+				$urls = $urls.append(one)
+			}
+			Pair(pair) => {
+				first = bundle_kind!(fx, net, roots, pair.first)
+				second = if (Publish.needs_second(first)) bundle_kind!(fx, net, roots, pair.second) else Unreadable("not read")
+				picked = Publish.settle({ tag: job.tag, owner: job.owner, repo: job.repo, pair, first, second })?
+				$urls = $urls.append(picked)
+			}
+		}
+	}
+	Ok($urls)
+}
+
+# Slice 313b (J19): the kind of one bundle of a pair. `Gather.get!` is the call of the package resolution: the download, the hash check, the unpack, and the read of `main.roc`. A failure of kind `Network` is a fault, another failure is `Unreadable`.
+bundle_kind! : Fx, Net.Settings, Roots, Str => Publish.KindRead
+bundle_kind! = |fx, net, roots, url| match Gather.get!(fx, { roots, net, offline: Bool.False, selected: "", none: Stop }, [url]) {
+	Ok([got]) => Publish.read_of(Header.read({ path: got.path, text: got.text }))
+	Ok(_) => Unreadable("the bundle ${url} gave no header file")
+	Err(fail) => Publish.read_of(Err(fail))
 }
 
 # Steps 4 and 5: the facts of the hash. A `compat.db` that is busy or cannot be read is one warning and no facts (Q517).
