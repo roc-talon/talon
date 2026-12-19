@@ -1,6 +1,6 @@
-# Slice 314 (proposal): the app of a release as a tool
+# Slice 314: the app of a release as a tool
 
-Status: a design for review. No code, no tests. It follows slice 313 (the platform is the candidate, the app beside it is left out). "App" here is always an app bundle that is an asset of a release. An app that is only in source (examples, tests) is never indexed and never offered.
+Status: accepted by the user on 2026-12-19 (Design Q723, answers in section 10). 314a and 314b: tests next. 314c: later. It follows slice 313 (the platform is the candidate, the app beside it is left out). "App" here is always an app bundle that is an asset of a release. An app that is only in source (examples, tests) is never indexed and never offered.
 
 ## 1. Recommendation
 
@@ -190,6 +190,8 @@ Labels are never deleted, so the rule stays true. A monitor can check it: before
 | R-AP1, R-AP13, R-AP14, R-LV1, R-LV2, R-YK1, R-CM21 | `apps`, the log check of a tool, yank of the app | 314c |
 
 ## 10. Questions
+
+Answers of the user, 2026-12-19: Q314-1 later, Q314-2 install it and print the full name, Q314-3 for all kinds. Q314-4 and Q314-5 follow the recommendation: no change to `--roc installed`, and the user sends the message to the author of Joy.
 
 | # | Question | Recommendation |
 | --- | --- | --- |

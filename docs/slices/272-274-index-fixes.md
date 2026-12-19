@@ -63,7 +63,7 @@ Cause of the missing releases (subagent, `research/index-missing/RESULT.md`: the
 | --- | --- | --- |
 | 273a: a hash with a leading zero byte | roc-star 0.8.0, 0.9.0 (dep `rocsat` 0.0.2) | OURS. Checked by the lead: BLAKE3 of the rocsat archive is `00bf46...`, and its name is the base58 of the number, 43 characters, with no leading `1`. roc-base58 gives `13vAUW...` and decodes the 43 characters to 31 bytes. About 1 of 256 packages. Such a package can not be indexed itself, can not be a dep, and `tln` in `direct` drops it (`cli/lib/Index.roc:231`). |
 | 273b: a file name `<word>-<hash>.tar.zst` in a dep | roc-signals 0.8.0, roc-blueprint 11 releases (0.5.0 to 0.14.1) | By R-DI4, R-DI5 the name is not a package name. A product question (also joy, roc-graph-layout, roc-ray as releases). |
-| 273c: a path dep in a release | roc-hmac (1), kai (2) | The release can not be used by a URL user. Correct to refuse. |
+| 273c: a path dep in a release | roc-hmac (1), kai (2) | Corrected 2026-12-19: a URL user can use such a release (slice 314, fact 11). Slice 314a accepts a path entry that stays in the bundle and hides no URL (Design Q723). |
 | 273d: no `main.roc` | roc-ascii (1) | Correct to refuse |
 
 Places that make or check the text of a hash: worker `Ingest.roc:135`, `:377`, `Reads.roc:34`, `:376`, `ArchiveRead.roc:232`, `:417`, `LogStep.roc:71`; CLI `Index.roc:231`, and each use of the cache dir `packages/<hash>/` (not checked). Rule to decide: ONE text for a hash, the text of `roc`. Both `3vAU...` and `13vAU...` must not be two names of one hash. First show what `roc bundle` writes and what `roc` accepts in a header and in the cache (nightly 11-13 and 11-27), also for 2 leading zero bytes. The leaf text of such a hash is permanent; no live leaf has one.
