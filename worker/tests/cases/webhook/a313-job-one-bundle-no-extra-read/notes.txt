@@ -1,0 +1,1 @@
+Slice 313 section 4: one bundle beside files that are no bundle: the job makes no extra bundle read before the index (J8). The reads are the old ones: the repository, the release by id, the release by tag, the bundle, .roc-version.

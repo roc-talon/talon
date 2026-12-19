@@ -16,6 +16,7 @@ import lib.Reads
 import lib.LogTrigger
 import LogWriter
 import AlertFx
+import Archive
 import GithubRead
 import IngestRoutes
 
@@ -195,11 +196,13 @@ IndexQueue :: [].{
 		}
 		text = GithubRead.text!(res).map_err(|_| "the release answer has no text")?
 		read = Webhook.parse_release(text).map_err(|_| "the release answer is not a release")?
-		step = Webhook.release_step({ action: job.action, full_name: found.full_name, read })
+		# Slice 313a, J8, J9, J16: the bundles of a prefix with 2 are read for their kind, in asset order. A fault of GitHub fails the job (the queue retries it).
+		kinds = read_pairs!(found.full_name, read)?
+		step = Webhook.release_step_with({ action: job.action, full_name: found.full_name, read, kinds }).map_err(|Retry(why)| "the read of a bundle of the release failed: ${why}")?
 		session = db.with_session!(Primary).map_err(fault)?
-		write_changes!(session, job.repository_id, read, step)?
+		write_changes!(session, job.repository_id, read, step, kinds)?
 		if job.asset.is_empty() {
-			warn_many!(job, found.full_name, read, step)
+			warn_many!(job, found.full_name, read, step, kinds)
 		}
 		match step {
 			Index(url) => if (job.asset.is_empty() or url.ends_with("/${job.asset}")) index_label!(session, job, via, found, url) else Ok(Nothing)
@@ -227,20 +230,49 @@ IndexQueue :: [].{
 		}
 	}
 
+	## Slice 313a, Q313-10: the job has read the pair already (`read_pairs!`), so the shared flow reads no other bundle: `other` is `Err(None)`. The rules of `Ingest.release_check` stay.
+	no_other : Ingest.Target, Ingest.GithubRelease -> Try({ published_at : U64, other : Try(Str, [None]) }, Problem)
+	no_other = |target, release| Ingest.release_check(target, release).map_ok(|checked| { ..checked, other: Err(None) })
+
+	## Slice 313a, J2, J8, J14, J17: the kinds of the bundles of `Webhook.pair_reads`, in asset order, one after the other. The second one is read only when the first one was read (`Ingest.needs_second`).
+	## A fault of a read gives `Ok` with its `Fault` entry here: the step (`release_step_with`) turns it into a retry. `Unreadable` is final.
+	read_pairs! : Str, Webhook.ReleaseRead => Try(List(Ingest.KindEntry), Str)
+	read_pairs! = |full_name, read| {
+		names = Webhook.pair_reads(read)
+		var $kinds = []
+		var $more = Bool.True
+		while $more {
+			match Ingest.next_read(names, $kinds) {
+				Err(Done) => {
+					$more = Bool.False
+				}
+				Ok(name) => {
+					url = "https://github.com/${full_name}/releases/download/${read.tag}/${name}"
+					$kinds = $kinds.append({ name, read: Ingest.kind_read_of(Archive.read_kind!(url, Ingest.hash_of_file(name))) })
+				}
+			}
+		}
+		Ok($kinds)
+	}
+
 	## Q668 (4): ONE warn line for a final release with 2 or more package assets of one prefix.
-	warn_many! : IndexQueue.ReleaseJob, Str, Webhook.ReleaseRead, Webhook.Step => {}
-	warn_many! = |job, full_name, read, step| match step {
-		Index(_) | IndexMany(_) | NoAsset | TooMany =>
-			match Ingest.many_warning({ full_name, tag: read.tag, assets: read.release.assets }) {
+	warn_many! : IndexQueue.ReleaseJob, Str, Webhook.ReleaseRead, Webhook.Step, List(Ingest.KindEntry) => {}
+	warn_many! = |job, full_name, read, step, kinds| match step {
+		Index(_) | IndexMany(_) | NoAsset | TooMany => {
+			# Slice 313a: only the prefixes with no candidate (3 or more bundles, a pair that is no pick) are in the line.
+			many = (Ingest.resolve_assets({ names: read.release.assets, kinds }) ?? { chosen: [], many: [] }).many
+			assets = read.release.assets.keep_if(|n| Ingest.is_package_asset(n) and many.contains(Ingest.prefix_of(n)))
+			match Ingest.many_warning({ full_name, tag: read.tag, assets }) {
 				Ok(text) => Log.warn!(text, { repository_id: job.repository_id, release_id: job.release_id })
 				Err(None) => {}
 			}
+		}
 		_ => {}
 	}
 
 	## Step 3: R-PU17 and R-PU20 on the rows of the release. The writes are one batch, before the rest of the job (Q363).
-	write_changes! : D1.Session, U64, Webhook.ReleaseRead, Webhook.Step => Try({}, Str)
-	write_changes! = |session, repository_id, read, step| {
+	write_changes! : D1.Session, U64, Webhook.ReleaseRead, Webhook.Step, List(Ingest.KindEntry) => Try({}, Str)
+	write_changes! = |session, repository_id, read, step, kinds| {
 		# Slice 274: a final release whose tag is no candidate is `Skip`, but its old rows are still withdrawn (`Webhook.stale_changes`).
 		final = !read.release.draft and !read.release.prerelease
 		state = match step {
@@ -272,7 +304,7 @@ IndexQueue :: [].{
 			Ok(Withdrawn(value)) => Webhook.row_changes({ state: Withdrawn(value), rows: rows.keep_if(|r| !old(r)).map(|r| { log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }) })
 			# Slice 273b: a row is a candidate when its recorded asset is the only package asset of its prefix.
 			Ok(Final({ assets, candidate: _ })) => {
-				chosen = Ingest.package_assets(assets).chosen
+				chosen = (Ingest.resolve_assets({ names: assets, kinds }) ?? { chosen: [], many: [] }).chosen
 				rows.keep_if(|r| !old(r)).join_map(
 					|r| {
 						row = { log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }
@@ -331,7 +363,7 @@ IndexQueue :: [].{
 					}
 					Go(done) => done.stmts
 				}
-				flow = { repo: found.repo, identity, now, via, claims: Err(None), extra: [], candidate: Ingest.candidate, no_release: Ingest.no_release }
+				flow = { repo: found.repo, identity, now, via, claims: Err(None), extra: [], candidate: no_other, no_release: Ingest.no_release }
 				match IngestRoutes.index!(session, target, flow) {
 					Ok(res) => {
 						# R-SG7: a 201 added a leaf: ONE tile step at the end of the job. A failed step is only a log line (the ack does not change).

@@ -1,0 +1,1 @@
+Slice 313 section 3: a package and a platform with no prefix: no candidate. The job reads both bundles, writes nothing, acks (no retry, R-PU13). The same for 2 packages and 2 apps (W0 tests the kinds).

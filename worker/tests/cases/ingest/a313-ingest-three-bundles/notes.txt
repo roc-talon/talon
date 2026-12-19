@@ -1,0 +1,1 @@
+Slice 313 section 3: 3 bundles with no prefix (platform, app, package): no candidate, as today (a limit for the work of one job). 422 with many_package_assets for 3. The Worker reads the repository and the release only: no bundle is read.

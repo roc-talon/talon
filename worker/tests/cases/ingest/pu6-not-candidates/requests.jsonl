@@ -17,7 +17,7 @@
 {"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/dr/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}
 {"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/pr/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}
 {"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/na/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}
-{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/two/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/two/releases/download/1.0.0/7vPYjfhbZHSnJGojEnpq5C9TUs1BCEa3u3w6uTSRgdqi.tar.zst"},"now":1767225630000}
 {"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/other/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}
 {"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/nopub/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}
 {"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/t/rel500/releases/download/1.0.0/HC9DSdbmGx5JD46eh7PbaZ95QCW82L9JEYE2jh52Pa8U.tar.zst"},"now":1767225630000}

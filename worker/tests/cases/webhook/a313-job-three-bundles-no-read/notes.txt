@@ -1,0 +1,1 @@
+Slice 313 section 3: 3 bundles with no prefix: no candidate and no bundle read (J8 gives no name). Acked, nothing written.

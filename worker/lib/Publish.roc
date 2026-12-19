@@ -193,6 +193,10 @@ Publish :: [].{
 	candidate : Ingest.Target, Ingest.GithubRelease -> Try(U64, Problem)
 	candidate = |target, release| if (release.draft) Err(draft(target.tag)) else Ingest.candidate(target, release)
 
+	## Slice 313a, J5: `candidate` with the pair of a prefix (`Ingest.release_check`), and the text for a draft.
+	release_check : Ingest.Target, Ingest.GithubRelease -> Try({ published_at : U64, other : Try(Str, [None]) }, Problem)
+	release_check = |target, release| if (release.draft) Err(draft(target.tag)) else Ingest.release_check(target, release)
+
 	## R-PU16: 422 `not-a-candidate`. A draft is not a candidate; the release workflow publishes the GitHub release before `tln publish`.
 	draft : Str -> Problem
 	draft = |tag| Problem.new(NotACandidate, "the release ${tag} is a draft: publish the GitHub release before tln publish")

@@ -1,0 +1,1 @@
+Slice 313 Q313-5: the app of the release has a path entry in its header (joy_runtime: "runtime/main.roc", as joy 0.35.0). The other bundle is read for its kind only: its dep URLs and paths are not checked. The ingest of the platform URL: 201.

@@ -106,7 +106,7 @@ IngestRoutes :: [].{
 					via: 3,
 					claims: Err(None),
 					extra: [],
-					candidate: Ingest.candidate,
+					candidate: Ingest.release_check,
 					no_release: Ingest.no_release,
 				}
 				dropping(index!(session, target, flow), req, target, 201)
@@ -188,7 +188,7 @@ IngestRoutes :: [].{
 		via : U8,
 		claims : Try(Str, [None]),
 		extra : List(Sql.Stmt),
-		candidate : Ingest.Target, Ingest.GithubRelease -> Try(U64, Problem),
+		candidate : Ingest.Target, Ingest.GithubRelease -> Try({ published_at : U64, other : Try(Str, [None]) }, Problem),
 		no_release : Str -> Problem,
 	}
 
@@ -202,7 +202,8 @@ IngestRoutes :: [].{
 			Missing => return Err(Refuse((flow.no_release)(target.tag)))
 		}
 		release = Ingest.parse_release(release_text).map_err(|_| Refuse(Ingest.github_bad("release")))?
-		published_at = (flow.candidate)(target, release).map_err(|p| Refuse(p))?
+		checked = (flow.candidate)(target, release).map_err(|p| Refuse(p))?
+		published_at = checked.published_at
 		artifact = Archive.read!(target.url, target.hash).map_err(
 			|e| match e {
 				Refused(r) => Refuse(ArchiveRead.problem(r))
@@ -210,6 +211,16 @@ IngestRoutes :: [].{
 				Fault(text) => Fault(text)
 			},
 		)?
+		# Slice 313a, J6, J14, J16: a prefix with 2 bundles. The other one is read for its kind only, after the full read of the URL asset (its state is dropped). No other bundle: no more read.
+		match checked.other {
+			Err(None) => {}
+			Ok(other_name) => {
+				mine_name = target.url.split_on("/").last() ?? ""
+				other_url = Str.concat(target.url.drop_suffix(mine_name), other_name)
+				read = Ingest.kind_read_of(Archive.read_kind!(other_url, Ingest.hash_of_file(other_name)))
+				Ingest.pair_verdict({ tag: target.tag, prefix: Ingest.prefix_of(mine_name), mine_name, other_name, mine: artifact.kind, other: read }).map_err(|p| Refuse(p))?
+			}
+		}
 		roc_version = match github!(Ingest.roc_version_url(target), ".roc-version")? {
 			Found(text) => Ok(Ingest.roc_version_of(text))
 			Missing => Err(None)

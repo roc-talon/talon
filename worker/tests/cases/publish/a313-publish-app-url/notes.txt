@@ -1,0 +1,1 @@
+Slice 313 section 4: a publish with a token of the APP URL of a release that has a platform: 422 not-a-candidate with the fix (a file prefix), no write.

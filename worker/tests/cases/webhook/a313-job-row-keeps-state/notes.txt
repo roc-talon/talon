@@ -1,0 +1,1 @@
+Slice 313 section 4, J10: the platform is indexed (request 1, one bundle). The release later gets an app beside it. The job (an edited release): it reads the pair (the platform and the app), the row has no withdrawn value and keeps it (no write). The label has the same hash: no other write.

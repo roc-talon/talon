@@ -1,0 +1,1 @@
+Slice 313 section 3, J8, J9: the job of a release with a platform and an app (platform first). It reads the 2 bundles in asset order (their kinds), then the platform is the candidate: the release by tag, the full read of the platform, .roc-version, and the row is written (provenance 1). Acked.

@@ -21,12 +21,96 @@ import pf.Response
 import pf.Native
 import lib.ArchiveRead
 import records.Artifact
+import records.Code
 
 Archive :: [].{
 
 	## The error of `read!`. `Refused`: the asset is not a candidate (the problem is `ArchiveRead.problem`). `Upstream`: the asset read failed
 	## (`ArchiveRead.upstream_problem`). `Fault`: a fault of the Worker (500 `internal`).
 	Error : [Refused(ArchiveRead.Refusal), Upstream([Status(U16), NoAnswer, BodyRead]), Fault(Str)]
+
+	## Slice 313a, J14 (docs/slices/313-app-beside-platform.md section 9, Q313-5): the read of the OTHER bundle of a pair, for its kind only. The same limits as `read!` (size, window, the hash of the WHOLE download).
+	## The kind is the first keyword of `main.roc` (`ArchiveRead.kind_of_header`): the dep URLs and the paths of the header are not checked. After `main.roc` is complete (`ArchiveRead.header_seen`) the zstd and the tar work stop, and the loop goes on with BLAKE3 only.
+	## No state of another read is held: the caller keeps only the `Code.Kind` of the first read (R-WH9).
+	read_kind! : Str, Str => Try(Code.Kind, Archive.Error)
+	read_kind! = |url, hash| {
+		res = Http.open!(Request.get(url).with_header("user-agent", "talon-registry")) ? |_| Upstream(NoAnswer)
+		if res.status() != 200 {
+			return Err(Upstream(Status(res.status())))
+		}
+		ArchiveRead.check_length(res.header("content-length")) ? Refused
+		b3 = Native.Blake3.new!() ? |_| Fault("no BLAKE3 state")
+		z = Native.ZstdStream.open!() ? |_| Fault("no zstd stream")
+		body = res.body()
+		var $state = ArchiveRead.empty()
+		var $more = Bool.True
+		while $more {
+			match body.chunk!() {
+				Ok(Chunk(c)) => {
+					counted = $state.count(c.len())
+					$state = match counted {
+						Ok(s) => s
+						Err(refusal) => {
+							_ = z.close!()
+							return Err(Refused(refusal))
+						}
+					}
+					b3.update!(c) ? |_| Fault("BLAKE3 update")
+					var $input = c
+					var $feeding = $state.reading() and !$state.header_seen()
+					while $feeding {
+						match z.feed!($input, ArchiveRead.feed_bytes) {
+							Ok({ out, more }) => {
+								$state = $state.push(out)
+								$input = []
+								$feeding = more and $state.reading() and !$state.header_seen()
+							}
+							Err(BadHandle) | Err(WrongTask) => return Err(Fault("zstd feed"))
+							Err(WindowTooLarge) => {
+								$state = $state.unzip_failed(WindowTooLarge)
+								$feeding = Bool.False
+							}
+							Err(BadFrame) => {
+								$state = $state.unzip_failed(BadFrame)
+								$feeding = Bool.False
+							}
+							Err(Truncated) => {
+								$state = $state.unzip_failed(Truncated)
+								$feeding = Bool.False
+							}
+							Err(Unsupported) => {
+								$state = $state.unzip_failed(Unsupported)
+								$feeding = Bool.False
+							}
+						}
+					}
+				}
+
+				Ok(End) => {
+					$more = Bool.False
+				}
+
+				Err(BodyErr(_)) => {
+					_ = z.close!()
+					return Err(Upstream(BodyRead))
+				}
+			}
+		}
+		closed = z.close!()
+		if $state.reading() and !$state.header_seen() {
+			$state = match closed {
+				Ok({}) => $state
+				Err(BadHandle) | Err(WrongTask) => return Err(Fault("zstd close"))
+				Err(OutputLimit) => $state.unzip_failed(OutputLimit)
+				Err(WindowTooLarge) => $state.unzip_failed(WindowTooLarge)
+				Err(BadFrame) => $state.unzip_failed(BadFrame)
+				Err(Truncated) => $state.unzip_failed(Truncated)
+				Err(Unsupported) => $state.unzip_failed(Unsupported)
+			}
+		}
+		digest = b3.final!() ? |_| Fault("BLAKE3 final")
+		$state.finish_kind(digest, hash).map_err(|r| Refused(r))
+	}
 
 	read! : Str, Str => Try(Artifact.Row, Archive.Error)
 	read! = |url, hash| {

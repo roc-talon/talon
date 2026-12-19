@@ -185,6 +185,70 @@ Reconcile :: [].{
 		{ changes, candidates }
 	}
 
+	## Slice 313a, J11: `list_work_with` with the reads of the pairs. `kinds` are the reads of `reads_needed` (the other asset of a pair). A release with no row of its label and a pair is a candidate (the job reads it, J9).
+	## A release with 3 or more of a prefix is not. A row is a candidate when its recorded asset is in `Ingest.resolve_assets(...).chosen`; the recorded asset of a row has no entry in `kinds` and counts as a non-app; a pair whose other asset has no entry in `kinds` keeps the row as it is.
+	list_work_kinds : { full_name : Str, rows : List(Reconcile.Indexed), old : List(U64), list : List(Reconcile.ListItem), kinds : List(Ingest.KindEntry) } -> Reconcile.Work
+	list_work_kinds = |input| {
+		changes = input.rows.join_map(
+			|r| {
+				if input.old.contains(r.log_index) {
+					return Webhook.stale_changes({ tag: r.tag, rows: [{ log_index: r.log_index, version_text: "", withdrawn: r.withdrawn }] })
+				}
+				recorded = Webhook.recorded_asset(r.hash, r.form)
+				# The recorded asset is in the index as a package or a platform: it counts as a non-app, with no read.
+				kinds = if (input.kinds.any(|k| k.name == recorded)) input.kinds else input.kinds.append({ name: recorded, read: Read(Package) })
+				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
+					Final({ assets, candidate: _ }) => {
+						chosen = Ingest.resolve_assets({ names: assets, kinds }) ?? { chosen: [], many: [] }
+						Final({ assets, candidate: chosen.chosen.contains(recorded) })
+					}
+					other => other
+				}
+				match (state, r.withdrawn) {
+					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains(recorded)) [{ log_index: r.log_index, to: Err(Clear) }] else []
+					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }] })
+				}
+			},
+		)
+		candidates = input.list.keep_oks(
+			|item| {
+				if item.release.draft or item.release.prerelease {
+					return Err(No)
+				}
+				new_label = |asset| match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${asset}") {
+					Ok(t) => !input.rows.any(|r| r.tag == item.tag and file_prefix(r.form) == file_prefix(t.form) and !input.old.contains(r.log_index))
+					Err(_) => Bool.False
+				}
+				# A pair is a candidate with no read: the job reads it (J9).
+				plan = Ingest.asset_plan(item.release.assets)
+				if (plan.chosen.any(new_label) or plan.ask.any(new_label)) Ok(item.id) else Err(No)
+			},
+		)
+		{ changes, candidates }
+	}
+
+	## Slice 313a, J12: the reads of the reconcile. For a row with a `withdrawn` value (also `repo-missing`) whose recorded asset is one of a pair of a final release: the OTHER asset of the pair.
+	## One entry for each such row, in the order of `rows`. Other rows and new labels: none.
+	reads_needed : { full_name : Str, rows : List(Reconcile.Indexed), old : List(U64), list : List(Reconcile.ListItem) } -> List({ tag : Str, asset : Str })
+	reads_needed = |input| input.rows.keep_oks(
+		|r| {
+			if input.old.contains(r.log_index) or r.withdrawn.is_err() {
+				return Err(No)
+			}
+			item = input.list.find_first(|i| i.tag == r.tag) ? |_| No
+			if item.release.draft or item.release.prerelease {
+				return Err(No)
+			}
+			recorded = Webhook.recorded_asset(r.hash, r.form)
+			ask = Ingest.asset_plan(item.release.assets).ask
+			if !ask.contains(recorded) {
+				return Err(No)
+			}
+			other = ask.find_first(|n| n != recorded and Ingest.prefix_of(n) == Ingest.prefix_of(recorded)) ? |_| No
+			Ok({ tag: r.tag, asset: other })
+		},
+	)
+
 	## The file prefix of a group form: the text after the last `/`. A row of an old name of the repository has another repo in its form, but the same label.
 	file_prefix : Str -> Str
 	file_prefix = |form| form.split_on("/").last() ?? ""

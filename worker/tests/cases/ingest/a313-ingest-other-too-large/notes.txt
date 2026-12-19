@@ -1,0 +1,1 @@
+Slice 313 section 3: the other bundle has a Content-Length of 100000001 bytes (R-PU38 row 2). No candidate: 422 not-a-candidate, no write.

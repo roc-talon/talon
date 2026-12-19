@@ -100,7 +100,7 @@ PublishRoutes :: [].{
 					via: 0,
 					claims: Ok(claims_text),
 					extra: facts,
-					candidate: Publish.candidate,
+					candidate: Publish.release_check,
 					no_release: Publish.no_release,
 				}
 				IngestRoutes.dropping(IngestRoutes.index!(session, target, flow), req, target, 201)

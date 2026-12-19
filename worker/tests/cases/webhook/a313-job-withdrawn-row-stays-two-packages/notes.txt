@@ -1,0 +1,1 @@
+Slice 313 section 3, J10: the platform is indexed, the row is withdrawn ('edited'), the release gets a second PACKAGE beside it: no candidate, the row stays withdrawn.

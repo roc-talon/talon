@@ -1,0 +1,1 @@
+Slice 313 section 4, J10 (R-PU17): the platform is indexed, then the row is withdrawn ('edited'), then the release gets an app beside it. The job reads the pair: the platform is the candidate again with its recorded asset, so the row is cleared. Today the pair counts as no candidate and the row stays withdrawn.

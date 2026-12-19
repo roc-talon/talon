@@ -1,0 +1,1 @@
+Slice 313 Q313-9, J12, J16: the platform is indexed, its row is withdrawn ('deleted'), the list shows an app beside it. The read of the app answers 503. The row fails: no list etag is stored (the list read has no if-none-match next time), the row stays withdrawn, fail_count is 1, next_check_at is now + 5 min (R-PU37 row 3). The run is ok. Nothing is sent.

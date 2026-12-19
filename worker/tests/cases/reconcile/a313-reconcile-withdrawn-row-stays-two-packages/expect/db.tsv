@@ -1,0 +1,2 @@
+@ SELECT log_index, tag, withdrawn FROM releases ORDER BY log_index
+1	1.0.0	deleted

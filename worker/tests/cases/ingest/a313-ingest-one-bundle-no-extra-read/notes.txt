@@ -1,0 +1,1 @@
+Slice 313 section 4: a release with one bundle (and files that are no bundle) makes no extra download: the reads are the repository, the release, the one bundle and .roc-version.

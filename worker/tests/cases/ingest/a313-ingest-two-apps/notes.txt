@@ -1,0 +1,1 @@
+Slice 313 section 3: 2 apps with no prefix: no candidate (roc rejects one label with 2 hashes, or an app is no dependency but 2 of them stay refused). The ingest of the first URL: 422 not-a-candidate with the text of many_package_assets for 2. Both bundles are read.

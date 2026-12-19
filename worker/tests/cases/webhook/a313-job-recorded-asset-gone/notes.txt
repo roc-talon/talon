@@ -1,0 +1,1 @@
+Slice 313 section 4, J10 (R-PU20): the platform is indexed. The release is changed: the platform asset is gone, and an app and another package are there. The recorded asset is gone: the row is asset-replaced (still, with a pair in the release). The pair (app, package) is read; the package is the candidate; its label has another hash: logged, acked.

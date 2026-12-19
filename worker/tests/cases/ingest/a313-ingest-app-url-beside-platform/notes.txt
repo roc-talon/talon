@@ -1,0 +1,1 @@
+Slice 313 section 4: the ingest of the URL of the APP of a release that also has a platform: 422 not-a-candidate. The detail says that the release also has a package and names a file prefix as the fix (J7, TW24 proposal). The reads: the app (URL asset), then the other bundle; no .roc-version, no write.

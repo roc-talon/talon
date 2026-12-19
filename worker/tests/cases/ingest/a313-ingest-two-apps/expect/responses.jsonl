@@ -1,0 +1,1 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the release 1.0.0 has 2 package assets <hash>.tar.zst, not 1"}}

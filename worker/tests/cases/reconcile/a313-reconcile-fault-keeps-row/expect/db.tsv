@@ -1,0 +1,4 @@
+@ SELECT log_index, tag, withdrawn FROM releases ORDER BY log_index
+1	1.0.0	deleted
+@ SELECT n.value, c.etag, c.fail_count, c.next_check_at FROM repo_checks c JOIN names n ON n.id = c.repo ORDER BY n.value
+acme/joy	\N	1	1767229531000

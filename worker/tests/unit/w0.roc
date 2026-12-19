@@ -4,6 +4,7 @@ app [main!] { base58: "https://github.com/Karakatiza666/roc-base58/releases/down
 
 import AboutTest
 import AlertTest
+import AppBesideTest
 import ClientTest
 import ClosureQueryTest
 import HintsTest

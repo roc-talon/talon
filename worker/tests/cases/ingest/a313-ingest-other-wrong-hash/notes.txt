@@ -1,0 +1,1 @@
+Slice 313 section 3: the other bundle has the name of a hash that its bytes do not have (R-PU38 row 8). No candidate: 422 not-a-candidate, no write.

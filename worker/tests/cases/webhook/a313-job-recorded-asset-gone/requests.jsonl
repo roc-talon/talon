@@ -1,0 +1,2 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA.tar.zst"},"now":1767225630000}
+{"queue":"talon-index","now":1767225700000,"messages":[{"id":"m1","attempts":1,"body":{"event":"release","action":"published","installation_id":0,"repository_id":500,"release_id":9001,"repository_ids":[]}}]}

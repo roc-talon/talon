@@ -51,6 +51,7 @@ import lib.Ingest
 import lib.Reads
 import lib.Reconcile
 import lib.Webhook
+import Archive
 import GithubRead
 import IndexQueue
 import IngestRoutes
@@ -345,7 +346,19 @@ ReconcileCron :: [].{
 			Pages({ pages, etag, reserve }) => {
 				rows = Reconcile.indexed_of(c.releases).map_err(|_| { error: "the indexed releases of the claim are not valid", reserve })?
 				old = Reconcile.old_of(c.releases).map_err(|_| { error: "the indexed releases of the claim are not valid", reserve })?
-				work = Reconcile.list_work_with({ full_name, rows, old, list: Reconcile.merge_pages(pages) })
+				list = Reconcile.merge_pages(pages)
+				# Slice 313a, J12, Q313-9: the other bundle of a pair is read for each withdrawn row only. A fault is a failed row: no etag is stored, so the next run reads the list again.
+				var $kinds = []
+				for need in Reconcile.reads_needed({ full_name, rows, old, list }) {
+					url = "https://github.com/${full_name}/releases/download/${need.tag}/${need.asset}"
+					one = Ingest.kind_read_of(Archive.read_kind!(url, Ingest.hash_of_file(need.asset)))
+					match one {
+						Fault(why) => return Err({ error: "the read of the bundle ${need.asset} of the release ${need.tag} failed: ${why}", reserve })
+						_ => {}
+					}
+					$kinds = $kinds.append({ name: need.asset, read: one })
+				}
+				work = Reconcile.list_work_kinds({ full_name, rows, old, list, kinds: $kinds })
 				if !work.candidates.is_empty() {
 					sent = IndexQueue.index.send_batch!(work.candidates.map(|id| Reconcile.message_of(repository_id, id)))
 					match sent {

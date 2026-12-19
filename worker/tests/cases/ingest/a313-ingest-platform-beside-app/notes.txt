@@ -1,0 +1,1 @@
+Slice 313 section 3: the release 1.0.0 has 2 bundles with no prefix: a platform and an app (joy 0.35.0), in the asset order platform, app. The ingest of the platform URL: 201, the leaf is the platform hash. The reads: the URL asset first, then the other bundle, then .roc-version.

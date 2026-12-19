@@ -254,6 +254,44 @@ ArchiveRead :: {
 		})
 	}
 
+	## Slice 313a, J14 (Q313-5): true when the header file `main.roc` is complete in the state (its member has all its bytes). Then `Archive.read_kind!` stops the zstd and the tar work and goes on with BLAKE3 only.
+	header_seen : ArchiveRead -> Bool
+	header_seen = |state| state.header.is_ok()
+
+	## Slice 313a, J14 (Q313-5): the kind of the bytes of `main.roc`, the first keyword only. No check of the deps, the pin, the platform entry or a path entry (an app is never a dependency; its own ingest checks them).
+	## Not UTF-8, no header, a header that does not parse: the same refusals as `header_fields` (`BadHeader`).
+	kind_of_header : List(U8) -> Try(Code.Kind, ArchiveRead.Refusal)
+	kind_of_header = |bytes| {
+		text = Str.from_utf8(bytes) ? |_| BadHeader(NotUtf8)
+		header = match Header.parse(text) {
+			Ok(h) => h
+			Err(NoHeader) => return Err(BadHeader(NoHeader))
+			Err(BadHeader({ offset })) => return Err(BadHeader(BadHeader(offset)))
+		}
+		match header.kind() {
+			App => Ok(App)
+			Package => Ok(Package)
+			Platform(_) => Ok(Platform)
+		}
+	}
+
+	## Slice 313a, J14: the end of a kind read. The hash of the whole download is checked first (as `finish`). A complete `main.roc` gives its kind (a later refusal of the same chunk does not count: the result must not depend on the chunk size).
+	## No complete `main.roc`: the refusal kept, else `NoHeader`. The tar end (`Tar.finish`) is not checked: the read stops after the header.
+	finish_kind : ArchiveRead, List(U8), Str -> Try(Code.Kind, ArchiveRead.Refusal)
+	finish_kind = |state, digest, hash| {
+		actual = Base58.encode_hash(digest) ?? ""
+		if actual != hash {
+			return Err(HashMismatch({ expected: hash, actual }))
+		}
+		match state.header {
+			Ok(bytes) => kind_of_header(bytes)
+			Err(None) => match state.refused {
+				Ok(refusal) => Err(refusal)
+				Err(None) => Err(NoHeader)
+			}
+		}
+	}
+
 	## Row 7, R-PK5, R-RE1, R-RE19, R-AP49: the fields of the bytes of `main.roc`, with `Header.parse` of roc-app-header and `PackageUrl.parse` for each dep.
 	## A dep URL that `PackageUrl.parse` reads gives the group `url_form`, the series and the version `X.Y.Z`. A URL with no version (`NoVersion`) gives the group of
 	## R-AP49 (the URL with no scheme and no last segment), and no series and no version. Row 14: a dep that does not start with `https://`, each other error of

@@ -56,7 +56,7 @@ export function fakeGithub(dir, log, errs, dbRef, app) { // `app` is the state o
     for (const [h, want] of Object.entries(meta.require ?? {})) {
       if (req.headers.get(h) !== want && !(want === null && !req.headers.has(h))) { errs.push(`github: ${req.method} ${req.url}: the header ${h} is ${jstr(req.headers.get(h) ?? undefined)}, expected ${jstr(want)}`); return new Response('wrong header', { status: 599 }); }
     }
-    const type = /\.(zst|tar)$/.test(file) ? 'application/octet-stream' : 'application/json';
+    const type = /\.(zst|tar)(\.\d+)?$/.test(file) ? 'application/octet-stream' : 'application/json';
     if (existsSync(`${file}.gen.json`)) {
       const g = generate(JSON.parse(read(`${file}.gen.json`)));
       return new Response(g.body, { status: meta.status ?? 200, headers: { 'content-type': type, ...(meta.headers ?? {}), ...g.headers } }); // slice 272: the meta headers (etag, link) also for a made body

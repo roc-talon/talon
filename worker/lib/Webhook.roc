@@ -284,6 +284,35 @@ Webhook :: [].{
 		}
 	}
 
+	## Slice 313a, J8: the asset names that the job must read before it decides (a pair of one prefix). `[]` for a draft, a prerelease, a tag that `Ingest.tag_kind` refuses, and a release with no pair.
+	pair_reads : Webhook.ReleaseRead -> List(Str)
+	pair_reads = |read| {
+		release = read.release
+		if (release.draft or release.prerelease or Ingest.tag_kind(read.tag) == Refused) [] else Ingest.asset_plan(release.assets).ask
+	}
+
+	## Slice 313a, J9: `release_step` with the reads of J8 (`Ingest.resolve_assets`). A `Retry` of the reads is `Err(Retry(why))`: the job fails and the queue retries it.
+	release_step_with : { action : Str, full_name : Str, read : Webhook.ReleaseRead, kinds : List(Ingest.KindEntry) } -> Try(Webhook.Step, [Retry(Str)])
+	release_step_with = |input| {
+		release = input.read.release
+		if release.draft or release.prerelease {
+			Ok(if (["unpublished", "prereleased", "edited"].contains(input.action)) Withdraw(input.action) else Skip)
+		} else if Ingest.tag_kind(input.read.tag) == Refused {
+			Ok(Skip)
+		} else {
+			resolved = Ingest.resolve_assets({ names: release.assets, kinds: input.kinds })?
+			urls = resolved.chosen.map(|n| "https://github.com/${input.full_name}/releases/download/${input.read.tag}/${n}")
+			Ok(
+				match (urls, resolved.many) {
+					([], []) => NoAsset
+					([], _) => TooMany
+					([one], _) => Index(one)
+					_ => IndexMany(urls)
+				},
+			)
+		}
+	}
+
 	## An indexed label of the release: the `releases` row (`log_index`), the `hash` of its artifact (base58) and its `withdrawn` value.
 	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`), which ends with the file prefix. The recorded asset is the text after the last `/` of `form`, the `hash`, and `.tar.zst`.
 	Indexed : { log_index : U64, hash : Str, form : Str, withdrawn : Try(Str, [None]) }

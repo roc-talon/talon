@@ -1,0 +1,1 @@
+Slice 313 section 3, J17: the other bundle is not a zstd archive. No candidate: the job acks with no retry and writes nothing.

@@ -1,0 +1,1 @@
+Slice 313 section 3: the other bundle is not a zstd archive (its name is the hash of its bytes). Its kind is not known: no candidate, 422 not-a-candidate, no write. The ingest of the platform URL; the bundles are read in order.

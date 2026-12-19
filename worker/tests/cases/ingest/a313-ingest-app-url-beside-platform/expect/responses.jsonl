@@ -1,0 +1,1 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the release 1.0.0 has the app EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst beside the package F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA.tar.zst: only the package is a candidate. To publish the app as its own package, give its file a prefix that is its command name, for example mytool-<hash>.tar.zst"}}

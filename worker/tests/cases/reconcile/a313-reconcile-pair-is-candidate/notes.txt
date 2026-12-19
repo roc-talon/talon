@@ -1,0 +1,1 @@
+Slice 313 section 4, J11: the release 2.0.0 has a pair (platform, app) and no row of its label: it is a candidate. Its id goes to the queue (event poll): the job reads the bundles (J9). The cron reads no bundle. The release 3.0.0 has 3 bundles: no candidate.

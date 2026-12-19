@@ -1,0 +1,1 @@
+Slice 313 section 4, J11: the platform is indexed (request 1). The list now shows the release 1.0.0 with an app beside the platform. The row has no withdrawn value: it keeps its state. The tag has a row, so it is no new candidate: nothing is sent. No bundle is read (J12: only withdrawn rows).

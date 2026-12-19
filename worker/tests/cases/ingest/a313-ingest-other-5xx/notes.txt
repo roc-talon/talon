@@ -1,0 +1,1 @@
+Slice 313 J16: GitHub answers 503 for the other bundle. This is a fault, not "no candidate": 502 upstream (the client can send the request again). No write. (No answer from GitHub has no W2 form: the fake always answers; W0 tests kind_read_of for it.)

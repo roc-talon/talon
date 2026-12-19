@@ -10,6 +10,7 @@ import records.Artifact
 import records.Code
 import records.Id
 import records.Release
+import ArchiveRead
 import semver.Semver
 import Problem
 import Reads
@@ -316,6 +317,198 @@ Ingest :: [].{
 	# The prefixes that occur 2 or more times, in order of first sight.
 	many_of : List(Str) -> List(Str)
 	many_of = |prefixes| prefixes.fold([], |acc, pre| if (!acc.contains(pre) and prefixes.keep_if(|q| q == pre).len() > 1) acc.append(pre) else acc)
+
+	# ---- Slice 313a (docs/slices/313-app-beside-platform.md, section 9): a prefix with 2 bundles, one of them an app. Stubs: the code agent writes the bodies (TW18). ----
+
+	## J-types. `Read(kind)`: the kind of a bundle. `Unreadable(why)`: bad archive, hash that does not match, too large, a header that roc refuses (final). `Fault(why)`: no answer, 5xx, a fault of the Worker (a retry).
+	KindRead : [Read(Code.Kind), Unreadable(Str), Fault(Str)]
+
+	KindEntry : { name : Str, read : Ingest.KindRead }
+
+	PairPick : [Pick([First, Second]), Neither, Retry(Str)]
+
+	## J1 (R-DI4, R-PU6): the package assets by prefix. `chosen`: the assets that are alone in their prefix, in asset order. `ask`: the assets of each prefix with exactly 2, in asset order.
+	## `many`: the prefixes with 3 or more, in order of first sight. A name that is not a package asset is ignored.
+	asset_plan : List(Str) -> { chosen : List(Str), ask : List(Str), many : List(Str) }
+	asset_plan = |names| {
+		found = names.keep_if(is_package_asset)
+		prefixes = found.map(prefix_of)
+		count = |pre| prefixes.keep_if(|q| q == pre).len()
+		firsts = prefixes.fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
+		{
+			chosen: found.keep_if(|n| count(prefix_of(n)) == 1),
+			ask: found.keep_if(|n| count(prefix_of(n)) == 2),
+			many: firsts.keep_if(|pre| count(pre) >= 3),
+		}
+	}
+
+	## J2: only `Read(_)` is true. After `Unreadable` or `Fault` of the first bundle, the flow reads no second bundle.
+	needs_second : Ingest.KindRead -> Bool
+	needs_second = |first| match first {
+		Read(_) => Bool.True
+		_ => Bool.False
+	}
+
+	## J2b: the next bundle to read, one pair after the other (the pairs in the order of the first asset of each prefix). `kinds` are the reads so far. The first bundle of the first pair with no read; else the second bundle
+	## of a pair whose first read is `Read(_)` and whose second has no read; else the next pair. A `Fault` entry anywhere, or no pair left: `Err(Done)`. An `Unreadable` first bundle skips the second bundle of THAT pair only.
+	next_read : List(Str), List(Ingest.KindEntry) -> Try(Str, [Done])
+	next_read = |names, kinds| {
+		faulty = kinds.any(
+			|k| match k.read {
+				Fault(_) => Bool.True
+				_ => Bool.False
+			},
+		)
+		if faulty {
+			return Err(Done)
+		}
+		ask = asset_plan(names).ask
+		firsts = ask.map(prefix_of).fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
+		read_of = |name| kinds.find_first(|k| k.name == name)
+		var $next = Err(Done)
+		for pre in firsts {
+			if $next == Err(Done) {
+				pair = ask.keep_if(|n| prefix_of(n) == pre)
+				a = pair.first() ?? ""
+				b = pair.last() ?? ""
+				match read_of(a) {
+					Err(_) => {
+						$next = Ok(a)
+					}
+					Ok(first) => if needs_second(first.read) and read_of(b).is_err() {
+						$next = Ok(b)
+					}
+				}
+			}
+		}
+		$next
+	}
+
+	## J3 (section 3): one app and one non-app (package or platform): `Pick` of the non-app (`First` or `Second`, the order of the call). 2 apps, or 2 non-apps: `Neither`.
+	## `first` `Unreadable`: `Neither` (whatever `second` is). `first` `Fault`: `Retry`. `first` `Read(_)` and `second` `Unreadable`: `Neither`; `second` `Fault`: `Retry`.
+	pair_outcome : Ingest.KindRead, Ingest.KindRead -> Ingest.PairPick
+	pair_outcome = |first, second| match first {
+		Unreadable(_) => Neither
+		Fault(why) => Retry(why)
+		Read(a) => match second {
+			Unreadable(_) => Neither
+			Fault(why) => Retry(why)
+			Read(b) => if a == App and b != App {
+				Pick(Second)
+			} else if a != App and b == App {
+				Pick(First)
+			} else {
+				Neither
+			}
+		}
+	}
+
+	## J4: `chosen` has the alone assets and each `Pick` of a pair, in asset order. `many` has the prefixes of 3 or more and the pairs with `Neither`, in order of first sight.
+	## A pair with no entry in `kinds` is `many` (the view of `package_assets`). A `Retry` of any pair gives `Err(Retry(why))`.
+	resolve_assets : { names : List(Str), kinds : List(Ingest.KindEntry) } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
+	resolve_assets = |input| {
+		split = asset_plan(input.names)
+		found = input.names.keep_if(is_package_asset)
+		firsts = found.map(prefix_of).fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
+		var $picked = split.chosen
+		var $many = []
+		for pre in firsts {
+			pair = split.ask.keep_if(|n| prefix_of(n) == pre)
+			if split.many.contains(pre) {
+				$many = $many.append(pre)
+			} else if pair.len() == 2 {
+				a = pair.first() ?? ""
+				b = pair.last() ?? ""
+				read_of = |name| input.kinds.find_first(|k| k.name == name).map_ok(|k| k.read)
+				match read_of(a) {
+					Err(_) => {
+						$many = $many.append(pre)
+					}
+					Ok(first) => {
+						second = read_of(b) ?? Unreadable("not read")
+						match pair_outcome(first, second) {
+							Pick(First) => {
+								$picked = $picked.append(a)
+							}
+							Pick(Second) => {
+								$picked = $picked.append(b)
+							}
+							Neither => {
+								$many = $many.append(pre)
+							}
+							Retry(why) => return Err(Retry(why))
+						}
+					}
+				}
+			}
+		}
+		Ok({ chosen: found.keep_if(|n| $picked.contains(n)), many: $many })
+	}
+
+	## J5: the rules of `candidate`, but a prefix with exactly 2 package assets, one of them the URL, is `Ok({ published_at, other: Ok(the other name) })`. One asset: `other` is `Err(None)`.
+	## 3 or more: `many_package_assets`. 2 assets and none is the URL: `other_asset`.
+	release_check : Ingest.Target, Ingest.GithubRelease -> Try({ published_at : U64, other : Try(Str, [None]) }, Problem)
+	release_check = |target, release| {
+		mine = target.url.split_on("/").last() ?? ""
+		found = release.assets.keep_if(|n| is_package_asset(n) and prefix_of(n) == prefix_of(mine))
+		published = release.published_at.map_err(|_| github_bad("release"))
+		if release.draft {
+			Err(not_final(target.tag, "a draft"))
+		} else if release.prerelease {
+			Err(not_final(target.tag, "a prerelease"))
+		} else {
+			match found {
+				[] => Err(no_package_asset(target.tag, prefix_of(mine)))
+				[one] if one != mine => Err(other_asset(target.tag, one))
+				[_] => Ok({ published_at: published?, other: Err(None) })
+				[a, b] => {
+					if a == mine {
+						Ok({ published_at: published?, other: Ok(b) })
+					} else if b == mine {
+						Ok({ published_at: published?, other: Ok(a) })
+					} else {
+						Err(other_asset(target.tag, a))
+					}
+				}
+				_ => Err(many_package_assets(target.tag, prefix_of(mine), found.len()))
+			}
+		}
+	}
+
+	## J6: the verdict for a pair. `mine` is the kind of the URL asset, `other` the read of the other asset.
+	pair_verdict : { tag : Str, prefix : Str, mine_name : Str, other_name : Str, mine : Code.Kind, other : Ingest.KindRead } -> Try({}, Problem)
+	pair_verdict = |input| match input.other {
+		Unreadable(why) => Err(pair_unreadable(input.tag, input.other_name, why))
+		Fault(why) => Err(pair_fault(input.tag, input.other_name, why))
+		Read(other) => {
+			if input.mine != App and other == App {
+				Ok({})
+			} else if input.mine == App and other != App {
+				Err(app_beside_package(input.tag, input.mine_name, input.other_name))
+			} else {
+				Err(many_package_assets(input.tag, input.prefix, 2))
+			}
+		}
+	}
+
+	## J7: the problems of a pair (texts: the slice file section 9.1).
+	app_beside_package : Str, Str, Str -> Problem
+	app_beside_package = |tag, mine_name, other_name| Problem.new(NotACandidate, "the release ${tag} has the app ${mine_name} beside the package ${other_name}: only the package is a candidate. To publish the app as its own package, give its file a prefix that is its command name, for example mytool-<hash>.tar.zst")
+
+	pair_unreadable : Str, Str, Str -> Problem
+	pair_unreadable = |tag, other_name, why| Problem.new(NotACandidate, "the release ${tag} has 2 package assets, and ${other_name} cannot be read: ${why}. A release has one package asset for each prefix")
+
+	pair_fault : Str, Str, Str -> Problem
+	pair_fault = |tag, other_name, why| Problem.new(Upstream, "the release ${tag} has 2 package assets, and the read of ${other_name} failed: ${why}")
+
+	## J15: `Ok(kind)` is `Read(kind)`. A refusal is `Unreadable` with the `detail` of its 422. No answer, a status, a body that breaks, a fault are `Fault`.
+	kind_read_of : Try(Code.Kind, [Refused(ArchiveRead.Refusal), Upstream([Status(U16), NoAnswer, BodyRead]), Fault(Str)]) -> Ingest.KindRead
+	kind_read_of = |result| match result {
+		Ok(kind) => Read(kind)
+		Err(Refused(r)) => Unreadable(ArchiveRead.problem(r).detail_of())
+		Err(Upstream(e)) => Fault(ArchiveRead.upstream_problem(e).detail_of())
+		Err(Fault(text)) => Fault(text)
+	}
 
 	## Slice 273b (Design Q668 (4)): the one warn log line of a release with 2 or more package assets of one prefix: `Ok(text)`, or `Err(None)` when no prefix has 2 or more.
 	## Text (a proposal, TW24): `<full_name> <tag>: no candidate for the prefix engine- (2 package assets), no candidate for no prefix (3 package assets)`, the prefixes in order of first sight, joined with `, `.

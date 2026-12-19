@@ -1,0 +1,1 @@
+Slice 313 J16: GitHub answers 503 for the second bundle. This is a fault: the job fails, the queue retries it after 60 s (R-PU13, R-PU45), nothing is written.

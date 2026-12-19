@@ -1,0 +1,1 @@
+Slice 313 section 3, J12: as the case before, but the second bundle is a PACKAGE. No candidate: the row stays withdrawn. The other bundle is read.
