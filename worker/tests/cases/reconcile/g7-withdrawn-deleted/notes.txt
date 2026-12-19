@@ -1,0 +1,1 @@
+1: the repository read gives 404 (acme/lib, acme/mid), private (acme/priv) and internal (acme/two): the withdraw (R-PU24, R-PU33) deletes the repo_about row, with no list read. acme/mid has a second name of the same repository id, acme/zed (moved, not due): its row is deleted too (the delete is by repository id). acme/new is public and has the same texts: its row stays, time T0.

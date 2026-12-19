@@ -1,0 +1,1 @@
+1: 1001 active repositories with a row (acme/p0001 to acme/p1001). The first page has 1000 (the limit is a first guess) and more is true. after=acme/p1000: one repository, more false. 1001 is not a hidden limit: the next page has the last one.

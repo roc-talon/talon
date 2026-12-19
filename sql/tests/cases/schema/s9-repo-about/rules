@@ -1,0 +1,4 @@
+Slice 312a, case s9-repo-about (the table repo_about of migration 0008, Design Q721; W1 on node:sqlite and on local D1).
+  G1, R-RE28: one row for each repository id; description and license are text or NULL, tags is text and required (a JSON array), time is required.
+  R-IK2, R-IK8: STRICT; the key is a 64-bit id (above 2^53) and keeps all digits. A text for the time is an error.
+  The table, column and constraint texts are the ones of slice 312 section 3 (G1).

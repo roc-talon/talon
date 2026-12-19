@@ -1,0 +1,8 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	A SQL toolkit	["sql","database"]	MIT	1767225600000
+acme/new	Fast parser 🚀	["sql","a1","a2","a3","a4","a5","a6","a7"]	\N	1767225600000
+acme/two	\N	[]	\N	1767225600000
+@ SELECT n.value, c.checked_at, c.fail_count FROM repo_checks c JOIN names n ON n.id = c.repo WHERE c.repo IN (261373930947811203,-2711836427192366856,-2663271308760731422) ORDER BY n.value
+acme/lib	1767225600000	0
+acme/new	1767225600000	0
+acme/two	1767225600000	0

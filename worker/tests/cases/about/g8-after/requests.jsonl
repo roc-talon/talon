@@ -1,0 +1,5 @@
+{"method":"GET","path":"/v1/repos?after=acme/lib"}
+{"method":"GET","path":"/v1/repos?after=ACME/NEW"}
+{"method":"GET","path":"/v1/repos?after=acme/ne"}
+{"method":"GET","path":"/v1/repos?after=acme/two"}
+{"method":"GET","path":"/v1/repos?after=zzz"}

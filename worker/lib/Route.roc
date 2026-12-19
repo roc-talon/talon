@@ -13,7 +13,8 @@ Route :: [].{
 	## Slice 247 (move): `PUT` (R-AP31, `PutSuccessor(owner, repo)`) and `DELETE` (`DeleteSuccessor(owner, repo)`) of `/v1/packages/{owner}/{repo}/successor`. The line in `decide` is for the code agent (docs/slices/247-move.md section 3.2): `PUT` is a route with a JSON body (the media check of `decide_post`), `DELETE` has no body check, another method is 405 with `Allow: DELETE, PUT`.
 	## Slice 257d (R-AP11): `GET` and `HEAD` of `/log/checkpoint` (`GetLogCheckpoint`) and of the tile paths (`GetLogTile(key)`, `key` is the R2 key: the path after `/log/`, `LogPath.key`). Their line in `decide`
 	## is for the code agent (docs/slices/257-log-tiles.md section 3.5): `decide_log`.
-	Id : [PostClosure, PutToolchain(Str), GetToolchains, GetRepoReleases(Str, Str), GetArtifact(Str), GetReleases, GetPackages, PostCompat, GetSweep(Str), GetCompatHints, GetArtifactCompat(Str), PostRelease, PostTokens, DeleteTokens, GetMe, DeleteMe, PostWebhook, PutYank(Str), DeleteYank(Str), PutSuccessor(Str, Str), DeleteSuccessor(Str, Str), GetLogCheckpoint, GetLogTile(Str)]
+	## Slice 312a (G8, R-AP84): `GET /v1/repos` (`GetRepos`). `GET` only, as `decide_get`; another method is 405 with `Allow: GET`. Its line in `decide` is for the code agent (docs/slices/312-github-about.md): `["v1", "repos"] => decide_get(input, path, GetRepos)`.
+	Id : [PostClosure, PutToolchain(Str), GetToolchains, GetRepoReleases(Str, Str), GetArtifact(Str), GetReleases, GetPackages, PostCompat, GetSweep(Str), GetCompatHints, GetArtifactCompat(Str), PostRelease, PostTokens, DeleteTokens, GetMe, DeleteMe, PostWebhook, PutYank(Str), DeleteYank(Str), PutSuccessor(Str, Str), DeleteSuccessor(Str, Str), GetLogCheckpoint, GetLogTile(Str), GetRepos]
 
 	## What the decision needs from the request.
 	## `method`: the text of the method (`GET`, `POST`, ..., or any other text). `segments`: the path split at `/`, with no empty item
@@ -39,6 +40,7 @@ Route :: [].{
 		match input.segments {
 			["v1", "closure"] => decide_closure(input, path)
 			["v1", "toolchains"] => decide_get(input, path, GetToolchains)
+			["v1", "repos"] => decide_get(input, path, GetRepos)
 			["v1", "toolchains", tag] => decide_toolchain(input, path, tag)
 			["v1", "packages", owner, repo, "releases"] => decide_get(input, path, GetRepoReleases(owner, repo))
 			["v1", "artifacts", hash] => decide_get(input, path, GetArtifact(hash))

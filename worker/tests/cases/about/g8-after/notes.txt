@@ -1,0 +1,1 @@
+1: the same 5 repositories. after=acme/lib: the names after it in byte order (new, two); the name after is not in the page. after=ACME/NEW: compared in lower case (two). after=acme/ne (not a name): the names above it (new, two). after=acme/two: the last name: an empty list. after=zzz: empty.

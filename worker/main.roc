@@ -24,6 +24,7 @@ import lib.Reconcile
 import lib.Problem
 import lib.Route
 import Auth
+import AboutRoutes
 import ReadRoutes
 import ClosureRoute
 import CompatRoutes
@@ -144,6 +145,7 @@ run! = |id, req| match id {
 	GetCompatHints => CompatReadRoutes.audit!(req)
 	GetArtifactCompat(hash) => CompatReadRoutes.artifact_compat!(req, hash)
 	GetToolchains => ToolchainRoutes.list!(req)
+	GetRepos => AboutRoutes.list!(req)
 	PostRelease => LogWriter.with_step(
 		match req.header("authorization") {
 			Ok(_) => PublishRoutes.post!(req)

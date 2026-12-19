@@ -1,0 +1,1 @@
+1: 4 repositories with a row (time T0 = 1767000000000). Each has one field that changed on GitHub: acme/lib the description, acme/two the topics (a topic added), acme/new the licence (MIT to Apache-2.0), acme/zed the licence (none to MIT). Each row is updated, its time is the clock of the run (the time of the last change). The fields that did not change have the same values.

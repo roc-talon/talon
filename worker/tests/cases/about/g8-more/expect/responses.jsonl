@@ -1,0 +1,2 @@
+{"status":200,"json_len":{"repos":1000},"json_at":{"more":true,"repos.0.name":"acme/p0001","repos.999.name":"acme/p1000"}}
+{"status":200,"json_len":{"repos":1},"json_at":{"more":false,"repos.0.name":"acme/p1001"}}

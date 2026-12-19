@@ -17,3 +17,4 @@ Block 4: no foreign key (slice file, proposal 5). The Worker writes the names an
 The expect file is made by research/slice-102-revert/gen-shape.mjs. Do not edit it by hand.
 Slice 125: deps has the column platform (INTEGER NOT NULL, R-AP81). The pk, deps and expect lines for it are in this case.
 Slice 247: repos has the column offer (R-RE11, migration 0004, INTEGER, nullable); its checks are in s7-repo-offer.
+Slice 312a: the table repo_about (migration 0008, G1, R-RE28) is in the shape (5 columns, STRICT); its checks are in s9-repo-about and s10-repo-about-migration.

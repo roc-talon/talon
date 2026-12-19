@@ -100,3 +100,25 @@ expect Route.decide(input("PUT", ["v1", "packages", "acme", "successor"], json, 
 expect Route.decide(input("PUT", ["v1", "packages", "acme", "lib", "successors"], json, Bool.True)) == Refuse(Problem.new(NotFound, "no route for PUT /v1/packages/acme/lib/successors"))
 # The read route of the same repository is unchanged.
 expect Route.decide(input("GET", ["v1", "packages", "acme", "lib", "releases"], Err(NotFound), Bool.False)) == Handle(GetRepoReleases("acme", "lib"))
+
+# ---- slice 312a (docs/slices/312-github-about.md G8; Registry R-AP84, R-AP48, R-AP21): `GET /v1/repos` ----
+repos_path = ["v1", "repos"]
+
+repos_not_allowed = |method| NotAllowed(Problem.new(MethodNotAllowed, "${method} is not allowed on /v1/repos"), ["GET"])
+
+# G8, R-AP84: `GET` is the list of the repositories. The query is not part of the segments.
+expect Route.decide(input("GET", repos_path, Err(NotFound), Bool.False)) == Handle(GetRepos)
+
+# G8, R-AP48 row 2, R-AP21: as the other read routes, another method is 405 with `Allow: GET`. `HEAD` is a method that no read route of `/v1` serves.
+expect Route.decide(input("HEAD", repos_path, Err(NotFound), Bool.False)) == repos_not_allowed("HEAD")
+expect Route.decide(input("POST", repos_path, json, Bool.True)) == repos_not_allowed("POST")
+expect Route.decide(input("PUT", repos_path, json, Bool.True)) == repos_not_allowed("PUT")
+expect Route.decide(input("DELETE", repos_path, Err(NotFound), Bool.False)) == repos_not_allowed("DELETE")
+
+# G8, R-AP48 row 1: an extra part, or another case, is no route.
+expect Route.decide(input("GET", ["v1", "repos", "acme"], Err(NotFound), Bool.False)) == Refuse(Problem.new(NotFound, "no route for GET /v1/repos/acme"))
+expect Route.decide(input("GET", ["v1", "Repos"], Err(NotFound), Bool.False)) == Refuse(Problem.new(NotFound, "no route for GET /v1/Repos"))
+
+# G10: the read of the releases and the closure are not changed.
+expect Route.decide(input("GET", ["v1", "releases"], Err(NotFound), Bool.False)) == Handle(GetReleases)
+expect Route.decide(input("POST", closure, json, Bool.True)) == Handle(PostClosure)

@@ -1,0 +1,5 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	new text	["sql"]	MIT	1767225600000
+acme/new	same	["sql"]	Apache-2.0	1767225600000
+acme/two	same	["sql","db"]	MIT	1767225600000
+acme/zed	same	[]	MIT	1767225600000

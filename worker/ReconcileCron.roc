@@ -45,6 +45,7 @@ import pf.Request
 import pf.Response
 import pf.Sql
 import pf.Time
+import lib.About
 import lib.Identity
 import lib.Ingest
 import lib.Reads
@@ -229,9 +230,23 @@ ReconcileCron :: [].{
 				repo = Ingest.parse_repo(body).map_err(|_| at_first("the repository answer is not a repository"))?
 				seen = seen_of(now, interval, c, full_name, repo).map_err(at_first)?
 				repo_etag = Reconcile.repo_etag_of({ public: repo.public, row_name: c.name, full_name, etag: header(res, "etag") })
-				list!(now, interval, repository_id, c, full_name, first, { stmts: identity_stmts(seen), repo_etag: Set(repo_etag) })
+				stmts = identity_stmts(seen).concat(about_stmts(body, seen.f, now))
+				list!(now, interval, repository_id, c, full_name, first, { stmts, repo_etag: Set(repo_etag) })
 			}
 		}
+	}
+
+	## Slice 312a, G6, R-MD7: the texts of a public 200 answer, for the name `F` of the answer (R-TP18), after the identity statements (the `repos` row of `F` is there). An equal row makes no write: the `WHERE` of the
+	## upsert says that a field changed (`IS NOT` also compares NULL), so `time` is the time of the last change. A body that `About.of_repo` refuses gives no statement (G6: the row stays as it is). The texts are bound.
+	about_stmts : Str, I64, U64 -> List(Sql.Stmt)
+	about_stmts = |body, f, now| match About.of_repo(body) {
+		Err(BadRepo) => []
+		Ok(fields) => [
+			Sql.stmt(
+				"INSERT INTO repo_about (repo, description, tags, license, time) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (repo) DO UPDATE SET description = excluded.description, tags = excluded.tags, license = excluded.license, time = excluded.time WHERE repo_about.description IS NOT excluded.description OR repo_about.tags IS NOT excluded.tags OR repo_about.license IS NOT excluded.license",
+				(f, Sql.or_null(fields.description), Json.to_str(fields.tags), Sql.or_null(fields.license), now),
+			),
+		]
 	}
 
 	## The identity part of the batch of a row (the statements before the release changes) and the `repo_etag` of the pass.

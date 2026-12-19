@@ -1,0 +1,3 @@
+Slice 312a, case s10-repo-about-migration (migration 0008 on a database that has data; W1 on node:sqlite and on local D1).
+  G1, R-MD7: migration 0008 sets every repo_checks.repo_etag to NULL one time, and changes no other column of repo_checks and no row of repos. It adds an empty repo_about.
+  The case runs 0001 to 0007, writes the rows of setup.sql, then runs the file sql/0008_repo_about.sql (test.mjs).

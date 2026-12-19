@@ -1,0 +1,1 @@
+1: acme/lib: its repo_etag is sent and GitHub gives 304 (no body, so no text), then the list is 304: the row has the time T0 and the old values: a 304 writes nothing to repo_about. acme/two: 304 for the repository read and it has no repo_about row: still no row (a new repository gets its texts with its first full read, R-MD7).

@@ -1,0 +1,4 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	\N	[]	\N	1767225600000
+acme/new	keep	["a"]	MIT	1767000000000
+acme/two	\N	[]	\N	1767225600000

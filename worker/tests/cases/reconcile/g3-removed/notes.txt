@@ -1,0 +1,1 @@
+1: GitHub removed the texts: acme/lib has description null, topics [] and licence null; acme/two has a description of only spaces and new lines, no topics member and no licence member. The fields become absent: the row stays with (NULL, [], NULL) and the time of the run. acme/new has the same texts as its row: no change, time T0.

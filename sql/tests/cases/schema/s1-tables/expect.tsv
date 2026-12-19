@@ -16,6 +16,7 @@ log	5	0	1
 names	3	0	1
 provenance	4	0	1
 releases	13	0	1
+repo_about	5	0	1
 repo_checks	7	0	1
 repo_events	10	0	1
 repos	8	0	1
@@ -120,6 +121,11 @@ releases	version_text	TEXT	1	0	0
 releases	withdrawn	TEXT	0	0	0
 releases	withdrawn_at	INTEGER	0	0	0
 releases	yanked	INTEGER	1	0	0
+repo_about	description	TEXT	0	0	0
+repo_about	license	TEXT	0	0	0
+repo_about	repo	INTEGER	\N	1	0
+repo_about	tags	TEXT	1	0	0
+repo_about	time	INTEGER	1	0	0
 repo_checks	app_installed	INTEGER	1	0	0
 repo_checks	checked_at	INTEGER	0	0	0
 repo_checks	etag	TEXT	0	0	0

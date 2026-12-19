@@ -46,6 +46,10 @@ path = "/v1/packages?q=roc"
 [[deploy.smoke]]
 path = "/v1/releases?after=100"
 
+# Slice 312a: new with this route; the reconcile changes the body.
+[[deploy.smoke]]
+path = "/v1/repos"
+
 [[deploy.smoke]]
 path = "/v1/sweeps/nightly-2026-11-06-34f137a"
 

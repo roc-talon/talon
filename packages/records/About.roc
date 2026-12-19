@@ -1,0 +1,59 @@
+import Nullable
+
+## The answer of `GET /v1/repos` (Registry R-AP84, R-MD1, R-MD7, R-RE28; slice 312a, G8, G9, docs/slices/312-github-about.md). Pure. The website uses the same reader (G9).
+## The tests are `packages/records/tests/AboutTest.roc`.
+## The writer writes the bytes of the answer: no white space, the members of an item in this order: `name`, `description`, `tags`, `license`; the members of the page: `repos`, `more`.
+## `description` and `license` are required members that can be `null` (R-AP51): the writer writes `null` for none and never leaves them out. `tags` is a list, `[]` for none, never `null`.
+## The reader follows R-AP51: all members are required, `null` is allowed only for `description` and `license`, a member with the wrong type is `BadJson`, an unknown member is ignored.
+About :: [].{
+
+	## One repository (R-AP84). `name` is the lower-case `owner/repo`. `description` is one line of up to 200 code points (G3). `tags` are the tags of G4. `license` is an SPDX id (G5).
+	Item : { name : Str, description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]) }
+
+	## R-AP84: `{"repos":[..],"more":<bool>}`.
+	Page : { repos : List(About.Item), more : Bool }
+
+	## The wire form of an item: the nullable members as `Nullable(Str)`.
+	ItemWire : { name : Str, description : Nullable(Str), tags : List(Str), license : Nullable(Str) }
+
+	PageWire : { repos : List(About.ItemWire), more : Bool }
+
+	## The bytes of one item (G8, G9).
+	encode_item : About.Item -> Str
+	encode_item = |item| {
+		name = Json.to_str(item.name)
+		description = text_or_null(item.description)
+		tags = Json.to_str(item.tags)
+		license = text_or_null(item.license)
+		"{\"name\":${name},\"description\":${description},\"tags\":${tags},\"license\":${license}}"
+	}
+
+	## The text of a member that can be `null`.
+	text_or_null : Try(Str, [None]) -> Str
+	text_or_null = |value| match value {
+		Ok(text) => Json.to_str(text)
+		Err(None) => "null"
+	}
+
+	## The bytes of a page (G8, G9).
+	encode_page : About.Page -> Str
+	encode_page = |page| {
+		items = Str.join_with(page.repos.map(encode_item), ",")
+		more = if (page.more) "true" else "false"
+		"{\"repos\":[${items}],\"more\":${more}}"
+	}
+
+	## G9, R-AP51: a page of the wire. `BadJson` for text that is not JSON, for a missing member, for `null` in a member that is not `description` or `license`, and for a member of the wrong type.
+	decode_page : Str -> Try(About.Page, [BadJson(Str)])
+	decode_page = |text| {
+		parsed : Try(About.PageWire, _)
+		parsed = Json.parse(text)
+		match parsed {
+			Ok(wire) => Ok({ repos: wire.repos.map(item_of), more: wire.more })
+			Err(e) => Err(BadJson(Str.inspect(e)))
+		}
+	}
+
+	item_of : About.ItemWire -> About.Item
+	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license) }
+}

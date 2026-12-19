@@ -1,0 +1,1 @@
+1: acme/lib (repository 500): the read by id says the name is Acme/Lib2 (a rename, R-TP18, no row for it yet). The texts are written for the row of the name F of the answer, acme/lib2 (its id is the hash of the lower-case name), with the clock of the run. There is no repo_about row for acme/lib (it had none, and the pass writes none for it). The list is read for Acme/Lib2.

@@ -1,0 +1,3 @@
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1001) INSERT INTO names (id, kind, value) SELECT 1000000 + i, 3, printf('acme/p%04d', i) FROM n;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1001) INSERT INTO repos (repo, repository_id, repository_owner_id, state, successor, state_at, time) SELECT 1000000 + i, i, 1, 0, NULL, 1767000000000, 1767000000000 FROM n;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1001) INSERT INTO repo_about (repo, description, tags, license, time) SELECT 1000000 + i, 'text', '[]', NULL, 1767000000000 FROM n;

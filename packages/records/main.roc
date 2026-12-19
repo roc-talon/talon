@@ -3,6 +3,7 @@
 ## The CLI does not use it yet (PLAN G16, Design Q68). The records of `compat.db` are not here.
 package
 	[
+		About,
 		Account,
 		Artifact,
 		Audit,
