@@ -1,6 +1,7 @@
 import lib.Catalog
 import records.About
 import records.Release
+import records.DerivedName
 import Fx
 import RealRows
 
@@ -452,3 +453,102 @@ expect match Catalog.from_json(old_text) {
 	Err(OtherSchema(_)) => Bool.True
 	Err(BadJson(_)) => Bool.False
 }
+
+# ---- S-74 to S-76 (slice 314c3, Design Q724): an app in a bare file is in the answer member `apps` ----
+# Fixture: the repository `niclas-ahden/joy` has a platform (a bare file, group `{v}/`) and an app (a bare file too). The registry gives the app in `apps`, with the derived group `{v}/joy-` and the real URL.
+
+jr = "niclas-ahden/joy"
+
+joy_group = "github.com/niclas-ahden/joy/releases/download/{v}/"
+
+joy_url = |version, hash| "https://github.com/niclas-ahden/joy/releases/download/${version}/${hash}.tar.zst"
+
+joy_plat = |index, version, hash| RealRows.row(index, joy_group, "0.35", version, hash, jr, 5000 + index, Err(None), joy_url(version, hash))
+
+joy_app = |index, version, hash| RealRows.row(index, "${joy_group}joy-", "0.35", version, hash, jr, 5000 + index, Err(None), joy_url(version, hash))
+
+joy_arts = [
+	RealRows.art("PlatHash", Platform, ["Joy"], ["x64mac"], 100, []),
+	RealRows.art("AppHash", App, [], [], 200, []),
+	RealRows.art("AppHash2", App, [], [], 200, []),
+]
+
+idx_page = |releases, apps| { releases, apps, repos: [] }
+
+built_of = |page| Catalog.build({ old: Catalog.empty, releases: Catalog.page_rows(page), repos: [], fetched: joy_arts })
+
+index_sorted = |rows| rows.map(|r| r.log_index).sort_with(|a, b| if (a < b) Before else if (a > b) After else Same)
+
+pair_page = idx_page([joy_plat(10, "0.35.0", "PlatHash")], [joy_app(11, "0.35.0", "AppHash")])
+
+app_only_page = idx_page([], [joy_app(11, "0.35.0", "AppHash")])
+
+# S-74: the rows of `releases` and of `apps` are all in the result, each once.
+expect index_sorted(Catalog.page_rows(pair_page)) == [10, 11]
+expect index_sorted(Catalog.page_rows(app_only_page)) == [11]
+expect index_sorted(Catalog.page_rows(idx_page([joy_plat(10, "0.35.0", "PlatHash")], []))) == [10]
+
+# S-74: an answer with no `apps` (the registry of before 314c1) gives its `releases` as they are, so the catalogue does not change.
+expect Catalog.page_rows(idx_page(RealRows.releases, [])) == RealRows.releases
+expect Catalog.build({ old: Catalog.empty, releases: Catalog.page_rows(idx_page(RealRows.releases, [])), repos: Fx.repos, fetched: RealRows.artifacts }) == Fx.built
+
+# S-75 (N11): the next `after` is the largest log index of both lists.
+expect Catalog.page_after(pair_page, 0) == 11
+expect Catalog.page_after(idx_page([joy_plat(50, "0.35.0", "PlatHash")], [joy_app(60, "0.35.0", "AppHash")]), 0) == 60
+expect Catalog.page_after(idx_page([joy_plat(70, "0.35.0", "PlatHash")], [joy_app(60, "0.35.0", "AppHash")]), 0) == 70
+
+# S-75: a page with only `apps` moves the `after` (this is the case where the loop of today stops early).
+expect Catalog.page_after(app_only_page, 5) == 11
+
+# S-75: no row, or only rows below `after`: the `after` stays. It never goes back.
+expect Catalog.page_after(idx_page([], []), 7) == 7
+expect Catalog.page_after(app_only_page, 40) == 40
+
+# S-76: a platform and an app of one repository are 2 packages, siblings, with the kinds of their artifacts.
+expect Fx.names(built_of(pair_page)) == ["${jr}", "${jr}/joy"]
+expect Fx.get(built_of(pair_page), "${jr}/joy").kind == App
+expect Fx.get(built_of(pair_page), "${jr}").kind == Platform
+expect Fx.get(built_of(pair_page), "${jr}/joy").siblings == ["${jr}"]
+expect Fx.get(built_of(pair_page), "${jr}").siblings == ["${jr}/joy"]
+
+# S-1, S-2 for a row of `apps`: the name comes from the group, so it is the same as for a tool with a real prefix.
+expect Fx.get(built_of(pair_page), "${jr}/joy").shown == Ok("joy")
+expect Fx.get(built_of(pair_page), "${jr}/joy").prefix == "joy-"
+expect Fx.get(built_of(pair_page), "${jr}/joy").newest == Ok("0.35.0")
+expect Fx.versions_of(Fx.get(built_of(pair_page), "${jr}/joy")) == ["0.35.0"]
+expect Fx.get(built_of(pair_page), "${jr}/joy").versions.map(|v| v.hash) == ["AppHash"]
+
+# S-76: a repository with only an app (`releases` empty): one package `owner/repo/joy`. `find` ignores the letter case. `owner/repo` is `NotFound`.
+expect Fx.names(built_of(app_only_page)) == ["${jr}/joy"]
+expect Fx.get(built_of(app_only_page), "${jr}/joy").kind == App
+expect Fx.get(built_of(app_only_page), "${jr}/joy").siblings == []
+expect Catalog.find(built_of(app_only_page), "NICLAS-AHDEN/Joy/JOY").map_ok(|p| p.key) == Ok("${jr}/joy")
+expect Catalog.find(built_of(app_only_page), "${jr}").map_ok(|p| p.key) == Err(NotFound)
+
+# S-12: the hash of an app that is only in `apps` is asked for its facts.
+expect Catalog.missing_hashes(Catalog.empty, Catalog.page_rows(app_only_page)) == ["AppHash"]
+expect Catalog.missing_hashes(built_of(app_only_page), Catalog.page_rows(app_only_page)) == []
+
+# S-1 (N1 of 314c1): the repository `roc-x` gives the group prefix `x-` and the name `o/roc-x/x`; the letter case of the repository is kept in the name.
+expect {
+	row = RealRows.row(3, "github.com/Acme/Roc-X/releases/download/{v}/x-", "1", "1.0.0", "AppHash", "acme/roc-x", 9000, Err(None), "https://github.com/Acme/Roc-X/releases/download/1.0.0/AppHash.tar.zst")
+	data = Catalog.build({ old: Catalog.empty, releases: Catalog.page_rows(idx_page([], [row])), repos: [], fetched: joy_arts })
+	Fx.names(data) == ["Acme/Roc-X/x"]
+}
+
+# S-10: a yanked row of `apps` is a yanked version. With another version that is not yanked, the newest is that one.
+expect {
+	data = built_of(idx_page([], [Fx.yank(joy_app(11, "0.35.0", "AppHash")), joy_app(12, "0.36.0", "AppHash2")]))
+	p = Fx.get(data, "${jr}/joy")
+	p.newest == Ok("0.36.0") and p.versions.map(|v| v.state) == [Ok, Yanked("broken")]
+}
+
+# S-6: a bare app whose only version is yanked is Gone: it is not in the search, but `find` gives it.
+expect {
+	data = built_of(idx_page([], [Fx.yank(joy_app(11, "0.35.0", "AppHash"))]))
+	p = Fx.get(data, "${jr}/joy")
+	p.newest == Err(Gone) and !Catalog.listed(p) and p.versions.map(|v| v.state) == [Yanked("broken")]
+}
+
+# Guard: the shown name of a group prefix is the rule of `DerivedName.shown` of `packages/records` (the site copy `shown_of_prefix` can be replaced by it: question Q2 of the slice file).
+expect ["engine-", "roc-blueprint-core-", "a.b.", "roc-", "roc-x-", "-", "..", "joy-", "x-"].all(|x| Catalog.shown_of_prefix(x) == DerivedName.shown(x))

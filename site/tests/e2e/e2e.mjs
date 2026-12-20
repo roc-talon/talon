@@ -326,6 +326,52 @@ const tests = {
     const html = await (await fetch(base + '/')).text();
     ok('no JavaScript: the server page has the link and the target', html.includes('href="#register"') && html.includes('id="register"'));
   },
+  // Slice 314c3 (Design Q724): the author text of /about says what a release can have. It needs no registry (the text is in the template). The text is a proposal for the review: see section 6 of docs/slices/314c3-site.md.
+  async about_text() {
+    const html = await (await fetch(base + '/about')).text();
+    const section = /<section id="publish"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+    const plain = section.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    ok('publish: step 1 names the three kinds', plain.includes('Bundle your package, platform or app with roc bundle.'), plain.slice(0, 160));
+    ok('publish: a release has one package or platform file and one app file', plain.includes('One release can have one package or platform file and one app file.'));
+    ok('publish: the app gets its name from the repository', plain.includes('Talon names the app from the repository: the app in you/joy is you/joy/joy.'));
+    ok('publish: no rule about file prefixes', !/prefix/i.test(plain));
+    ok('publish: the link to release-package stays, 3 steps stay', section.includes('href="https://github.com/roc-lang/release-package"') && (section.match(/<li[ >]/g) ?? []).length === 3);
+  },
+  // Slice 314c3 (Design Q724, N9): an app in a bare file is in the member `apps` of the registry, never in `releases`. Needs the fake registry with `APPS=1`:
+  //   APPS=1 node tests/e2e/fake-registry.mjs 8801, a site on it (see the top of fake-registry.mjs), the cron run until `left: 0`, then:
+  //   FAKE_REGISTRY=1 FAKE_APPS=1 node tests/e2e/e2e.mjs http://localhost:8799 app_bare
+  // fake-joy: a platform in `releases` and an app in `apps`. fake-solo: an app alone (`releases` empty, the last row of its page is in `apps`). fake-yanked: an app alone, yanked.
+  async app_bare() {
+    if (!process.env.FAKE_REGISTRY || !process.env.FAKE_APPS) { console.log('     skipped: set FAKE_REGISTRY=1 FAKE_APPS=1 (needs APPS=1 node tests/e2e/fake-registry.mjs)'); return; }
+    const get = (u) => fetch(base + u, { redirect: 'manual' });
+    const api = async (u) => { const r = await get(u); return r.status === 200 ? r.json() : { status: r.status }; };
+    const JOY = 'fake-owner/fake-joy', APP = `${JOY}/fake-joy`, SOLO = 'fake-owner/fake-solo/fake-solo', YANKED = 'fake-owner/fake-yanked/fake-yanked';
+    // The pair: 2 packages. The app has the words of a tool and the install line with its full name (S-55).
+    const app = await api(`/api/packages/${APP}`);
+    ok('pair: the app has a page, its kind is a tool', app.card?.name === APP && app.card.fact === 'Tool', JSON.stringify(app.card ?? app));
+    ok('pair: the install line is `tln tool install` with the full name', JSON.stringify(app.install ?? '').includes(`tln tool install ${APP}`), JSON.stringify(app.install));
+    const plat = await api(`/api/packages/${JOY}`);
+    ok('pair: the platform has a page and names the app as a sibling', plat.card?.name === JOY && (plat.siblings ?? []).some((r) => r.path && JSON.stringify(r.path).includes(`/packages/${APP}`)), JSON.stringify(plat.siblings));
+    // An app alone: its page is there, `owner/repo` is not a page.
+    const solo = await api(`/api/packages/${SOLO}`);
+    ok('app alone (the last row of a page is in apps): the page is there', solo.card?.name === SOLO && solo.card.fact === 'Tool', JSON.stringify(solo.card ?? solo));
+    ok('app alone: owner/repo is 404', (await get('/packages/fake-owner/fake-solo')).status === 404);
+    // A yanked app: the page says so, the search does not list it.
+    const yanked = await api(`/api/packages/${YANKED}`);
+    ok('yanked app: the page is there and says that no version is left', yanked.gone === true, JSON.stringify(yanked.gone));
+    const found = await api('/api/search?q=fake&kind=tools');
+    const names = (found.items ?? []).map((c) => c.name);
+    ok('search, tools: the app of the pair and the app alone are found, the yanked app is not', names.includes(APP) && names.includes(SOLO) && !names.includes(YANKED), names.join());
+    ok('search, packages: no app', ((await api('/api/search?q=fake&kind=packages')).items ?? []).every((c) => !c.name.endsWith('/fake-joy') || c.name === JOY));
+    // The browser: the page of the app shows the install line.
+    const p = await chrome.page();
+    await p.open(`/packages/${APP}`);
+    ok('page: the install line is on the page', await p.until(`document.body.innerText.includes('tln tool install ${APP}')`), await p.ev('document.body.innerText.slice(0, 300)'));
+    clean('app_bare', p);
+    await p.close();
+    // The home page counts the tools: at least the 2 of the fake registry.
+    ok('home: the count of tools has the 2 apps', (await api('/api/home')).tools >= 2);
+  },
   // Slice 312b (R-MD1, R-MD8, G8): needs the fake registry of `fake-registry.mjs` (the live one has no `/v1/repos` yet). Run it as `FAKE_REGISTRY=1 node e2e.mjs <base> repo_text`.
   // Proposals for the layout (the code agent may change them with the test): the tags of a package are links inside an element with aria-label="Tags"; the licence is in the Fact "License".
   async repo_text() {

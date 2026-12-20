@@ -2,6 +2,7 @@ import records.About
 import records.Release
 import records.Artifact
 import records.Closure
+import records.Index
 import records.Code
 import semver.Semver
 import Paths
@@ -33,6 +34,9 @@ import Paths
 ## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `readme` and `examples` do not change. `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
 ## | S-62 | `about_after(page)` is the `after` of the next request of `GET /v1/repos` (R-AP84): `Ok(name of the last item)` when `more` is true, else `Err(Done)`. A page with `more` and no item is `Err(Done)` (no endless loop). |
 ## | S-63 | An old catalogue text (schema 1, saved before `tags`) with no `tags` member: `from_json` gives `Ok` with `tags = []` for each package, or `Err(OtherSchema(_))` (the cron then builds it again). It is never a bad page and never `Err(BadJson(_))`. `from_json(to_json(c)) == Ok(c)` also for `tags`. |
+## | S-74 | `page_rows(page)` (slice 314c3, Design Q724, N9): the rows of one page of `GET /v1/releases?after=` are `releases` and `apps` together, each row once. A bare app (a row of `apps`) has a group with a derived file prefix (`.../{v}/joy-`) and the real URL (`.../<hash>.tar.zst`), so S-1 and S-2 give it the name `owner/repo/joy` with no new rule. The order of the rows is not part of the rule (the callers sort). An answer with no `apps` gives its `releases` as they are. |
+## | S-75 | `page_after(page, after)` (N11): the `after` of the next request is the largest `log_index` of `releases` and `apps` together, and never less than the `after` of this request. A page whose last row is in `apps` moves the `after` too, so the loop does not stop early. |
+## | S-76 | A repository with a platform (or package) and a bare app has 2 packages: `owner/repo` and `owner/repo/<shown>` (kind App, shown as a tool). They are siblings. A repository with a bare app only has the one package `owner/repo/<shown>`; `find` of `owner/repo` is `NotFound` (see question Q1 of `docs/slices/314c3-site.md`). A yanked row of `apps` is a yanked version (S-10), as for any row. |
 ## | S-19 | `used_by` are the packages of the catalogue, with a newest version, whose newest version has a dep with the key of this package. Sorted by key. Not the package itself. |
 Catalog :: [].{
 
@@ -386,6 +390,14 @@ Catalog :: [].{
 		}
 		$out
 	}
+
+	## S-74. Stub of slice 314c3: the code agent writes it.
+	page_rows : Index.Page -> List(Release.Row)
+	page_rows = |_page| crash "todo"
+
+	## S-75. Stub of slice 314c3: the code agent writes it.
+	page_after : Index.Page, U64 -> U64
+	page_after = |_page, _after| crash "todo"
 
 	## S-1: the package of a name in any letter case.
 	find : Catalog.Data, Str -> Try(Catalog.Package, [NotFound])

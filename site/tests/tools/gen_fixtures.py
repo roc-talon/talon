@@ -41,7 +41,7 @@ out = ['import records.Release', 'import records.Artifact', 'import records.Code
  '\trow = |log_index, group, series, version, hash, repo, published_at, withdrawn, url| {',
  '\t\tlog_index,', '\t\thash,', '\t\tgroup,', '\t\tseries,', '\t\tversion,',
  '\t\turl,',
- '\t\ttag: Err(None),', '\t\troc_version: Err(None),', '\t\trepo: Ok(repo),', '\t\tpublished_at,', '\t\tyanked: Bool.False,',
+ '\t\ttag: Err(None),', '\t\tkind: Err(None),', '\t\troc_version: Err(None),', '\t\trepo: Ok(repo),', '\t\tpublished_at,', '\t\tyanked: Bool.False,',
  '\t\tyank_reason: Err(None),', '\t\twithdrawn,', '\t\tprovenance: ["poll"],', '\t}', '',
  '\tdep : Str, Str, Str, Str, Str, Bool -> Artifact.Dep',
  '\tdep = |alias, hash, group, version, url, is_platform| { alias, hash, group, series: Err(None), version: Ok(version), url, is_platform }', '',

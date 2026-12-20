@@ -14,6 +14,7 @@ RealRows :: [].{
 		version,
 		url,
 		tag: Err(None),
+		kind: Err(None),
 		roc_version: Err(None),
 		repo: Ok(repo),
 		published_at,
