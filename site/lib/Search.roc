@@ -6,14 +6,16 @@ import Paths
 ##
 ## | Rule | Text |
 ## | --- | --- |
-## | S-20 | `parse` reads decoded URL parameters (`(name, value)` pairs; the first `q`, `kind`, `sort`, `page` wins). `kind`: `all`, `packages`, `platforms`, `tools`. `sort`: `relevance`, `newest`, `name`. `page`: a decimal number from 1. A missing, unknown or bad value is the default (All, Relevance, 1, empty `q`). `q` is cut to 100 code points. |
-## | S-21 | `to_query` prints the query parameters in the order `q`, `kind`, `sort`, `page`, joined by `&`, with no `?`. A default value is left out. `q` is percent-encoded (each byte but `A-Z a-z 0-9 - . _ ~` is `%XX`, upper case hex). `to_url` is `/search`, then `?` and the query when it is not empty. |
+## | S-20 | `parse` reads decoded URL parameters (`(name, value)` pairs; the first `q`, `kind`, `sort`, `page` wins). `kind`: `all`, `packages`, `platforms`, `tools`. `sort`: `popular`, `relevance`, `newest`. `name` (an old link) is Relevance. `page`: a decimal number from 1. A missing, unknown or bad value is the default (All, Popular, 1, empty `q`). `q` is cut to 100 code points. |
+## | S-21 | `to_query` prints the query parameters in the order `q`, `kind`, `sort`, `page`, joined by `&`, with no `?`. A default value is left out (the default sort, Popular, too). `sort=relevance`, `sort=newest`. `q` is percent-encoded (each byte but `A-Z a-z 0-9 - . _ ~` is `%XX`, upper case hex). `to_url` is `/search`, then `?` and the query when it is not empty. |
 ## | S-22 | The text of `q` is trimmed and in ASCII lower case, and split by spaces. Every word must match (S-23). |
 ## | S-23 | Rank of one word: 1 exact: the word is equal to the name, the repo part, the short part (repo without a leading `roc-`) or the shown part. 2 prefix: one of these starts with the word. 3: the name has the word inside. The ranks after the name are in S-64 and S-66. Else no match. The name is `Package.key`, the repo part is the repo, the shown part is `shown` in lower case. |
 ## | S-24 | The rank of a package is the rank of its worst word. |
-## | S-25 | Relevance order: rank; then the main package of a repository (`shown` is `Err(None)`) before its prefixed packages; then the rating (S-78) high to low (slice 321); then `published_at` high to low; then `key` in byte order. |
-## | S-26 | An empty query (no word) matches all packages. Relevance then means Newest. |
-## | S-27 | `Newest`: `published_at` high to low, then `key`. `Name` (slice 321): the name with no owner in byte order, then the rating (S-78) high to low, then `key`. The name is, in lower case: the repo with no leading `roc-`, then the repo, then the shown part (the main package first). So `json` and `roc-json` are side by side, and the rating decides only between packages of different owners with the same name. `Newest` does not use the rating. |
+## | S-25 | Popular (the default): the groups of S-81 first; in each group the rating (S-78) high to low, then the rank, then the main package (`shown` is `Err(None)`) before its prefixed packages, then the name order (S-80). |
+## | S-26 | An empty query (no word) matches all packages. Popular is then the rating high to low, then the name order. Relevance is then the name order. Newest does not change. |
+## | S-27 | Relevance: the rank, then the main package before its prefixed packages, then the name order (S-80). The rating is not used. Newest: `published_at` high to low, then `key` (no change). The page shows the choices in the order Popular, Relevance, Newest. |
+## | S-80 | The name order: the repo with no leading `roc-` (ASCII lower case), then the full repo, then the shown part (`""` for the main package, so it is first), then `key`. The owner is not part of it, except in `key` for a tie. |
+## | S-81 | The groups of Popular, by the rank of S-23 and S-66: group 1 = ranks 1 to 5 (name, a module equal to the word with a tag or the description, a tag), group 2 = ranks 6 and 7 (the description, a module equal to the word only), group 3 = rank 8 (a module name starts with the word). |
 ## | S-28 | The kind filter: Packages, Platforms and Tools keep one kind (App is a Tool). Unknown kind shows only under All. `counts` (`all`, `pkgs`, `plats`, `tools`) are for the query and do not depend on the selected kind. |
 ## | S-29 | The page size is 24. `page` starts at 1. A page beyond the end has no items and the true `total`. `total` is the count of the selected kind. |
 ## | S-30 | A package that is not listed (Gone or moved) is not in the items and not in the counts. |
@@ -25,8 +27,7 @@ Search :: [].{
 
 	Kind : [All, Packages, Platforms, Tools]
 
-	## STUB of the test agent (slice 321, S-20): `Popular` is new; the code agent removes `Name` (an old link `sort=name` is Relevance) and makes Popular the default.
-	Sort : [Popular, Relevance, Newest, Name]
+	Sort : [Popular, Relevance, Newest]
 
 	Query : { q : Str, kind : Search.Kind, sort : Search.Sort, page : U64 }
 
@@ -41,7 +42,7 @@ Search :: [].{
 	page_size = 24
 
 	default_query : Search.Query
-	default_query = { q: "", kind: All, sort: Relevance, page: 1 }
+	default_query = { q: "", kind: All, sort: Popular, page: 1 }
 
 	## S-20: the first value of a name.
 	first_of : List((Str, Str)), Str -> Try(Str, [NotFound])
@@ -91,8 +92,8 @@ Search :: [].{
 		}
 		sort = match Search.first_of(params, "sort") {
 			Ok("newest") => Newest
-			Ok("name") => Name
-			_ => Relevance
+			Ok("relevance") | Ok("name") => Relevance
+			_ => Popular
 		}
 		page = Search.parse_page(Search.first_of(params, "page") ?? "")
 		{ q, kind, sort, page }
@@ -109,10 +110,9 @@ Search :: [].{
 			Tools => ["kind=tools"]
 		}
 		sort_part = match query.sort {
-			Popular => crash "todo"
-			Relevance => []
+			Popular => []
+			Relevance => ["sort=relevance"]
 			Newest => ["sort=newest"]
-			Name => ["sort=name"]
 		}
 		page_part = if (query.page == 1) [] else ["page=${query.page.to_str()}"]
 		Str.join_with(q_part.concat(kind_part).concat(sort_part).concat(page_part), "&")
@@ -208,6 +208,37 @@ Search :: [].{
 		else Artifact.compare(a.key, b.key)
 	}
 
+	cmp_u64 : U64, U64 -> [Before, Same, After]
+	cmp_u64 = |a, b| if (a < b) Before else if (a > b) After else Same
+
+	## S-81: the group of a rank.
+	group_of : U64 -> U64
+	group_of = |r| if (r <= 5) 1 else if (r <= 7) 2 else 3
+
+	## S-80: the name order.
+	name_order : Search.Entry, Search.Entry -> [Before, Same, After]
+	name_order = |a, b| {
+		c1 = Artifact.compare(a.short, b.short)
+		if (c1 != Same) c1
+		else {
+			c2 = Artifact.compare(a.repo, b.repo)
+			if (c2 != Same) c2
+			else {
+				c3 = Artifact.compare(a.shown, b.shown)
+				if (c3 != Same) c3 else Artifact.compare(a.pkg.key, b.pkg.key)
+			}
+		}
+	}
+
+	## S-27 (and the tail of S-25): the rank, the main package first, the name order. No word (S-26): the name order only.
+	relevance_order : { e : Search.Entry, r : U64 }, { e : Search.Entry, r : U64 }, Bool -> [Before, Same, After]
+	relevance_order = |a, b, no_words| {
+		if (no_words) Search.name_order(a.e, b.e)
+		else if (a.r != b.r) Search.cmp_u64(a.r, b.r)
+		else if (a.e.main != b.e.main) Search.cmp_u64(a.e.main, b.e.main)
+		else Search.name_order(a.e, b.e)
+	}
+
 	in_kind : Search.Kind, Catalog.Kind -> Bool
 	in_kind = |sel, k| match sel {
 		All => Bool.True
@@ -230,15 +261,21 @@ Search :: [].{
 		count = |kind| ranked.count_if(|x| Search.in_kind(kind, x.e.pkg.kind))
 		counts = { all: ranked.len(), pkgs: count(Packages), plats: count(Platforms), tools: count(Tools) }
 		selected = ranked.keep_if(|x| Search.in_kind(query.kind, x.e.pkg.kind))
-		sorted = match (query.sort, words.is_empty()) {
-			(Popular, _) => crash "todo"
-			(Name, _) => selected.sort_with(|a, b| Artifact.compare(a.e.pkg.key, b.e.pkg.key))
-			(Newest, _) | (Relevance, Bool.True) => selected.sort_with(|a, b| Search.newer_first(a.e.pkg, b.e.pkg))
-			(Relevance, Bool.False) => selected.sort_with(
-				|a, b|
-					if (a.r != b.r) (if (a.r < b.r) Before else After)
-					else if (a.e.main != b.e.main) (if (a.e.main < b.e.main) Before else After)
-					else Search.newer_first(a.e.pkg, b.e.pkg),
+		sorted = match query.sort {
+			Newest => selected.sort_with(|a, b| Search.newer_first(a.e.pkg, b.e.pkg))
+			Relevance => selected.sort_with(|a, b| Search.relevance_order(a, b, words.is_empty()))
+			Popular => selected.sort_with(
+				|a, b| {
+					ga = Search.group_of(a.r)
+					gb = Search.group_of(b.r)
+					if (ga != gb) Search.cmp_u64(ga, gb)
+					else {
+						ra = Catalog.rating_of(a.e.pkg)
+						rb = Catalog.rating_of(b.e.pkg)
+						if (ra != rb) Search.cmp_u64(rb, ra)
+						else Search.relevance_order(a, b, words.is_empty())
+					}
+				},
 			)
 		}
 		total = sorted.len()

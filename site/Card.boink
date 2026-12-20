@@ -26,6 +26,7 @@ last = |c| if (c.shown == "") c.repo else "${c.repo}/${c.shown}"
 		<div class="mt-auto pt-6 pr-24">
 			<p><span class="font-semibold">{card.version}</span> <time class="text-muted" datetime={card.date} title={card.date}>{card.age}</time></p>
 			<p class="text-muted">{card.fact}</p>
+			{#if card.rating.is_ok()}<p class="text-muted">{card.rating ?? ""}</p>{/if}
 		</div>
 		<Mark kind={card.kind} name={card.name} box="absolute right-0 bottom-0 size-26 origin-bottom-right motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-112" />
 	</article>

@@ -344,8 +344,8 @@ Catalog :: [].{
 				entries: data.entries.map(
 					|p| {
 						meta = match by_repo.get(Catalog.repo_key_of(p)) {
-							Ok(item) => { ..p.meta, description: Catalog.to_missing(item.description), tags: item.tags, license: Catalog.to_missing(item.license) }
-							Err(_) => { ..p.meta, description: Err(Missing), tags: [], license: Err(Missing) }
+							Ok(item) => { ..p.meta, description: Catalog.to_missing(item.description), tags: item.tags, license: Catalog.to_missing(item.license), ratings: item.ratings }
+							Err(_) => { ..p.meta, description: Err(Missing), tags: [], license: Err(Missing), ratings: [] }
 						}
 						{ ..p, meta }
 					},
@@ -354,9 +354,9 @@ Catalog :: [].{
 		}
 	}
 
-	## S-78. STUB of the test agent: the code agent writes it.
+	## S-78.
 	rating_of : Catalog.Package -> U64
-	rating_of = |_p| crash "todo"
+	rating_of = |p| p.meta.ratings.fold(0, |sum, r| sum + r.count)
 
 	to_missing : Try(Str, _) -> Try(Str, [Missing])
 	to_missing = |t| match t {
@@ -475,6 +475,7 @@ Catalog :: [].{
 		readme : List(Str),
 		examples : List(Str),
 		license : List(Str),
+		ratings : List(About.Rating) ?? [],
 	}.{
 		parser_for : _
 		encoder_for : _
@@ -580,6 +581,7 @@ Catalog :: [].{
 		readme: Catalog.opt(p.meta.readme),
 		examples: Catalog.opt(p.meta.examples),
 		license: Catalog.opt(p.meta.license),
+		ratings: p.meta.ratings,
 	}
 
 	package_from_wire : Catalog.PackageWire -> Try(Catalog.Package, [BadJson(Str)])
@@ -608,8 +610,7 @@ Catalog :: [].{
 				readme: Catalog.unopt(w.readme),
 				examples: Catalog.unopt(w.examples),
 				license: Catalog.unopt(w.license),
-				# STUB of the test agent (slice 321, S-67): the JSON form has no `ratings` yet.
-				ratings: [],
+				ratings: w.ratings,
 			},
 		})
 	}

@@ -35,8 +35,7 @@ Make :: [].{
 		age: Words.age({ now, then: p.published_at }),
 		description: p.meta.description,
 		module_text: Err(Missing),
-		# STUB of the test agent (slice 321, S-79).
-		rating: Err(Missing),
+		rating: Words.rating_text(p.meta.ratings).map_err(|_| Missing),
 	}
 
 	## The home page: the counts, and the 6 newest packages with at most one of each repository.

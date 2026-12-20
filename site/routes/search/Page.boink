@@ -60,7 +60,7 @@ filters = |s| {
 Sorting : { sort : Search.Sort, text : Str }
 
 sorts : List(Sorting)
-sorts = [{ sort: Relevance, text: "Relevance" }, { sort: Newest, text: "Newest" }, { sort: Name, text: "Name" }]
+sorts = [{ sort: Popular, text: "Popular" }, { sort: Relevance, text: "Relevance" }, { sort: Newest, text: "Newest" }]
 
 head : Shown, Str -> Str
 head = |s, url| match s {

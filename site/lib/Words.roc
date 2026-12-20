@@ -21,9 +21,12 @@ Words :: [].{
 	day_ms : U64
 	day_ms = 86_400_000
 
-	## S-79. STUB of the test agent: the code agent writes it.
+	## S-79.
 	rating_text : List(About.Rating) -> Try(Str, [None])
-	rating_text = |_ratings| crash "todo"
+	rating_text = |ratings| match ratings.find_first(|r| r.provider == "github" and r.count > 0) {
+		Ok(r) => Ok(Words.plural(r.count, "GitHub star", "GitHub stars", ""))
+		Err(_) => Err(None)
+	}
 
 	## S-50.
 	age : { now : U64, then : U64 } -> Str

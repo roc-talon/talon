@@ -118,6 +118,7 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 		<aside aria-label="Facts" class="pt-12 lg:pt-14">
 			<dl>
 				<Fact term="Repository"><a href={p.repo_url} class="link">{p.card.owner}/{p.card.repo}</a></Fact>
+				{#if p.card.rating.is_ok()}<Fact term="Rating">{p.card.rating ?? ""}</Fact>{/if}
 				{#if !p.runs_on.is_empty()}<Fact term="Runs on"><ul>{#each p.runs_on as t (t)}<li>{t}</li>{/each}</ul></Fact>{/if}
 				{#if p.size != ""}<Fact term="Size">{p.size}</Fact>{/if}
 				<Fact term="Content hash"><code class="font-mono text-sm break-all">{p.hash}</code><div class="-ml-4 hidden live:block"><CopyButton text={p.hash} what="the content hash" look="btn btn-quiet" /></div></Fact>

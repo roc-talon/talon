@@ -13,6 +13,16 @@ A search page for the packages, platforms and tools in the Talon registry. One R
 
 Data: only the public registry API (`REGISTRY_URL`). A cron reads it every 5 minutes and writes the catalogue to KV (`CATALOG`) when it changed. One run reads at most 100 new artifacts, so a new site needs some runs before all its packages show.
 
+## Search orders
+
+| Choice | URL value | Order |
+|---|---|---|
+| Popular (default) | `popular` | Three groups by the quality of the text match (S-81). In each group: the rating (the sum of the likes of all providers, now GitHub stars) high to low, then the match rank, then the main package, then the name order. |
+| Relevance | `relevance` (`name` is an old link) | The match rank, then the main package, then the name order. No rating. |
+| Newest | `newest` | `published_at` high to low. No rating. |
+
+The name order has no owner and no leading `roc-`. Rules: `lib/Search.roc` (S-20 to S-27, S-80, S-81). The card and the package page show the rating as `128 GitHub stars` (S-79).
+
 ## Build
 
 You need these, as environment variables:

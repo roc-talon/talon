@@ -114,7 +114,7 @@ init = |seed| {
 						<label for="q" class="sr-only">Search packages, platforms and tools</label>
 						<input id="q" name="q" type="search" maxlength="100" autofocus={is_home(route) or (is_search(route) and sent == nav.url)} autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search packages" class={if (is_home(route)) "input grow px-5 text-xl sm:px-7 sm:text-2xl" else "input grow px-4 text-lg"} value={field(typed, nav.url)} oninput={|text, ctx| typed = Ok(text); ctx.at(pause).latest!("typing", |io, w| { io.sleep!(200)?; w.write!(|_| Ok(text)); Ok({}) })} />
 						{#if RoutesLayout.query_of(nav.url).kind != All}<input type="hidden" name="kind" value={Look.kind_param(RoutesLayout.query_of(nav.url).kind)} />{/if}
-						{#if RoutesLayout.query_of(nav.url).sort != Relevance}<input type="hidden" name="sort" value={Look.sort_param(RoutesLayout.query_of(nav.url).sort)} />{/if}
+						{#if RoutesLayout.query_of(nav.url).sort != Popular}<input type="hidden" name="sort" value={Look.sort_param(RoutesLayout.query_of(nav.url).sort)} />{/if}
 						<button class={if (is_home(route)) "btn btn-accent w-24 font-title text-lg font-bold sm:w-40 sm:text-2xl" else "btn btn-accent w-24 font-title text-lg font-bold"}>Search</button>
 					</form>
 				</div>
