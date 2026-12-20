@@ -49,7 +49,8 @@ Catalog :: [].{
 	State : [Ok, Yanked(Str), Withdrawn(Str)]
 
 	## The facts of an artifact that the site uses (`Artifact.Row` without the deps).
-	Facts : { kind : Code.Kind, exposed : List(Str), target_names : List(Str), size : U64, deps : List(Catalog.Dep) }
+	## Slice 322, S-82: `about` is the member `about` of R-AP2 for the hash (the fields of its `package.toml`), `no_file` for none.
+	Facts : { kind : Code.Kind, exposed : List(Str), target_names : List(Str), size : U64, deps : List(Catalog.Dep), about : About.File }
 
 	## S-17.
 	Dep : { name : Str, version : Str }
@@ -135,6 +136,7 @@ Catalog :: [].{
 		target_names: a.target_names,
 		size: a.size,
 		deps: a.deps.map(|d| { name: Catalog.dep_name(d.group), version: d.version ?? "" }),
+		about: Catalog.no_file,
 	}
 
 	state_of : Release.Row -> Catalog.State
@@ -354,6 +356,19 @@ Catalog :: [].{
 		}
 	}
 
+	## Slice 322, S-82: no field of a `package.toml`.
+	no_file : About.File
+	no_file = { description: Err(None), tags: [], license: Err(None), docs: Err(None), example: Err(None), module_docs: Err(None) }
+
+	## Slice 322, S-83: keeps the `about` of the fetched hashes in their facts, then joins the file fields of the shown version of each package with the GitHub fields of `meta` (R-MD1).
+	## The cron calls it after `apply_about`.
+	apply_files : Catalog.Data, List({ hash : Str, about : About.File }) -> Catalog.Data
+	apply_files = |_data, _files| crash "todo"
+
+	## Slice 322, S-84: the file fields of the version that the page shows (`shown_version`). `no_file` when it has none.
+	file_of : Catalog.Package -> About.File
+	file_of = |_p| crash "todo"
+
 	## S-78.
 	rating_of : Catalog.Package -> U64
 	rating_of = |p| p.meta.ratings.fold(0, |sum, r| sum + r.count)
@@ -553,7 +568,7 @@ Catalog :: [].{
 					"platform" => Ok(Platform)
 					other => Err(BadJson("unknown artifact kind ${other}"))
 				}?
-				Ok(Ok({ kind, exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps }))
+				Ok(Ok({ kind, exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps, about: Catalog.no_file }))
 			}
 		}?
 		Ok({ version: w.version, hash: w.hash, published_at: w.published_at, state, facts })

@@ -1,0 +1,4 @@
+Slice 322, case s14-artifact-about-example (migration 0011 on a database that has data; W1 on node:sqlite and on local D1). R-RE29 R-MD3
+  S1: migration 0011 adds the columns example and module_docs (TEXT, NULL allowed) to artifact_about. A row of before keeps its 5 values, and its 2 new values are NULL.
+  S2: the table stays STRICT: an integer in example is an error. The write of the Worker (INSERT ... WHERE NOT EXISTS, slice 320 P14) has the 2 new columns.
+  The case runs 0001 to 0010, writes the rows of setup.sql, then runs the file sql/0011_artifact_about_example.sql (test.mjs).

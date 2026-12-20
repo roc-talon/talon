@@ -11,5 +11,6 @@ import Head
 import Look
 import Make
 import Shell
+import FileChecks
 
 main! = |_args| Ok({})

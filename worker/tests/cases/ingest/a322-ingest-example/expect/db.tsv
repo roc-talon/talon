@@ -1,0 +1,5 @@
+@ SELECT description, tags, license, docs, example, module_docs FROM artifact_about ORDER BY description, tags, example, license, module_docs
+\N	[]	\N	\N	\N	https://karakatiza666.github.io/roc-reify-squealbee/squealbee/{module}/
+\N	[]	MIT	\N	\N	\N
+\N	[]	\N	\N	```roc\n\tx = 1\n```	\N
+Read and print	["cli"]	\N	\N	Read a line and print it:\n\n```roc\nmain! = |_args| {\n\tline = Stdin.line!()?\n\tStdout.line!(line)\n}\n```	https://roc-lang.github.io/basic-cli/{version}/{module}/

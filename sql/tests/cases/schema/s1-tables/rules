@@ -20,3 +20,4 @@ Slice 247: repos has the column offer (R-RE11, migration 0004, INTEGER, nullable
 Slice 312a: the table repo_about (migration 0008, G1, R-RE28) is in the shape (5 columns, STRICT); its checks are in s9-repo-about and s10-repo-about-migration.
 Slice 320: the table artifact_about (migration 0009, P1, R-MD3) is in the shape (5 columns, STRICT, key artifact); its checks are in s11-artifact-about.
 Slice 321: the table repo_ratings (migration 0010, A3) is in the shape (4 columns, STRICT, WITHOUT ROWID, key repo and provider); its checks are in s12-repo-ratings and s13-repo-ratings-migration.
+Slice 322: artifact_about has the columns example and module_docs (migration 0011, TEXT, nullable); its checks are in s14-artifact-about-example.

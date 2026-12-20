@@ -434,6 +434,11 @@ Reads :: [].{
 		}
 	}
 
+	## Slice 322, F1, F2: R-AP2 with all keys of the file. The members of `about` in alphabetical order: `description`, `docs`, `example`, `license`, `module_docs`, `tags`.
+	## `example` and `module_docs` are left out when absent, so a file with neither gives the body of `artifact_body_about`, byte for byte. `Err(None)`: no row, the body of `artifact_body`.
+	artifact_body_file : { artifact : Artifact.Row, releases : List(Release.Row), repos : List(Reads.RepoItem), about : Try(PackageMeta.File, [None]) } -> Str
+	artifact_body_file = |_a| crash "todo"
+
 	## The object of the member `about`, with the members in alphabetical order.
 	about_json : PackageMeta.Fields -> Str
 	about_json = |f| "{\"description\":${text_or_null(f.description)},\"docs\":${text_or_null(f.docs)},\"license\":${text_or_null(f.license)},\"tags\":${Json.to_str(f.tags)}}"

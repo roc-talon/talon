@@ -9,5 +9,6 @@ import PathsTest
 import WordsTest
 import FacetTest
 import CompatViewTest
+import FileTest
 
 main! = |_args| Ok({})

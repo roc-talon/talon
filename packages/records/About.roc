@@ -63,6 +63,20 @@ About :: [].{
 		}
 	}
 
+	## Slice 322: the member `about` of `GET /v1/artifacts/{hash}` (Registry R-AP2, R-RE29): the fields of the `package.toml` of the archive (slice 320 P12, slice 322 rules F1 to F4).
+	## The website reads it (S-82). `example` is the clean text of `Example.clean`, `module_docs` the template of `ModuleDocs.check`.
+	File : { description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]), docs : Try(Str, [None]), example : Try(Str, [None]), module_docs : Try(Str, [None]) }
+
+	## F1, F2: the object of the member `about`. The members in alphabetical order: `description`, `docs`, `example`, `license`, `module_docs`, `tags`.
+	## `description`, `docs` and `license` are `null` when absent (slice 320 P12). `example` and `module_docs` are left out when absent, so an object with neither is the object of slice 320, byte for byte.
+	encode_file : About.File -> Str
+	encode_file = |_file| crash "todo"
+
+	## F3, F4: the member `about` of a whole R-AP2 body. `Err(None)`: the body has no member `about` (no row, or a Worker of before slice 320).
+	## `Err(BadJson(_))`: the body is not JSON, or `about` has the wrong form (as R-AP51). `example` and `module_docs` can be missing or `null` (absent). An unknown member is ignored.
+	decode_file : Str -> Try(About.File, [None, BadJson(Str)])
+	decode_file = |_body| crash "todo"
+
 	## A6: a missing `ratings` is `[]`.
 	item_of : About.ItemWire -> About.Item
 	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), ratings: w.?ratings ?? [] }

@@ -44,6 +44,18 @@ PackageMeta :: [].{
 		}
 	}
 
+	## Slice 322: all keys of one file. `fields` are the 4 fields of slice 320. `example` is the clean text of `Example.clean` (rules X1 to X9), `module_docs` the template of `ModuleDocs.check` (M1 to M3).
+	## Each one is absent (`Err(None)`) when the key is missing, has another type, or is not valid (R-MD5). A bad key never changes the other keys.
+	File : { fields : PackageMeta.Fields, example : Try(Str, [None]), module_docs : Try(Str, [None]) }
+
+	## Slice 322: the keys of the bytes of a `package.toml`, in one parse. `read(bytes).fields == of_bytes(bytes)`. Never fails.
+	read : List(U8) -> PackageMeta.File
+	read = |_bytes| crash "todo"
+
+	## Slice 322, P1: true when at least one key of the file has a value. Only then the artifact gets a row.
+	file_has_any : PackageMeta.File -> Bool
+	file_has_any = |_file| crash "todo"
+
 	## All 4 fields absent.
 	absent : PackageMeta.Fields
 	absent = { description: Err(None), tags: [], license: Err(None), docs: Err(None) }

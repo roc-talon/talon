@@ -1,4 +1,5 @@
 import lib.Catalog
+import records.Example
 
 ## The data that the Worker and the browser share: the answers of the routes under `/api/`, and the seed of the first page.
 ## All times and sizes are texts that the Worker made, so the browser shows the same words as the server.
@@ -24,6 +25,9 @@ Api :: [].{
 		## S-79: the rating text (`12 GitHub stars`). `Err(Missing)` for no rating or 0.
 		rating : Try(Str, [Missing]),
 	}
+
+	## Slice 322, S-85: one module of the page. `url` is the docs page of the module (`ModuleDocs.link`).
+	Module : { name : Str, url : Try(Str, [Missing]) }
 
 	## `GET /api/home`.
 	Home : { pkgs : U64, plats : U64, tools : U64, recent : List(Api.Card) }
@@ -58,8 +62,13 @@ Api :: [].{
 		install : Try(Str, [Missing]),
 		header_line : Try(Str, [Missing]),
 		readme : Try(Str, [Missing]),
-		examples : Try(Str, [Missing]),
+
+		## Slice 322, S-85: the parts of the example of the `package.toml` (`Example.parts`), `[]` for none.
+		example : List(Example.Part),
 		license : Try(Str, [Missing]),
+
+		## Slice 322, S-85: the `docs` of the `package.toml`, only an https URL with a host.
+		docs : Try(Str, [Missing]),
 
 		## The tags of the repository (R-MD1). Each links to the search for it (`Look.tag_path`).
 		tags : List(Str),
@@ -68,7 +77,9 @@ Api :: [].{
 		hash : Str,
 		size : Str,
 		runs_on : List(Str),
-		module_names : List(Str),
+
+		## Slice 322, S-85: each exposed module, with the link to its docs page when the template gives one.
+		modules : List(Api.Module),
 		deps : List(Api.Row),
 		users : List(Api.Row),
 		siblings : List(Api.Row),

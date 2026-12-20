@@ -1,0 +1,16 @@
+GET https://api.github.com/repos/acme/joy
+GET https://api.github.com/repos/acme/joy/releases/tags/1.0.0
+GET https://github.com/acme/joy/releases/download/1.0.0/8gHAPrioCqDJgL3qyhVmK8VWW88H3eQfiQFNg3u426ri.tar.zst
+GET https://raw.githubusercontent.com/acme/joy/1.0.0/.roc-version
+GET https://api.github.com/repos/acme/joy
+GET https://api.github.com/repos/acme/joy/releases/tags/1.0.1
+GET https://github.com/acme/joy/releases/download/1.0.1/5vNrJVmAtmD9piWPQDP5P3s4JVGn6gJpE1grA89tdKhN.tar.zst
+GET https://raw.githubusercontent.com/acme/joy/1.0.1/.roc-version
+GET https://api.github.com/repos/acme/joy
+GET https://api.github.com/repos/acme/joy/releases/tags/1.0.2
+GET https://github.com/acme/joy/releases/download/1.0.2/Dii3EvNAQNNz9mMAEv3A9iBoxdGEdJTGT3niaDDu6FSz.tar.zst
+GET https://raw.githubusercontent.com/acme/joy/1.0.2/.roc-version
+GET https://api.github.com/repos/acme/joy
+GET https://api.github.com/repos/acme/joy/releases/tags/1.0.3
+GET https://github.com/acme/joy/releases/download/1.0.3/B69tbNw4EUMuBXpjPVcCyMiPqw2Y5nJGvmrhkf8VBwcD.tar.zst
+GET https://raw.githubusercontent.com/acme/joy/1.0.3/.roc-version
