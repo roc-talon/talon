@@ -1,0 +1,7 @@
+GitHub spells the repository Acme/Roc-Thing (full_name).
+1: POST acme/roc-thing: 201. The stored url and the group have Acme/Roc-Thing (G1). One repository read, as before
+2: POST Acme/Roc-Thing, the same file: 200, the release of line 1. No GitHub read, no write, one D1 call (G5)
+3: POST ACME/ROC-THING, the same file: 200, the same (G5)
+4: POST acme/ROC-thing, another hash: 409 label-conflict, the group as stored. No GitHub read (G5, R-PU19)
+5: GET the package in a fourth spelling: the one release (G3)
+db: one group, one leaf, one release, one provenance row. Red before the slice: 1 stores acme/roc-thing, 2 and 3 make new groups.

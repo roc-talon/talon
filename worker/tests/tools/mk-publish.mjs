@@ -198,8 +198,8 @@ function publishPackage() {
   const form = formOf(NAME, TAG);
   const hash = c.release({ name: NAME, tag: TAG, note: 'slice 114 package' });
   const url = gh(NAME, TAG, hash);
-  // # R-TP3 row 4: the repository claim is compared with no case (Acme/Roc-Json is acme/roc-json). The ids 812345 and 612345 are the claims of the base token.
-  c.token('pub', { repository: 'Acme/Roc-Json' });
+  // The ids 812345 and 612345 are the claims of the base token. Slice 316: the claim has the case of the url. The compare with no case (R-TP3 row 4) is in publish/gs6-publish-other-case.
+  c.token('pub', { repository: 'acme/roc-json' });
   const f1 = fact(N1, 'pass');
   const f2 = fact(N2, 'fail', 'boom: E0001');
   const rec = wire(1, { hash, form, version: TAG, tag: TAG, repo: NAME });

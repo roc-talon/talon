@@ -260,7 +260,7 @@ const PT = '1.2.0'; // the tag of the claims of the test token (worker/tests/oid
 const pub = (name, urlB, otherB, order, expect, log2, calls, notes) => {
   const c = new Case('publish', name, 'R-PU1 R-PU2 R-PU6 R-PU38 R-AP8 R-AP26 R-AP75 R-DI4 J3 J5 J6', notes);
   c.settings = '{"AUDIENCE":"https://registry.example","ISSUES_URL":"https://github.com/roc-talon/talon/issues"}';
-  c.extra.push(['tokens.json', JSON.stringify({ pub: { base: 'publish', claims: { repository: 'Acme/Joy' } } }, null, 1) + '\n']);
+  c.extra.push(['tokens.json', JSON.stringify({ pub: { base: 'publish', claims: { repository: 'acme/joy' } } }, null, 1) + '\n']);
   c.put('https://token.actions.githubusercontent.com/.well-known/jwks', '{"keys":[{"$key":"k1","kid":"kid-1","alg":"RS256","use":"sig","x5t":"test"}]}\n');
   c.release(PT, order.map((b) => b.file)); c.bundle(PT, urlB); c.bundle(PT, otherB); c.noRocVersion(PT);
   c.post(dl(PT, urlB.file), expect, calls, { token: 'pub' });

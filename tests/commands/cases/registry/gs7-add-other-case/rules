@@ -1,0 +1,3 @@
+G1 G3 Q726 R-AP17 R-LV1 R-LV8 R-RG4 R-AP1 (slice 316, guard, entry `commands`): the index has the spelling of GitHub, Acme/Known. The world is registry/rg2-example-add-short.
+Run 1 types `known`, run 2 `acme/known`, run 3 `ACME/KNOWN --as known` (it writes the project; with no `--as` the default alias KNOWN is not a valid name, as today). `tln` sends the names in lower case. Each run finds 1.1.0, and the log check passes (exit 0, no exit 16): the group and the url of the leaf have the stored spelling.
+The url that run 3 writes has Acme/Known, not the typed spelling. Green before the slice: `tln` writes the url of the row.

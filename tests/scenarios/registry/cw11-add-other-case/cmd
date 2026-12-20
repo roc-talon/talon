@@ -1,0 +1,6 @@
+# G1 G3 Q726 R-AP9 R-AP17 R-PU4 R-RG4 (slice 316, the contract run, tag worker): cw5-ingest-ok with a repository that GitHub spells Acme/Roc-Thing. No L2 twin: the fake registry of L2 has no ingest with 201.
+# Command 1 types acme/roc-thing: `tln` sends the url with the typed spelling (Index.roc makes it from the typed name), the Worker reads the repository and stores Acme/Roc-Thing. Command 2 types ACME/ROC-THING: the read route finds the release (no second ingest) and the project gets the stored spelling.
+# Red before the slice: the Worker stores acme/roc-thing, and the project gets it.
+st() { echo "== $*"; if tln "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st add acme/roc-thing --no-check --dry-run
+st add ACME/ROC-THING --as thing --no-check

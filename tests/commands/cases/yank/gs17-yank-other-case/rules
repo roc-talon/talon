@@ -1,0 +1,2 @@
+G3 Q726 R-CM21 R-YK1 R-YK3 R-AP1 (slice 316, guard, entry `commands`): the world of yank/yk1-yank-undo, the index has the spelling of GitHub, Acme/Json. `tln yank` has no typed name: the name is GITHUB_REPOSITORY (R-YK3).
+Runs 1 and 2 have acme/json, run 3 has ACME/Json. Each run finds the release 41 by its tag. Green before the slice.

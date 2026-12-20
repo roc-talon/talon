@@ -1,0 +1,3 @@
+Two ingests of a new repository at the same time, one with Acme/Roc-Thing, one with acme/roc-thing. The other one writes its rows after the pre-read of this one (the SQL runs just before the answer of GET /repos/acme/roc-thing).
+1: POST acme/roc-thing 1.2.0: both requests use `full_name`, so the label is the same. The batch writes no second leaf: 200 with the release of the other request
+db: one group, one leaf, one provenance row. Red before the slice: 201 and a second leaf.

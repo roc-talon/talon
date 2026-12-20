@@ -1,0 +1,3 @@
+As gs14, but the other request has another hash for the version.
+1: POST acme/roc-thing 1.2.0: the trigger `label-conflict` stops the batch: 409, with the stored group
+db: only the rows of the other request. Red before the slice: 201 and a second leaf.

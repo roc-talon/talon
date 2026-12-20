@@ -1,0 +1,4 @@
+update --file u2/main.roc --no-check --dry-run
+update json --file u2/main.roc --no-check --dry-run
+install --no-check --dry-run --file u2/main.roc
+outdated --file u2/main.roc

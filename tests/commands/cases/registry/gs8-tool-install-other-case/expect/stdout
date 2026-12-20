@@ -1,0 +1,3 @@
+== tool install ACME/foo
+installed foo 1.1.0 (ACME/foo)
+exit 0

@@ -35,6 +35,7 @@ import ReleaseRowsTest
 import RouteTest
 import SafeTwinsTest
 import ShortsTest
+import SpellingTest
 import ToolchainsTest
 import VersionTest
 import WebhookTest

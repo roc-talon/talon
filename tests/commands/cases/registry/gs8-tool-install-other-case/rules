@@ -1,0 +1,2 @@
+G3 Q726 R-T10 R-SC3 R-AP1 R-RG4 (slice 316, guard, entry `commands`): the world of registry/sc3-tool-install, the index has the spelling of GitHub, Acme/Foo, and the user types ACME/foo.
+The same release, the same build and the same exit code as sc3. Green before the slice.

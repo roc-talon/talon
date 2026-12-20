@@ -151,6 +151,32 @@ Ingest :: [].{
 		}
 	}
 
+	## Slice 316 (Design Q726, G1, G4): the target with the spelling of `full_name` (`owner/repo`, the GitHub name of the repository, or the name in a stored group). Only when `full_name` is
+	## `<owner>/<repo>` of the target without the letter case (ASCII): `owner`, `repo`, and these 2 parts of `url` and of `form` get the spelling of `full_name`. `name`, `tag`, `hash`, `version`,
+	## `column`, and the rest of `url` and `form` (the tag, the file prefix) do not change. Another name (a repository that moved), or a text that is no name: the target as it is.
+	respelled : Ingest.Target, Str -> Ingest.Target
+	respelled = |_target, _full_name| {
+		crash "todo"
+	}
+
+	## Slice 316 (Design Q726, G4, G5): are 2 group texts (`github.com/<owner>/<repo>/releases/download/<tag form>/<prefix>`) the same group of one repository? The owner and the repository are compared
+	## without the letter case (ASCII), all the other text (the tag form, the file prefix) as it is.
+	same_group : Str, Str -> Bool
+	same_group = |_a, _b| {
+		crash "todo"
+	}
+
+	## Slice 316 (Design Q726, G2, G5): where a release of `target` goes, from the rows of the pre-read. `rows` are, in any order: the rows of the lower-case repository name with the version of the
+	## target, and the oldest release of that name (the smallest `log_index`). One row can be both.
+	## 1. A row of the label: `same_group` with `target.form`, and the `version` and `version_text` of `target.column`. `rows` of the result has only this row (the smallest `log_index`, if there are more),
+	##    `target` has its spelling, `known` is true. `after_read` of this result then gives 200, 409 or a provenance row.
+	## 2. No row of the label: `rows` is empty. `target` has the spelling of the row with the smallest `log_index`, and `known` is true.
+	## 3. No row: `target` as it is, `known` is false. Only then the caller uses `respelled` with the name of GitHub.
+	placed : Ingest.Target, List(Ingest.LabelRow) -> { target : Ingest.Target, rows : List(Ingest.LabelRow), known : Bool }
+	placed = |_target, _rows| {
+		crash "todo"
+	}
+
 	## R-DI5, R-PU6, slice 274 (Design Q662, rewritten): the kind of a release tag, a proposal. `<prefix>X.Y.Z` with nothing after the run is `Final` (the prefix is `v`, `core-`, `types-`, `ir-`, ...).
 	## `<prefix>X.Y.Z-<pre>` with a semver pre-release `<pre>` (dot separated identifiers of `0-9A-Za-z-`, none empty, a number with no leading zero) is `PreRelease(pre)` (`3.0.0-rc1` gives `PreRelease("rc1")`,
 	## `v3.0.0-beta.2` gives `PreRelease("beta.2")`). Any other text after the run (`+meta`, `.4`, `_x`, `1.2.3.4`, `-` alone, `-rc1+build`) is `Refused`. A tag with no `X.Y.Z` run is not pinned (`parse_url` refuses it).

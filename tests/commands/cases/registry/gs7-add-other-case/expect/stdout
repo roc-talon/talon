@@ -1,0 +1,21 @@
+== add known@1.1.0 --dry-run --no-check --no-pin --file p1/main.roc
+matched "known": acme/known
+check: skipped
+$PROJECT/p1/main.roc
+  + known: acme/known 1.1.0
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/known@1.1.0 --dry-run --no-check --no-pin --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + known: acme/known 1.1.0
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== add ACME/KNOWN@1.1.0 --as known --no-check --no-pin --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + known: ACME/KNOWN 1.1.0
+resolved at log:50, 0 probes
+exit 0

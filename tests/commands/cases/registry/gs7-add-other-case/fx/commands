@@ -1,0 +1,3 @@
+add known@1.1.0 --dry-run --no-check --no-pin --file p1/main.roc
+add acme/known@1.1.0 --dry-run --no-check --no-pin --file p1/main.roc
+add ACME/KNOWN@1.1.0 --as known --no-check --no-pin --file p1/main.roc

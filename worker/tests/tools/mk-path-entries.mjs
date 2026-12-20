@@ -326,7 +326,7 @@ const PT = '1.2.0';
 const pubOne = (name, b, expect, calls, notes) => {
   const c = new Case('publish', name, 'R-PU1 R-PU2 R-PU6 R-PU38 R-AP8 R-AP26 R-AP75 R-RE19 R-H7 P13', notes);
   c.settings = '{"AUDIENCE":"https://registry.example","ISSUES_URL":"https://github.com/roc-talon/talon/issues"}';
-  c.extra.push(['tokens.json', JSON.stringify({ pub: { base: 'publish', claims: { repository: 'Acme/Joy' } } }, null, 1) + '\n']);
+  c.extra.push(['tokens.json', JSON.stringify({ pub: { base: 'publish', claims: { repository: 'acme/joy' } } }, null, 1) + '\n']);
   c.put('https://token.actions.githubusercontent.com/.well-known/jwks', '{"keys":[{"$key":"k1","kid":"kid-1","alg":"RS256","use":"sig","x5t":"test"}]}\n');
   c.release(PT, [b.file]); c.bundle(PT, b); c.noRocVersion(PT);
   c.post(dl(PT, b.file), expect, calls, { token: 'pub' });

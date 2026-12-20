@@ -1,0 +1,13 @@
+@ SELECT value FROM names WHERE kind = 2 AND value LIKE 'github.com/acme/roc-json/%' ORDER BY value
+github.com/acme/roc-json/releases/download/{v}/
+@ SELECT idx, grp, version, hash FROM log ORDER BY idx
+1	github.com/acme/roc-json/releases/download/{v}/	1.1.0	GhNHMVJY6R442LVRqYF74FHPi7uW1AzN8WX36DuhYCuQ
+2	github.com/acme/roc-json/releases/download/{v}/	1.2.0	GDEmHbkSpoRbt2HmNveu99RfF3CwmLgnGYn9vHFPsnk1
+@ SELECT r.log_index, f.value, n.value, r.url, r.tag FROM releases r JOIN names f ON f.id = r.form JOIN names n ON n.id = r.repo ORDER BY r.log_index
+1	github.com/acme/roc-json/releases/download/{v}/	acme/roc-json	https://github.com/acme/roc-json/releases/download/1.1.0/GhNHMVJY6R442LVRqYF74FHPi7uW1AzN8WX36DuhYCuQ.tar.zst	1.1.0
+2	github.com/acme/roc-json/releases/download/{v}/	acme/roc-json	https://github.com/acme/roc-json/releases/download/1.2.0/GDEmHbkSpoRbt2HmNveu99RfF3CwmLgnGYn9vHFPsnk1.tar.zst	1.2.0
+@ SELECT release, via FROM provenance ORDER BY release, via
+1	0
+2	0
+@ SELECT n.value, r.repository_id FROM repos r JOIN names n ON n.id = r.repo ORDER BY n.value
+acme/roc-json	812345

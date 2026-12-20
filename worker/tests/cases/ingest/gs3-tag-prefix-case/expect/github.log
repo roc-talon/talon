@@ -1,0 +1,4 @@
+GET https://api.github.com/repos/ACME/roc-thing
+GET https://api.github.com/repos/Acme/Roc-Thing/releases/tags/V1.2.0
+GET https://github.com/Acme/Roc-Thing/releases/download/V1.2.0/Engine-7XLjywmoYDZJNNrjftyqesb2Vy3sAmsUCi2K4fYH7C2J.tar.zst
+GET https://raw.githubusercontent.com/Acme/Roc-Thing/V1.2.0/.roc-version

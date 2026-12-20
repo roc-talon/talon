@@ -1,0 +1,5 @@
+The stored spelling is Acme/Roc-Thing. Each read finds it with each letter case (G3). Green before the slice.
+1: POST Acme/Roc-Thing: 201
+2, 3, 4: R-AP1 with acme/roc-thing, Acme/Roc-Thing and ACME/ROC-THING: the release, with the stored spelling
+5, 6: ?short=roc-thing and ?short=Thing (the answer repeats the text as sent)
+7, 8: ?q=roc-thing and ?q=Acme/ROC

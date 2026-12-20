@@ -1,0 +1,4 @@
+The index has 1.1.0 of acme/roc-json. The claim `repository` has the new spelling Acme/Roc-Json.
+1: publish Acme/Roc-Json 1.2.0: 201 in the group of the index, acme/roc-json (G2). 2 D1 calls (R-AP41)
+2: the same publish again: 200, nothing is written (G5)
+db: one group with 2 leaves. Red before the slice: 1 makes a second group.

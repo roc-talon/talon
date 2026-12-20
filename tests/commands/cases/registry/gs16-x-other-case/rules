@@ -1,0 +1,2 @@
+G3 Q726 R-SC4 R-X1 R-AP1 R-RG4 (slice 316, guard, entry `commands`): the world of registry/sc4-x-registry, the index has the spelling of GitHub, Acme/Foo, and the user types ACME/foo.
+The same release, the same build and the same exit code of the app (3) as sc4. Green before the slice.

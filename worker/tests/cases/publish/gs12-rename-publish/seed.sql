@@ -1,0 +1,7 @@
+INSERT INTO names (id, kind, value) VALUES (-2132199083618042159, 1, X'E936998F06017C640D2A6BAE70E058188621A8856221E1719FCDD9AFC2395FC3'), (6406440014685950271, 2, 'github.com/acme/roc-json/releases/download/{v}/'), (849122576132000417, 3, 'acme/roc-json');
+INSERT INTO artifacts (artifact, kind, exposes, platform, roc_pin, size) VALUES (-2132199083618042159, 1, '["Zeta","Alpha"]', NULL, NULL, 372);
+INSERT INTO log (idx, grp, version, hash, time) VALUES (1, 'github.com/acme/roc-json/releases/download/{v}/', '1.1.0', 'GhNHMVJY6R442LVRqYF74FHPi7uW1AzN8WX36DuhYCuQ', 1767000000000);
+INSERT INTO releases (log_index, form, version, version_text, artifact, repo, url, tag, roc_version, published_at, yanked, withdrawn, withdrawn_at) VALUES (1, 6406440014685950271, -9223090557583032321, '', -2132199083618042159, 849122576132000417, 'https://github.com/acme/roc-json/releases/download/1.1.0/GhNHMVJY6R442LVRqYF74FHPi7uW1AzN8WX36DuhYCuQ.tar.zst', '1.1.0', 'nightly-2026-10-31-f7bef6b', 1792497600000, 0, NULL, NULL);
+INSERT INTO provenance (release, via, claims, time) VALUES (1, 0, NULL, 1767000000000);
+INSERT INTO repos (repo, repository_id, repository_owner_id, state, successor, state_at, time) VALUES (849122576132000417, 812345, 612345, 0, NULL, 1767000000000, 1767000000000);
+INSERT INTO repo_checks (repo, etag, checked_at, next_check_at, fail_count, app_installed) VALUES (849122576132000417, NULL, NULL, 1767003600000, 0, 0);

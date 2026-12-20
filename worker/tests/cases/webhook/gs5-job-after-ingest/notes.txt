@@ -1,0 +1,5 @@
+GitHub spells the repository Acme/Lib.
+1: POST acme/lib 1.0.0: 201, stored as Acme/Lib (G1)
+2: the webhook job of the same release (full name Acme/Lib from GET /repositories/500): only the provenance row webhook (via 1). Acked
+3: the poll job of the reconcile for the same release: only the provenance row poll (via 2). Acked
+db: one group, one leaf, one release with 3 provenance rows. Red before the slice: the job makes a second group and a second leaf.

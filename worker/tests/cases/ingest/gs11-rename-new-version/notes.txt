@@ -1,0 +1,4 @@
+The index has 1.2.0 of acme/roc-thing. GitHub has the new spelling Acme/Roc-Thing (a rename of the letter case).
+1: POST Acme/Roc-Thing 1.3.0: 201 in the group of the index, acme/roc-thing (G2). 2 D1 calls (R-AP41)
+2: POST ACME/roc-thing 1.3.0, the same file: 200, the release of line 1 (G5)
+db: one group with 2 leaves. Red before the slice: 1 makes a second group.

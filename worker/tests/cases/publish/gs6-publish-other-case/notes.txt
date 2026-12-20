@@ -1,0 +1,5 @@
+The claim `repository` is Acme/Roc-Json: the spelling of GitHub, with no GitHub read of the repository (R-PU31).
+1: publish with the url acme/roc-json: 201 (R-TP3 row 4: the compare has no letter case). The stored url and the group have Acme/Roc-Json (G1)
+2: publish with the url Acme/Roc-Json, the same file: 200, the same release, nothing is written (G5)
+3: publish with the url ACME/roc-json, another hash: 409 with the stored group (G5, R-PU19)
+Red before the slice: 1 stores acme/roc-json, 2 makes a second group.

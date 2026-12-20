@@ -1,0 +1,4 @@
+The index has 0.9.0 of acme/lib. GitHub has the new spelling Acme/Lib (GET /repositories/500).
+1: the webhook job of the release 1.0.0: it is stored in the group of the index, acme/lib (G2). Acked
+2: the poll job of the reconcile for the same release: only the provenance row poll (via 2). Acked
+db: one group with 2 leaves. Red before the slice: 1 makes a second group.
