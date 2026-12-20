@@ -41,9 +41,9 @@ echo "== a weight above the pool takes the whole pool: 2 builds in a pool of 2 r
 round 2 "b1 0.4 4" "b2 0.4 4"
 echo "== a pool of 1: one probe at a time"
 round 1 "c1 0.3" "c2 0.3" "c3 0.3"
-echo "== R-P3: a probe that hangs keeps its slot until the timeout kills it (1 s). In a pool of 2 the 3 checks use the other slot (2 at once). The result of the hang is TimedOut."
+echo "== R-P3: a probe that hangs keeps its slot until the timeout kills it (5 s: much more than the 3 checks need, also on a slow machine). In a pool of 2 the 3 checks use the other slot (2 at once). The result of the hang is TimedOut."
 : > "$LOGFILE"
-fxprobe pool 2 1 "$PWD" program="$PWD/prog" hang 30 -- 5 "$PWD" program="$PWD/prog" c1 0.3 -- 5 "$PWD" program="$PWD/prog" c2 0.3 -- 5 "$PWD" program="$PWD/prog" c3 0.3
+fxprobe pool 2 5 "$PWD" program="$PWD/prog" hang 30 -- 5 "$PWD" program="$PWD/prog" c1 0.3 -- 5 "$PWD" program="$PWD/prog" c2 0.3 -- 5 "$PWD" program="$PWD/prog" c3 0.3
 echo "max at once (a hang counts until the end of the round): $(awk '$1 == "start" { c++; if (c > m) m = c } $1 == "end" { c-- } END { print m + 0 }' "$LOGFILE")"
 echo "last start: $(awk '$1 == "start" { n = $2 } END { print n }' "$LOGFILE")"
 rm -f log prog

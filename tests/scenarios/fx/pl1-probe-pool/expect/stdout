@@ -61,7 +61,7 @@ probe 1 Exited(0) stdout="" stderr=""
 probe 2 Exited(0) stdout="" stderr=""
 max at once: 1
 last start: c3
-== R-P3: a probe that hangs keeps its slot until the timeout kills it (1 s). In a pool of 2 the 3 checks use the other slot (2 at once). The result of the hang is TimedOut.
+== R-P3: a probe that hangs keeps its slot until the timeout kills it (5 s: much more than the 3 checks need, also on a slow machine). In a pool of 2 the 3 checks use the other slot (2 at once). The result of the hang is TimedOut.
 probe 0 TimedOut stdout="" stderr=""
 probe 1 Exited(0) stdout="" stderr=""
 probe 2 Exited(0) stdout="" stderr=""

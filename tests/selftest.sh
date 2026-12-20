@@ -358,6 +358,15 @@ fx() {
     (cd "$ROOT" && env ROC="$FR" WORK="$T/work-$n" FAKE_ROC_LOG="$T/$n.log" FAKE_ROC_OUTDIR="$T/work-$n" TMPDIR="$ST" "$@") > "$T/$n.out" 2>&1
     rc=$?
 }
+# wait_builds <log> <min>: wait (at most 10 s) until the log has <min> `roc build` calls. When a build fails, test.sh ends and does not wait for its other builds:
+# with fewer job slots than builds, the last build starts after the end of the run (seen on macOS CI).
+wait_builds() {
+    local i
+    for ((i = 0; i < 200; i++)); do
+        [ "$(grep -c '^build ' "$1")" -ge "$2" ] && return 0
+        sleep 0.05
+    done
+}
 # builds_have <log> <mode> <min>: at least <min> `roc build` calls, and each has exactly one --opt flag, --opt=<mode>.
 builds_have() {
     awk -v want="--opt=$2" -v min="$3" '/^build /{n++; c=0; for(i=1;i<=NF;i++) if($i ~ /^--opt=/){c++; if($i!=want) bad=1} if(c!=1) bad=1}
@@ -370,6 +379,7 @@ opt_runs() {
     shift
     fx "$l-ts" env FAKE_ROC_BUILD=fail "$@" "$ROOT/scripts/test.sh" check fmt l0 l2 l3
     rc_ts=$rc
+    wait_builds "$T/$l-ts.log" 4
     fx "$l-run" env SCENARIOS="$T/l3-one" "$@" "$SELF/run.sh"
     rc_run=$rc
     fx "$l-l2" env CASES="$L2P" "$@" "$SELF/commands/run.sh"
@@ -633,6 +643,7 @@ sec mem s_mem
 # The run has the steps l2 and l3 (4 builds with the fake roc, which refuses to build: its log has the calls).
 s_nocache() {
 fx nocache env FAKE_ROC_BUILD=fail "$ROOT/scripts/test.sh" l2 l3
+wait_builds "$T/nocache.log" 4
 nb=$(grep -c '^build ' $T/nocache.log)
 nn=$(grep '^build ' $T/nocache.log | grep -c -e ' --no-cache ')
 if [ "$nb" -ge 4 ] && [ "$nb" = "$nn" ]; then ok
