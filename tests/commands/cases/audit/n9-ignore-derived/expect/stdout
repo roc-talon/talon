@@ -1,0 +1,17 @@
+== audit --file p6/main.roc --ignore acme/fmt@1.0.0:yanked
+audit: 3 packages checked (registry)
+ignored: acme/fmt@1.0.0:yanked
+0 findings, 0 warnings, 1 ignored.
+exit 0
+== audit --file p6/main.roc --ignore acme/fmt/fmt@1.0.0:yanked
+audit: 3 packages checked (registry)
+ignored: acme/fmt/fmt@1.0.0:yanked
+0 findings, 0 warnings, 1 ignored.
+exit 0
+== audit --file p6/main.roc --ignore acme/fmt/other@1.0.0:yanked
+audit: 3 packages checked (registry)
+yanked  fmt 1.0.0  acme/fmt/fmt  "bad build"  tool: fmt
+unused ignore: acme/fmt/other@1.0.0:yanked
+1 finding, 0 warnings, 0 ignored.
+fix: fmt: tln update --tool fmt.
+exit 21

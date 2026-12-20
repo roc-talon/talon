@@ -7,6 +7,10 @@ Method (as slice 314c2a): each case has an ANALOG world that today's code handle
 `releases` has no row of the tool. The flow, the request and the expected files are those of the analog (the request names hashes only, so it is the same).
 Usage: gen_audit.py analog|final   (run from the repo root)
 """
+import sys as _sys
+if __name__ == "__main__":
+    _sys.exit("gen_audit.py wrote the cases of slice 314c2b, which are committed now (a313-app-beside-platform is deleted). It would write over them. Do not run it; it stays as the record of the method.")
+
 import os, sys, json, shutil
 
 ROOT = os.getcwd()

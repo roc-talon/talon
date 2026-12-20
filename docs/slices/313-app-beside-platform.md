@@ -167,7 +167,7 @@ Source: `worker/Archive.roc` (the loop), R-PU38 rows 1 to 5, R-WH9, R-AP82. Not 
 | W0 | `worker/tests/unit/AppBesideTest.roc` | J1 to J12, J15 |
 | W2 | `worker/tests/cases/ingest/a313-*` (16), `publish/a313-*` (2), `webhook/a313-*` (13), `reconcile/a313-*` (6) | J5 to J17, made by `worker/tests/tools/mk-app-beside.mjs` (it writes only these case dirs). Not covered: "no answer" from GitHub (the fake always answers; W0 tests `kind_read_of(NoAnswer)`) |
 | L0 | `tests/unit/AppBesideTest.roc` | J18 to J20 and the `direct` guard |
-| L2 | `tests/commands/cases/publish/a313-app-beside-platform`, `a313-two-packages-stop` | J18 to J20, made by `tests/tools/mk-a313-publish.py` |
+| L2 | `tests/commands/cases/publish/a313-two-packages-stop` (and `a313-app-beside-platform`, deleted in slice 314c2b: `publish/n17-pair` replaces it, N17) | J18 to J20, made by `tests/tools/mk-a313-publish.py` |
 
 ## 12. Old tests that change (section 3 changes the case)
 

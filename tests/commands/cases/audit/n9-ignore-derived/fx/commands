@@ -1,0 +1,3 @@
+audit --file p6/main.roc --ignore acme/fmt@1.0.0:yanked
+audit --file p6/main.roc --ignore acme/fmt/fmt@1.0.0:yanked
+audit --file p6/main.roc --ignore acme/fmt/other@1.0.0:yanked

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # The L2 cases of slice 313b (docs/slices/313-app-beside-platform.md section 9.3, J18 to J20): `tln publish` of a release with 2 bundles of one prefix.
-#   python3 tests/tools/mk-a313-publish.py     writes tests/commands/cases/publish/a313-*/ (only these dirs) from the case pu2-no-facts and the fetch calls of add/pf1-named-prefixed
+#   python3 tests/tools/mk-a313-publish.py     writes tests/commands/cases/publish/a313-two-packages-stop/ (the case a313-app-beside-platform is deleted, slice 314c2b) from the case pu2-no-facts and the fetch calls of add/pf1-named-prefixed
 # The calls.log is the order of section 9.3 of the slice file: after the release read and before the facts and the token, one `Gather.get!` for each bundle, in asset order, one after the other.
 import os, shutil, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'commands', 'cases', 'publish')
@@ -91,9 +91,7 @@ def case(name, rules, order, kinds, ok):
     w(os.path.join(d, 'expect', 'calls.log'), '\n'.join(calls) + '\n')
     print('wrote', name)
 
-case('a313-app-beside-platform',
-     'Slice 313b (J18 to J20, R-PUB2, R-DI4, R-DI7): `tln publish` of the tag 0.35.0 of acme/joy (joy 0.35.0): 2 bundles with no prefix, in the asset order app, platform. Each bundle is downloaded and unpacked (Gather.get!) after the release read and before the facts and the token, in asset ORDER, one after the other (never in one call: the downloads do not run at the same time). The kind is the first keyword of main.roc. The platform is the candidate: ONE token request, ONE POST with the platform URL, one result line. The app is not published. The first fetch also finds the compiler on PATH (path_roc, the `roc version` job, path-roc.json), the second one finds it cached. Red now: Publish.assets stops with exit 2 (2 package assets). The order of the calls is the proposal of the test agent (section 9.3 of the slice file): the code agent disputes a different order.',
-     ['app', 'plat'], {'app': 'app', 'plat': 'platform'}, 'plat')
+# The case a313-app-beside-platform was here. It is deleted: slice 314c2b (N17) writes the app of a pair too, and publish/n17-pair has the same world with the new expectation. Do not make it again.
 case('a313-two-packages-stop',
      'Slice 313b (J18, J20, R-PUB2, R-DI4, R-PUB4): the tag 0.35.0 of acme/joy has 2 packages with no prefix. Both are downloaded and unpacked in asset order (their kinds are needed), both are packages: no candidate. Exit 2 (usage) with the text P9 of today, BEFORE the facts and the token: no db_query, no registry call, no token request, no POST. Red now: the stop is before any download (exit 2, the same text), so the calls differ.',
      ['pkg1', 'pkg2'], {'pkg1': 'package', 'pkg2': 'package'}, None)

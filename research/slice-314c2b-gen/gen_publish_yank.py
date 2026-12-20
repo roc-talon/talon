@@ -6,6 +6,10 @@ Method: the cases are copies of publish/a313-app-beside-platform and of yank/yk1
 Only the guards (`n17-package-409`, `n17-prefixed-pair`) are baked with today's code (`UPDATE=1`, one case each) and read by hand.
 Usage: gen_publish_yank.py   (run from the repo root)
 """
+import sys as _sys
+if __name__ == "__main__":
+    _sys.exit("gen_publish_yank.py wrote the cases of slice 314c2b, which are committed now (a313-app-beside-platform is deleted). It would write over them. Do not run it; it stays as the record of the method.")
+
 import os, shutil, json
 
 ROOT = os.getcwd()

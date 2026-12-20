@@ -110,6 +110,7 @@ expect {
 
 origin = "http://127.0.0.1:9"
 
+row_json : U64, Str, Str, Str, Str, Bool -> Str
 row_json = |index, hash, group, file, tag, yanked| js("{'log_index':${index.to_str()},'hash':'${hash}','group':'${group}','series':'0','version':'0.35.0','url':'https://github.com/niclas-ahden/joy/releases/download/${tag}/${file}','tag':'${tag}','roc_version':null,'repo':'niclas-ahden/joy','published_at':1792065600000,'yanked':${if (yanked) "true" else "false"},'yank_reason':null,'withdrawn':null,'provenance':['oidc']}")
 
 g_plain = "github.com/niclas-ahden/joy/releases/download/{v}/"
@@ -122,7 +123,7 @@ r_app = row_json(42, h_app, g_app, "${h_app}.tar.zst", "0.35.0", Bool.False)
 
 r_app_old = row_json(30, h_other, g_app, "${h_other}.tar.zst", "0.34.0", Bool.False)
 
-# A real prefix: an app with the file `engine-` is in `releases`, not in `apps`.
+# A row of `releases` with a real prefix and NO known kind (the member `kind` is missing): it is never read as an app (Q-b1), so it counts as a package or platform.
 r_engine = row_json(43, h_other, "github.com/niclas-ahden/joy/releases/download/{v}/engine-", "engine-${h_other}.tar.zst", "0.35.0", Bool.False)
 
 answer_of = |releases, apps| {
@@ -164,20 +165,71 @@ expect {
 		and index_of(target(Bool.True, 404, "{}")) == Err(("usage", none_text))
 }
 
-# N18 row 5 (P3): `--tool` on a release that has only a package, with an older registry too: kind `Usage` (exit 2), a text that names the other command. A real-prefix app in `releases` is not read as an app.
+# N18 row 5 (P3): `--tool` on a release that has only a package, with an older registry too: kind `Usage` (exit 2), a text that names the other command. A row of `releases` with no known kind (`r_engine`) is not read as an app (Q-b1): the text is the same.
 expect {
 	text = "niclas-ahden/joy has no app for the tag 0.35.0: the release has only a package. Run tln yank 0.35.0 with no --tool to yank the package."
 	index_of(target(Bool.True, 200, answer_of([r_plat], []))) == Err(("usage", text))
 		and index_of(target(Bool.True, 200, answer_of([r_engine], []))) == Err(("usage", text))
 }
 
-# N18 row 7: 2 rows of the tag in the list that the flag chooses is an internal error, as for `release` today. A row of the other list does not count.
+# N18 row 7: 2 rows of the tag on the side that the flag chooses is an internal error, as for `release` today. A row of the other side does not count. A row with no known kind (`r_engine`) counts as a non-app (Q-b1).
 expect {
 	two_apps = answer_of([r_plat], [r_app, row_json(44, h_other, g_app, "${h_other}.tar.zst", "0.35.0", Bool.False)])
 	two_plat = answer_of([r_plat, r_engine], [r_app])
 	index_of(target(Bool.True, 200, two_apps)) == Err(("internal", "the registry gave 2 releases for the tag 0.35.0 (log indexes 42, 44)"))
 		and index_of(target(Bool.False, 200, two_plat)) == Err(("internal", "the registry gave 2 releases for the tag 0.35.0 (log indexes 41, 43)"))
 		and index_of(target(Bool.True, 200, two_plat)) == Ok((42, "niclas-ahden/joy/joy"))
+}
+
+# ---- Q-b1 (Design Q724, answer of the user 2026-12-20): an app with a REAL prefix is in `releases` with `kind` app ----
+
+# The same row with the member `kind`.
+with_kind = |body, kind| body.replace_each("\"provenance\"", "\"kind\":\"${kind}\",\"provenance\"")
+
+# 41: a package (kind package). 43: the app `engine-` (kind app). 45: a second app `other-`. 46: a row with no kind. 47: a platform.
+k_pkg = with_kind(r_plat, "package")
+
+k_eng = with_kind(r_engine, "app")
+
+k_eng2 = with_kind(row_json(45, h_other, "github.com/niclas-ahden/joy/releases/download/{v}/other-", "other-${h_other}.tar.zst", "0.35.0", Bool.False), "app")
+
+k_none = row_json(46, h_other, "github.com/niclas-ahden/joy/releases/download/{v}/misc-", "misc-${h_other}.tar.zst", "0.35.0", Bool.False)
+
+k_plat = with_kind(row_json(47, h_other, g_plain, "${h_other}.tar.zst", "0.35.0", Bool.False), "platform")
+
+# Q-b1, N18 (1): with no flag, a release with a package and an app that has a real prefix: the one row that is NOT an app is yanked (today: an internal error, 2 rows). The name is `GITHUB_REPOSITORY`, as today. A platform is a non-app too.
+expect {
+	index_of(target(Bool.False, 200, answer_of([k_pkg, k_eng], []))) == Ok((41, "niclas-ahden/joy"))
+		and index_of(target(Bool.False, 200, answer_of([k_eng, k_pkg], []))) == Ok((41, "niclas-ahden/joy"))
+		and index_of(target(Bool.False, 200, answer_of([k_eng, k_plat], [r_app]))) == Ok((47, "niclas-ahden/joy"))
+}
+
+# Q-b1: with no flag and only an app that has a real prefix (no non-app row): it is yanked, as today. With a derived app in `apps` too, the row of `releases` still wins (as today: `releases` first).
+expect {
+	index_of(target(Bool.False, 200, answer_of([k_eng], []))) == Ok((43, "niclas-ahden/joy"))
+		and index_of(target(Bool.False, 200, answer_of([k_eng], [r_app]))) == Ok((43, "niclas-ahden/joy"))
+}
+
+# Q-b1: `--tool` reads `apps` first. With no row of the tag there, it takes the one row of `releases` with kind app. The name of that app is the name of its group (N12): `niclas-ahden/joy/engine`. A row of `apps` wins over a row of `releases`.
+expect {
+	index_of(target(Bool.True, 200, answer_of([k_pkg, k_eng], []))) == Ok((43, "niclas-ahden/joy/engine"))
+		and index_of(target(Bool.True, 200, answer_of([k_eng], []))) == Ok((43, "niclas-ahden/joy/engine"))
+		and index_of(target(Bool.True, 200, answer_of([k_pkg, k_eng], [r_app]))) == Ok((42, "niclas-ahden/joy/joy"))
+}
+
+# Q-b1: a row with no known kind is never read as an app. Beside an app it counts as NOT an app (proposal): with no flag it is the row that is yanked, with `--tool` the app is.
+expect {
+	index_of(target(Bool.False, 200, answer_of([k_none, k_eng], []))) == Ok((46, "niclas-ahden/joy"))
+		and index_of(target(Bool.True, 200, answer_of([k_none, k_eng], []))) == Ok((43, "niclas-ahden/joy/engine"))
+		and index_of(target(Bool.True, 200, answer_of([k_none], []))) == Err(("usage", "niclas-ahden/joy has no app for the tag 0.35.0: the release has only a package. Run tln yank 0.35.0 with no --tool to yank the package."))
+}
+
+# Q-b1: 2 apps or 2 non-apps of one tag on the chosen side: the internal error stays. The text has the log indexes of the rows of the chosen side only (the app 43 is not named in the first, the package 41 is not named in the second).
+expect {
+	text = |a, b| "the registry gave 2 releases for the tag 0.35.0 (log indexes ${a}, ${b})"
+	index_of(target(Bool.False, 200, answer_of([k_pkg, k_eng, k_none], []))) == Err(("internal", text("41", "46")))
+		and index_of(target(Bool.True, 200, answer_of([k_pkg, k_eng, k_eng2], []))) == Err(("internal", text("43", "45")))
+		and index_of(target(Bool.False, 200, answer_of([k_eng, k_eng2], []))) == Err(("internal", text("43", "45")))
 }
 
 # N18 row 8, guard: the other failures are those of `release` (a body that is no list is `network`, a 500 is refused with the registry text).
@@ -331,4 +383,61 @@ expect {
 	row = app_row("acme/qux", "qux-", "1.0.0", h_app)
 	entry = tool_entries.first() ?? crash "no entry"
 	AuditCheck.state_of({ answer: answer_with([], [row]), entry }) == Ok({ row, repo: Ok(active("acme/qux")) })
+}
+
+# ---- Q-b4 (Design Q724, N15, R-AU9): an `[audit] ignore` item and the name of a derived tool ----
+
+# The entry of a derived tool, as `of_answer` gives it after N9 (the derived name and group) and the finding of a yank. Written out, so that these expects do not depend on the code of `state_of`.
+derived_entry = {
+	url: u_qux,
+	name: "acme/qux/qux",
+	group: "${form("acme/qux")}qux-",
+	version: "1.0.0",
+	hash: h_app,
+	alias: Err(None),
+	edge: "qux",
+	via: [],
+	tool: Ok("qux"),
+	members: [],
+	why: "acme/qux/qux",
+}
+
+yanked_finding = |entry| { entry, reason: Yanked, ignored: Err(None), since: Err(None), yank_reason: Err(None), new_hash: Err(None), successor: Err(None) }
+
+ignore_of = |entry, items| {
+	got = AuditCheck.ignore({ findings: [yanked_finding(entry)], items })
+	(got.findings.map(|f| f.ignored), got.unused)
+}
+
+# Q-b4: an item matches a derived tool by its derived name (as today) and by `owner/repo` (the name of the key `ref`, one tool by N15). The letter case does not count (R-AP56). The finding keeps the item as written.
+expect {
+	ignore_of(derived_entry, ["acme/qux/qux@1.0.0:yanked"]) == ([Ok("acme/qux/qux@1.0.0:yanked")], [])
+		and ignore_of(derived_entry, ["acme/qux@1.0.0:yanked"]) == ([Ok("acme/qux@1.0.0:yanked")], [])
+		and ignore_of(derived_entry, ["Acme/QUX@1.0.0:yanked"]) == ([Ok("Acme/QUX@1.0.0:yanked")], [])
+}
+
+# Q-b4, guard: an item of another repository, another file prefix, another version or another reason does not match. The item is `unused` (R-AU11) and the finding stays.
+expect {
+	no = |item| ignore_of(derived_entry, [item]) == ([Err(None)], [item])
+	no("acme/other@1.0.0:yanked")
+		and no("acme/other/qux@1.0.0:yanked")
+		and no("acme/qux/other@1.0.0:yanked")
+		and no("acme/qux@1.0.1:yanked")
+		and no("acme/qux@1.0.0:asset-replaced")
+		and no("other/qux@1.0.0:yanked")
+}
+
+# Q-b4, R-AU11: an item that matches next to one that does not: the finding is ignored by the first, and only the second is `unused`.
+expect {
+	ignore_of(derived_entry, ["acme/qux@1.0.0:yanked", "acme/qux/other@1.0.0:yanked"]) == ([Ok("acme/qux@1.0.0:yanked")], ["acme/qux/other@1.0.0:yanked"])
+		and ignore_of(derived_entry, ["acme/qux/other@1.0.0:yanked", "acme/qux/qux@1.0.0:yanked"]) == ([Ok("acme/qux/qux@1.0.0:yanked")], ["acme/qux/other@1.0.0:yanked"])
+}
+
+# Q-b4: a PACKAGE entry is not changed. A package `acme/qux` (no `tool`, the plain group) is ignored by `acme/qux@...` only. The derived name of its repository does not match it. A tool that has the plain group (an older registry, name `acme/qux`) is as today: by its name only.
+expect {
+	pkg_entry = { ..derived_entry, name: "acme/qux", group: form("acme/qux"), tool: Err(None), edge: "qux", why: "acme/qux" }
+	old_tool = { ..pkg_entry, tool: Ok("qux") }
+	ignore_of(pkg_entry, ["acme/qux@1.0.0:yanked"]) == ([Ok("acme/qux@1.0.0:yanked")], [])
+		and ignore_of(pkg_entry, ["acme/qux/qux@1.0.0:yanked"]) == ([Err(None)], ["acme/qux/qux@1.0.0:yanked"])
+		and ignore_of(old_tool, ["acme/qux@1.0.0:yanked"]) == ([Ok("acme/qux@1.0.0:yanked")], [])
 }
