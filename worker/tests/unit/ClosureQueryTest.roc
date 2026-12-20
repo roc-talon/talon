@@ -335,6 +335,7 @@ release = |group, series, version| {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["ingest"],
+	kind: Err(None),
 }
 
 # R-AP16 "with a range, only the candidates in it", R-AP41 row 4 (the filter in Roc), R-IK5 (the series of a saturated key is checked),
@@ -390,8 +391,8 @@ rows = {
 	deps: [{ owner: h1, alias: "pf", hash: h2, form: Ok(g4), version: Ok("-9223090561877999617"), version_text: Ok(""), url: "https://github.com/o/b/releases/download/1.0.0/pf.tar.zst", is_platform: Bool.True }],
 	target_rows: [{ owner: h2, name: "arm64linux" }, { owner: h2, name: "x64musl" }],
 	releases: [
-		{ log_index: 1, hash: h1, form: g1, version: "-9223090561877999617", version_text: "", url: "https://github.com/o/a/releases/download/1.0.0/a.tar.zst", tag: Ok("1.0.0"), roc_version: Err(Missing), repo: Ok("o/a"), published_at: 1000, yanked: Bool.False, withdrawn: Err(Missing), vias: Ok("3,1") },
-		{ log_index: 2, hash: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], form: g1, version: "-9222809086901288961", version_text: "", url: "https://github.com/o/a/releases/download/2.0.0/a.tar.zst", tag: Ok("2.0.0"), roc_version: Err(Missing), repo: Ok("o/a"), published_at: 2000, yanked: Bool.False, withdrawn: Ok("deleted"), vias: Ok("0") },
+		{ log_index: 1, hash: h1, form: g1, version: "-9223090561877999617", version_text: "", url: "https://github.com/o/a/releases/download/1.0.0/a.tar.zst", tag: Ok("1.0.0"), roc_version: Err(Missing), repo: Ok("o/a"), published_at: 1000, yanked: Bool.False, withdrawn: Err(Missing), vias: Ok("3,1"), kind: Err(Missing) },
+		{ log_index: 2, hash: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], form: g1, version: "-9222809086901288961", version_text: "", url: "https://github.com/o/a/releases/download/2.0.0/a.tar.zst", tag: Ok("2.0.0"), roc_version: Err(Missing), repo: Ok("o/a"), published_at: 2000, yanked: Bool.False, withdrawn: Ok("deleted"), vias: Ok("0"), kind: Err(Missing) },
 	],
 	unknown: [{ idx: 1 }],
 	epochs: [{ target: "any", from: t1, to: t2 }],
@@ -427,7 +428,7 @@ expect {
 			{ hash: b1, kind: Package, exposed: ["A", "B"], platform_hash: Err(None), roc_pin: Err(None), size: 10, deps: [{ alias: "pf", hash: b2, group: g4, series: Ok("1"), version: Ok("1.0.0"), url: "https://github.com/o/b/releases/download/1.0.0/pf.tar.zst", is_platform: Bool.True }], target_names: [] },
 			{ hash: b2, kind: Platform, exposed: [], platform_hash: Err(None), roc_pin: Ok(t1), size: 20, deps: [], target_names: ["arm64linux", "x64musl"] },
 		],
-		releases: [{ log_index: 1, hash: b1, group: g1, series: "1", version: "1.0.0", url: "https://github.com/o/a/releases/download/1.0.0/a.tar.zst", tag: Ok("1.0.0"), roc_version: Err(None), repo: Ok("o/a"), published_at: 1000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["webhook", "ingest"] }],
+		releases: [{ log_index: 1, hash: b1, group: g1, series: "1", version: "1.0.0", url: "https://github.com/o/a/releases/download/1.0.0/a.tar.zst", tag: Ok("1.0.0"), roc_version: Err(None), repo: Ok("o/a"), published_at: 1000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["webhook", "ingest"], kind: Err(None) }],
 		epochs: [{ target: "any", from: t1, to: t2 }],
 		runs: [],
 		nearest: [],

@@ -381,6 +381,7 @@ IngestRoutes :: [].{
 						yanked: r.yanked,
 						withdrawn: r.withdrawn,
 						vias: r.vias,
+						kind: Err(Missing),
 					},
 					has_ingest: r.has_ingest,
 				},

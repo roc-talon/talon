@@ -41,6 +41,7 @@ row = |group, version, hash| {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["webhook"],
+	kind: Err(None),
 }
 
 url_a = gh("lib", "1.0.0", h0)

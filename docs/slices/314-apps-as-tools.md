@@ -32,7 +32,7 @@ Fact 11 corrects `docs/slices/272-274-index-fixes.md:66` ("can not be used by a 
 
 ## 3. What the user sees (314a and 314b)
 
-`tln tool install owner/repo`, `tln x owner/repo` and `add --tool`, with the registry. Only app rows that are not yanked count.
+`tln tool install owner/repo` and `tln x owner/repo`, with the registry. Only app rows that are not yanked and not withdrawn count. `tln add --tool`, the `[tools]` step and `tool update` read the GitHub list only (fact 9): they have no kind and do not change in 314b (Q314b-K2, K3).
 
 | The releases of the repo have | Today | New `tln` |
 | --- | --- | --- |
@@ -44,12 +44,12 @@ Fact 11 corrects `docs/slices/272-274-index-fixes.md:66` ("can not be used by a 
 
 | Place | What it shows for Joy |
 | --- | --- |
-| `tln tool list`, `tools.json`, `[tools]` | The full name `niclas-ahden/joy/joy`, key `joy` |
+| `tln tool list`, `tools.json` | The full name `niclas-ahden/joy/joy`, key `joy`. A `[tools]` entry has its full name only when the user types it (`add --tool niclas-ahden/joy/joy`) |
 | `tln tool update joy` | The releases of `niclas-ahden/joy/joy`. This works today |
 | Search and website | Two entries, as for roc-boink today: the platform `niclas-ahden/joy`, the tool `niclas-ahden/joy/joy` |
 | `tln add niclas-ahden/joy` | The platform, as today |
 
-**The group must not jump.** A repo can ship a bare app alone, and later a bare platform with a prefixed app. The installed tool keeps its name `owner/repo`. `tool update` does not move it to another name by itself. When no newer bare app exists and an app with a prefix is newer, `tln` prints the `tool install` command for the new name. No repo in the registry has this case.
+**The group must not jump (a later slice, not in 314b).** The text below is the wish. It needs `tool update` and the `[tools]` step to read the registry (fact 9), with the yank check and the log check, so it is its own slice. A repo can ship a bare app alone, and later a bare platform with a prefixed app. The installed tool keeps its name `owner/repo`. `tool update` does not move it to another name by itself. When no newer bare app exists and an app with a prefix is newer, `tln` prints the `tool install` command for the new name. No repo in the registry has this case.
 
 **`tln` v0.0.5 and before.** `tool install niclas-ahden/joy/joy` works as soon as the app is indexed. `tool install niclas-ahden/joy` prints, as today, after it downloads the platforms: `niclas-ahden/joy has no release with an app bundle. tln does not build from source by itself. Run: tln tool install --git niclas-ahden/joy@<newest tag>` (exit code 2, `ToolInstall.roc:376`). It can never take the app as a package by mistake, because nothing changes for `add`.
 
@@ -92,8 +92,8 @@ This slice can go alone, before or after 313. A `package` with a path entry is a
 | Part | Change | Size |
 | --- | --- | --- |
 | `packages/records/Release.roc` | An optional member `kind`: `package`, `platform` or `app`. A missing member is "not known" | Small |
-| Worker, R-AP1 | `closure/releases.sql` joins `artifacts` for the kind. No migration | Small |
-| `tln` | The table of section 3, as one pure function over the rows, before `pick`. `kind` not known (an older or other registry): the flow of today | Medium |
+| Worker, R-AP1, R-AP2, R-AP13, R-AP14 | `ReadRoutes.releases_sql` (one SQL text for these 4 routes) joins `artifacts` for the kind. The closure answer R-AP17 (`closure/releases.sql`) does not change (Q-K1). No migration | Small |
+| `tln` | The table of section 3 for `tool install` and `x`, as one pure function over the rows (`ToolKind.choose`), before `pick`. `kind` not known (an older or other registry): the flow of today | Medium |
 | `direct` mode | No change. It has no kind, and `owner/repo/<shown>` works | None |
 | Compat facts | No change. They are by hash. The bot builds no apps (`sql/0002_triggers.sql`, `sweeps_guard_*`), so tool facts come from `tln publish` and user hints | None |
 
@@ -183,9 +183,9 @@ Labels are never deleted, so the rule stays true. A monitor can check it: before
 | R-PU38 row 14, R-RE19 | Path entries by section 4 | 314a |
 | R-PU38 rows 1, 5, 7 | Which files the reader keeps: also the nested headers | 314a |
 | R-H7 (and the note in `Closure.roc:198`) | A published package can name a file of its own bundle | 314a |
-| R-AP1 | The member `kind` | 314b |
+| R-AP1, R-AP2, R-AP13, R-AP14 | The member `kind` | 314b |
 | R-T10, R-X1, R-PT4 | How `owner/repo` selects an app (section 3) | 314b |
-| R-T24 | The message when the app moved to a prefixed name | 314b |
+| R-T24 | The message when the app moved to a prefixed name | A later slice (with the registry read of `tool update`), proposed to the human |
 | R-DI4, R-PU6, R-PU13, R-PU14, R-PU17, R-PU19, R-PU20, R-SG2 | The app of a pair and its `app:` label | 314c |
 | R-AP1, R-AP13, R-AP14, R-LV1, R-LV2, R-YK1, R-CM21 | `apps`, the log check of a tool, yank of the app | 314c |
 

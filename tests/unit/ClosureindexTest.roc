@@ -40,6 +40,7 @@ rel = |url, hash, version, repo, ms| {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["webhook"],
+	kind: Err(None),
 }
 
 art = |hash, kind, size, deps| { hash, kind, exposed: [], platform_hash: Err(None), roc_pin: Err(None), size, deps, target_names: [] }

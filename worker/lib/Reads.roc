@@ -213,6 +213,7 @@ Reads :: [].{
 
 	# ---- the rows of releases and artifacts ----
 
+	## Slice 314b (K6, Design Q723): `kind` is the column `kind` of the artifact of the release (`artifacts.kind`: app 0, package 1, platform 2, R-IK7), `Err(Missing)` for no value.
 	## One release as a D1 row (the SQL of the route joins `names`): `hash` is `names.value` of the artifact (a BLOB, the 32 bytes of the hash; it reads into
 	## `List(U8)` with the `--opt=speed` build, slice file D106-1), `form` is `names.value`
 	## of `releases.form`, `version` is `CAST(version AS TEXT)`, `repo` is `names.value` of `releases.repo` (kind 3), `yanked` is 0 or 1.
@@ -230,6 +231,7 @@ Reads :: [].{
 		yanked : Bool,
 		withdrawn : Try(Str, [Missing]),
 		vias : Try(Str, [Missing]),
+		kind : Try(U8, [Missing]),
 	}
 
 	## Slice 122, R-AP49 `provenance`, R-PU15, R-RE9: the `via` texts of the provenance rows of a release, strongest first. `vias` is the column `vias` of the row: the codes of `provenance.via`
@@ -271,6 +273,8 @@ Reads :: [].{
 			yank_reason: Err(None),
 			withdrawn: row.withdrawn.map_err(|_| None),
 			provenance: provenance_of(row.vias)?,
+			# STUB (slice 314b, rule K6): the kind code of the column `kind` is not read yet.
+			kind: Err(None),
 		})
 	}
 

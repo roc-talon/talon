@@ -40,28 +40,28 @@ b5 : Str
 b5 = "EWmDvi3hhz86LYi2NcD6YUp18DeeB5gDkwJzde3MgF9A"
 
 rr1 : Reads.ReleaseRow
-rr1 = { log_index: 2, hash: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], form: "github.com/roc-lang/unicode/releases/download/{v}/", version: "-9222246128357933057", version_text: "", url: "https://github.com/roc-lang/unicode/releases/download/4.2.0/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE.tar.zst", tag: Ok("4.2.0"), roc_version: Ok("0.1.0"), repo: Ok("roc-lang/unicode"), published_at: 1700000000000, yanked: Bool.False, withdrawn: Err(Missing), vias: Ok("3,0") }
+rr1 = { log_index: 2, hash: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], form: "github.com/roc-lang/unicode/releases/download/{v}/", version: "-9222246128357933057", version_text: "", url: "https://github.com/roc-lang/unicode/releases/download/4.2.0/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE.tar.zst", tag: Ok("4.2.0"), roc_version: Ok("0.1.0"), repo: Ok("roc-lang/unicode"), published_at: 1700000000000, yanked: Bool.False, withdrawn: Err(Missing), vias: Ok("3,0"), kind: Err(Missing) }
 
 er1 : Release.Row
-er1 = { log_index: 2, hash: "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE", group: "github.com/roc-lang/unicode/releases/download/{v}/", series: "4", version: "4.2.0", url: "https://github.com/roc-lang/unicode/releases/download/4.2.0/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE.tar.zst", tag: Ok("4.2.0"), roc_version: Ok("0.1.0"), repo: Ok("roc-lang/unicode"), published_at: 1700000000000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["oidc", "ingest"] }
+er1 = { log_index: 2, hash: "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE", group: "github.com/roc-lang/unicode/releases/download/{v}/", series: "4", version: "4.2.0", url: "https://github.com/roc-lang/unicode/releases/download/4.2.0/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE.tar.zst", tag: Ok("4.2.0"), roc_version: Ok("0.1.0"), repo: Ok("roc-lang/unicode"), published_at: 1700000000000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["oidc", "ingest"], kind: Err(None) }
 
 ej1 : Str
 ej1 = "{\"group\":\"github.com/roc-lang/unicode/releases/download/{v}/\",\"hash\":\"thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE\",\"log_index\":2,\"provenance\":[\"oidc\",\"ingest\"],\"published_at\":1700000000000,\"repo\":\"roc-lang/unicode\",\"roc_version\":\"0.1.0\",\"series\":\"4\",\"tag\":\"4.2.0\",\"url\":\"https://github.com/roc-lang/unicode/releases/download/4.2.0/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE.tar.zst\",\"version\":\"4.2.0\",\"withdrawn\":null,\"yank_reason\":null,\"yanked\":false}"
 
 rr2 : Reads.ReleaseRow
-rr2 = { log_index: 5, hash: [255, 254, 253, 252, 251, 250, 249, 248, 247, 246, 245, 244, 243, 242, 241, 240, 239, 238, 237, 236, 235, 234, 233, 232, 231, 230, 229, 228, 227, 226, 225, 224], form: "example.com/pkg/{v}/", version: "-9223371929480462337", version_text: "", url: "https://example.com/pkg/0.25.1/JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3.tar.zst", tag: Err(Missing), roc_version: Err(Missing), repo: Err(Missing), published_at: 1700000100000, yanked: Bool.True, withdrawn: Ok("edited"), vias: Ok("1") }
+rr2 = { log_index: 5, hash: [255, 254, 253, 252, 251, 250, 249, 248, 247, 246, 245, 244, 243, 242, 241, 240, 239, 238, 237, 236, 235, 234, 233, 232, 231, 230, 229, 228, 227, 226, 225, 224], form: "example.com/pkg/{v}/", version: "-9223371929480462337", version_text: "", url: "https://example.com/pkg/0.25.1/JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3.tar.zst", tag: Err(Missing), roc_version: Err(Missing), repo: Err(Missing), published_at: 1700000100000, yanked: Bool.True, withdrawn: Ok("edited"), vias: Ok("1"), kind: Err(Missing) }
 
 er2 : Release.Row
-er2 = { log_index: 5, hash: "JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3", group: "example.com/pkg/{v}/", series: "0.25", version: "0.25.1", url: "https://example.com/pkg/0.25.1/JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3.tar.zst", tag: Err(None), roc_version: Err(None), repo: Err(None), published_at: 1700000100000, yanked: Bool.True, yank_reason: Err(None), withdrawn: Ok("edited"), provenance: ["webhook"] }
+er2 = { log_index: 5, hash: "JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3", group: "example.com/pkg/{v}/", series: "0.25", version: "0.25.1", url: "https://example.com/pkg/0.25.1/JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3.tar.zst", tag: Err(None), roc_version: Err(None), repo: Err(None), published_at: 1700000100000, yanked: Bool.True, yank_reason: Err(None), withdrawn: Ok("edited"), provenance: ["webhook"], kind: Err(None) }
 
 ej2 : Str
 ej2 = "{\"group\":\"example.com/pkg/{v}/\",\"hash\":\"JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3\",\"log_index\":5,\"provenance\":[\"webhook\"],\"published_at\":1700000100000,\"repo\":null,\"roc_version\":null,\"series\":\"0.25\",\"tag\":null,\"url\":\"https://example.com/pkg/0.25.1/JEJUoGfGEPTZ1XTwN39dYdFxYxDiDaSKVNy5qYWJmZt3.tar.zst\",\"version\":\"0.25.1\",\"withdrawn\":\"edited\",\"yank_reason\":null,\"yanked\":true}"
 
 rr3 : Reads.ReleaseRow
-rr3 = { log_index: 9, hash: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], form: "github.com/roc-lang/unicode/releases/download/{v}/", version: "9223372036854775807", version_text: "70000.1.2", url: "https://github.com/roc-lang/unicode/releases/download/70000.1.2/US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx.tar.zst", tag: Ok("70000.1.2"), roc_version: Err(Missing), repo: Ok("roc-lang/unicode"), published_at: 1700000200000, yanked: Bool.False, withdrawn: Err(Missing), vias: Ok("3,2,1,0") }
+rr3 = { log_index: 9, hash: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], form: "github.com/roc-lang/unicode/releases/download/{v}/", version: "9223372036854775807", version_text: "70000.1.2", url: "https://github.com/roc-lang/unicode/releases/download/70000.1.2/US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx.tar.zst", tag: Ok("70000.1.2"), roc_version: Err(Missing), repo: Ok("roc-lang/unicode"), published_at: 1700000200000, yanked: Bool.False, withdrawn: Err(Missing), vias: Ok("3,2,1,0"), kind: Err(Missing) }
 
 er3 : Release.Row
-er3 = { log_index: 9, hash: "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx", group: "github.com/roc-lang/unicode/releases/download/{v}/", series: "70000", version: "70000.1.2", url: "https://github.com/roc-lang/unicode/releases/download/70000.1.2/US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx.tar.zst", tag: Ok("70000.1.2"), roc_version: Err(None), repo: Ok("roc-lang/unicode"), published_at: 1700000200000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["oidc", "webhook", "poll", "ingest"] }
+er3 = { log_index: 9, hash: "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx", group: "github.com/roc-lang/unicode/releases/download/{v}/", series: "70000", version: "70000.1.2", url: "https://github.com/roc-lang/unicode/releases/download/70000.1.2/US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx.tar.zst", tag: Ok("70000.1.2"), roc_version: Err(None), repo: Ok("roc-lang/unicode"), published_at: 1700000200000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["oidc", "webhook", "poll", "ingest"], kind: Err(None) }
 
 ej3 : Str
 ej3 = "{\"group\":\"github.com/roc-lang/unicode/releases/download/{v}/\",\"hash\":\"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx\",\"log_index\":9,\"provenance\":[\"oidc\",\"webhook\",\"poll\",\"ingest\"],\"published_at\":1700000200000,\"repo\":\"roc-lang/unicode\",\"roc_version\":null,\"series\":\"70000\",\"tag\":\"70000.1.2\",\"url\":\"https://github.com/roc-lang/unicode/releases/download/70000.1.2/US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx.tar.zst\",\"version\":\"70000.1.2\",\"withdrawn\":null,\"yank_reason\":null,\"yanked\":false}"
@@ -392,8 +392,8 @@ expect {
 		{ ..rr1, version: "abc" },
 		{ ..rr3, version_text: "not a version" },
 		{ ..rr3, version_text: "" },
-		{ ..rr1, vias: Ok("4") },
-		{ ..rr1, vias: Ok("ingest") },
+		{ ..rr1, vias: Ok("4"), kind: Err(Missing) },
+		{ ..rr1, vias: Ok("ingest"), kind: Err(Missing) },
 	].map(|r| Reads.release_of_row(r).is_err())
 	bad == List.repeat(Bool.True, 8)
 }
@@ -473,7 +473,7 @@ expect {
 
 # Slice 122, Q341 (Design), R-AP49: a release with no `provenance` row (`vias` is NULL) gives `provenance: []`. It is not a bad row, and the other releases of the page are unchanged.
 expect {
-	none = { ..rr2, vias: Err(Missing) }
+	none = { ..rr2, vias: Err(Missing), kind: Err(Missing) }
 	page = [rr1, none, rr3].map_try(Reads.release_of_row)
 	(Reads.provenance_of(Err(Missing)) == Ok([])) and (Reads.release_of_row(none) == Ok({ ..er2, provenance: [] })) and page == Ok([er1, { ..er2, provenance: [] }, er3])
 }
@@ -500,4 +500,27 @@ expect {
 		and (row(Ok(3), Ok(1767100000000)) == Ok({ name: "a/b", state: Moved, successor: Ok("c/d"), state_at: 5, owner_changed: Ok({ action: Recreate, at: 1767100000000 }) }))
 		and (row(Err(Missing), Err(Missing)) == Ok({ name: "a/b", state: Moved, successor: Ok("c/d"), state_at: 5, owner_changed: Err(None) }))
 		and row(Ok(2), Ok(5)).is_err()
+}
+
+# Slice 314b (docs/slices/314b-tool-kind.md, Design Q723, K6): R-AP1, R-AP49, R-IK7: the column `kind` of the artifact of a release (app 0, package 1, platform 2) is the member `kind` of the record. No value is "not known" (`Err(None)`).
+expect {
+	kind_of = |code| Reads.release_of_row({ ..rr1, kind: code }).map_ok(|r| r.kind)
+	(kind_of(Ok(0)) == Ok(Ok(App))) and (kind_of(Ok(1)) == Ok(Ok(Package))) and (kind_of(Ok(2)) == Ok(Ok(Platform))) and (kind_of(Err(Missing)) == Ok(Err(None)))
+}
+
+# K6: the other members of the record do not change with the kind.
+expect {
+	got = Reads.release_of_row({ ..rr1, kind: Ok(0) })
+	want = Reads.release_of_row({ ..rr1, kind: Err(Missing) })
+	match (got, want) {
+		(Ok(a), Ok(b)) => ({ ..a, kind: Err(None) } == b) and (a.kind == Ok(App))
+		_ => Bool.False
+	}
+}
+
+# K6, R-AP53, R-AP24: the body of a list answer has the member `kind` of a release that has one, as its text, and no member for a release that has none. A body with no kind is the body of today (the constants above: `body_rel`).
+expect {
+	with_kind = Reads.releases_body({ releases: [{ ..er1, kind: Ok(Package) }, { ..er2, kind: Ok(App) }, { ..er3, kind: Ok(Platform) }], checked: Err(None), repos: [] })
+	without = Reads.releases_body({ releases: [er1, er2, er3], checked: Err(None), repos: [] })
+	with_kind.contains("\"kind\":\"package\"") and with_kind.contains("\"kind\":\"app\"") and with_kind.contains("\"kind\":\"platform\"") and !without.contains("kind")
 }

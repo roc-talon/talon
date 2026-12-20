@@ -23,6 +23,7 @@ row = |version, yanked| {
 	yank_reason: if (yanked) Ok("bad") else Err(None),
 	withdrawn: Err(None),
 	provenance: ["oidc"],
+	kind: Err(None),
 }
 
 # The version of the previous release, or `none`.

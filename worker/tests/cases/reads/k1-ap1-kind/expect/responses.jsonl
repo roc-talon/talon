@@ -1,0 +1,2 @@
+{"status": 200, "headers": {"content-type": "application/json", "cache-control": "max-age=60"}, "json_at": {"releases.0.kind": "package", "releases.1.kind": "platform", "releases.2.kind": "app", "releases.3.kind": "package"}, "json_len": {"releases": 4}}
+{"status": 200, "headers": {"content-type": "application/json"}, "json_at": {"releases.0.kind": "platform", "artifact.kind": "platform"}}

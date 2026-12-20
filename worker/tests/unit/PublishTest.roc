@@ -255,6 +255,7 @@ row = |bytes, has_oidc| {
 		yanked: Bool.False,
 		withdrawn: Err(Missing),
 		vias: if (has_oidc) Ok("3,0") else Ok("3"),
+		kind: Err(Missing),
 	},
 	has_ingest: has_oidc,
 }
@@ -275,6 +276,7 @@ record7 = {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["oidc", "ingest"],
+	kind: Err(None),
 }
 
 nothing = { facts: Bool.False, events: Bool.False }

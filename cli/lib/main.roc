@@ -238,6 +238,7 @@ package
 		ToolGit,
 		ToolGitFlow,
 		ToolInstall,
+		ToolKind,
 		ToolManage,
 		ToolManageFlow,
 		ToolTry,

@@ -1,0 +1,2 @@
+GET /api/repos/acme/foo/releases?per_page=100 200
+GET /dl/acme/foo/releases/download/1.0.0/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx.tar.zst 200

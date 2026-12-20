@@ -1,0 +1,3 @@
+Slice 314b (rule K11, Design Q723, section 3 row "No app"). R-T10 R-AP1 R-E1: `tln tool install acme/qux` with a registry. The list has a bare package and a prefixed package (`lib-<L>`), both with the kind `package`.
+The kinds are known and no row is an app: the same text as today (`ToolInstall.no_candidate` with the newest tag 2.0.0), exit code 2, and NO download of a bundle (no `spawn_all`, no `unbundle`): the guard and R-AP1 only.
+Today the flow fetches the bare bundle first (the case has its unbundle rule) and then gives the same text after a note line: red because of the download and the note (stderr, calls.log).

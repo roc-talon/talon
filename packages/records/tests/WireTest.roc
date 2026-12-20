@@ -31,6 +31,7 @@ release_row = {
 	yank_reason: Err(None),
 	withdrawn: Ok("edited"),
 	provenance: ["oidc", "ingest"],
+	kind: Err(None),
 }
 
 # R-AP49, R-AP50, R-RE2, R-AP15, R-IK1: a release has the group (URL form) and the series as two text fields, the version as text, and the hash as text. A host other than github.com has `repo` null (R-RE2), a missing `.roc-version` is null or missing (R-AP51), and `published_at` is in milliseconds.
@@ -289,4 +290,52 @@ expect {
 	two = { hash: "H1", kind: Package, exposed: [], platform_hash: Err(None), roc_pin: Err(None), size: 1, deps: [mk("a", Bool.True), mk("b", Bool.True), mk("c", Bool.False)], target_names: [] }
 	app_row = { hash: "H2", kind: App, exposed: [], platform_hash: Ok("HP"), roc_pin: Err(None), size: 1, deps: [mk("a", Bool.True)], target_names: [] }
 	Artifact.decode(Artifact.encode(two)) == Ok(two) and Artifact.decode(Artifact.encode(app_row)) == Ok(app_row) and Artifact.encode(two).split_on("\"is_platform\":true").len() == 3
+}
+
+# Slice 314b (docs/slices/314b-tool-kind.md, Design Q723). R-AP1, R-AP49, R-AP44, R-AP51: the member `kind` of a release is optional: `package`, `platform` or `app`.
+# K1: each of the 3 names is read.
+expect {
+	with_kind = |name| Release.decode(release_json.replace_first("'provenance'", "'kind':'${name}','provenance'").replace_each("'", "\""))
+	with_kind("app") == Ok({ ..release_row, kind: Ok(App) }) and with_kind("package") == Ok({ ..release_row, kind: Ok(Package) }) and with_kind("platform") == Ok({ ..release_row, kind: Ok(Platform) })
+}
+
+# K2: a missing member, a `null` and a text that is not one of the 3 names are "not known" (`Err(None)`), never an error and never a guess. The text is case-sensitive: `App` is not known.
+expect {
+	text = |member| Release.decode(js(release_json).replace_first("\"provenance\"", "${member}\"provenance\""))
+	release_json_ok = Release.decode(release_json) == Ok({ ..release_row, kind: Err(None) })
+	release_json_ok and text("\"kind\":null,") == Ok({ ..release_row, kind: Err(None) }) and text("\"kind\":\"robot\",") == Ok({ ..release_row, kind: Err(None) }) and text("\"kind\":\"App\",") == Ok({ ..release_row, kind: Err(None) }) and text("\"kind\":\"\",") == Ok({ ..release_row, kind: Err(None) })
+}
+
+# K3: a known kind is written as its lower-case name, and read back. A kind that is not known is left out of the text (an optional member, not `null`: proposal P1 of the slice file).
+expect {
+	as_app = Release.encode({ ..release_row, kind: Ok(App) })
+	pkg = Release.encode({ ..release_row, kind: Ok(Package) })
+	plat = Release.encode({ ..release_row, kind: Ok(Platform) })
+	none = Release.encode({ ..release_row, kind: Err(None) })
+	as_app.contains("\"kind\":\"app\"") and pkg.contains("\"kind\":\"package\"") and plat.contains("\"kind\":\"platform\"") and !none.contains("kind") and Release.decode(as_app) == Ok({ ..release_row, kind: Ok(App) }) and Release.decode(plat) == Ok({ ..release_row, kind: Ok(Platform) }) and Release.decode(none) == Ok({ ..release_row, kind: Err(None) })
+}
+
+# K4 (R-AP44): a reader of the old record, with no `kind`, ignores the member and reads the other members as before. No migration, no new risk for an old tln.
+OldWire : { log_index : U64, hash : Str, group : Str, series : Str, version : Str, url : Str, tag : Str, published_at : U64, yanked : Bool }
+
+expect {
+	text = Release.encode({ ..release_row, kind: Ok(App) })
+	old : Try(OldWire, _)
+	old = Json.parse(text)
+	match old {
+		Ok(row) => text.contains("\"kind\":\"app\"") and row.log_index == 7 and row.hash == "H1" and row.version == "4.2.0" and row.yanked == Bool.False
+		Err(_) => Bool.False
+	}
+}
+
+# K5: the answer of a list route has the member in each release, and a release with no member in the same list is "not known" (a mix is read row by row).
+expect {
+	known = js("{'log_index':7,'hash':'H1','group':'${form}','series':'4','version':'4.2.0','url':'u','tag':null,'roc_version':null,'repo':null,'published_at':1,'yanked':false,'yank_reason':null,'withdrawn':null,'provenance':[],'kind':'app'}")
+	unknown = js("{'log_index':8,'hash':'H2','group':'${form}','series':'4','version':'4.2.1','url':'u','tag':null,'roc_version':null,'repo':null,'published_at':1,'yanked':false,'yank_reason':null,'withdrawn':null,'provenance':[]}")
+	one = Release.decode(known)
+	two = Release.decode(unknown)
+	match (one, two) {
+		(Ok(a), Ok(b)) => a.kind == Ok(App) and b.kind == Err(None)
+		_ => Bool.False
+	}
 }

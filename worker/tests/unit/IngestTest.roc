@@ -245,6 +245,7 @@ row = |bytes, has_ingest| {
 		yanked: Bool.False,
 		withdrawn: Err(Missing),
 		vias: if (has_ingest) Ok("3,0") else Ok("1"),
+		kind: Err(Missing),
 	},
 	has_ingest,
 }
@@ -265,6 +266,7 @@ record7 = {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["oidc", "ingest"],
+	kind: Err(None),
 }
 
 # R-PU14: the same hash with an ingest row is the answer; with no ingest row it adds the provenance (R-PU15); R-PU19: another hash is 409 with that hash; no row is Index.

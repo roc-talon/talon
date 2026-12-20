@@ -1,0 +1,2 @@
+Slice 314b (Design Q723, answer Q-K2, Q-K3). R-PT1 R-PT4 R-DI4: `tln add --tool acme/qux` with a registry in `config.toml`. `add --tool` reads the GitHub list only (`ToolsStep` -> `release_pages_for!`): the calls have no request to the registry (the case has no registry route, so one would fail it). The list has one asset, `engine-<E>.tar.zst`.
+A guard (green before and after 314b): this slice does not change `add --tool`, the `[tools]` step or `tool update`. The expected files were baked with UPDATE=1 on the code of master and read by hand.

@@ -1,0 +1,4 @@
+== add --tool acme/qux --file p1/main.roc
+added tool qux 2.0.0 (acme/qux)
+$PROJECT/p1/talon.toml: tools.qux = { ref = "acme/qux@^2.0.0", url = "https://github.com/acme/qux/releases/download/2.0.0/engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst" }
+exit 0

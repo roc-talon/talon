@@ -1,0 +1,3 @@
+== tool install acme/qux --json
+{"schema":1,"command":"tool install","ok":true,"data":{"tool":"engine","name":"acme/qux/engine","version":"2.0.0","how":"installed","previous":null,"bin":"$HOME/.local/bin/engine","url":"https://github.com/acme/qux/releases/download/2.0.0/engine-AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst","nightly":"nightly-2026-10-14-38a3029","target":"x64musl","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","entry":"hard_link"},"error":null}
+exit 0

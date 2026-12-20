@@ -1,0 +1,3 @@
+Slice 314b (rule K16, Design Q723, section 5 "The kind is a hint to select with"). R-T10: `tln tool install acme/qux` with a registry whose row says `kind` app for the bare bundle `BS1t7...`, but the header of the bundle is `platform`.
+The bare app wins the choice (K8), `tln` fetches the bundle, reads the header (R-T10), drops it (not an app) and stops with `has no release with an app bundle` (exit code 2). A wrong kind never makes a package run as a tool.
+Green before and after 314b. The expected files were baked with UPDATE=1 on the code of master and read by hand.

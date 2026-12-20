@@ -95,7 +95,7 @@ expect {
 	facts = [fact("H9", c1, "any", Pass, "")]
 	no_answer = ProbeShare.rows({ ..input("H9", facts), answers: [] })
 	other = ProbeShare.rows(input("H9", facts))
-	rel_only = { ..plain, releases: [{ log_index: 1, hash: "H9", group: "github.com/x/y/releases/download/{v}/", series: "1", version: "1.0.0", url: "https://github.com/x/y/releases/download/1.0.0/H9.tar.zst", tag: Ok("1.0.0"), roc_version: Err(None), repo: Ok("x/y"), published_at: 1790848800000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["webhook"] }] }
+	rel_only = { ..plain, releases: [{ log_index: 1, hash: "H9", group: "github.com/x/y/releases/download/{v}/", series: "1", version: "1.0.0", url: "https://github.com/x/y/releases/download/1.0.0/H9.tar.zst", tag: Ok("1.0.0"), roc_version: Err(None), repo: Ok("x/y"), published_at: 1790848800000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["webhook"], kind: Err(None) }] }
 	found = ProbeShare.rows({ ..input("H9", facts), answers: [rel_only], headers: [{ hash: "H9", kind: Package, names: [] }] })
 	no_header = ProbeShare.rows({ ..input("H9", facts), answers: [rel_only] })
 	no_answer.rows == []

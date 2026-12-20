@@ -1,0 +1,3 @@
+Slice 314b (rule K10, Design Q723 (2), Q314-2). R-T10 R-SC3 R-AD35 R-AP1 R-E1: `tln tool install acme/qux` with a registry. The list has the bare platform and 2 prefixed apps (`engine-<E>`, `helper-<H>`), all with the member `kind`.
+No bare app and 2 prefixes with apps: exit code 2 (kind usage) with the full names, in byte order (proposal P3). The guard and R-AP1 only: no download, no build, no write (the cache of the read only).
+Red before 314b: today the tie goes to the bare platform: its bundle is fetched and the failure is `has no release with an app bundle`.

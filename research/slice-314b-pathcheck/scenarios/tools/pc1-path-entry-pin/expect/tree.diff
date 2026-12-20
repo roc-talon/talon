@@ -1,0 +1,73 @@
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/can/24/731857660f77d486d8aca8786cbae40014b3594dd691b9023c4f0fcc1e1595 and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/can/24/731857660f77d486d8aca8786cbae40014b3594dd691b9023c4f0fcc1e1595 differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/can/c2/ec91927b805668de5376b1a4dc8a011c24c598be3a59891d74d2d0de6a3c3b and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/can/c2/ec91927b805668de5376b1a4dc8a011c24c598be3a59891d74d2d0de6a3c3b differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/can/eb/4b129b42bdab009e14f715a333a57c98eba547fc54b056b0c64975610066a0 and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/can/eb/4b129b42bdab009e14f715a333a57c98eba547fc54b056b0c64975610066a0 differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/mod/16/da8bfe2a592f1be108ac0df57d881ca938d794d9273b51d268aa36199efc6d and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/mod/16/da8bfe2a592f1be108ac0df57d881ca938d794d9273b51d268aa36199efc6d differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/mod/73/819f5d6291bc5fa4d6a2d9a9aa9c962464e628a2e8138b541fde64f8b0fd9b and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/mod/73/819f5d6291bc5fa4d6a2d9a9aa9c962464e628a2e8138b541fde64f8b0fd9b differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/mod/d9/9c25aa47c0e07295766bb16d0798cf702fa28735396c49c6adc4aa1b46a22f and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/mod/d9/9c25aa47c0e07295766bb16d0798cf702fa28735396c49c6adc4aa1b46a22f differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/objects-v7/x64musl-comptime/local/f93e730f22673a7470276eca2d3e7c2a9064a5c2f11a161dd1cd67b9924123ea/668e35129c32cb81b12df5182ea869d113888f29ce167b452825a2ff78ea340b.rpk and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/objects-v7/x64musl-comptime/local/f93e730f22673a7470276eca2d3e7c2a9064a5c2f11a161dd1cd67b9924123ea/668e35129c32cb81b12df5182ea869d113888f29ce167b452825a2ff78ea340b.rpk differ
+Binary files orig/home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/pair/f7/5d897713f52f5ba1c3799b36e95a32683bde437a5ec8c6ccfb3e6685efee2f and home/.cache/roc/compat-95146fbee859ac5af619126b859e5c90e03e75cb13c4c7eb79c6687d47c3acc1/pair/f7/5d897713f52f5ba1c3799b36e95a32683bde437a5ec8c6ccfb3e6685efee2f differ
+--- home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/main.roc
++++ home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/main.roc
+@@ -0,0 +1,13 @@
++app [main!] {
++	pf: platform "pf/main.roc",
++	rt: "runtime/main.roc",
++	roc: "nightly-2026-10-14-38a3029",
++}
++
++import rt.Rt
++
++# acme/foo 1.0.0
++main! = |_args| {
++	_ = Rt.greeting
++	Ok({})
++}
+--- home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/pf/main.roc
++++ home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/pf/main.roc
+@@ -0,0 +1,13 @@
++platform ""
++	requires {
++		main! : List(Str) => Try({}, [Exit(I32), ..])
++	}
++	exposes []
++	packages {}
++	provides { "roc_main": main_for_host! }
++	targets: {
++		x64musl: { inputs: ["libhost.a", app] },
++		arm64musl: { inputs: ["libhost.a", app] },
++	}
++
++main_for_host! = |_args| 0
+--- home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/runtime/Rt.roc
++++ home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/runtime/Rt.roc
+@@ -0,0 +1,4 @@
++Rt := [].{
++	greeting : Str
++	greeting = "hi"
++}
+--- home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/runtime/main.roc
++++ home/.cache/roc/packages/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx/runtime/main.roc
+@@ -0,0 +1 @@
++package [Rt] {}
+--- home/.cache/roc/talon/index/github/acme/foo/1.json
++++ home/.cache/roc/talon/index/github/acme/foo/1.json
+@@ -0,0 +1 @@
++[{"tag_name":"1.0.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/foo/releases/download/1.0.0/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx.tar.zst"}]}]
+--- home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.local/bin/foo
++++ home/.local/bin/foo
+@@ -0,0 +1,2 @@
++#!/bin/sh
++echo ran
+--- home/.local/share/talon/bin/foo
++++ home/.local/share/talon/bin/foo
+@@ -0,0 +1,2 @@
++#!/bin/sh
++echo ran
+--- home/.local/share/talon/tools.json
++++ home/.local/share/talon/tools.json
+@@ -0,0 +1 @@
++{"format":1,"tools":{"foo":{"name":"acme/foo","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/foo/releases/download/1.0.0/3UsrkPWFDS8HG591WLRe9T74ScbYzvssDeGjzWJe8wVx.tar.zst"},"build":{"hashes":[],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"e23628ed42e31358d7234aac753c38be5a80846413438c57305799b91760056f","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"foo":"e23628ed42e31358d7234aac753c38be5a80846413438c57305799b91760056f"}}}}

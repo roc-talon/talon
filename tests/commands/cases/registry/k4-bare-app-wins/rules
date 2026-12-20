@@ -1,0 +1,2 @@
+Slice 314b (rule K8, Design Q723, section 3 row "An app with no prefix"). R-T10 R-X1 R-AP1 R-DI6: `tln tool install acme/qux` with a registry. The list has a bare app (1.0.0, kind app, bundle `BARE`) and a NEWER prefixed app (`engine-<E>` 2.0.0, kind app).
+The bare app always wins for the name `acme/qux`: `qux 1.0.0` is installed under the name `acme/qux` and no line is printed. Today `pick` takes the URL form of the newest release, so the prefixed app `engine` 2.0.0 is installed under the name `acme/qux`: red.

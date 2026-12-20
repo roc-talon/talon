@@ -37,6 +37,7 @@ rel = |version, hash, yanked| {
 	yank_reason: if (yanked) Ok("parse bug") else Err(None),
 	withdrawn: Err(None),
 	provenance: ["webhook"],
+	kind: Err(None),
 }
 
 rows = [rel("1.0.0", h_1, Bool.False), rel("1.1.0", h_2, Bool.True), rel("1.2.0", h_3, Bool.False)]

@@ -145,6 +145,7 @@ expect {
 		yanked: Bool.False,
 		withdrawn: Err(Missing),
 		vias: Ok("3"),
+		kind: Err(Missing),
 	}
 	art = |bytes, plat| { artifact: { hash: bytes, kind: 2, exposed_json: "[]", platform_hash: plat, roc_pin: Err(Missing), size: 1 }, deps: [], target_names: [] }
 	rel_ok = each_zero(|bytes, text, _| Reads.release_of_row(row(bytes)).map_ok(|r| r.hash) == Ok(text))

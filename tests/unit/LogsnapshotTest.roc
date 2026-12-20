@@ -33,6 +33,7 @@ rel = |log_index, version, hash| {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["webhook"],
+	kind: Err(None),
 }
 
 art = |hash| { hash, kind: Package, exposed: [], platform_hash: Err(None), roc_pin: Err(None), size: 100, deps: [], target_names: [] }

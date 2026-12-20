@@ -1,0 +1,4 @@
+Slice 314b (docs/slices/314b-tool-kind.md rule K9, Design Q723 (2), Q314-2). R-T10 R-SC3 R-AD35 R-AP1 R-ID3 R-X1 (template registry/pc14-tool-prefixed): `tln tool install acme/qux` with a registry.
+The R-AP1 list has 2 rows of the release 2.0.0 and each has the member `kind`: the prefixed package `engine-<E>` (kind app) and the bare package `BS1t7...` (kind platform, no unbundle rule: a fetch of it fails the case).
+The release has no bare app and one prefix with an app, so the flow goes on as if the user typed `acme/qux/engine`: the same calls and the same result as pc14, and one line on stderr first: `acme/qux: the app is acme/qux/engine` (proposal P2).
+Red before 314b: today `pick` takes the bare form (the tie goes to the bare package) and the fetch of the platform bundle fails the case.

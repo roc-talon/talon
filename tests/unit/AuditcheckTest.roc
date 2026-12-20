@@ -225,6 +225,7 @@ rel = |name, version, hash| {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["webhook"],
+	kind: Err(None),
 }
 
 active = |name| { name, state: Active, successor: Err(None), state_at: 1700000000000, owner_changed: Err(None) }

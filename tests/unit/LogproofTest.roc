@@ -203,6 +203,7 @@ row = |log_index, repo, version, hash| {
 	yank_reason: Err(None),
 	withdrawn: Err(None),
 	provenance: ["ingest"],
+	kind: Err(None),
 }
 
 json_old : Release.Row

@@ -1,0 +1,8 @@
+# Slice 314b separate check (not a test of the slice): does tln install and build a tool whose bundle has a path entry for a package (rt: "runtime/main.roc") and a roc: pin?
+export TALON_NOW=2026-10-15T12:00:00Z
+chmod +x $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc
+tln --version
+tln tool install acme/foo; echo "exit $?"
+cat $TALON_TEST_DIR/build.log
+$HOME/.local/bin/foo
+cat $XDG_DATA_HOME/talon/tools.json
