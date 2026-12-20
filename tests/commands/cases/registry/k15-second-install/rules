@@ -1,0 +1,2 @@
+Slice 314b (rules K9, K19, Design Q723, R-T26, finding G1 of the slice file). R-T26 R-T28 R-T10 R-AP1 (rows and fx as k1): `tln tool install acme/qux` twice.
+Run 1 is the install of k1 (K9: `acme/qux/engine`, key `engine`). Run 2 chooses the same name again (the line of K9 again, on stderr), finds `engine 2.0.0` in `tools.json` and ends with `engine 2.0.0 is installed`: no download of a bundle, no build (R-T26). The check of the binary name runs with the chosen name, so the entry that run 1 wrote is not a clash with itself.

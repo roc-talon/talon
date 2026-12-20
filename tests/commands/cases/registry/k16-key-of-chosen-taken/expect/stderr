@@ -1,0 +1,2 @@
+acme/qux: the app is acme/qux/engine
+tln: error[usage]: engine is the binary name of other/engine already. Use --as <name> to install acme/qux/engine under another binary name.

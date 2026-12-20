@@ -1,0 +1,13 @@
+# K6 K8 K9 K19 R-AP1 R-AP49 R-T10 R-T28 (slice 314b, the contract run, tag worker): the real Worker for the twin case tests/commands/cases/registry/k1-one-prefix (L2, fake routes).
+# The registry has 2 releases 1.1.0 of acme/qux: a bare platform (kind 2) and the app `engine-<hash>` (kind 0). The Worker gives `kind` in the R-AP1 answer, and `tln tool install acme/qux` chooses the one prefixed app:
+# the line `acme/qux: the app is acme/qux/engine` on stderr, then the install of the full name (the real curl for the bundle of the fake server, the real `roc unbundle`, the fake compiler that writes a shell script).
+# The bundle is the one of acme/foo 1.1.0 of the case tools/ti1-tool-install (its main.roc says `acme/foo 1.1.0`, so the binary prints that). tools.json has the full name and the key `engine` (K19).
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+chmod +x $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc
+J=$XDG_DATA_HOME/talon/tools.json
+st tln tool install acme/qux
+ls -A $HOME/.local/bin $XDG_DATA_HOME/talon/bin
+$HOME/.local/bin/engine
+cat $J
+echo "-- 2: the same line again: engine 1.1.0 is there (R-T26), no build."
+st tln tool install acme/qux

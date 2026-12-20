@@ -4,6 +4,7 @@
 // spec.json: { "now": "<RFC 3339>", "releases": [ { "owner", "repo", "tag", "version": "X.Y.Z", "hash": "<base58>", "published_at": "<RFC 3339>",
 //   "kind": 1 (0 app, 1 package, 2 platform; default 1), "exposes": ["Mod"] (default []), "size": n (default 1000), "roc_version": null,
 //   "repository_id": n, "owner_id": n } ] }
+//   "prefix": "engine-" (optional, slice 314b: the file prefix of the bundle name; the group form ends with it and the url has it before the hash; default "")
 // The group form is `github.com/<owner>/<repo>/releases/download/{v}/` when the tag is the version, `.../v{v}/` when the tag is `v` and the version.
 // Each release has the provenance `ingest` (via 3). The repository is active (state 0), checked at `now` (not stale, R-AP29).
 import { createHash } from 'node:crypto';
@@ -36,15 +37,16 @@ const names = new Map();
 const repos = new Map();
 spec.releases.forEach((r, i) => {
   const idx = i + 1;
-  const form = r.tag === r.version ? `github.com/${r.owner}/${r.repo}/releases/download/{v}/` : r.tag === `v${r.version}` ? `github.com/${r.owner}/${r.repo}/releases/download/v{v}/` : null;
+  const form = r.tag === r.version ? `github.com/${r.owner}/${r.repo}/releases/download/{v}/${r.prefix ?? ''}` : r.tag === `v${r.version}` ? `github.com/${r.owner}/${r.repo}/releases/download/v{v}/${r.prefix ?? ''}` : null;
   if (!form) throw new Error(`the tag ${r.tag} is not ${r.version} or v${r.version}`);
+  const pre = r.prefix ?? '';
   const full = `${r.owner}/${r.repo}`.toLowerCase();
   const art = hashId(r.hash), formId = textId(2, form), repoId = textId(3, full);
   names.set(art, `(${art}, 1, X'${b58decode(r.hash).toString('hex')}')`);
   names.set(formId, `(${formId}, 2, ${q(form)})`);
   names.set(repoId, `(${repoId}, 3, ${q(full)})`);
   repos.set(repoId, r);
-  const url = `https://github.com/${r.owner}/${r.repo}/releases/download/${r.tag}/${r.hash}.tar.zst`;
+  const url = `https://github.com/${r.owner}/${r.repo}/releases/download/${r.tag}/${pre}${r.hash}.tar.zst`;
   out.push(`INSERT INTO artifacts (artifact, kind, exposes, platform, roc_pin, size) VALUES (${art}, ${r.kind ?? 1}, ${q(JSON.stringify(r.exposes ?? []))}, NULL, NULL, ${r.size ?? 1000});`);
   out.push(`INSERT INTO log (idx, grp, version, hash, time) VALUES (${idx}, ${q(form)}, ${q(r.version)}, ${q(r.hash)}, ${now});`);
   out.push(`INSERT INTO releases (log_index, form, version, version_text, artifact, repo, url, tag, roc_version, published_at, yanked, withdrawn, withdrawn_at) VALUES (${idx}, ${formId}, ${versionCol(r.version)}, '', ${art}, ${repoId}, ${q(url)}, ${q(r.tag)}, ${q(r.roc_version ?? null)}, ${Date.parse(r.published_at)}, 0, NULL, NULL);`);

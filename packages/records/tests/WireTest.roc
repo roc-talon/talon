@@ -295,7 +295,7 @@ expect {
 # Slice 314b (docs/slices/314b-tool-kind.md, Design Q723). R-AP1, R-AP49, R-AP44, R-AP51: the member `kind` of a release is optional: `package`, `platform` or `app`.
 # K1: each of the 3 names is read.
 expect {
-	with_kind = |name| Release.decode(release_json.replace_first("'provenance'", "'kind':'${name}','provenance'").replace_each("'", "\""))
+	with_kind = |name| Release.decode(release_json.replace_first("\"provenance\"", "\"kind\":\"${name}\",\"provenance\""))
 	with_kind("app") == Ok({ ..release_row, kind: Ok(App) }) and with_kind("package") == Ok({ ..release_row, kind: Ok(Package) }) and with_kind("platform") == Ok({ ..release_row, kind: Ok(Platform) })
 }
 

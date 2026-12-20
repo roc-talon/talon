@@ -1,0 +1,3 @@
+Slice 314b (rules K9, K19, Design Q723, R-T28, finding G1 of the slice file). R-T28 R-NM11 R-T10 R-AP1 (rows and fx as k1): `tln tool install acme/qux`, and the home has the tool `other/qux` with the binary name (key) `qux`.
+The key of the typed name `acme/qux` is `qux`: it is taken. But K9 chooses `acme/qux/engine`, and its key `engine` is free. The check of the binary name (R-T28) runs AFTER the choice, with the chosen name: the install goes on and ends well (the line of K9, the build, `installed engine 2.0.0 (acme/qux/engine)`), and the entry `qux` is not touched.
+Red when the check runs before the choice: the stop `qux is the binary name of other/qux already` comes first and nothing is installed.

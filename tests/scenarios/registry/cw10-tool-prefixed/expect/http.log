@@ -1,0 +1,2 @@
+GET /api/repos/acme/qux 200
+GET /dl/acme/qux/releases/download/1.1.0/engine-FmC1Lxgigk5cTAemXQfaApV6KUAW4bziBt3v3JMaMVMu.tar.zst 200

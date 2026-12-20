@@ -1,0 +1,2 @@
+Slice 314b (rules K10, K18, Design Q723 (2), finding G3 of the slice file). R-X1 R-AP1 R-E1 (fx as k9, rows as k2): `tln x acme/qux -- a` with a registry. The list has the bare platform and 2 prefixed apps (`engine-<E>`, `helper-<H>`), all with the member `kind`.
+No bare app and 2 prefixes with apps: exit code 2 (kind usage) with the full names in byte order (the text of k2): `tln x` takes the same choice as `tool install` (K18). No download, no build, no exec.

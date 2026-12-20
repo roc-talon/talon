@@ -1,0 +1,2 @@
+Slice 314b (rules K11, K18, Design Q723, finding G3 of the slice file). R-X1 R-T10 R-AP1 R-E1 (fx as k9, rows as k3): `tln x acme/qux -- a` with a registry. The list has a bare package and a prefixed package, both with the kind `package`: the kinds are known and no row is an app.
+The text of today (`has no release with an app bundle ...`, exit code 2), and NO download of a bundle (as k3): `tln x` takes the same choice as `tool install` (K18).

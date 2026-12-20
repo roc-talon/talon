@@ -10,9 +10,10 @@ header ETag: "a1"
 require-none authorization
 require user-agent: tln/<tln-version>
 diff of the body (real <, fake >):
-8d7
+8,9d7
 < "ingest"
-12c11
+< "kind":"package"
+13c11
 < "owner_changed":null
 ---
 > "oidc"

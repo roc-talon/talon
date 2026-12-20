@@ -1,0 +1,14 @@
+== tln tool install acme/qux
+installed engine 1.1.0 (acme/qux/engine)
+exit 0
+$HOME/.local/bin:
+engine
+
+$HOME/.local/share/talon/bin:
+engine
+ran: acme/foo 1.1.0
+{"format":1,"tools":{"engine":{"name":"acme/qux/engine","source":{"kind":"release","version":"1.1.0","url":"https://github.com/acme/qux/releases/download/1.1.0/engine-FmC1Lxgigk5cTAemXQfaApV6KUAW4bziBt3v3JMaMVMu.tar.zst"},"build":{"hashes":[],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"5faaf9502eb730b011276c0ee1fa012f5e8cc810b1f42095145caded640492af","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"engine":"5faaf9502eb730b011276c0ee1fa012f5e8cc810b1f42095145caded640492af"}}}}
+-- 2: the same line again: engine 1.1.0 is there (R-T26), no build.
+== tln tool install acme/qux
+engine 1.1.0 is installed
+exit 0
