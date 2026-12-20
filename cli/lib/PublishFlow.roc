@@ -123,8 +123,8 @@ flow! = |fx, args| {
 	var $reports = no_reports
 	var $token = Err(None)
 	var $listed = Err(NotRead)
-	for url in urls {
-		match one!(fx, args, { roots, run, job, url, token: $token, listed: $listed }) {
+	for write in urls {
+		match one!(fx, args, { roots, run, job, write, token: $token, listed: $listed }) {
 			Ok(sent) => {
 				$reports = $reports.append(sent.report)
 				$token = Ok(sent.token)
@@ -140,9 +140,9 @@ no_reports : List(Report)
 no_reports = []
 
 # Steps 4 to 7 for one package URL. `token` is the token of an earlier package, if any.
-one! : Fx, Args, { roots : Roots, run : Run, job : Publish.Job, url : Str, token : Try(Str, [None]), listed : Try(List(Str), [NotRead]) } => Try({ report : Report, token : Str, listed : Try(List(Str), [NotRead]) }, Fail)
+one! : Fx, Args, { roots : Roots, run : Run, job : Publish.Job, write : Publish.Write, token : Try(Str, [None]), listed : Try(List(Str), [NotRead]) } => Try({ report : Report, token : Str, listed : Try(List(Str), [NotRead]) }, Fail)
 one! = |fx, args, facts| {
-	url = facts.url
+	url = facts.write.url
 	run = facts.run
 	(hash, repo) = match Ident.of_url(url) {
 		# P5: a prefixed package is named `owner/repo/<shown>` in its result line.
@@ -150,17 +150,22 @@ one! = |fx, args, facts| {
 		Err(Foreign) => return Err(Fail.new(Internal, "the asset URL ${url} is not a package URL"))
 	}
 	found = facts!(fx, { roots: facts.roots, run, listed: facts.listed }, hash)?
-	check!(fx, args, { roots: facts.roots, origin: run.origin, setting: run.setting, url })?
+	# N17 (3): an app has no API, so its write has no check (R-PUB4 item 13).
+	if !facts.write.is_app {
+		check!(fx, args, { roots: facts.roots, origin: run.origin, setting: run.setting, url })?
+	}
 	token = match facts.token {
 		Ok(t) => t
 		Err(None) => token!(fx, run)?
 	}
-	(sent, used) = post!(fx, run, { url, facts: found.list }, { token, retries: 0, tries: 0, renewed: Bool.False })?
-	Ok({ report: { owner: facts.job.owner, repo, tag: facts.job.tag, hash, created: sent.created, facts: found.list.len() }, token: used, listed: found.listed })
+	(sent, used, answer_body) = post!(fx, run, { url, facts: found.list }, { token, retries: 0, tries: 0, renewed: Bool.False })?
+	# N17 (4): the name comes from the answer of the registry (a derived row gives `repo/<shown>`).
+	named = Publish.named({ owner: facts.job.owner, fallback: repo, body: answer_body })
+	Ok({ report: { owner: facts.job.owner, repo: named, tag: facts.job.tag, hash, created: sent.created, facts: found.list.len() }, token: used, listed: found.listed })
 }
 
 # Step 3: the release of the tag, and the asset URL of each package (slice 279b, `Publish.assets`).
-release! : Fx, Net.Settings, Publish.Job, Roots => Try(List(Str), Fail)
+release! : Fx, Net.Settings, Publish.Job, Roots => Try(List(Publish.Write), Fail)
 release! = |fx, net, job, roots| {
 	url = Publish.release_url({ api: net.api, owner: job.owner, repo: job.repo, tag: job.tag })
 	gh = match net.token {
@@ -179,13 +184,14 @@ release! = |fx, net, job, roots| {
 	for item in planned {
 		match item {
 			One(one) => {
-				$urls = $urls.append(one)
+				$urls = $urls.append({ url: one, is_app: Bool.False })
 			}
 			Pair(pair) => {
 				first = bundle_kind!(fx, net, roots, pair.first)
 				second = if (Publish.needs_second(first)) bundle_kind!(fx, net, roots, pair.second) else Unreadable("not read")
-				picked = Publish.settle({ tag: job.tag, owner: job.owner, repo: job.repo, pair, first, second })?
-				$urls = $urls.append(picked)
+				# N17 (1): a pair with no file prefix gives 2 writes, the package or platform first, then the app.
+				picked = Publish.writes({ tag: job.tag, owner: job.owner, repo: job.repo, pair, first, second })?
+				$urls = $urls.concat(picked)
 			}
 		}
 	}
@@ -399,13 +405,13 @@ token! = |fx, run| Publish.token(fx.http_send!(Publish.token_request({ oidc: run
 State : { token : Str, retries : U64, tries : U64, renewed : Bool }
 
 # Step 7: the request, with the waits and the new token (R-AP34).
-post! : Fx, Run, { url : Str, facts : List(Publish.Fact) }, State => Try(({ created : Bool, hash : Str, version : Str }, Str), Fail)
+post! : Fx, Run, { url : Str, facts : List(Publish.Fact) }, State => Try(({ created : Bool, hash : Str, version : Str }, Str, Str), Fail)
 post! = |fx, run, body, state| {
 	reply = fx.http_send!(Publish.request({ origin: run.origin, version: Help.version, token: state.token, url: body.url, facts: body.facts }))
 	tries = state.tries + 1
 	match Publish.next({ retries: state.retries, renewed: state.renewed, reply }) {
 		Done => match reply {
-			Ok(answer) => Publish.answer({ origin: run.origin, status: answer.status, body: answer.body }).map_ok(|done| (done, state.token))
+			Ok(answer) => Publish.answer({ origin: run.origin, status: answer.status, body: answer.body }).map_ok(|done| (done, state.token, answer.body))
 			Err(_) => Err(Fail.new(Internal, "no answer after a good answer"))
 		}
 		Renew => {

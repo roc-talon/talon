@@ -441,3 +441,11 @@ expect {
 		and ignore_of(pkg_entry, ["acme/qux/qux@1.0.0:yanked"]) == ([Err(None)], ["acme/qux/qux@1.0.0:yanked"])
 		and ignore_of(old_tool, ["acme/qux@1.0.0:yanked"]) == ([Ok("acme/qux@1.0.0:yanked")], [])
 }
+
+# R-AU1, N9 with slice 317 (HS3): the URL of the tool has another letter case of the owner and the repository than the row of `apps`: the row is found, and the finding has the spelling of the registry. HS6: another file prefix in another letter case is another group.
+expect {
+	stored = { ..app_row("Acme/Qux", "qux-", "1.0.0", h_app), yanked: Bool.True }
+	other = { ..app_row("Acme/Qux", "QUX-", "1.0.0", h_app), yanked: Bool.True }
+	found = |row| AuditCheck.of_answer({ answer: answer_with([], [row]), entries: tool_entries }).findings.map(|f| f.entry.name)
+	found(stored) == ["Acme/Qux/qux"] and found(other) == []
+}

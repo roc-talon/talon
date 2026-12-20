@@ -5,6 +5,7 @@ import Compiler
 import Db
 import Fail
 import Github
+import AppName
 import Ident
 import Index
 import Release as Header
@@ -248,12 +249,30 @@ Publish :: [].{
 	## N17, N3, N4 (the writes of one pair, instead of `settle`): the same failures as `settle` (a fault, an unreadable bundle, 2 apps, 2 non-apps), and the same non-app URL. With no file prefix (`pair.prefix` is empty) and one app: 2 writes, the non-app first, then the app (`is_app: True`),
 	## whatever the order of the assets. With a file prefix: one write, the non-app (N4: the registry refuses the app of a pair with a real prefix, and 313 keeps only the package). `settle` stays for the old tests.
 	writes : { tag : Str, owner : Str, repo : Str, pair : { prefix : Str, first : Str, second : Str }, first : Publish.KindRead, second : Publish.KindRead } -> Try(List(Publish.Write), Fail)
-	writes = |_input| crash "todo"
+	writes = |input| {
+		url = Publish.settle(input)?
+		# `settle` is good only when exactly one of the 2 assets is an app: the other URL is that app.
+		app_url = if (url == input.pair.first) input.pair.second else input.pair.first
+		if input.pair.prefix.is_empty() {
+			Ok([{ url, is_app: Bool.False }, { url: app_url, is_app: Bool.True }])
+		} else {
+			Ok([{ url, is_app: Bool.False }])
+		}
+	}
 
 	## N17, N10, N12 (the name in the result line): the part after `owner/` of the name of a release that `tln publish` made. `body` is the answer of the registry (`records.Release.decode`). When the row is a derived row (N10: the last segment of `group` is a file prefix, and the last segment of `url` is `<hash>.tar.zst`),
 	## the part is the name of the group (N12: `joy/joy` for the group `github.com/niclas-ahden/joy/releases/download/{v}/joy-`). Any other row, and a body that does not decode: `fallback` (the part that `Ident.of_url` gave: `repo`, or `repo/<shown>` for a real prefix).
 	named : { owner : Str, fallback : Str, body : Str } -> Str
-	named = |_input| crash "todo"
+	named = |input| match Release.decode(input.body) {
+		Err(_) => input.fallback
+		Ok(row) => {
+			file_prefix = Ident.of_url(row.url).map_ok(|ident| ident.prefix)
+			match (file_prefix, AppName.row_name(row)) {
+				(Ok(""), Ok(full)) => Str.join_with(full.split_on("/").drop_first(1), "/")
+				_ => input.fallback
+			}
+		}
+	}
 
 	## The release object of the answer of `release_url` (the failure rows of `asset` before the asset rows).
 	release_pairs_of : { api : Str, owner : Str, repo : Str, tag : Str, now : U64, reply : Publish.Reply } -> Try(List((Str, JsonDoc)), Fail)

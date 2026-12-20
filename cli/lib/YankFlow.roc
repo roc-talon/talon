@@ -71,12 +71,14 @@ flow! = |fx, args| {
 		Answer(a) => a
 		NoCopy => return Err(Fail.new(Internal, "no answer for the release list and no copy"))
 	}
-	row = YankCheck.release({ origin, owner: job.owner, repo: job.repo, tag, status: answer.status, body: answer.body, source: setting })?
+	tool = args.options.any(|(name, _)| name == "--tool")
+	found = YankCheck.target({ origin, owner: job.owner, repo: job.repo, tag, tool, status: answer.status, body: answer.body, source: setting })?
+	row = found.row
 	run = { origin, setting, oidc }
 	token = token!(fx, run)?
 	body = { log_index: row.log_index, undo, reason }
 	sent = send!(fx, run, body, { token, retries: 0, tries: 0, renewed: Bool.False })?
-	YankCheck.answer({ origin, name: "${job.owner}/${job.repo}", tag, before: row.yanked, status: sent.status, body: sent.body })
+	YankCheck.answer({ origin, name: found.name, tag, before: row.yanked, status: sent.status, body: sent.body })
 }
 
 # The OIDC token (R-TP2).

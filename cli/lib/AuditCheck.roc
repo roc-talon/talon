@@ -4,6 +4,7 @@ import Args
 import AuditDirect
 import AuditReport
 import AuditTypes
+import AppName
 import Closure
 import Fail
 import Ident
@@ -75,8 +76,8 @@ AuditCheck :: [].{
 	resolve_findings : { answers : List(Wire.Answer), entries : List(AuditTypes.Entry), items : List(Str) } -> List(AuditTypes.Finding)
 	resolve_findings = |facts| {
 		found = facts.entries.keep_oks(
-			|entry| match facts.answers.keep_oks(|answer| AuditCheck.state_of({ answer, entry })).first() {
-				Ok(s) => AuditCheck.finding({ entry, row: s.row, repo: s.repo })
+			|entry| match facts.answers.keep_oks(|answer| AuditCheck.state_of({ answer, entry }).map_ok(|s| (answer, s))).first() {
+				Ok((answer, s)) => AuditCheck.finding({ entry: AuditCheck.named_entry({ answer, entry, row: s.row }), row: s.row, repo: s.repo })
 				Err(_) => Err(None)
 			},
 		)
@@ -151,7 +152,16 @@ AuditCheck :: [].{
 	state_of : { answer : Wire.Answer, entry : AuditTypes.Entry } -> Try({ row : WireRelease.Row, repo : Try(Wire.Repo, [None]) }, [NotIndexed])
 	state_of = |facts| {
 		e = facts.entry
-		match facts.answer.releases.find_first(|r| r.hash == e.hash and Ident.same_form(r.group, e.group) and r.version == e.version) {
+		in_releases = facts.answer.releases.find_first(|r| r.hash == e.hash and Ident.same_form(r.group, e.group) and r.version == e.version)
+		# N9: only the entry of a project tool reads `apps` (a security rule: a package never does). The row has the derived group of the repository of the URL.
+		found = match in_releases {
+			Ok(row) => Ok(row)
+			Err(_) => match (e.tool, AppName.ident_of(e.url)) {
+				(Ok(_), Ok(ident)) => facts.answer.apps.find_first(|r| r.hash == e.hash and Ident.same_form(r.group, ident.group.form) and r.version == e.version).map_err(|_| NotIndexed)
+				_ => Err(NotIndexed)
+			}
+		}
+		match found {
 			Err(_) => Err(NotIndexed)
 			Ok(row) => {
 				repo = match row.repo {
@@ -161,6 +171,15 @@ AuditCheck :: [].{
 				Ok({ row, repo })
 			}
 		}
+	}
+
+	## N9, N12: the entry of a finding. When `state_of` found the row in `apps` (a derived app of a project tool), the finding has the derived `name`, `group` and `why`. Any other entry stays as it is.
+	named_entry : { answer : Wire.Answer, entry : AuditTypes.Entry, row : WireRelease.Row } -> AuditTypes.Entry
+	named_entry = |facts| if facts.answer.releases.contains(facts.row) {
+		facts.entry
+	} else {
+		name = AppName.row_name(facts.row) ?? facts.entry.name
+		{ ..facts.entry, name, group: facts.row.group, why: name }
 	}
 
 	## R-AU2, R-AU13: the first reason in the order `yanked`, `asset-replaced`, `repo-missing`, an unknown `withdrawn` value (Q-244-3), `release-missing`, `prerelease`, `moved`.
@@ -210,7 +229,7 @@ AuditCheck :: [].{
 		{ checked: 0, findings: [], unindexed: [] },
 		|acc, entry| match AuditCheck.state_of({ answer: facts.answer, entry }) {
 			Err(NotIndexed) => { ..acc, unindexed: acc.unindexed.append(entry) }
-			Ok(state) => match AuditCheck.finding({ entry, row: state.row, repo: state.repo }) {
+			Ok(state) => match AuditCheck.finding({ entry: AuditCheck.named_entry({ answer: facts.answer, entry, row: state.row }), row: state.row, repo: state.repo }) {
 				Ok(f) => { ..acc, checked: acc.checked + 1, findings: acc.findings.append(f) }
 				Err(None) => { ..acc, checked: acc.checked + 1 }
 			}
@@ -283,7 +302,8 @@ AuditCheck :: [].{
 	ignore = |facts| {
 		items = facts.items.fold([], |acc, i| if (acc.contains(i)) acc else acc.append(i))
 		parsed = items.map(|i| (i, AuditCheck.parse_item(i)))
-		matches = |f, p| p.name.with_ascii_lowercased() == f.entry.name.with_ascii_lowercased() and p.version == f.entry.version and p.reason == AuditReport.reason_text(f.reason)
+		# Q-b4 (N15): the entry of a derived app (its group has a file prefix) matches by the derived name and by `owner/repo`. Q-b8: a plain group matches by its own name only, as before.
+		matches = |f, p| (p.name.with_ascii_lowercased() == f.entry.name.with_ascii_lowercased() or (!f.entry.group.ends_with("/") and AppName.same_tool(p.name.with_ascii_lowercased(), f.entry.name.with_ascii_lowercased()))) and p.version == f.entry.version and p.reason == AuditReport.reason_text(f.reason)
 		item_for = |f| parsed.find_first(
 			|(_, p)| match p {
 				Ok(x) => matches(f, x)

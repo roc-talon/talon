@@ -1,6 +1,7 @@
 import records.Index as WireIndex
 import records.Release
 import records.Yank as WireYank
+import AppName
 import Registry
 import Fail
 import JsonDoc
@@ -114,21 +115,72 @@ YankCheck :: [].{
 		}
 	}
 
-	## Slice 314c2b (N18, Design Q724): the row that `tln yank` acts on, and the name for its result line. `tool` is the flag `--tool`. `status`, `body`, `source`: as `release`. The R-AP1 answer has `releases` and `apps` (N9). `tag` is compared byte for byte (Q629-7).
+	## Slice 314c2b (N18, Design Q724, Q-b1): the row that `tln yank` acts on, and the name for its result line. `tool` is the flag `--tool`. `status`, `body`, `source`: as `release`. The R-AP1 answer has `releases` and `apps` (N9). `tag` is compared byte for byte (Q629-7).
+	## Words: R is the rows of `releases` with the tag. An **app row** of R has `kind` app (a file with a REAL prefix; the registry puts a bare app in `apps`, never in `releases`). A row with no known kind (`Err(None)`), a package and a platform are **non-app rows**: a row with no kind is never read as an app, also when an app row is beside it (a proposal).
 	##
 	## | # | `tool` | Rows with the tag | Result |
 	## | --- | --- | --- | --- |
-	## | 1 | false | one in `releases` (with or with no row in `apps`) | `Ok({ row, name: "<owner>/<repo>" })`: the package, as `release` |
-	## | 2 | false | none in `releases`, one in `apps` | `Ok({ row, name })`: the app. `name` is `AppName.row_name(row)` (N12), for example `acme/joy/joy` |
-	## | 3 | false | none in both, or 404 | the `Usage` text of `release` (no indexed release for the tag) |
-	## | 4 | true | one in `apps` (with or with no row in `releases`) | the app, as row 2 |
-	## | 5 | true | none in `apps`, one in `releases` | kind `Usage` (exit 2): `<owner>/<repo> has no app for the tag <tag>: the release has only a package. Run tln yank <tag> with no --tool to yank the package.` (P3, a proposal) |
-	## | 6 | true | none in both, or 404 | as row 3 |
-	## | 7 | any | 2 or more rows in the list that the flag chooses | kind `Internal`: `the registry gave 2 releases for the tag <tag> (log indexes <a>, <b>)` (as `release`) |
-	## | 8 | any | a body that does not decode, or another status | as `release` |
-	## A row of `releases` with a real file prefix is never read as an app here (`--tool` reads `apps` only). An older registry has no `apps`: the list is empty (row 5 or 6).
+	## | 1 | false | R has one non-app row (with or with no app row, with or with no row in `apps`) | `Ok({ row, name: "<owner>/<repo>" })`: that row, as `release`. Today a release with a package and a real-prefix app is an internal error |
+	## | 2 | false | R has no non-app row and one row (an app row) | that row, name as row 1 (as today) |
+	## | 3 | false | R has no row, `apps` has one | `Ok({ row, name })`: the app. `name` is `AppName.row_name(row)` (N12), for example `acme/joy/joy` |
+	## | 4 | false | none in both, or 404 | the `Usage` text of `release` (no indexed release for the tag) |
+	## | 5 | true | `apps` has one | the app, as row 3. A row of `apps` wins over an app row of R |
+	## | 6 | true | `apps` has none, R has one app row | `Ok({ row, name })`: that row. `name` is `Ident.form_name` of its `group` (N12: `acme/joy/engine`) |
+	## | 7 | true | `apps` has none, R has no app row, R has a row | kind `Usage` (exit 2): `<owner>/<repo> has no app for the tag <tag>: the release has only a package. Run tln yank <tag> with no --tool to yank the package.` (P3, a proposal). Also for a row with no known kind |
+	## | 8 | true | none in both, or 404 | as row 4 |
+	## | 9 | any | 2 or more rows on the chosen side (non-app rows of R for row 1, app rows of R for row 2, app rows of R for row 6, `apps` for rows 3 and 5) | kind `Internal`: `the registry gave 2 releases for the tag <tag> (log indexes <a>, <b>)`: the indexes of the rows of the chosen side only, in list order |
+	## | 10 | any | a body that does not decode, or another status | as `release` |
+	## An older registry has no `apps`: the list is empty.
 	target : { origin : Str, owner : Str, repo : Str, tag : Str, tool : Bool, status : U16, body : Str, source ?: Str } -> Try({ row : Release.Row, name : Str }, Fail)
-	target = |_input| crash "todo"
+	target = |input| {
+		repo_name = "${input.owner}/${input.repo}"
+		none = Fail.new(Usage, "${repo_name} has no indexed release for the tag ${input.tag}. Run tln publish for the tag first, or wait until the registry indexes it.")
+		decoded = if input.status == 200 {
+			WireIndex.decode_releases(input.body).map_err(|_| BadAnswer)
+		} else {
+			Err(BadAnswer)
+		}
+		# A status that is not 200 and a body that is no list: the failure of `release`.
+		same_as_release = || match YankCheck.release({ origin: input.origin, owner: input.owner, repo: input.repo, tag: input.tag, status: input.status, body: input.body, source: input.?source ?? "" }) {
+			Err(fail) => fail
+			Ok(_) => none
+		}
+		match decoded {
+			Err(BadAnswer) => Err(same_as_release())
+			Ok(lists) => {
+				of_tag = |rows| rows.keep_if(|row| row.tag == Ok(input.tag))
+				is_app = |row| row.kind == Ok(App)
+				package_rows = of_tag(lists.releases)
+				app_rows = of_tag(lists.apps)
+				one = |rows, name_of| match rows {
+					[row] => Ok({ row, name: name_of(row) })
+					[first, second, ..] => Err(Fail.new(Internal, "the registry gave 2 releases for the tag ${input.tag} (log indexes ${first.log_index.to_str()}, ${second.log_index.to_str()})"))
+					[] => Err(none)
+				}
+				app_name = |row| AppName.row_name(row) ?? repo_name
+				if input.tool {
+					# Q-b1: the app is in `apps`; else the one row of `releases` that the registry marks as an app. A row with no known kind is never an app.
+					real_apps = package_rows.keep_if(is_app)
+					if !app_rows.is_empty() {
+						one(app_rows, app_name)
+					} else if !real_apps.is_empty() {
+						one(real_apps, app_name)
+					} else if !package_rows.is_empty() {
+						Err(Fail.new(Usage, "${repo_name} has no app for the tag ${input.tag}: the release has only a package. Run tln yank ${input.tag} with no --tool to yank the package."))
+					} else {
+						Err(none)
+					}
+				} else if !package_rows.is_empty() {
+					# A package beside an app that has a real prefix: the one row that is not an app.
+					not_apps = package_rows.keep_if(|row| !is_app(row))
+					chosen = if (package_rows.len() > 1 and !not_apps.is_empty()) not_apps else package_rows
+					one(chosen, |_| repo_name)
+				} else {
+					one(app_rows, app_name)
+				}
+			}
+		}
+	}
 
 	## R-YK1, R-AP45, R-AP23: the request of the yank. `undo` false: `PUT <origin>/v1/releases/<log_index>/yank`, headers `Registry.headers({ version, body: Json })` then `Authorization: Bearer <token>`, body `records.Yank.encode_request` (`{"reason":"<text>"}`, or `{}` for no reason).
 	## `undo` true: `DELETE` of the same URL, headers `Registry.headers({ version, body: None })` then `Authorization: Bearer <token>`, body `""` (the `reason` is not used). `timeout_s` 20 (R-DA9).

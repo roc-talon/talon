@@ -277,6 +277,8 @@ flag_row = |key, flag| match flag {
 	"--ignore" => ("--ignore <item>", "Ignore one finding (more than once for more)")
 	"--tool" => if key == "install" {
 		("--tool", "Add a project tool to [tools] of talon.toml")
+	} else if key == "yank" {
+		("--tool", "Yank the app of the release, not its package")
 	} else {
 		("--tool", "The operands are project tools of [tools]")
 	}

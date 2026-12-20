@@ -524,7 +524,7 @@ allows = |cmd, flag| {
 		"--to" => cmd == "move"
 		"--undo" => one_of(["yank", "move"])
 		"--ignore" => cmd == "audit"
-		"--tool" => one_of(["install", "remove", "update", "upgrade"])
+		"--tool" => one_of(["install", "remove", "update", "upgrade", "yank"])
 		"--each" | "--keep-going" => cmd == "run"
 		_ => Bool.False
 	}

@@ -129,7 +129,7 @@ Run :: [].{
 # The command itself. `fx` is the one that `FirstRunFlow.before!` gave back (`tty!` fixed when it asked the terminal, R-HF1).
 # Slice 056 (R-FL12): `Args.parse` allows `--tool` for `install` (`add`), `remove`, `update` and `upgrade` only. These lines are the commands of `[tools]`: their operands are keys.
 dispatch! : Fx, Args => I32
-dispatch! = |fx, args| if args.options.any(|(name, _)| name == "--tool") {
+dispatch! = |fx, args| if args.options.any(|(name, _)| name == "--tool") and args.command != ["yank"] {
 	ToolsFlow.run!(fx, args)
 } else if args.command == ["init"] {
 	Init.run!(fx, args)
