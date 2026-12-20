@@ -47,6 +47,7 @@ ReadRoutes :: [].{
 				Sql.stmt(releases_sql(page), [id]),
 				Sql.stmt(repos_sql(page), [id]),
 				Sql.stmt(reasons_sql(page), [id]),
+				Sql.stmt(about_sql, [id]),
 			]
 			serve!(req, Reads.cache_control, stmts, |results, now| artifact_answer(results, now, hash))
 		}
@@ -173,7 +174,7 @@ ReadRoutes :: [].{
 
 	artifact_answer : List(D1.Result), U64, Str -> Try(Str, ReadRoutes.Error)
 	artifact_answer = |results, now, hash| match results {
-		[art, dep, tgt, rel, rep, why] => {
+		[art, dep, tgt, rel, rep, why, abt] => {
 			artifacts : List(Reads.ArtifactRow)
 			artifacts = art.all().map_err(|e| Fault(Str.inspect(e)))?
 			match artifacts {
@@ -186,11 +187,13 @@ ReadRoutes :: [].{
 					artifact = Reads.artifact_of_rows({ artifact: row, deps, target_names: names.map(|t| t.name) }).map_err(bad_row)?
 					releases = releases_of(rel, why)?
 					tail = tail_of(rep, now)?
-					Ok(Reads.artifact_body({ artifact, releases, repos: tail.repos }))
+					abouts : List(Reads.AboutRow)
+					abouts = abt.all().map_err(|e| Fault(Str.inspect(e)))?
+					Ok(Reads.artifact_body_about({ artifact, releases, repos: tail.repos, about: Reads.about_of_rows(abouts) }))
 				}
 			}
 		}
-		_ => Err(Fault("artifact: the batch gave ${U64.to_str(results.len())} results, not 6"))
+		_ => Err(Fault("artifact: the batch gave ${U64.to_str(results.len())} results, not 7"))
 	}
 
 	## The release rows of a result, read in 2 parts (`Reads.ReleaseHead`).
@@ -257,6 +260,10 @@ ReadRoutes :: [].{
 	## The repos of the releases of a CTE `page`, with their check, sorted by name (bytes).
 	repos_sql : Str -> Str
 	repos_sql = |page| "${page} SELECT rn.value AS name, p.state AS state, sn.value AS successor, p.state_at AS state_at, c.checked_at AS checked_at, COALESCE(c.app_installed, 0) AS app_installed, (SELECT e.action FROM repo_events e WHERE e.repo = p.repo AND e.action IN (1, 3) ORDER BY e.seq DESC LIMIT 1) AS owner_action, (SELECT e.time FROM repo_events e WHERE e.repo = p.repo AND e.action IN (1, 3) ORDER BY e.seq DESC LIMIT 1) AS owner_at FROM repos p JOIN names rn ON rn.id = p.repo LEFT JOIN names sn ON sn.id = p.successor LEFT JOIN repo_checks c ON c.repo = p.repo WHERE p.repo IN (SELECT repo FROM page) ORDER BY rn.value"
+
+	## Slice 320, P12: the fields of `package.toml` of one artifact, by the primary key.
+	about_sql : Str
+	about_sql = "SELECT description, tags, license, docs FROM artifact_about WHERE artifact = ?1"
 
 	artifact_sql : Str
 	artifact_sql = "SELECT an.value AS hash, a.kind AS kind, a.exposes AS exposed_json, pl.value AS platform_hash, a.roc_pin AS roc_pin, a.size AS size FROM artifacts a JOIN names an ON an.id = a.artifact LEFT JOIN names pl ON pl.id = a.platform WHERE a.artifact = ?1"

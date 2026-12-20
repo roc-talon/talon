@@ -17,7 +17,7 @@
 ## 4. `AddProvenance(log_index)`: D1 call 2, one batch: the provenance statement of section 3.2 row 8 and the read of the label that was found (`Ingest.at_row`). Status 200 (step 7).
 ## 5. `Index`: a repository that the index does not have gets the spelling of `full_name` of step 3 (`Ingest.spelled`, Design Q726). GitHub `GET Ingest.release_url(target)` (the same headers). 404: `Ingest.no_release(tag)`. Another status: `github_status("release", s)`. No answer, or
 ##    `Ingest.parse_release` refuses: `github_no_answer("release")`, `github_bad("release")`. Then `Ingest.candidate`.
-##    `Archive.read!(target.url, target.hash)`: `Refused(r)` is `ArchiveRead.problem(r)`, `Upstream(u)` is `ArchiveRead.upstream_problem(u)` (502), `Fault` is `Fault`.
+##    `Archive.read_about!(target.url, target.hash)` (the artifact, and the fields of its `package.toml`, slice 320): `Refused(r)` is `ArchiveRead.problem(r)`, `Upstream(u)` is `ArchiveRead.upstream_problem(u)` (502), `Fault` is `Fault`.
 ##    Then the label (slice 314c1, N2, N5, N6): `Ingest.settle` with the kind of the archive (422), and `Ingest.after_kind` with the rows of step 2 (409). From here `target` is the settled target.
 ##    GitHub `GET Ingest.roc_version_url(target)` with the header `user-agent: talon-registry`: 200 is `Ok(Ingest.roc_version_of(text))`, 404 is `Err(None)`,
 ##    another status `github_status(".roc-version", s)`, no answer `github_no_answer(".roc-version")`.
@@ -44,6 +44,7 @@ import lib.Identity
 import lib.IngestLimits
 import lib.Problem
 import lib.Reads
+import lib.PackageMeta
 import lib.Version
 import Archive
 import GithubRead
@@ -224,13 +225,14 @@ IngestRoutes :: [].{
 		release = Ingest.parse_release(release_text).map_err(|_| Refuse(Ingest.github_bad("release")))?
 		checked = (flow.candidate)(url_target, release).map_err(|p| Refuse(p))?
 		published_at = checked.published_at
-		artifact = Archive.read!(url_target.url, url_target.hash).map_err(
+		read_artifact = Archive.read_about!(url_target.url, url_target.hash).map_err(
 			|e| match e {
 				Refused(r) => Refuse(ArchiveRead.problem(r))
 				Upstream(u) => Refuse(ArchiveRead.upstream_problem(u))
 				Fault(text) => Fault(text)
 			},
 		)?
+		artifact = read_artifact.artifact
 		# Slice 313a, J6, J14, J16: a prefix with 2 bundles. The other one is read for its kind only, after the full read of the URL asset (its state is dropped). No other bundle: no more read.
 		match checked.other {
 			Err(None) => {}
@@ -252,7 +254,7 @@ IngestRoutes :: [].{
 			Missing => Err(None)
 		}
 		plan = Ingest.plan({ target, repo, artifact, published_at, roc_version, now_ms: now })
-		writes = writes_of(plan, flow.via, flow.claims).concat(flow.identity).concat((flow.extra)(target))
+		writes = writes_of(plan, read_artifact.about, flow.via, flow.claims).concat(flow.identity).concat((flow.extra)(target))
 		release_at = plan.names.len() + plan.new_targets.len() + 1 + plan.deps.len() + plan.target_names.len() + 1
 		match session.batch!(writes.append(Sql.stmt(label_sql, label_params(target)))) {
 			Ok(results) => {
@@ -585,8 +587,9 @@ IngestRoutes :: [].{
 	# ---- the write batch (slice file section 3.2, R-SG8, Design Q86: no OR IGNORE) ----
 
 	## `via` and `claims` are the code and the claims of the provenance row: 3 and `Err(None)` for an ingest, 0 and the claims text for a publish.
-	writes_of : Ingest.Plan, U8, Try(Str, [None]) -> List(Sql.Stmt)
-	writes_of = |plan, via, claims| {
+	## `about` has the fields of the `package.toml` of the archive (slice 320, P14). With no field there is no statement. The row of a hash never changes (R-MD3).
+	writes_of : Ingest.Plan, PackageMeta.Fields, U8, Try(Str, [None]) -> List(Sql.Stmt)
+	writes_of = |plan, about, via, claims| {
 		a = plan.artifact
 		r = plan.release
 		names = plan.names.map(
@@ -625,7 +628,14 @@ IngestRoutes :: [].{
 			"INSERT INTO provenance (release, via, claims, time) SELECT r.log_index, ?5, ?6, ?4 FROM releases r WHERE ${label} AND NOT EXISTS (SELECT 1 FROM provenance p WHERE p.release = r.log_index AND p.via = ?5)",
 			(r.form, r.column.version, r.column.version_text, plan.provenance_time, via, Sql.or_null(claims)),
 		)
-		names.concat(new_targets).append(artifact).concat(deps).concat(artifact_targets).concat([leaf, release, provenance])
+		# Last: `index!` finds the result of `release` by its place in the batch.
+		abouts = if (PackageMeta.has_any(about)) [
+			Sql.stmt(
+				"INSERT INTO artifact_about (artifact, description, tags, license, docs) SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM artifact_about WHERE artifact = ?1)",
+				(a.id, Sql.or_null(about.description), Json.to_str(about.tags), Sql.or_null(about.license), Sql.or_null(about.docs)),
+			),
+		] else []
+		names.concat(new_targets).append(artifact).concat(deps).concat(artifact_targets).concat([leaf, release, provenance]).concat(abouts)
 	}
 
 	db = D1.binding("DB")

@@ -1,0 +1,1 @@
+Slice 320 Q-320-7: an archive with package.toml and PACKAGE.TOML is refused (R-PU38 row 17: the 2 paths have one key, because roc unbundle writes one file over the other on macOS and Windows). 422 not-a-candidate, the detail names the later path, in each order. No artifact_about row. One name in another letter case alone is no fault (a320-ingest-file-faults).

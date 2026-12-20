@@ -424,10 +424,39 @@ Reads :: [].{
 	}
 
 	## Slice 320, P12: R-AP2 with the metadata of the artifact (`artifact_about`). `Err(None)`: no row, and the body is `artifact_body` of the same arguments, byte for byte.
-	## `Ok(fields)`: the same body with the member `about` last: `"about":{"description":<text or null>,"tags":[..],"license":<text or null>,"docs":<text or null>}`.
-	## STUB of the test agent.
+	## `Ok(fields)`: the same body with the member `about` last: `"about":{"description":<text or null>,"docs":<text or null>,"license":<text or null>,"tags":[..]}`.
 	artifact_body_about : { artifact : Artifact.Row, releases : List(Release.Row), repos : List(Reads.RepoItem), about : Try(PackageMeta.Fields, [None]) } -> Str
-	artifact_body_about = |_a| crash "todo"
+	artifact_body_about = |a| {
+		body = artifact_body({ artifact: a.artifact, releases: a.releases, repos: a.repos })
+		match a.about {
+			Err(None) => body
+			Ok(fields) => "${body.drop_suffix("}")},\"about\":${about_json(fields)}}"
+		}
+	}
+
+	## The object of the member `about`, with the members in alphabetical order.
+	about_json : PackageMeta.Fields -> Str
+	about_json = |f| "{\"description\":${text_or_null(f.description)},\"docs\":${text_or_null(f.docs)},\"license\":${text_or_null(f.license)},\"tags\":${Json.to_str(f.tags)}}"
+
+	text_or_null : Try(Str, [None]) -> Str
+	text_or_null = |value| match value {
+		Ok(text) => Json.to_str(text)
+		Err(None) => "null"
+	}
+
+	## Slice 320, P1: one row of the table `artifact_about`. NULL is an absent text.
+	AboutRow : { description : Try(Str, [Missing]), tags : Str, license : Try(Str, [Missing]), docs : Try(Str, [Missing]) }
+
+	## The fields of the rows of one artifact: no row is `Err(None)`. A stored `tags` that is not a list of text (it cannot be, the Worker writes it) gives no tags.
+	about_of_rows : List(Reads.AboutRow) -> Try(PackageMeta.Fields, [None])
+	about_of_rows = |rows| match rows {
+		[] => Err(None)
+		[row, ..] => {
+			tags : Try(List(Str), _)
+			tags = Json.parse(row.tags)
+			Ok({ description: row.description.map_err(|_| None), tags: tags ?? [], license: row.license.map_err(|_| None), docs: row.docs.map_err(|_| None) })
+		}
+	}
 
 	# ---- the problems of the three routes (R-AP21) ----
 

@@ -1,0 +1,5 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup","now":1767225631000}
+{"sql":["DELETE FROM artifact_about"]}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.1/BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup","now":1767225631000}

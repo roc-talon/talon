@@ -1,5 +1,5 @@
 ## The archive read of a package asset (Registry R-PU38, slice 111): the effects. The decisions are in `lib/ArchiveRead.roc` (pure, W0).
-## Slice 112 (ingest) calls `read!`. This slice has no route: the W2 cases (`worker/tests/cases/archive/`) run the test app `archive-test.roc`, which calls `read!`.
+## `IngestRoutes.index!` (ingest, publish, queue) calls `read_about!`: `read!` with the fields of `package.toml` (slice 320). This slice has no route: the W2 cases (`worker/tests/cases/archive/`) run the test app `archive-test.roc`, which calls `read!`.
 ##
 ## `read!(url, hash)` flow. `hash` is the hash of the URL (Design 2; slice 112 has the URL rules). No D1 call, no write.
 ## 1. One `Http.open!` of `Request.get(url)` with the header `user-agent: talon-registry` (the body stays a stream; `fetch` follows the 302 of a GitHub
@@ -14,13 +14,14 @@
 ##       `unzip_failed` goes to `ArchiveRead.unzip_failed`. `BadHandle` and `WrongTask` are `Fault`.
 ##    d. `End` ends the loop. `Err(BodyErr(_))` is `Upstream(BodyRead)`.
 ## 5. `Native.ZstdStream.close!(z)` always (it frees the stream). While `reading`, its zstd error goes to `unzip_failed` (an empty or cut stream is `Truncated`; `close!` still has `OutputLimit`).
-## 6. `Native.Blake3.final!(b3)`, then `ArchiveRead.finish(state, digest, hash)`. Its `Err` is `Refused`.
+## 6. `Native.Blake3.final!(b3)`, then `ArchiveRead.finish(state, digest, hash)`. Its `Err` is `Refused`. After an `Ok`, `ArchiveRead.meta_of(state)` gives the fields of `package.toml`.
 ##    The path entries of `main.roc` (slice 314a, Design Q723) are checked there, from the headers that `push` kept: one read of the body, no second download.
 import pf.Http
 import pf.Request
 import pf.Response
 import pf.Native
 import lib.ArchiveRead
+import lib.PackageMeta
 import records.Artifact
 import records.Code
 
@@ -114,8 +115,13 @@ Archive :: [].{
 		$state.finish_kind(digest, hash).map_err(|r| Refused(r))
 	}
 
+	## The artifact record of `read_about!`, with no metadata.
 	read! : Str, Str => Try(Artifact.Row, Archive.Error)
-	read! = |url, hash| {
+	read! = |url, hash| read_about!(url, hash).map_ok(|read| read.artifact)
+
+	## The flow above. Slice 320: `about` has the fields of `package.toml` (`ArchiveRead.meta_of`), parsed only when `finish` accepts the bytes. A fault of the file is no refusal (R-MD5).
+	read_about! : Str, Str => Try({ artifact : Artifact.Row, about : PackageMeta.Fields }, Archive.Error)
+	read_about! = |url, hash| {
 		res = Http.open!(Request.get(url).with_header("user-agent", "talon-registry")) ? |_| Upstream(NoAnswer)
 		if res.status() != 200 {
 			return Err(Upstream(Status(res.status())))
@@ -193,6 +199,7 @@ Archive :: [].{
 			}
 		}
 		digest = b3.final!() ? |_| Fault("BLAKE3 final")
-		$state.finish(digest, hash).map_err(|r| Refused(r))
+		artifact = $state.finish(digest, hash).map_err(|r| Refused(r))?
+		Ok({ artifact, about: $state.meta_of() })
 	}
 }

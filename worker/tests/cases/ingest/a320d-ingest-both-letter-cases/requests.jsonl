@@ -1,0 +1,2 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/CG3s1dYga5DHxLy2F56KNsjyKZoPKh1CWXc26zvstccF.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.1/HnitzWAHqQPRd5Vv1YJvJUPqMzwxxspNRXE9JN3ZcDut.tar.zst"},"now":1767225630000}

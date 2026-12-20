@@ -13,8 +13,8 @@ import PackageMeta
 ## `worker/Archive.roc` (`Archive.read!`) orders the effects: the HTTP read, `Native.Blake3` and `Native.ZstdStream`. The tests are W0 (`worker/tests/unit/ArchiveReadTest.roc`)
 ## and W2 (`worker/tests/cases/archive/`, through the test app `worker/archive-test.roc`).
 ##
-## The state holds only the packed byte count, the tar reader, the header file `main.roc`, the paths, the entries of the nested headers (slice 314a), and the first refusal (R-PU38 row 1).
-## It never holds a chunk, and never the bytes of a file other than `main.roc`.
+## The state holds only the packed byte count, the tar reader, the header file `main.roc`, the paths, the entries of the nested headers (slice 314a), the first refusal (R-PU38 row 1),
+## and the bytes of `package.toml` (slice 320, at most `max_meta_bytes`). It never holds a chunk, and never the bytes of another file.
 ##
 ## Path entries (slice 314a, docs/slices/314a-path-entries.md, Design Q723). `main.roc` can come after the files that it names, and the archive is read once. So:
 ##
@@ -59,6 +59,8 @@ ArchiveRead :: {
 	# What is known of each other `.roc` file, by its path (`clean`), and the bytes of entries that the nested headers had (`max_kept_bytes`).
 	nested : Dict(Str, Nested),
 	kept : U64,
+	# Slice 320: the bytes of `package.toml`, at most `max_meta_bytes`. Empty: no file.
+	meta : List(U8),
 }.{
 
 	## Row 2: the most bytes of the `.tar.zst` asset. 100 MB is 100,000,000 bytes (row 15).
@@ -192,6 +194,10 @@ ArchiveRead :: {
 		if name == header_path {
 			return Collect(max_header_bytes)
 		}
+		# Slice 320: the exact path. In each state of `main`: the file can come after `main.roc`. A larger file is no error of the tar reader.
+		if entry.path == meta_path {
+			return if (entry.size <= max_meta_bytes) Collect(max_meta_bytes) else Skip
+		}
 		match collect_choice({ name, size: entry.size, main: known.main, kept: known.kept, limit: max_kept_bytes }) {
 			Collect => Collect(max_header_bytes)
 			Skip => Skip
@@ -199,9 +205,9 @@ ArchiveRead :: {
 	}
 
 	## Slice 320, P3 to P12: the fields of the `package.toml` that the read has seen. No file, or a file that is not complete in the state: all fields absent. It does not depend on the order of the members or the size of the chunks.
-	## STUB of the test agent.
+	## The parse is here and not in `push`: the caller calls it after `finish`, so only bytes with the right hash are parsed (row 4).
 	meta_of : ArchiveRead -> PackageMeta.Fields
-	meta_of = |_state| crash "todo"
+	meta_of = |state| PackageMeta.of_bytes(state.meta)
 
 	## The state before the first chunk.
 	empty : () -> ArchiveRead
@@ -218,9 +224,10 @@ ArchiveRead :: {
 		main: Unknown,
 		nested: Dict.empty(),
 		kept: 0,
+		meta: [],
 	}
 
-	## Slice 313a, J14 and slice 314a: the state before the first chunk of a kind read (`Archive.read_kind!`). It collects only `main.roc`: a kind read checks no path entry.
+	## Slice 313a, J14 and slice 314a: the state before the first chunk of a kind read (`Archive.read_kind!`). It collects only `main.roc`, and a `package.toml` before it (at most 16 KiB, never parsed): a kind read checks no path entry.
 	empty_kind : () -> ArchiveRead
 	empty_kind = || { ..empty(), main: NoPath }
 
@@ -534,7 +541,13 @@ on_event : ArchiveRead, Tar.Event -> ArchiveRead
 on_event = |state, event| match event {
 	Content(entry, data) => {
 		name = clean(entry.path)
-		if (name == ArchiveRead.header_path) on_main(state, data) else on_nested(state, name, data)
+		if name == ArchiveRead.header_path {
+			on_main(state, data)
+		} else if entry.path == ArchiveRead.meta_path {
+			{ ..state, meta: data }
+		} else {
+			on_nested(state, name, data)
+		}
 	}
 	Entry(entry) => match check_member(state, entry) {
 		Ok(next) => next

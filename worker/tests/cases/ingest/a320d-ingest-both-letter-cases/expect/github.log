@@ -1,0 +1,6 @@
+GET https://api.github.com/repos/acme/joy
+GET https://api.github.com/repos/acme/joy/releases/tags/1.0.0
+GET https://github.com/acme/joy/releases/download/1.0.0/CG3s1dYga5DHxLy2F56KNsjyKZoPKh1CWXc26zvstccF.tar.zst
+GET https://api.github.com/repos/acme/joy
+GET https://api.github.com/repos/acme/joy/releases/tags/1.0.1
+GET https://github.com/acme/joy/releases/download/1.0.1/HnitzWAHqQPRd5Vv1YJvJUPqMzwxxspNRXE9JN3ZcDut.tar.zst

@@ -102,32 +102,52 @@ About :: [].{
 		Topic.(Other) => Err(Other)
 	}
 
-	## G3: control characters (R-YK6) are spaces, a run of spaces is one, the ends are trimmed, then the length.
+	## G3: the cleaned line, then the length.
 	clean_description : Str -> Try(Str, [None])
-	clean_description = |text| {
+	clean_description = |text| text_of(cut_points(clean_line(text), description_limit))
+
+	## The bytes as text. The empty text is absent.
+	text_of : List(U8) -> Try(Str, [None])
+	text_of = |bytes| match Str.from_utf8(bytes) {
+		Ok(clean) => if (clean == "") Err(None) else Ok(clean)
+		Err(_) => Err(None)
+	}
+
+	## G3: control characters (R-YK6) are spaces, a run of spaces is one, the ends are trimmed. `PackageMeta` uses it too (slice 320, Design Q728 (3)).
+	clean_line : Str -> List(U8)
+	clean_line = |text| {
 		spaced = text.to_utf8().fold({ out: [], held: Bool.False }, step)
 		# A held byte 0xC2 at the end cannot be (valid text); it is kept for safety.
 		flushed = if (spaced.held) push(spaced.out, 194) else spaced.out
-		trimmed = drop_trailing_space(flushed)
-		cut = cut_points(trimmed, description_limit)
-		match Str.from_utf8(cut) {
-			Ok(clean) => if (clean == "") Err(None) else Ok(clean)
-			Err(_) => Err(None)
-		}
+		drop_trailing_space(flushed)
 	}
+
+	## True when the text has a control character of `step` (slice 320, Design Q728 (5)). In UTF-8 the byte 0xC2 is always the first byte of a code point.
+	has_control : Str -> Bool
+	has_control = |text| text.to_utf8().fold(
+		{ found: Bool.False, held: Bool.False },
+		|acc, b| { found: acc.found or is_c0(b) or (acc.held and is_c1(b)), held: b == 194 },
+	).found
+
+	is_c0 : U8 -> Bool
+	is_c0 = |b| b < 32 or b == 127
+
+	## The second byte of U+0080 to U+009F, after 0xC2.
+	is_c1 : U8 -> Bool
+	is_c1 = |b| b >= 128 and b <= 159
 
 	## One byte: a control character (U+0000 to U+001F, U+007F, and U+0080 to U+009F as the pair 0xC2 0x80 to 0xC2 0x9F) is a space.
 	step : { out : List(U8), held : Bool }, U8 -> { out : List(U8), held : Bool }
 	step = |acc, b| {
 		if acc.held {
-			if b >= 128 and b <= 159 {
+			if is_c1(b) {
 				{ out: push(acc.out, 32), held: Bool.False }
 			} else {
 				{ out: push(push(acc.out, 194), b), held: Bool.False }
 			}
 		} else if b == 194 {
 			{ out: acc.out, held: Bool.True }
-		} else if b < 32 or b == 127 {
+		} else if is_c0(b) {
 			{ out: push(acc.out, 32), held: Bool.False }
 		} else {
 			{ out: push(acc.out, b), held: Bool.False }

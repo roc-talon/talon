@@ -1,0 +1,2 @@
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the archive has the path PACKAGE.TOML two times"}}
+{"status":422,"problem":{"type":"/errors/not-a-candidate","detail":"the archive has the path package.toml two times"}}

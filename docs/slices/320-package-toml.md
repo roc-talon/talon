@@ -1,6 +1,6 @@
 # Slice 320: the registry Worker reads `package.toml` from the release archive
 
-Status: tests approved (2026-12-20), code next. Design Q728. Design Q721, Registry 7.4 (R-MD1 to R-MD3, R-MD5, R-MD7), R-PU38 (rows 1, 5, 7), R-AP2. Slice 312 did the GitHub source (`docs/slices/312-github-about.md`). The website part is a later slice (320b).
+Status: code done (2026-12-20), one dispute open (section 10). Not deployed. Design Q728. Design Q721, Registry 7.4 (R-MD1 to R-MD3, R-MD5, R-MD7), R-PU38 (rows 1, 5, 7), R-AP2. Slice 312 did the GitHub source (`docs/slices/312-github-about.md`). The website part is a later slice (320b).
 
 Problem: a repository with 2 or more packages has one GitHub text. All 4 packages of `Karakatiza666/roc-reify-squealbee` show one description. Each package has its own `package.toml` in its release archive (R-MD2, R-MD3). The first real files are in `roc-reify-sql-builder` (`src/package.toml`, `adapters/*/package.toml`). They are the test data.
 
@@ -164,14 +164,22 @@ No other old expectation changes: a read of an artifact with no row has the same
 
 ## 10. Disputes (from the code agent)
 
-None yet.
+| # | Test | Reason | Fix |
+| --- | --- | --- | --- |
+| D1 | W0 `PackageMetaTest.roc` line 241: a dotted key of 3000 parts, then `description = "a"`, gives the description | It holds in the native test only. In workerd `roc-toml` uses one level of recursion for each part of a dotted key or header, with no limit. A key of 3000 parts is a trap (`memory access out of bounds`), so the ingest is 500 and the release is refused: against P11. 1000 parts pass. So the code counts a file with more than 512 bytes `.` (`PackageMeta.max_dots`) as absent | Expect `none` for 3000 parts, add the pair 512 (read) and 513 (absent), and a W2 case with 3000 parts (201, no row) |
+| D2 | `PackageMetaTest.roc` is not in the format of the worker compiler | `w0` has `roc fmt --check` | `roc fmt` with `ROC_WORKER` |
+
+The limit of 512 is a proposal. Another way is a limit for key parts in `roc-toml`: then only a deep key counts, not each `.` of a text or a comment.
 
 ## 11. Verify results
 
 | Step | Result |
 | --- | --- |
+| Code | W0: 1521 of 1522 tests pass (D1), and the format check fails (D2) |
+| Hostile files in workerd (33 throwaway W2 cases, each at most 16 KiB) | With the limit of 512: no trap, each ingest is 201. The slowest is 0.3 s in all (`[a.a...]` with 512 parts, then 15 KiB of entries); a normal one is about 0.02 s |
+| `app.wasm` | 6,735,947 bytes before, 7,049,848 bytes after (+314 KB) |
 | Throwaway code (removed) | W0: all 1459 tests pass. W1: `s1-tables`, `s11-artifact-about` pass on node:sqlite and D1 with a throwaway migration. W2 not proved (section 12) |
 
 ## 12. Not verified
 
-W2 expectations are made from the rules, not run on code. The wasm stack depth of `roc-toml`, the CPU, the size and the optimized build time (section 6).
+The CPU time of an ingest on Cloudflare itself. The times of section 11 are wall times in a local workerd.

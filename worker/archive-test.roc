@@ -7,6 +7,7 @@ app [event!] {
 	roc: "nightly-2026-11-27-f79ae91",
 	semver: "https://github.com/Karakatiza666/roc-semver/releases/download/0.2.1/6BPnjRNpioc4pS8vxuiYDV3kNi13wMC6emA4qiPHK75L.tar.zst",
 	tar: "https://github.com/Karakatiza666/roc-tar/releases/download/0.0.2/ynGk61syE32Lobjgwd3ZNRURf78xPGxr8Nzi1bSuhUr.tar.zst",
+	toml: "https://github.com/Karakatiza666/roc-toml/releases/download/0.2.0/2jDX3pSSC7cpPb3iuoemnX1BkYJfsxQTHB2p2vBsUzz7.tar.zst",
 }
 
 ## The W2 test app of slice 111 (a test fixture: the code agent does not change it, TW18). It is never deployed: `main.roc` is the Worker.
