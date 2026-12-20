@@ -114,6 +114,20 @@ No search text, page 1 (24 items): now 6 repositories (17 items are boink packag
 | Q-321-4 | The text: `128 GitHub stars` on the card and as the fact "GitHub stars" on the package page; nothing for 0 | As written (proposal for the review; S-79). The template places are not tested by unit tests |
 | Q-321-5 | The re-scan of step 3 (section 6): run it, or wait for the passes (up to 24 h with the App)? | Run it, after the user's OK |
 
+## 8.1 Answers (the user, 2026-12-20 and 2026-12-21, Design Q729)
+
+Accepted: the plan of sections 1 to 7, Q-321-2 (no leading `roc-` in the name order), Q-321-3 (the sum), Q-321-4 (the text), Q-321-5 (the re-scan after the deploy). Changed by the user: the website orders (S-25 to S-27). The order of section 2 (rank, main, rating) is replaced by this table:
+
+| Choice | URL value | Order |
+| --- | --- | --- |
+| Popular (the default) | `popular` | Three groups by the rank of S-66: group 1 = ranks 1 to 5 (name, a module equal to the word with a tag or the description, tag), group 2 = ranks 6 and 7 (description, a module equal to the word only), group 3 = rank 8 (a module name starts with the word). Group 1 before group 2 before group 3. In each group: the rating high to low, then the rank, then the main package before its prefixed packages, then the name order (below). No search text: the rating high to low, then the name order (Q-321-1). |
+| Relevance | `relevance` | The rank, then the main package before its prefixed packages, then the name order. The rating is not used. No search text: the name order. |
+| Newest | `newest` | `published_at` high to low, then `key` (S-27, no change). |
+
+The name order: the repository name with no leading `roc-` (ASCII lower case), then the full repository name, then `shown`, then `key`. The owner is not part of it.
+The choices are shown in the order Popular, Relevance, Newest. `sort=name` (an old link) is Relevance. A missing or unknown value is Popular. The rating is the sum of the counts of all providers, 0 for none.
+Reason (the user): Popular is the default and counts the popularity, but a package with a weak text match must not go up only for its rating; Relevance finds a package by its text, whatever its popularity. Group 3 is separate because a package that only has a module that starts with the word (`roc-ray` for `sql`) must not go above a package whose description has the word.
+
 ## 9. Tests
 
 | Layer | Case | Checks |
