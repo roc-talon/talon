@@ -1,6 +1,6 @@
 # Slice 314c3: the website shows an app in a bare file
 
-Status: tests are red, waiting for the human review (TESTING.md section 7, step 3). Part c3 of slice 314c (`314c-app-name.md`, section 10). The registry part (c1) is done and live since 2026-12-20. Part c2 (`tln`) is separate.
+Status: done (tests and texts approved by the user, 2026-12-20).md section 7, step 3). Part c3 of slice 314c (`314c-app-name.md`, section 10). The registry part (c1) is done and live since 2026-12-20. Part c2 (`tln`) is separate.
 
 Words: a **bare** app is an app whose release file is `<hash>.tar.zst` (no file prefix). Its **derived** group ends with the derived prefix (`.../{v}/joy-`). The registry gives it in the answer member `apps`, never in `releases` (314c1 N9, N10).
 

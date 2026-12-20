@@ -60,8 +60,8 @@ Registry :: [].{
 			body = Registry.text!("${root}/v1/releases?after=${$after.to_str()}")?
 			page = Index.decode_page(body).map_err(|e| Problem("releases: ${Str.inspect(e)}"))?
 			$repos = $repos.concat(page.repos)
-			$releases = $releases.concat(page.releases)
-			next = page.releases.fold($after, |m, r| U64.max(m, r.log_index))
+			$releases = $releases.concat(Catalog.page_rows(page))
+			next = Catalog.page_after(page, $after)
 			if next == $after {
 				$left = 0
 			}

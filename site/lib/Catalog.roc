@@ -4,6 +4,7 @@ import records.Artifact
 import records.Closure
 import records.Index
 import records.Code
+import records.DerivedName
 import semver.Semver
 import Paths
 
@@ -104,17 +105,9 @@ Catalog :: [].{
 	is_alnum : U8 -> Bool
 	is_alnum = |b| (b >= 48 and b <= 57) or (b >= 97 and b <= 122) or (b >= 65 and b <= 90)
 
-	## S-2. This is a copy of `Ident.shown` of `cli/lib/Ident.roc` (slice 279b, Q664, Q279b-1). That file imports other packages, so the site does not import it.
+	## S-2. The rule is `DerivedName.shown` of `packages/records` (slice 314c3, Q2): one rule for the registry, `tln` and the site.
 	shown_of_prefix : Str -> Str
-	shown_of_prefix = |prefix| {
-		bytes = prefix.to_utf8()
-		var $end = bytes.len()
-		while $end > 0 and !Catalog.is_alnum(bytes.get($end - 1) ?? 0) {
-			$end = $end - 1
-		}
-		cut = Str.from_utf8_lossy(bytes.take_first($end)).drop_prefix("roc-")
-		if (cut.is_empty()) prefix else cut
-	}
+	shown_of_prefix = |prefix| DerivedName.shown(prefix)
 
 	name_of : Catalog.GroupParts -> Str
 	name_of = |g| if (g.prefix.is_empty()) "${g.owner}/${g.repo}" else "${g.owner}/${g.repo}/${Catalog.shown_of_prefix(g.prefix)}"
@@ -391,13 +384,13 @@ Catalog :: [].{
 		$out
 	}
 
-	## S-74. Stub of slice 314c3: the code agent writes it.
+	## S-74.
 	page_rows : Index.Page -> List(Release.Row)
-	page_rows = |_page| crash "todo"
+	page_rows = |page| page.releases.concat(page.apps)
 
-	## S-75. Stub of slice 314c3: the code agent writes it.
+	## S-75.
 	page_after : Index.Page, U64 -> U64
-	page_after = |_page, _after| crash "todo"
+	page_after = |page, after| Catalog.page_rows(page).fold(after, |m, r| U64.max(m, r.log_index))
 
 	## S-1: the package of a name in any letter case.
 	find : Catalog.Data, Str -> Try(Catalog.Package, [NotFound])

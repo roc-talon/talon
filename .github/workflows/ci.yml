@@ -122,6 +122,15 @@ jobs:
           TEST_TIMEOUT: ${{ matrix.test_timeout }}
         run: scripts/test.sh ${{ matrix.steps }}
 
+      # Slice 314c3: the unit tests and the Roc checks of the website (site/). They use $ROC (the pinned CLI compiler), no Node, no browser, no deploy, no secret.
+      # Linux only. A time limit of 300 s for each run (the same style as scripts/test.sh).
+      - name: Site tests
+        if: runner.os == 'Linux'
+        working-directory: site
+        run: |
+          timeout 300 "$ROC" test tests/unit/w0.roc
+          timeout 300 "$ROC" test checks.roc
+
       - name: Logs
         if: failure()
         uses: actions/upload-artifact@v4

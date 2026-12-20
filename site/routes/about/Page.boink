@@ -20,8 +20,8 @@ code = "font-mono text-base"
 	<section id="publish" aria-labelledby="publish-title" class="mt-12 scroll-mt-6">
 		<h2 id="publish-title" class="font-title text-3xl font-bold">Publish your package</h2>
 		<ol class="mt-4 grid list-decimal gap-3 pl-6 text-lg marker:font-semibold">
-			<li>Bundle the package with <code class={code}>roc bundle</code>. Keep the file name that it gives: it is the hash of the content.</li>
-			<li>Attach the <code class={code}>.tar.zst</code> file to a release in a public GitHub repository. The tag is the version, such as <code class={code}>1.0.0</code>. The <a class="link" href="https://github.com/roc-lang/release-package">release-package</a> action can make the release for you in GitHub Actions.</li>
+			<li>Bundle your package, platform or app with <code class={code}>roc bundle</code>. Keep the file name that it gives: it is the hash of the content.</li>
+			<li>Attach the <code class={code}>.tar.zst</code> file to a release in a public GitHub repository. The tag is the version, such as <code class={code}>1.0.0</code>. One release can have one package or platform file and one app file. Talon names the app from the repository: the app in <code class={code}>you/joy</code> is <code class={code}>you/joy/joy</code>. The <a class="link" href="https://github.com/roc-lang/release-package">release-package</a> action can make the release for you in GitHub Actions.</li>
 			<li>
 				Tell Talon about it one time. Run <code class={code}>tln add you/your-package</code> in a Roc project, or send the link of the file:
 				<div class="mt-2 grid items-center bg-sheet md:grid-cols-[1fr_auto]">
