@@ -1,0 +1,20 @@
+== outdated
+$PROJECT/main.roc
+  package  current  wanted  latest  compiler range
+  json     2.1.0    2.1.1   2.1.1   -
+exit 0
+== audit
+audit: 2 packages checked (registry)
+yanked  json 2.1.0  acme/json  "parse bug"  header: json
+1 finding, 0 warnings, 0 ignored.
+fix: json: tln update json.
+exit 21
+== update --no-check
+check: skipped
+$PROJECT/main.roc
+  ~ json: acme/json 2.1.0 -> 2.1.1
+resolved at log:4, 0 probes
+exit 0
+== update --no-check
+nothing to change
+exit 0

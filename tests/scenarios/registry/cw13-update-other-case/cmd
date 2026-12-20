@@ -1,0 +1,9 @@
+# RC1 RC2 RC4 HS1 HS2 HS3 HS5 HS6 Q726 R-AP16 R-AP17 R-AU1 (slice 319, the contract run, tag worker): a project header in another letter case than the index, with the real Worker. The twins are the L2 cases registry/hs1, hs2 and hs4 (fake route).
+# The registry (worker/seed.json, worker/extra.sql) has Acme/Json 2.1.0 (yanked) and 2.1.1, and Evil/Json 9.0.0. The header has github.com/acme/json 2.1.0. worker/seed.sql is seed.json made with worker/tests/tools/mk-l3w-seed.mjs, and then extra.sql.
+# 1 `outdated`: wanted and latest are 2.1.1, never 9.0.0. 2 `audit`: the yank of 2.1.0, exit 21 (green before the slice: the audit finds the row by the hash). 3 `update`: the header gets the URL of 2.1.1 in the stored spelling Acme/Json. 4 `update` again: nothing to change.
+# Red before the slice: the Worker finds a group by its exact text, so `outdated` has no line of json and `update` gives `nothing to change`.
+st() { echo "== $*"; if tln "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st outdated
+st audit
+st update --no-check
+st update --no-check

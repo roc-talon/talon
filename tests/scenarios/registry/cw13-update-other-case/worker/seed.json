@@ -1,0 +1,7 @@
+{ "now": "2026-11-01T11:00:00Z",
+  "releases": [
+    { "owner": "acme", "repo": "pfx", "tag": "0.1.0", "version": "0.1.0", "hash": "6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL", "published_at": "2026-07-01T12:00:00Z", "kind": 2, "repository_id": 2, "owner_id": 9001 },
+    { "owner": "Acme", "repo": "Json", "tag": "2.1.0", "version": "2.1.0", "hash": "4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq", "published_at": "2026-07-02T12:00:00Z", "exposes": ["Json"], "repository_id": 1, "owner_id": 9001 },
+    { "owner": "Acme", "repo": "Json", "tag": "2.1.1", "version": "2.1.1", "hash": "9LY5pVf1tPH1sGnyVhEC45z3R7SZc3MApWRN8QvUat17", "published_at": "2026-07-03T12:00:00Z", "exposes": ["Json"], "repository_id": 1, "owner_id": 9001 },
+    { "owner": "Evil", "repo": "Json", "tag": "9.0.0", "version": "9.0.0", "hash": "7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y", "published_at": "2026-07-04T12:00:00Z", "exposes": ["Json"], "repository_id": 4, "owner_id": 9009 }
+  ] }
