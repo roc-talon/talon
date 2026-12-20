@@ -1,4 +1,4 @@
-Slice 321, case s12-repo-ratings (the table repo_ratings of migration 0010; W1 on node:sqlite and on local D1).
+Slice 321, case s12-repo-ratings (the table repo_ratings of migration 0010; W1 on node:sqlite and on local D1). R-MD9 R-RE30
   A3: one row for each repository id and provider. A second provider is a row, with no change of the schema. count is a whole number from 0, time is required.
   R-IK2, R-IK8: STRICT; the key has a 64-bit id (above 2^53) and keeps all digits.
   A4: the write of the Worker: a new row, a changed count, and an equal count that writes nothing (the time stays).

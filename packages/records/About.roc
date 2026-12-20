@@ -17,21 +17,25 @@ About :: [].{
 	## R-AP84: `{"repos":[..],"more":<bool>}`.
 	Page : { repos : List(About.Item), more : Bool }
 
-	## The wire form of an item: the nullable members as `Nullable(Str)`.
-	ItemWire : { name : Str, description : Nullable(Str), tags : List(Str), license : Nullable(Str) }
+	## The wire form of an item: the nullable members as `Nullable(Str)`. `ratings` is optional (A6): a missing member is `[]`, but `null` or a wrong value is `BadJson`.
+	ItemWire : { name : Str, description : Nullable(Str), tags : List(Str), license : Nullable(Str), ratings ?: List(About.Rating) }
 
 	PageWire : { repos : List(About.ItemWire), more : Bool }
 
 	## The bytes of one item (G8, G9).
-	## STUB of the test agent: `ratings` is not written yet (slice 321, A5).
 	encode_item : About.Item -> Str
 	encode_item = |item| {
 		name = Json.to_str(item.name)
 		description = text_or_null(item.description)
 		tags = Json.to_str(item.tags)
 		license = text_or_null(item.license)
-		"{\"name\":${name},\"description\":${description},\"tags\":${tags},\"license\":${license}}"
+		ratings = Str.join_with(item.ratings.map(encode_rating), ",")
+		"{\"name\":${name},\"description\":${description},\"tags\":${tags},\"license\":${license},\"ratings\":[${ratings}]}"
 	}
+
+	## A5: `{"provider":"github","count":12}`.
+	encode_rating : About.Rating -> Str
+	encode_rating = |r| "{\"provider\":${Json.to_str(r.provider)},\"count\":${r.count.to_str()}}"
 
 	## The text of a member that can be `null`.
 	text_or_null : Try(Str, [None]) -> Str
@@ -59,7 +63,7 @@ About :: [].{
 		}
 	}
 
-	## STUB of the test agent: `ratings` is not read yet (slice 321, A6).
+	## A6: a missing `ratings` is `[]`.
 	item_of : About.ItemWire -> About.Item
-	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), ratings: [] }
+	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), ratings: w.?ratings ?? [] }
 }

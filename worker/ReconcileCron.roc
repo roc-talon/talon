@@ -46,6 +46,7 @@ import pf.Response
 import pf.Sql
 import pf.Time
 import lib.About
+import lib.Rating
 import lib.Identity
 import lib.Ingest
 import lib.Reads
@@ -231,7 +232,7 @@ ReconcileCron :: [].{
 				repo = Ingest.parse_repo(body).map_err(|_| at_first("the repository answer is not a repository"))?
 				seen = seen_of(now, interval, c, full_name, repo).map_err(at_first)?
 				repo_etag = Reconcile.repo_etag_of({ public: repo.public, row_name: c.name, full_name, etag: header(res, "etag") })
-				stmts = identity_stmts(seen).concat(about_stmts(body, seen.f, now))
+				stmts = identity_stmts(seen).concat(about_stmts(body, seen.f, now)).concat(rating_stmts(body, seen.f, now))
 				list!(now, interval, repository_id, c, full_name, first, { stmts, repo_etag: Set(repo_etag) })
 			}
 		}
@@ -249,6 +250,18 @@ ReconcileCron :: [].{
 			),
 		]
 	}
+
+	## Slice 321a, A4, R-MD7: the count of each provider in a public 200 answer, for the name `F` of the answer (R-TP18), beside `about_stmts`. An equal count makes no write (the `WHERE` of the upsert), so `time` is
+	## the time of the last change. No count (`Rating.count_of` gives `Err(None)`): no statement, the row stays (a fault of the member never fails the pass). A 304 calls nothing here. The count is bound.
+	rating_stmts : Str, I64, U64 -> List(Sql.Stmt)
+	rating_stmts = |body, f, now| [GitHub].keep_oks(
+		|provider| Rating.count_of(provider, body).map_ok(
+			|count| Sql.stmt(
+				"INSERT INTO repo_ratings (repo, provider, count, time) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (repo, provider) DO UPDATE SET count = excluded.count, time = excluded.time WHERE repo_ratings.count <> excluded.count",
+				(f, Rating.name(provider), count, now),
+			),
+		),
+	)
 
 	## The identity part of the batch of a row (the statements before the release changes) and the `repo_etag` of the pass.
 	Ident : { stmts : List(Sql.Stmt), repo_etag : [Keep, Set(Try(Str, [None]))] }

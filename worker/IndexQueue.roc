@@ -450,7 +450,7 @@ IndexQueue :: [].{
 		session.batch!(withdraw_stmts(id, now)).map_ok(|_| {}).map_err(fault)
 	}
 
-	## The 5 statements of `withdraw!`. The reconcile puts them in the batch of its row (R-PU24).
+	## The 6 statements of `withdraw!`. The reconcile puts them in the batch of its row (R-PU24).
 	## Slice 119c (Design Q376, R-PU24, R-PU33): a 4th statement sets `etag` and `repo_etag` to NULL on EVERY `repo_checks` row of the repository id (also a `moved` row), so the first public check reads a 200 list
 	## and can clear `repo-missing`. It is in the same batch, for the reconcile and for the job `privatized`. A repository with no row writes nothing.
 	withdraw_stmts : U64, U64 -> List(Sql.Stmt)
@@ -467,7 +467,9 @@ IndexQueue :: [].{
 		etags = Sql.stmt("UPDATE repo_checks SET etag = NULL, repo_etag = NULL WHERE repo IN (SELECT repo FROM repos WHERE repository_id = ?1)", [id])
 		# Slice 312a, G7: the text of a repository that is now private must go (R-RE28). The delete is by the repository id, so it also takes the rows of the other names.
 		about = Sql.stmt("DELETE FROM repo_about WHERE repo IN (SELECT repo FROM repos WHERE repository_id = ?1)", [id])
-		[event, state, releases, etags, about]
+		# Slice 321a, A4: the ratings go with the texts: all providers, all names of the repository id (R-RE28).
+		ratings = Sql.stmt("DELETE FROM repo_ratings WHERE repo IN (SELECT repo FROM repos WHERE repository_id = ?1)", [id])
+		[event, state, releases, etags, about, ratings]
 	}
 
 	## R-PU33, Q324: the rows that are not `moved` are checked now. The state and `withdrawn` stay.

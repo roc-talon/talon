@@ -1,3 +1,3 @@
-Slice 321, case s13-repo-ratings-migration (migration 0010 on a database that has data; W1 on node:sqlite and on local D1).
+Slice 321, case s13-repo-ratings-migration (migration 0010 on a database that has data; W1 on node:sqlite and on local D1). R-MD9 R-RE30
   A8: migration 0010 sets every repo_checks.repo_etag to NULL one time, and changes no other column of repo_checks and no row of repos or repo_about. It adds an empty repo_ratings.
   The case runs 0001 to 0009, writes the rows of setup.sql, then runs the file sql/0010_repo_ratings.sql (test.mjs).
