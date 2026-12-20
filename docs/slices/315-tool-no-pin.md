@@ -1,6 +1,6 @@
 # Slice 315: a tool whose app header has no `roc:` pin
 
-Status: the design (Design Q725), the tests and the answers of section 10 are approved by the user (2026-12-20). The code is written, waits for the review (section 12.7: `np28` is red until the test agent corrects the lines of bar). `tln` only: the registry does not change.
+Status: done. The design (Design Q725), the tests and the corrections of section 12 are approved by the user. `tln` only: it goes out with the next release of `tln`.
 
 ## 1. Scope
 
