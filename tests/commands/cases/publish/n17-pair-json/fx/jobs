@@ -1,0 +1,6 @@
+# R-FE2 R-FE3: each bundle is downloaded to <hash>.tar.zst and unpacked by roc unbundle; the header file is the one of fx/pkgs.
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst	0	-	-	dir:{cwd}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA;copy:{cwd}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA/main.roc={w}/fx/pkgs/app.roc
+G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.0123456789abcdef.tmp/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst	0	-	-	file:{out}
+unbundle AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst	0	-	-	dir:{cwd}/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU;copy:{cwd}/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU/main.roc={w}/fx/pkgs/plat.roc
+AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst	0	-	-	file:{out}

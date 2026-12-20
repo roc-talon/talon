@@ -1,0 +1,2 @@
+[tools]
+qux = { ref = "acme/qux@^1", url = "https://github.com/acme/qux/releases/download/1.1.0/FmC1Lxgigk5cTAemXQfaApV6KUAW4bziBt3v3JMaMVMu.tar.zst" }

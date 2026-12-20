@@ -1,0 +1,1 @@
+R-PUB2 R-PU14 R-OUT2 N17 (slice 314c2b): the app was published before (a run with only the app), the platform is new: 201 for the platform, 200 for the app. The line of the app says `is published already` and names the app `acme/joy/joy`. Red now: only the platform line.

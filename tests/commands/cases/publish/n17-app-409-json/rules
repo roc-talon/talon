@@ -1,0 +1,1 @@
+R-PUB2 R-OUT4 R-J5 R-EC20 N17 (slice 314c2b): n17-app-409 with --json. The failure of the app has `error.details.published`: the object of the platform (P11 of slice 279c, as publish/pc10b-second-fails-json). Red now: exit 0.

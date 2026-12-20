@@ -1,0 +1,1 @@
+R-PUB2 R-AP34 R-PU14 R-OUT2 N17 (slice 314c2b): the run again after a run that wrote the platform and failed on the app (n17-app-409, or a cut connection). The platform is the same label with the same hash: 200, the line `is published already`. The app is new: 201, the line `published`. Exit 0. So the run again is safe, with no flag. Red now: only the platform line.

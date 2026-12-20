@@ -1,0 +1,3 @@
+== publish --json
+{"schema":1,"command":"publish","ok":false,"data":null,"error":{"kind":"rejected","code":20,"message":"the label github.com/acme/joy/releases/download/{v}/joy- 0.35.0 has the hash 4gAvkRHDdEndqaanHcjMKebZJxta5pqHAohzhnFJiNUq in the index, not G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA: release a new version (/errors/label-conflict). The tag was released again. Release a new version.","details":{"status":409,"type":"/errors/label-conflict","published":[{"repository":"acme/joy","tag":"0.35.0","hash":"AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU","created":true,"facts":0}]}}}
+exit 20

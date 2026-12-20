@@ -1,0 +1,7 @@
+== audit --file p6/main.roc
+audit: 2 packages checked (registry)
+yanked  fmt 1.0.0  acme/fmt  "bad build"  tool: fmt
+1 finding, 0 warnings, 0 ignored.
+fix: fmt: tln update --tool fmt.
+note: not checked: acme/json 2.0.0: the registry has no release of it
+exit 21

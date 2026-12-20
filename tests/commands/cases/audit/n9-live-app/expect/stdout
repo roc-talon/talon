@@ -1,0 +1,7 @@
+== audit --file p6/main.roc
+audit: 3 packages checked (registry)
+0 findings, 0 warnings, 0 ignored.
+exit 0
+== audit --json --file p6/main.roc
+{"schema":1,"command":"audit","ok":true,"data":{"index":"registry","checked":3,"notes":[],"findings":[]},"error":null}
+exit 0

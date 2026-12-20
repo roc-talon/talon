@@ -1,0 +1,6 @@
+# R-AU1 R-AU3 R-PT8 R-AP17 N9 N10 (slice 314c2b, the contract run, tag worker): `tln audit` of a project whose tool is a bare app, against the real Worker of slice 314c1. The twin is the L2 case tests/commands/cases/audit/n9-live-app (fake route).
+# The registry has ONE release: the app of acme/qux 1.1.0 (kind 0, URL `<hash>.tar.zst`, log group `.../{v}/qux-`, the derived group). The project file `talon.toml` has the tool `qux` with that URL. The closure query names the hash only, so the Worker gives the row in `apps` of R-AP17 (N9), and never in `releases`.
+# `tln audit` reads `apps` for a tool: the app is found and counted (1 checked), it is live, so: no finding, no `not checked` note, exit 0. Today `tln` ignores `apps`: the note `not checked: acme/qux 1.1.0` and the count 0 (the case is red by value).
+# Why no yank here: the seed tool (worker/tests/tools/mk-l3w-seed.mjs) has no `yanked` member. The yanked app is shown by the L2 case audit/n9-yanked-app and by the W2 case closure/a314c1-closure-apps. No platform: the header has only the pin, so the audit downloads no bundle.
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st tln audit

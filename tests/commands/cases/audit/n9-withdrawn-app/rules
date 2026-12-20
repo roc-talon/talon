@@ -1,0 +1,1 @@
+R-AU1 R-AU2 R-AU3 R-AU13 N9 (slice 314c2b): a bare app that the registry withdrew with `asset-replaced` (N7, N8: the file of the label was replaced). The row is in `apps`. The finding `asset-replaced` fails (R-AU3), exit 21, and the fix text adds the request to the author (R-AU8). Red now: not checked, exit 0.

@@ -114,6 +114,22 @@ YankCheck :: [].{
 		}
 	}
 
+	## Slice 314c2b (N18, Design Q724): the row that `tln yank` acts on, and the name for its result line. `tool` is the flag `--tool`. `status`, `body`, `source`: as `release`. The R-AP1 answer has `releases` and `apps` (N9). `tag` is compared byte for byte (Q629-7).
+	##
+	## | # | `tool` | Rows with the tag | Result |
+	## | --- | --- | --- | --- |
+	## | 1 | false | one in `releases` (with or with no row in `apps`) | `Ok({ row, name: "<owner>/<repo>" })`: the package, as `release` |
+	## | 2 | false | none in `releases`, one in `apps` | `Ok({ row, name })`: the app. `name` is `AppName.row_name(row)` (N12), for example `acme/joy/joy` |
+	## | 3 | false | none in both, or 404 | the `Usage` text of `release` (no indexed release for the tag) |
+	## | 4 | true | one in `apps` (with or with no row in `releases`) | the app, as row 2 |
+	## | 5 | true | none in `apps`, one in `releases` | kind `Usage` (exit 2): `<owner>/<repo> has no app for the tag <tag>: the release has only a package. Run tln yank <tag> with no --tool to yank the package.` (P3, a proposal) |
+	## | 6 | true | none in both, or 404 | as row 3 |
+	## | 7 | any | 2 or more rows in the list that the flag chooses | kind `Internal`: `the registry gave 2 releases for the tag <tag> (log indexes <a>, <b>)` (as `release`) |
+	## | 8 | any | a body that does not decode, or another status | as `release` |
+	## A row of `releases` with a real file prefix is never read as an app here (`--tool` reads `apps` only). An older registry has no `apps`: the list is empty (row 5 or 6).
+	target : { origin : Str, owner : Str, repo : Str, tag : Str, tool : Bool, status : U16, body : Str, source ?: Str } -> Try({ row : Release.Row, name : Str }, Fail)
+	target = |_input| crash "todo"
+
 	## R-YK1, R-AP45, R-AP23: the request of the yank. `undo` false: `PUT <origin>/v1/releases/<log_index>/yank`, headers `Registry.headers({ version, body: Json })` then `Authorization: Bearer <token>`, body `records.Yank.encode_request` (`{"reason":"<text>"}`, or `{}` for no reason).
 	## `undo` true: `DELETE` of the same URL, headers `Registry.headers({ version, body: None })` then `Authorization: Bearer <token>`, body `""` (the `reason` is not used). `timeout_s` 20 (R-DA9).
 	request : { origin : Str, version : Str, token : Str, log_index : U64, undo : Bool, reason : Try(Str, [None]) } -> Publish.Request

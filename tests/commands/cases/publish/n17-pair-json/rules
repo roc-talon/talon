@@ -1,0 +1,1 @@
+R-PUB2 R-OUT2 R-OUT4 R-J4 N17 (slice 314c2b): n17-pair with --json. `data.publish` is a list of 2 objects, in the order of the writes (platform, app). The `repository` of the second is the name of the app, `acme/joy/joy`. Red now: one object, not a list.

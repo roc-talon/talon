@@ -1,0 +1,7 @@
+== yank --tool 0.35.0
+exit 2
+== yank --tool 0.36.0
+exit 2
+== yank 0.35.0
+yanked acme/joy 0.35.0 (tag 0.35.0)
+exit 0

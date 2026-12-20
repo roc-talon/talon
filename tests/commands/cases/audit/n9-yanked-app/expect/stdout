@@ -1,0 +1,9 @@
+== audit --file p6/main.roc
+audit: 3 packages checked (registry)
+yanked  fmt 1.0.0  acme/fmt/fmt  "bad build"  tool: fmt
+1 finding, 0 warnings, 0 ignored.
+fix: fmt: tln update --tool fmt.
+exit 21
+== audit --json --file p6/main.roc
+{"schema":1,"command":"audit","ok":false,"data":null,"error":{"kind":"findings","code":21,"message":"findings that fail: acme/fmt/fmt@1.0.0:yanked. To accept one, add it to [audit] ignore in talon.toml","details":{"index":"registry","checked":3,"notes":[],"findings":[{"name":"acme/fmt/fmt","group":"github.com/acme/fmt/releases/download/{v}/fmt-","version":"1.0.0","hash":"9ZhQXvAQ3cvrFKyEzGsNcQw24d2x2rPitgwfEBQqA9ws","alias":null,"via":[],"tool":"fmt","members":[],"reason":"yanked","fails":true,"ignored":false,"since":null,"yank":{"reason":"bad build"},"new_hash":null,"successor":null,"fix":"tln update --tool fmt"}]}}}
+exit 21
