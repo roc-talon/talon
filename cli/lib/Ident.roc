@@ -117,12 +117,37 @@ Ident := {
 	## Equal without ASCII letter case in the owner and the repository, and equal as text in all the rest: the host, the part `releases/download`, the tag text around `{v}` (`v{v}`, `{v}`), the file prefix. For a form that is no `github.com/<owner>/<repo>/...` form: equal text.
 	## Never true for another repository (`json`, `jsonx`), another owner, another host, another tag form, another file prefix, or a letter that is not ASCII (`Ä` and `ä` are two letters).
 	same_form : Str, Str -> Bool
-	same_form = |_a, _b| crash "todo"
+	same_form = |a, b| {
+		if a == b {
+			Bool.True
+		} else {
+			pa = a.split_on("/")
+			pb = b.split_on("/")
+			# Only the owner and the repository (parts 1 and 2) of a `github.com` form are compared with no ASCII letter case. The rest is exact text.
+			match (pa, pb) {
+				(["github.com", oa, ra, .. as rest_a], ["github.com", ob, rb, .. as rest_b]) =>
+					!oa.is_empty() and !ra.is_empty() and oa.caseless_ascii_equals(ob) and ra.caseless_ascii_equals(rb) and rest_a == rest_b
+				_ => Bool.False
+			}
+		}
+	}
 
 	## Slice 317 (docs/slices/317-header-spelling.md, rule HS5; a PROPOSAL): are the release URLs `a` and `b` the same release? True when the texts are equal, or when both are release URLs (`of_url`) with the same hash, the same version, the same series and the same group by `same_form`.
 	## A header value `acme/json` and the row `Acme/Json` of the registry are the same release: `update` does not move such a value, and writes nothing for it (a letter case alone is no change). Another hash, version, repository, owner, host, tag form or file prefix: false. A text that is no release URL: true only for equal texts.
 	same_release : Str, Str -> Bool
-	same_release = |_a, _b| crash "todo"
+	same_release = |a, b| {
+		if a == b {
+			Bool.True
+		} else if !a.caseless_ascii_equals(b) {
+			# The cheap test first: the version search calls this for each candidate.
+			Bool.False
+		} else {
+			match (Ident.of_url(a), Ident.of_url(b)) {
+				(Ok(x), Ok(y)) => x.hash == y.hash and x.version == y.version and x.group.series == y.group.series and Ident.same_form(x.group.form, y.group.form)
+				_ => Bool.False
+			}
+		}
+	}
 
 	## Slice 281a (R-DI5, R-PU6, Q662, Q281-11 (b)): the kind of a release tag. A `tln` copy of the Worker `Ingest.tag_kind` (slice 274), with the same case table.
 	## `<prefix>X.Y.Z` with nothing after the run is `Final`. `<prefix>X.Y.Z-<pre>` with a semver pre-release `<pre>` is `PreRelease(pre)`. Any other text after the run

@@ -90,7 +90,7 @@ Index :: [].{
 
 	## The candidates of one group (R-DI6): those whose `ident.group` equals `group`. The order stays.
 	in_group : { list : List(Candidate), group : { form : Str, series : Str } } -> List(Candidate)
-	in_group = |facts| facts.list.keep_if(|c| c.ident.group == facts.group)
+	in_group = |facts| facts.list.keep_if(|c| c.ident.group.series == facts.group.series and Ident.same_form(c.ident.group.form, facts.group.form))
 
 	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the newest candidate by `published_at` (a tie: `newest_admitted`) that `range` admits
 	## (slice 281a, Q281-6 (a): a newer pre-release never gives the form), and all candidates in that URL form, of every series, in the order of `list`. `note` is a note when the repository has candidates in

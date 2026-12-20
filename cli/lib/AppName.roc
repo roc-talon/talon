@@ -57,7 +57,18 @@ AppName :: [].{
 
 	## N15: are the names `a` and `b` the same tool? Equal names are. `owner/repo` and `owner/repo/<shown>` (the derived name of that repository, `of_repo`) are. Any other pair is not.
 	same_tool : Str, Str -> Bool
-	same_tool = |a, b| a == b or AppName.of_repo(a) == Ok(b) or AppName.of_repo(b) == Ok(a)
+	same_tool = |a, b| {
+		# A repository with no derived name is no tool of another name: never compare a missing name.
+		derived_is = |repo, other| AppName.of_repo(repo).map_ok(|shown| AppName.same_name(shown, other)) ?? Bool.False
+		AppName.same_name(a, b) or derived_is(a, b) or derived_is(b, a)
+	}
+
+	## Slice 317 (HS4): are the full names `a` and `b` the same name? Equal text, or equal with no ASCII letter case in the owner and the repository (parts 1 and 2) and equal text in the rest (`acme/foo/Prefix` is not `acme/foo/prefix`). A text with less than 2 parts: equal text only.
+	same_name : Str, Str -> Bool
+	same_name = |a, b| a == b or match (a.split_on("/"), b.split_on("/")) {
+		([oa, ra, .. as rest_a], [ob, rb, .. as rest_b]) => !oa.is_empty() and !ra.is_empty() and oa.caseless_ascii_equals(ob) and ra.caseless_ascii_equals(rb) and rest_a == rest_b
+		_ => Bool.False
+	}
 
 	## Design Q727 (2) (R-T24): the name that `tln tool update` reads for an installed tool of a release. `url` is the release URL of `tools.json`. A tool `owner/repo` whose file has no prefix gives the derived name. Any other tool (a full name, a file with a prefix, a repository with no derived name) keeps its name.
 	update_name : { name : Str, url : Str } -> Str

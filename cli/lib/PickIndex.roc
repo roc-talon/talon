@@ -123,7 +123,7 @@ PickIndex :: [].{
 				cands = match v.name {
 					Ok(name) => {
 						c = candidates_of(name)
-						group = if (s.any_series) c.list.keep_if(|x| x.ident.group.form == v.group.form) else Index.in_group({ list: c.list, group: v.group })
+						group = if (s.any_series) c.list.keep_if(|x| Ident.same_form(x.ident.group.form, v.group.form)) else Index.in_group({ list: c.list, group: v.group })
 						{ list: group, missing: c.missing or c.missing_forms.contains(v.group.form) }
 					}
 					Err(NoName) => { list: [], missing: Bool.True }

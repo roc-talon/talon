@@ -532,7 +532,7 @@ ResolveBase :: [].{
 		name_of = |url| Ident.of_url(url).map_ok(|ident| ident.name ?? name) ?? name
 		to = name_of(c.url)
 		s.variable.uses
-			.keep_if(|u| u.url != c.url)
+			.keep_if(|u| !Ident.same_release(u.url, c.url))
 			.map(
 				|u| {
 					from = name_of(u.url)
@@ -558,7 +558,7 @@ ResolveBase :: [].{
 	## Slice 038 (R-UP3): the chosen release is in another series than the variable has now (another group: a replace under the same alias).
 	new_series : Vars.Scoped, Pick.Chosen -> Bool
 	new_series = |s, c| match Ident.of_url(c.url) {
-		Ok(ident) => ident.group != s.variable.group
+		Ok(ident) => ident.group.series != s.variable.group.series or !Ident.same_form(ident.group.form, s.variable.group.form)
 		Err(_) => Bool.False
 	}
 

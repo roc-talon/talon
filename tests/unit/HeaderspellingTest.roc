@@ -348,3 +348,11 @@ expect {
 	[check([e("a", "acme/foo/prefix@^1", "Acme/foo", 2)]), check([e("a", "Acme/foo/prefix", "acme/foo", 2)]), check([e("a", "acme/foo/prefix", "acme/foo2", 2)]), check([e("a", "acme/foo/prefix", "acme2/foo", 2)])]
 		== ["ok", "ok", "14", "14"]
 }
+
+# HS6 (review of the code, 2026-12-20): a name that is missing is no tool. `AppName.of_repo` gives nothing for a name of 3 parts and for an empty text, and 2 missing names are not the same tool. Else a URL with no name passes `install --frozen` for each `ref`.
+expect {
+	no = [("", "acme/foo/prefix"), ("", "acme/foo"), ("", "foo"), ("acme/foo/prefix", "")]
+	bad = no.keep_if(|(a, b)| AppName.same_tool(a, b) or AppName.same_tool(b, a))
+	dbg bad
+	bad == []
+}

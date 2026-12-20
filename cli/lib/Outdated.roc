@@ -68,11 +68,11 @@ Outdated :: [].{
 			ctx = { now: x.now, min_age: x.min_age, exclude: x.exclude, snapshot: x.snapshot, facts: [] }
 			slot = |ranges, candidates| { id: "", is_platform: Bool.False, ranges, current: Ok(x.current), hold: Free, named: Err(None), candidates, files: [] }
 			wanted = Pick.newest_in(slot(x.ranges, Index.in_group({ list: x.list, group: current.group })), ctx)
-			latest = Pick.newest(slot([], x.list.keep_if(|c| c.ident.group.form == current.group.form)), ctx)
+			latest = Pick.newest(slot([], x.list.keep_if(|c| Ident.same_form(c.ident.group.form, current.group.form))), ctx)
 			{
 				wanted: wanted.map_ok(|c| c.ident.version) ?? current.version,
 				latest: latest.map_ok(|c| c.ident.version) ?? current.version,
-				new_series: latest.map_ok(|c| c.ident.group != current.group) ?? Bool.False,
+				new_series: latest.map_ok(|c| c.ident.group.series != current.group.series or !Ident.same_form(c.ident.group.form, current.group.form)) ?? Bool.False,
 			}
 		}
 	}

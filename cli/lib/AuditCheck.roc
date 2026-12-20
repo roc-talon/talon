@@ -151,7 +151,7 @@ AuditCheck :: [].{
 	state_of : { answer : Wire.Answer, entry : AuditTypes.Entry } -> Try({ row : WireRelease.Row, repo : Try(Wire.Repo, [None]) }, [NotIndexed])
 	state_of = |facts| {
 		e = facts.entry
-		match facts.answer.releases.find_first(|r| r.hash == e.hash and r.group == e.group and r.version == e.version) {
+		match facts.answer.releases.find_first(|r| r.hash == e.hash and Ident.same_form(r.group, e.group) and r.version == e.version) {
 			Err(_) => Err(NotIndexed)
 			Ok(row) => {
 				repo = match row.repo {

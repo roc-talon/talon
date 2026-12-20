@@ -81,7 +81,7 @@ ClosureIndex :: [].{
 				} else {
 					match Ident.of_url(row.url) {
 						Err(Foreign) => Bool.False
-						Ok(ident) => labels.any(|k| k.group.form == ident.group.form and k.version == ident.version and k.hash == ident.hash)
+						Ok(ident) => labels.any(|k| k.hash == ident.hash and k.version == ident.version and Ident.same_form(k.group.form, ident.group.form))
 					}
 				}
 			},
@@ -116,7 +116,7 @@ ClosureIndex :: [].{
 	drop_labels : { list : List(Index.Candidate), known : List(Str) } -> List(Index.Candidate)
 	drop_labels = |facts| {
 		labels = facts.known.keep_oks(Ident.of_url)
-		facts.list.drop_if(|c| labels.any(|k| k.group.form == c.ident.group.form and k.version == c.ident.version and k.hash != c.ident.hash))
+		facts.list.drop_if(|c| labels.any(|k| k.version == c.ident.version and k.hash != c.ident.hash and Ident.same_form(k.group.form, c.ident.group.form)))
 	}
 
 	## R-AL8 source 2, R-AP17 `artifacts`, R-AP49: the header facts of the release URL `id` from the artifact record with the hash of the URL. An id that is no release URL (a path file) or whose hash has no record: `Err(NotInAnswer)`.

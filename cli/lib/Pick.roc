@@ -223,7 +223,7 @@ Pick :: [].{
 			Err(None) => ""
 		}
 		days = |seconds| (seconds // 86400).to_str()
-		change = if (input.slot.current == Ok(input.url)) Keep else Move(old)
+		change = if (is_current(input.slot, input.url)) Keep else Move(old)
 		named = input.slot.named == Ok(input.version) and change != Keep
 		note =
 			if named {
@@ -342,10 +342,17 @@ search_order = |facts, domains| {
 	front.concat(back).map(|r| { slot: r.slot, files: r.files, is_platform: r.is_platform, cands: r.cands })
 }
 
+# Slice 317 (HS5): the header value of the slot is the release `url`, with the letter case of the owner and the repository ignored (`Ident.same_release`).
+is_current : Pick.Slot, Str -> Bool
+is_current = |slot, url| match slot.current {
+	Ok(current) => Ident.same_release(current, url)
+	Err(None) => Bool.False
+}
+
 # R-C7, R-C9, R-C15: hidden by the age (a pattern of `exclude` lifts it) or by the snapshot. The header value and the version that the user named are never hidden.
 is_hidden : Pick.Slot, Step, Cand -> Bool
 is_hidden = |slot, facts, c| {
-	exempt = slot.current == Ok(c.url) or slot.named == Ok(c.ident.version)
+	exempt = is_current(slot, c.url) or slot.named == Ok(c.ident.version)
 	!exempt and (Age.hides({ now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: c.ident.name }) or after_snapshot(facts, c))
 }
 
@@ -447,7 +454,7 @@ closure_of = |ctx, picked| Pick.closure_verdict({ members: ctx.members, nodes: c
 # R-SP16: the row of a movable slot whose value moved, with the first conflict that its old value has in the final tuple.
 moved_row : Pick.Slot, Pick.Chosen, List((Pick.Slot, Pick.Chosen)), Dict(Str, Release) -> Try({ id : Str, from : Str, to : Str, why : Str }, [Stays])
 moved_row = |slot, c, rows, known| match slot.current {
-	Ok(current) if slot.hold == Movable and current != c.url => match Ident.of_url(current) {
+	Ok(current) if slot.hold == Movable and !Ident.same_release(current, c.url) => match Ident.of_url(current) {
 		Ok(old) => Ok({ id: slot.id, from: old.version, to: c.version, why: why_of(slot, old.version, c, rows, known) })
 		Err(_) => Err(Stays)
 	}

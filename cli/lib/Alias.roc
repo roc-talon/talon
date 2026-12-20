@@ -134,7 +134,7 @@ in_header = |url, header| match Ident.of_url(url) {
 
 same_group : Str, { form : Str, series : Str } -> Bool
 same_group = |url, group| match Ident.of_url(url) {
-	Ok(other) => other.group == group
+	Ok(other) => other.group.series == group.series and Ident.same_form(other.group.form, group.form)
 	Err(Foreign) => Bool.False
 }
 

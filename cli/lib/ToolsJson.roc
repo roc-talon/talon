@@ -122,7 +122,7 @@ ToolsJson :: [].{
 
 	## The installed tool of the app `name`: the tool with that full name, else the tool that is the same app (`AppName.same_tool`: `owner/repo` and its derived name, slice 314c2a, N15).
 	of_app : { entries : List(Entry), name : Str } -> Try(Entry, [None])
-	of_app = |facts| match facts.entries.find_first(|e| e.name == facts.name) {
+	of_app = |facts| match facts.entries.find_first(|e| AppName.same_name(e.name, facts.name)) {
 		Ok(e) => Ok(e)
 		Err(_) => facts.entries.find_first(|e| AppName.same_tool(e.name, facts.name)).map_err(|_| None)
 	}
