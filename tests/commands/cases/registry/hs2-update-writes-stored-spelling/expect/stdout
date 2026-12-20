@@ -1,0 +1,6 @@
+== update json --file u2/main.roc --no-check
+check: skipped
+$PROJECT/u2/main.roc
+  ~ json: acme/json 2.1.0 -> 2.1.1
+resolved at log:50, 0 probes
+exit 0

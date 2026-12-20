@@ -1,0 +1,23 @@
+== update --file u3/main.roc --no-check --dry-run
+nothing to change
+dry run: nothing was written
+exit 0
+== outdated --file u3/main.roc
+$PROJECT/u3/main.roc
+  all packages are up to date
+exit 0
+== audit --file u4/main.roc
+audit: 1 packages checked (registry)
+0 findings, 0 warnings, 0 ignored.
+note: not checked: acme/json 9.1.0: the registry has no release of it
+exit 0
+== audit --file u5/main.roc
+audit: 1 packages checked (registry)
+0 findings, 0 warnings, 0 ignored.
+note: not checked: acme/json 9.0.0: the registry has no release of it
+exit 0
+== audit --file u6/main.roc
+audit: 1 packages checked (registry)
+0 findings, 0 warnings, 0 ignored.
+note: not checked: acme/json 9.2.0: the registry has no release of it
+exit 0

@@ -1,0 +1,28 @@
+== update --file u2/main.roc --no-check --dry-run
+note: platform changes: acme/pfx 0.1.0 -> acme/pfx 0.1.1
+check: skipped
+$PROJECT/u2/main.roc
+  ~ json: acme/json 2.1.0 -> 2.1.1
+  ~ parser: acme/parser 1.0.0 -> 1.1.0
+  ~ pf: acme/pfx 0.1.0 -> 0.1.1
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== update json --file u2/main.roc --no-check --dry-run
+check: skipped
+$PROJECT/u2/main.roc
+  ~ json: acme/json 2.1.0 -> 2.1.1
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== outdated --file u2/main.roc
+$PROJECT/u2/main.roc
+  package  current  wanted  latest  compiler range
+  json     2.1.0    2.1.1   2.1.1   -
+  parser   1.0.0    1.1.0   1.1.0   -
+  pf       0.1.0    0.1.1   0.1.1   -
+exit 0
+== install --no-check --dry-run --file u2/main.roc
+nothing to change
+dry run: nothing was written
+exit 0

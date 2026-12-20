@@ -1,0 +1,2 @@
+update --file u3/main.roc --no-check
+outdated --file u3/main.roc

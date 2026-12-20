@@ -1,0 +1,6 @@
+== audit --file u2/main.roc
+audit: 3 packages checked (registry)
+yanked  json 2.1.0  acme/json  "parse bug"  header: json
+1 finding, 0 warnings, 0 ignored.
+fix: json: tln update json.
+exit 21

@@ -1,0 +1,7 @@
+== update --file u3/main.roc --no-check
+nothing to change
+exit 0
+== outdated --file u3/main.roc
+$PROJECT/u3/main.roc
+  all packages are up to date
+exit 0

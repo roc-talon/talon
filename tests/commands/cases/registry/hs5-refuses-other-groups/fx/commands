@@ -1,0 +1,5 @@
+update --file u3/main.roc --no-check --dry-run
+outdated --file u3/main.roc
+audit --file u4/main.roc
+audit --file u5/main.roc
+audit --file u6/main.roc
