@@ -1,6 +1,6 @@
 # Slice 320: the registry Worker reads `package.toml` from the release archive
 
-Status: tests (red), waiting for the review. Design Q721, Registry 7.4 (R-MD1 to R-MD3, R-MD5, R-MD7), R-PU38 (rows 1, 5, 7), R-AP2. Slice 312 did the GitHub source (`docs/slices/312-github-about.md`). The website part is a later slice (320b).
+Status: tests approved (2026-12-20), code next. Design Q728. Design Q721, Registry 7.4 (R-MD1 to R-MD3, R-MD5, R-MD7), R-PU38 (rows 1, 5, 7), R-AP2. Slice 312 did the GitHub source (`docs/slices/312-github-about.md`). The website part is a later slice (320b).
 
 Problem: a repository with 2 or more packages has one GitHub text. All 4 packages of `Karakatiza666/roc-reify-squealbee` show one description. Each package has its own `package.toml` in its release archive (R-MD2, R-MD3). The first real files are in `roc-reify-sql-builder` (`src/package.toml`, `adapters/*/package.toml`). They are the test data.
 
@@ -114,7 +114,9 @@ Members are in alphabetical order as the other bodies. The member is left out wh
 | Row record | 4 or 5 fields. No new large record (the limit of 10 fields) |
 | Build | `roc-toml` and `roc-parser` come in the wasm. Size and the optimized build time: not measured (section 6) |
 
-## 8. Questions (stop until answered)
+## 8. Questions (answered)
+
+Answered by the user, 2026-12-20: each proposal of this table is accepted, and so are the tests (Design Q728).
 
 The test agent left out the part of a test that each question names. An input of a question has no test.
 
