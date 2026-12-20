@@ -1,10 +1,14 @@
+import records.Code
 import records.Release as WireRelease
+import ClosureIndex
 import Fail
 import Ident
+import Index
+import Text
 
-## Slice 314b (docs/slices/314b-tool-kind.md, Design Q723, rules K8 to K16; CLI R-T10, R-X1, R-PT4): which app `tln tool install owner/repo`, `tln x owner/repo` and `tln add --tool owner/repo` take, from the kind of each release of the R-AP1 answer.
+## Slice 314b (docs/slices/314b-tool-kind.md, Design Q723, rules K7 to K20; CLI R-T10, R-X1): which app `tln tool install owner/repo` and `tln x owner/repo` take, from the kind of each release of the R-AP1 answer.
 ## One pure decision over the rows (TESTING.md 2.2 part A). The kind of a row is a hint to select with: the flow still reads the header of the bundle (R-T10), so a wrong kind never makes a package run as a tool.
-## STUB: each function says `crash "todo"` until the code agent writes it (TW18). The tests are `tests/unit/ToolkindTest.roc` (L0) and the L2 cases `registry/k*` and `tool/k*`.
+## `tln add --tool`, the `[tools]` step, `tln tool update` and `direct` read the GitHub list, which has no kind: they do not use this module. The tests are `tests/unit/ToolkindTest.roc` (L0) and the L2 cases `registry/k*` and `tool/k*`.
 ToolKind :: [].{
 
 	## What the flow does with the rows of the repository. `name` is the operand name (`owner/repo`, or `owner/repo/<shown>`).
@@ -32,13 +36,48 @@ ToolKind :: [].{
 	##
 	## The choice is by name and not by version (Q-K5): a version selector does not change it, and the pick reports a version that the chosen name does not have.
 	choose : { name : Str, rows : List(WireRelease.Row) } -> ToolKind.Choice
-	choose = |_facts| crash "todo"
+	choose = |facts| match facts.name.split_on("/") {
+		[_, _] => {
+			read = facts.rows.keep_oks(|row| read_row(facts.name, row))
+			live = read.keep_if(|r| r.live)
+			apps = live.keep_if(|r| r.kind == Ok(App))
+			if read.is_empty() {
+				Today
+			} else if apps.any(|r| r.prefix.is_empty()) {
+				Bare
+			} else if live.any(|r| r.kind.is_err()) {
+				Today
+			} else {
+				match Text.sorted_unique(apps.map(|r| "${facts.name}/${Ident.shown(r.prefix)}")) {
+					[] => NoApp
+					[full] => Prefixed(full)
+					names => Several(names)
+				}
+			}
+		}
+		_ => Today
+	}
+
+	## The candidates after the choice. `list` are the candidates of today (`ClosureIndex.candidates` of the rows that are not yanked). `Bare`: those with no file prefix (K8). `Prefixed(full)`: those of the name `full`, as for a typed `full` (K9). Any other choice: `list` as it is.
+	candidates : { choice : ToolKind.Choice, list : List(Index.Candidate), rows : List(WireRelease.Row) } -> List(Index.Candidate)
+	candidates = |facts| match facts.choice {
+		Bare => facts.list.keep_if(|c| c.ident.prefix.is_empty())
+		Prefixed(full) => ClosureIndex.candidates({ releases: facts.rows.keep_if(|r| !r.yanked), artifacts: [], name: full })
+		Today | Several(_) | NoApp => facts.list
+	}
 
 	## K9 (proposal P2, TW24): the line on stderr before the flow goes on with `full`. `<typed>: the app is <full>`, for example `niclas-ahden/joy: the app is niclas-ahden/joy/joy`.
 	line : { typed : Str, full : Str } -> Str
-	line = |_facts| crash "todo"
+	line = |facts| "${facts.typed}: the app is ${facts.full}"
 
 	## K10 (proposal P3, TW24): the failure for `Several`, kind `Usage` (exit code 2). `<typed> has apps with <n> names: <name>, <name>. Name one of them.` (the text of `Index.only_prefixed` has the same shape).
 	several_failure : { typed : Str, names : List(Str) } -> Fail
-	several_failure = |_facts| crash "todo"
+	several_failure = |facts| Fail.new(Usage, "${facts.typed} has apps with ${facts.names.len().to_str()} names: ${Str.join_with(facts.names, ", ")}. Name one of them.")
+}
+
+# One row as `choose` reads it. The row is of the repository `name` and has a release URL when `ClosureIndex.candidates` takes it (R-AP49, R-DI5). `withdrawn` is read apart, because a withdrawn row is a row that was there (`NoApp` and not `Today`).
+read_row : Str, WireRelease.Row -> Try({ live : Bool, prefix : Str, kind : Try(Code.Kind, [None]) }, [NotRead])
+read_row = |name, row| match ClosureIndex.candidates({ releases: [{ ..row, withdrawn: Err(None) }], artifacts: [], name }) {
+	[c] => Ok({ live: !row.yanked and row.withdrawn.is_err(), prefix: c.ident.prefix, kind: row.kind })
+	_ => Err(NotRead)
 }

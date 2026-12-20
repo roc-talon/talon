@@ -50,11 +50,7 @@ Artifact :: [].{
 	to_wire : Artifact.Row -> Artifact.Wire
 	to_wire = |r| {
 		hash: r.hash,
-		kind: match r.kind {
-			App => "app"
-			Package => "package"
-			Platform => "platform"
-		},
+		kind: Code.kind_to_str(r.kind),
 		exposed: r.exposed,
 		platform_hash: Nullable.write(r.platform_hash),
 		roc_pin: Nullable.write(r.roc_pin),
@@ -65,12 +61,7 @@ Artifact :: [].{
 
 	from_wire : Artifact.Wire -> Try(Artifact.Row, [BadJson(Str)])
 	from_wire = |w| {
-		kind = match w.kind {
-			"app" => Ok(App)
-			"package" => Ok(Package)
-			"platform" => Ok(Platform)
-			other => Err(BadJson("unknown kind ${other}"))
-		}?
+		kind = Code.kind_from_str(w.kind).map_err(|_| BadJson("unknown kind ${w.kind}"))?
 		Ok({
 			hash: w.hash,
 			kind,

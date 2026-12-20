@@ -237,9 +237,9 @@ ReadRoutes :: [].{
 
 	db = D1.binding("DB")
 
-	## The rows of the releases of a CTE `page`, in `log_index` order.
+	## The rows of the releases of a CTE `page`, in `log_index` order. `kind` (slice 314b, R-AP1) is read by the primary key of `artifacts`: one row for each release.
 	releases_sql : Str -> Str
-	releases_sql = |page| "${page} SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias FROM page r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo ORDER BY r.log_index"
+	releases_sql = |page| "${page} SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias, a.kind AS kind FROM page r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo LEFT JOIN artifacts a ON a.artifact = r.artifact ORDER BY r.log_index"
 
 	## The reasons of the last yank of the yanked releases of a CTE `page` (slice 246, `Reads.ReasonRow`).
 	reasons_sql : Str -> Str

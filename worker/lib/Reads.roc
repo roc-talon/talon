@@ -251,6 +251,13 @@ Reads :: [].{
 		Code.via_name(code).map_err(|_| BadRow("provenance: the via code ${item} is not known"))
 	}
 
+	## Slice 314b, R-AP1, R-AP49, R-IK7: the kind of the artifact of a release from the column `kind` (`artifacts.kind`). No value (NULL, or a statement with no such column, as the closure and the ingest) is `Err(None)`: not known.
+	kind_of : Try(U8, [Missing]) -> Try(Try(Code.Kind, [None]), [BadRow(Str)])
+	kind_of = |column| match column {
+		Err(Missing) => Ok(Err(None))
+		Ok(code) => Code.kind_from_code(code).map_ok(|kind| Ok(kind)).map_err(|_| BadRow("release: ${U8.to_str(code)} is not a kind code"))
+	}
+
 	## The wire record of R-AP49. `provenance`: `provenance_of(row.vias)` (slice 122; a stub gives `[]` until the code agent writes it). `hash`: `Base58.encode_hash` of the 32 bytes; another length is `BadRow`. `group`: `form`. `version` and `series`: `Version.read`, then
 	## `Semver.to_str` and `Version.series_of`. `yank_reason`: always `Err(None)` here (slice 246: the reason is not a column of the row, `with_reasons` sets it). The nullable columns are `Err(None)` when missing.
 	## A hash with other than 32 bytes, or a version column that `Version.read` refuses, is `Err(BadRow)` with a text (the handler gives 500 `internal`, R-AP48).
@@ -273,8 +280,7 @@ Reads :: [].{
 			yank_reason: Err(None),
 			withdrawn: row.withdrawn.map_err(|_| None),
 			provenance: provenance_of(row.vias)?,
-			# STUB (slice 314b, rule K6): the kind code of the column `kind` is not read yet.
-			kind: Err(None),
+			kind: kind_of(row.kind)?,
 		})
 	}
 

@@ -38,6 +38,7 @@ import ToolBuild
 import ToolCompiler
 import ToolCompilerFlow
 import ToolInstall
+import ToolKind
 import ToolsJson
 import XTake
 
@@ -50,8 +51,9 @@ import XTake
 ## | 2 | `env_all!`, `Roots.from_env`, `Net.from_env`, `Clock.now!` (one `clock!` call), `platform!`, `Setup.bin_dir`, `BuildSkip.target` (no target for the machine: kind `Environment`). | R-LY2, R-LY8, R-T8 |
 ## | 3 | One `read_files!` of `tools.json` (a missing file is no tool), `ToolsJson.read`. Then `RocInstall.read_config!` (one `read_files!` of `config.toml`: `min-release-age`, R-C7). | R-T4, R-T9 |
 ## | 4 | `Lookup.find` with the scope `Tool` and `ToolsJson.entities`: the full name (an installed tool with that name or short name, else the name as typed). A failure prints its block, then the failure. | R-SC3, R-AD7 |
-## | 5 | `ToolInstall.key`, `ToolsJson.clash`: `Taken` and `Elsewhere` stop before any request (exit 2). | R-T28, R-NM11 |
+## | 5 | `ToolInstall.key`, `ToolsJson.clash`: `Taken` and `Elsewhere` stop before any request (exit 2). With a registry and a name `owner/repo` the stop is after step 6b, because the choice can change the name and the key. | R-T28, R-NM11 |
 ## | 6 | The release list: `Github.releases!`, `Index.candidates`. `--offline` with no cached page: `Github.no_page_failure`. No candidate: `ToolInstall.no_candidate`, with one `http_get!` of `GET <api>/repos/<owner>/<repo>` (no request with `--offline`) for the default branch. | R-DI2, R-DI12, R-T10 |
+## | 6b | With a registry (slice 314b, Design Q723): `app_for!`, the choice of `ToolKind.choose` from the kinds of the rows. `Prefixed(full)`: one line on stderr, then steps 4 and 5 for the name `full` (no `Fx` call). `Several`: exit 2. `NoApp`: step 7 (only an installed tool ends well), then `ToolInstall.no_candidate` with no download. | R-T10 |
 ## | 7 | `ToolInstall.pick`, `ToolInstall.reuse`: `Keep` ends the command (no build, R-T26). `young`: `ToolInstall.age_note` on stderr. | R-T9, R-T26 |
 ## | 7b | `entry_verdict!` (review of Q8, fail fast): `list_dirs!` of the bin dir, `SetupIo.have_of!`, `sha256_file!` of the data bin file, `ToolInstall.verdict`. `Foreign`: `ToolInstall.foreign_failure` (exit 2) before the download and the build. The same check runs again under the lock (step 12). | R-ST6, R-ST11 |
 ## | 8 | For each candidate in order: `Fetch.packages!` of its URL, one `read_files!` of `<pkgs>/<hash>/main.roc`, `Release.read`. A bundle that is not an app is dropped (R-T10). None left: `ToolInstall.no_candidate` with the newest tag. `Locked.read` gives the pin. | R-T10, R-T1, R-FE2 |
@@ -129,7 +131,32 @@ ToolFlow :: [].{
 	notes_for! = |fx, args, facts, picked, newest| notes!(fx, args, facts, picked, newest)
 
 	first_app_for! : Fx, Args, ToolBuild.Facts, List(Index.Candidate) => Try(ToolBuild.Bundle, Fail)
-	first_app_for! = |fx, args, facts, order| first_app!(fx, args, facts, order)
+	first_app_for! = |fx, args, facts, order| first_app!(fx, args, facts, { order, git: facts.name })
+
+	## Slice 314b (R-T10, K16, Q314b-K7): `first_app_for!` of a name that `app_for!` chose. `git` is the name in the text `--git <name>@<tag>` of the failure: the repository `owner/repo`.
+	first_app_of! : Fx, Args, ToolBuild.Facts, { order : List(Index.Candidate), git : Str } => Try(ToolBuild.Bundle, Fail)
+	first_app_of! = |fx, args, facts, run| first_app!(fx, args, facts, run)
+
+	## Slice 314b (R-T10, R-X1, Design Q723): which app `tln tool install owner/repo` and `tln x owner/repo` take, after the release list (`ToolKind.choose`). `name` is the operand name, `list` and `rows` are the answer of `release_list_with_for!` (no row for `direct`: no change).
+	## The result has the name that the flow goes on with, its candidates, and `has_app`: `Bool.False` when the kinds say that no row is a live app (K11). `Prefixed` prints `ToolKind.line` on stderr, also with `--quiet` and `--json`. `Several` is the failure of K10.
+	app_for! : Fx, { name : Str, list : List(Index.Candidate), rows : List(Release.Row) } => Try({ name : Str, list : List(Index.Candidate), has_app : Bool }, Fail)
+	app_for! = |fx, facts| {
+		choice = ToolKind.choose({ name: facts.name, rows: facts.rows })
+		list = ToolKind.candidates({ choice, list: facts.list, rows: facts.rows })
+		match choice {
+			Today | Bare => Ok({ name: facts.name, list, has_app: Bool.True })
+			NoApp => Ok({ name: facts.name, list, has_app: Bool.False })
+			Prefixed(full) => {
+				fx.err!("${ToolKind.line({ typed: facts.name, full })}\n")
+				Ok({ name: full, list, has_app: Bool.True })
+			}
+			Several(names) => Err(ToolKind.several_failure({ typed: facts.name, names }))
+		}
+	}
+
+	## K11 (R-T10): the failure of a repository with no live app, with the newest tag of the rows.
+	no_app : { name : Str, list : List(Index.Candidate) } -> Fail
+	no_app = |facts| ToolInstall.no_candidate({ name: facts.name, newest: ToolInstall.newest_tag(facts.list), branch: Err(None) })
 
 	platform_for! : Fx, Args, ToolBuild.Facts, ToolBuild.Bundle => Try({}, Fail)
 	platform_for! = |fx, args, facts, bundle| check_platform!(fx, args, facts, bundle)
@@ -160,20 +187,40 @@ index_kind = |args, facts, registry| match IndexQuery.setting({ flag: args.regis
 flow! : Fx, Args, ToolInstall.Plan => Try(ToolBuild.Done, Fail)
 flow! = |fx, args, plan| {
 	gathered = gather_with!(fx, plan)?
-	facts = gathered.facts
+	typed = gathered.facts
+	# Slice 314b (K9): with a registry the kinds of the rows can change the name `owner/repo` to `owner/repo/<shown>`, and the key with it. So the check of the binary name waits for the choice.
+	open = typed.name.split_on("/").len() == 2 and index_kind(args, typed, gathered.registry) == Registry
+	if !open {
+		gathered.clash?
+	}
 	# Slice 049 (R-B7): with `--offline` a matching `x` entry is taken first, and no list is read.
-	if args.offline {
+	if args.offline and gathered.clash.is_ok() {
+		match XTake.offline!(fx, args, { facts: typed, selector: plan.ref.selector })? {
+			Ok(done) => return Ok(done)
+			Err(NoMatch) => {}
+		}
+	}
+	listed = match release_list_with!(fx, args, typed, { selector: plan.ref.selector, registry: gathered.registry }) {
+		Ok(got) => got
+		Err(fail) => {
+			gathered.clash?
+			return no_list!(fx, args, { plan, facts: typed, fail })
+		}
+	}
+	chosen = ToolFlow.app_for!(fx, { name: typed.name, list: listed.list, rows: listed.rows })?
+	list = chosen.list
+	named = name_facts(gathered.machine, plan, chosen.name)?
+	named.clash?
+	facts = named.facts
+	# K9: the flow of a typed full name takes a matching `x` entry first with `--offline` (R-B7).
+	if args.offline and facts.name != typed.name {
 		match XTake.offline!(fx, args, { facts, selector: plan.ref.selector })? {
 			Ok(done) => return Ok(done)
 			Err(NoMatch) => {}
 		}
 	}
-	listed = match release_list_with!(fx, args, facts, { selector: plan.ref.selector, registry: gathered.registry }) {
-		Ok(got) => got
-		Err(fail) => return no_list!(fx, args, { plan, facts, fail })
-	}
-	list = listed.list
-	picked = ToolInstall.pick({ name: facts.name, list, selector: plan.ref.selector, now: facts.now, min_age: facts.min_age, exclude: facts.exclude })?
+	picking = ToolInstall.pick({ name: facts.name, list, selector: plan.ref.selector, now: facts.now, min_age: facts.min_age, exclude: facts.exclude })
+	picked = if (chosen.has_app) picking? else picking.map_err(|_| ToolFlow.no_app({ name: facts.name, list }))?
 	newest = match picked.order.first() {
 		Ok(first) => first
 		Err(_) => return Err(Fail.new(Internal, "no release was picked"))
@@ -186,13 +233,17 @@ flow! = |fx, args, plan| {
 		Keep(version) => return Ok({ how: Present, key: facts.key, name: facts.name, version, bin: Text.join(facts.bin, facts.file), built: Err(None) })
 		Build => {}
 	}
+	# K11: no live app in the rows. No download.
+	if !chosen.has_app {
+		return Err(ToolFlow.no_app({ name: facts.name, list }))
+	}
 	match XTake.online!(fx, args, { facts, selector: plan.ref.selector, list, newest, index: index_kind(args, facts, gathered.registry), log: { base: log_base(args, facts, gathered.registry), config: gathered.log_key, rows: listed.rows } })? {
 		Ok(done) => return Ok(done)
 		Err(NoMatch) => {}
 	}
 	notes!(fx, args, facts, picked, newest)
 	ToolBuild.entry_verdict!(fx, facts, Fresh)?
-	bundle = first_app!(fx, args, facts, picked.order)?
+	bundle = first_app!(fx, args, facts, { order: picked.order, git: typed.name })?
 	# Slice 261d (Q261d-1): the log check of the release of the first app, before the platform fetch, the build and any write.
 	ToolFlow.log_check_for!(fx, args, facts, { registry: gathered.registry, log_key: gathered.log_key, rows: listed.rows }, bundle.url)?
 	check_platform!(fx, args, facts, bundle)?
@@ -202,14 +253,28 @@ flow! = |fx, args, plan| {
 
 # Steps 2 to 5: the machine, `tools.json`, `config.toml`, the full name, the binary name.
 gather! : Fx, ToolInstall.Plan => Try(ToolBuild.Facts, Fail)
-gather! = |fx, plan| Ok(gather_with!(fx, plan)?.facts)
+gather! = |fx, plan| {
+	gathered = gather_with!(fx, plan)?
+	gathered.clash?
+	Ok(gathered.facts)
+}
 
-# Slice 206f: `gather!` and the `registry` key of `config.toml` that step 3 read (`IndexQuery.setting`, no new call).
-gather_with! : Fx, ToolInstall.Plan => Try({ facts : ToolBuild.Facts, registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]) }, Fail)
+# Slice 206f: `gather!` and the `registry` key of `config.toml` that step 3 read (`IndexQuery.setting`, no new call). Slice 314b: `clash` is the stop of step 5 (`name_facts`), which the caller applies, and `machine` is what `name_facts` needs for another name.
+gather_with! : Fx, ToolInstall.Plan => Try({ facts : ToolBuild.Facts, clash : Try({}, Fail), machine : ToolFlow.Machine, registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]) }, Fail)
 gather_with! = |fx, plan| {
 	m = machine!(fx)?
-	entries = m.tools.map(|t| { key: t.key, name: t.name, source: t.source })
-	name = full_name!(fx, plan, entries)?
+	name = full_name!(fx, plan, entries_of(m))?
+	named = name_facts(m, plan, name)?
+	Ok({ facts: named.facts, clash: named.clash, machine: m, registry: m.registry, log_key: m.log_key })
+}
+
+entries_of : ToolFlow.Machine -> List(ToolsJson.Entry)
+entries_of = |m| m.tools.map(|t| { key: t.key, name: t.name, source: t.source })
+
+# Step 5: the facts of the app `name`, with its binary name. `clash` is the answer of the check of that name against `tools.json` (R-T28, R-NM11). Pure.
+name_facts : ToolFlow.Machine, ToolInstall.Plan, Str -> Try({ facts : ToolBuild.Facts, clash : Try({}, Fail) }, Fail)
+name_facts = |m, plan, name| {
+	entries = entries_of(m)
 	key = match plan.as_name {
 		Ok(_) => ToolInstall.key({ plan, name })
 		Err(Unset) => match ToolInstall.installed_key({ entries, name }) {
@@ -224,12 +289,12 @@ gather_with! = |fx, plan| {
 			Err(None) => {}
 		}
 	}
-	match ToolsJson.clash({ entries, key, name }) {
-		Taken(other) => return Err(ToolInstall.clash_failure({ key, taken: other.name, name }))
-		Elsewhere(other) => return Err(ToolInstall.elsewhere_failure({ key: other.key, name }))
-		_ => {}
+	clash = match ToolsJson.clash({ entries, key, name }) {
+		Taken(other) => Err(ToolInstall.clash_failure({ key, taken: other.name, name }))
+		Elsewhere(other) => Err(ToolInstall.elsewhere_failure({ key: other.key, name }))
+		_ => Ok({})
 	}
-	Ok({ facts: { env: m.env, roots: m.roots, net: m.net, now: m.now, real: m.real, os: m.os, bin: m.bin, target: m.target, entries, min_age: m.min_age, exclude: m.exclude, probe_timeout: m.probe_timeout, name, key, file: ToolInstall.file_name({ os: m.os, key }), selected: Fetch.selected({ held: "", default: m.default_roc }) }, registry: m.registry, log_key: m.log_key })
+	Ok({ facts: { env: m.env, roots: m.roots, net: m.net, now: m.now, real: m.real, os: m.os, bin: m.bin, target: m.target, entries, min_age: m.min_age, exclude: m.exclude, probe_timeout: m.probe_timeout, name, key, file: ToolInstall.file_name({ os: m.os, key }), selected: Fetch.selected({ held: "", default: m.default_roc }) }, clash })
 }
 
 # Slice 049 (R-B7): a release list that fails with the kind `Network` (no network, and no `--offline`) is the offline case: a matching `x` entry is offered. No match, or another kind: the failure of the list.
@@ -375,11 +440,12 @@ notes! = |fx, args, facts, picked, newest| {
 }
 
 # Step 8 (R-T10, R-T1): the first candidate, newest first, whose bundle is an app. None left is the failure of R-T10 with the newest tag.
-first_app! : Fx, Args, ToolBuild.Facts, List(Index.Candidate) => Try(ToolBuild.Bundle, Fail)
-first_app! = |fx, args, facts, order| {
-	match try_each!(fx, args, facts, order)? {
+# `git` is the name in the failure (slice 314b, K16): the operand name, as `--git` takes a repository.
+first_app! : Fx, Args, ToolBuild.Facts, { order : List(Index.Candidate), git : Str } => Try(ToolBuild.Bundle, Fail)
+first_app! = |fx, args, facts, run| {
+	match try_each!(fx, args, facts, run.order)? {
 		Ok(bundle) => Ok(bundle)
-		Err(None) => Err(ToolInstall.no_candidate({ name: facts.name, newest: ToolInstall.newest_tag(order), branch: Err(None) }))
+		Err(None) => Err(ToolInstall.no_candidate({ name: run.git, newest: ToolInstall.newest_tag(run.order), branch: Err(None) }))
 	}
 }
 

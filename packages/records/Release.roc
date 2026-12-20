@@ -2,8 +2,8 @@ import Code
 import Nullable
 
 ## One release on the wire (Registry R-RE2, R-AP1, R-AP2, R-AP13, R-AP14, R-AP17). Pure.
-## The wire members are the table of R-AP49. Every member is always written, with null for none (R-AP51). A missing required member is `BadJson` (R-AP51).
-## `kind` (slice 314b, Design Q723, R-AP1) is the kind of the artifact of the release: `package`, `platform` or `app`. It is an optional member: left out of the text when it is not known, and read as `Err(None)` (not known) when it is missing, `null`, or a text that is not one of the 3 names. An old reader ignores it (R-AP44). It is a hint to select with, never a proof: `tln` reads the header of the bundle (R-T10).
+## The wire members are the table of R-AP49. Every member but `kind` is always written, with null for none (R-AP51). A missing required member is `BadJson` (R-AP51).
+## `kind` (slice 314b, Design Q723, R-AP1) is the kind of the artifact of the release: `package`, `platform` or `app`. It is an optional member: left out of the text when it is not known, and read as `Err(None)` (not known) when it is missing, `null`, or a text that is not one of the 3 names. An old reader ignores it (R-AP44). It is a hint to select with, not a proof: `tln` reads the header of the bundle (R-T10).
 ## `provenance` (slice 122) is the list of the `via` texts of the provenance rows of the release, strongest first: `oidc`, `webhook`, `poll`, `ingest` (R-AP49, R-PU15, Design Q158). It is a required member (R-AP51). The decoder keeps the list as it is sent, also a value that it does not know (R-AP44). The Worker writes the order of `Code.via_sort`.
 Release :: [].{
 
@@ -61,8 +61,7 @@ Release :: [].{
 		yank_reason: Nullable.write(r.yank_reason),
 		withdrawn: Nullable.write(r.withdrawn),
 		provenance: r.provenance,
-		# STUB (slice 314b, rules K1, K2): `kind` is not written yet.
-		kind: Err(Missing),
+		kind: Nullable.write_opt(r.kind.map_ok(Code.kind_to_str)),
 	}
 
 	from_wire : Release.Wire -> Release.Row
@@ -81,8 +80,10 @@ Release :: [].{
 		yank_reason: Nullable.read(w.yank_reason),
 		withdrawn: Nullable.read(w.withdrawn),
 		provenance: w.provenance,
-		# STUB (slice 314b, rules K1, K2): `kind` is not read yet.
-		kind: Err(None),
+		kind: match Nullable.read_opt(w.kind) {
+			Ok(text) => Code.kind_from_str(text).map_err(|_| None)
+			Err(None) => Err(None)
+		},
 	}
 
 	decode : Str -> Try(Release.Row, [BadJson(Str)])

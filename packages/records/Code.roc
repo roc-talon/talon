@@ -26,6 +26,22 @@ Code :: [].{
 		_ => Err(NoSuchCode)
 	}
 
+	## The wire text of a kind (R-AP49): the lower-case name. Any other text, also `App`, is `Err(NoSuchValue)`.
+	kind_to_str : Code.Kind -> Str
+	kind_to_str = |k| match k {
+		App => "app"
+		Package => "package"
+		Platform => "platform"
+	}
+
+	kind_from_str : Str -> Try(Code.Kind, [NoSuchValue])
+	kind_from_str = |s| match s {
+		"app" => Ok(App)
+		"package" => Ok(Package)
+		"platform" => Ok(Platform)
+		_ => Err(NoSuchValue)
+	}
+
 	result_code : Code.Result -> U8
 	result_code = |r| match r {
 		Pass => 0

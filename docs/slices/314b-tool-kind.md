@@ -1,6 +1,6 @@
 # Slice 314b: the kind of a release, and `tool install owner/repo` with a prefixed app
 
-Status: the user approved the tests and the answers of section 10 on 2026-12-20. Step 3 (code) is next. Source: `docs/slices/314-apps-as-tools.md` sections 2, 3, 5, 7, 9; Design Q723 (accepted 2026-12-19). Rule ids K1 to K20 are new in this file. The answers to the questions (section 10) are merged into the rules.
+Status: the code and the tests are done and reviewed (2026-12-20). The registry deploy is next; the `tln` part goes out with the next `tln` release. Source: `docs/slices/314-apps-as-tools.md` sections 2, 3, 5, 7, 9; Design Q723 (accepted 2026-12-19). Rule ids K1 to K20 are new in this file. The answers to the questions (section 10) are merged into the rules.
 
 ## 1. Scope
 
@@ -67,10 +67,16 @@ Status: the user approved the tests and the answers of section 10 on 2026-12-20.
 | `tln x` | K18 | L2 | `registry/k9-x-one-prefix` |
 | Selector names a version that the chosen name does not have | K15 (Q-K5) | L2 | `registry/k11-selector-no-version` |
 | After K9 the bundle is not an app: `--git` has `owner/repo` | K16 (Q-K7) | L2 | `registry/k12-kind-hint-wrong-prefixed` |
+| Binary name of the bare name is taken by another tool, K9 chooses `acme/qux/engine`: it installs (G1, R-T28 after the choice) | K9, K19 | L2 | `registry/k14-key-of-bare-taken` |
+| A second `tool install acme/qux` after K9: `engine 2.0.0 is installed`, no build (G1, R-T26) | K9, K19 | L2 | `registry/k15-second-install` |
+| The key of the chosen name is taken by another tool: clash failure, exit 2, no download (G1, R-T28) | K9 | L2 | `registry/k16-key-of-chosen-taken` |
+| `tln x acme/qux` with 2 prefixes: exit 2 and the names (G3) | K10, K18 | L2 | `registry/k17-x-two-prefixes` |
+| `tln x acme/qux` with no app: the text of today, exit 2, no download (G3) | K11, K18 | L2 | `registry/k18-x-no-app` |
+| `tln tool install acme/qux` against the real Worker: a bare platform and one prefixed app. The line `acme/qux: the app is acme/qux/engine`, the install (real curl, real `roc unbundle`, fake compiler), `tools.json` with the full name and the key `engine`, a second run with no build | K6, K8, K9, K19 | contract | `tests/scenarios/registry/cw10-tool-prefixed` |
 | `add --tool owner/repo` reads the GitHub list only (guard) | Q-K2 | L2 | `ptool/k13-add-tool-github-only` (green) |
 | `direct` | K17 | L2 | `tool/k10-direct-unchanged` (green) |
 
-The L2 cases k1, k2, k3, k4, k7, k8, k9, k11 and k12 are derived by hand from `registry/pc14-tool-prefixed` and `registry/pc15-x-prefixed` (same calls, other names). k5, k6, k7 (calls), k8 (calls), k11 (calls), k12 (calls), k10 and k13 were baked from the flow of today with `UPDATE=1` and read. The order of the `Fx` calls of k1, k4, k7, k8 and k9 is the reading of the test agent: after the choice the flow is the flow of the full name (the calls of pc14). If the code agent needs another order, it writes a dispute (TW18). The generators are `research/slice-314b-gen/gen_l2.py` and `derive_l2.py` (run once, output kept).
+The cases k14 to k18 were made by `research/slice-314b-gen/gen_l2b.py` from k1, k9, k2 and k3, baked with `UPDATE=1`, and each exit code, stdout and stderr was read against the rules. The cw10 seed has a prefixed app: `worker/tests/tools/mk-l3w-seed.mjs` has the new optional member `prefix` (the output for the old specs is the same). The L2 cases k1, k2, k3, k4, k7, k8, k9, k11 and k12 are derived by hand from `registry/pc14-tool-prefixed` and `registry/pc15-x-prefixed` (same calls, other names). k5, k6, k7 (calls), k8 (calls), k11 (calls), k12 (calls), k10 and k13 were baked from the flow of today with `UPDATE=1` and read. The order of the `Fx` calls of k1, k4, k7, k8 and k9 is the reading of the test agent: after the choice the flow is the flow of the full name (the calls of pc14). If the code agent needs another order, it writes a dispute (TW18). The generators are `research/slice-314b-gen/gen_l2.py` and `derive_l2.py` (run once, output kept).
 
 ### 3.1 Counts
 
@@ -80,7 +86,7 @@ The L2 cases k1, k2, k3, k4, k7, k8, k9, k11 and k12 are derived by hand from `r
 | W0 Worker | 3 | 0 | 3 |
 | W2 | 1 case (`k1-ap1-kind`) and the 8 changed old cases | 0 | 1 new, 8 changed |
 | L0 | 32 | 0 | 32 |
-| L2 | 9 (k1, k2, k3, k4, k7, k8, k9, k11, k12) | 4 (k5, k6, k10, k13) | 13 |
+| L2 | 9 (k1, k2, k3, k4, k7, k8, k9, k11, k12) | 4 (k5, k6, k10, k13) and 5 (k14 to k18, green on the code of the slice) | 18 |
 | L3 | 0 | 0 | 0 (see 7) |
 
 ## 4. Stubs and signatures (the test agent wrote them, `crash "todo"`)
@@ -102,6 +108,14 @@ The SQL of the R-AP1 route (`ReadRoutes.releases_sql`) and the flow (`ToolFlow`)
 | 15 files with a `Release.Row` literal: `tests/unit/{Closureindex,Probeshare,Yankfilter,Logsnapshot,PublishCheck,Sharequeue,Auditcheck,Smoke,Logproof,Unknownvalues}Test.roc`, `worker/tests/unit/{Ingest,Publish,ClosureQuery,Reads}Test.roc`, `packages/records/tests/WireTest.roc` | The literal has no `kind` | `kind: Err(None)` (the record type has a new required member). Nothing else |
 | `worker/tests/unit/{Ingest,Publish,ZeroHash,ClosureQuery,Reads}Test.roc` (the `Reads.ReleaseRow` literals) | No `kind` | `kind: Err(Missing)` |
 | 8 W2 cases of `worker/tests/cases/reads/`: `ap1-body-etag-cache`, `ap13-group-series-after`, `ap2-artifact`, `ap24-conditional-first`, `ap43-cache-refresh`, `ap43-not-found-uncached`, `ap56-case-fold`, `bookmark-session` | The exact `body` of a list answer has no `kind` and the `etag` is the SHA-256 of that body | Each release object has `"kind":"package"` (or `app`, `platform`) after `"hash"` (the members are in byte order), and the `etag` of each such body and each `if-none-match` of the case has the new value. Made by `research/slice-314b-gen/addkind.py` from the seed of each case, then read. Assumes Q-K1 (a) |
+
+Test step 2 (contract run, test agent):
+
+| Change | Detail |
+| --- | --- |
+| K1 correction | `packages/records/tests/WireTest.roc`: the expect of K1 searched `'provenance'` in a text with double quotes, so no `kind` got into the text. The search is now `\"provenance\"` and the member has double quotes. With `from_wire` giving `Err(None)` for `kind`, 3 expects fail (K1 among them) |
+| Contract files with `kind` | `tests/scenarios/registry/cw1-add-releases`, `cw2-add-closure`, `cw3-install-short`, `cw5-ingest-ok` (`expect/tree.diff`: the cached body has `"kind":"package"` in each release, and the ETag follows) and `cw7-artifact` (`expect/stdout`: the diff of the real and the fake body has the line `"kind":"package"` and new line numbers). No exit code, no other stdout and no path changed |
+| New case | `cw10-tool-prefixed` (section 3) |
 
 The W2 cases with a `json` subset check (`ingest/*`, `yank/*`, `logafter/*`, `publish/*`, `move/*`) need no change: a subset ignores a new member. The ingest answer has no `kind` (K6 is for the read routes).
 
@@ -148,6 +162,47 @@ The W2 cases with a `json` subset check (`ingest/*`, `yank/*`, `logafter/*`, `pu
 | L2 | k1, k2, k3, k4, k7, k8, k9, k11, k12 red (wrong value). k5, k6, k10, k13 and all old cases pass |
 | w2 | 399 pass, 9 fail (the 8 changed `reads` cases and `reads/k1-ap1-kind`) |
 | l2 (`registry/`, `tool/`, `ptool/`) | 363 pass, 9 red |
+
+### 9.1 Code agent (2026-12-20)
+
+| Step | Result |
+| --- | --- |
+| check, fmt | pass |
+| l0 | pass, 33 drivers. `ToolkindTest`: 32 of 32 |
+| w0 | FAIL. Worker: 1241 pass. Records: 255 pass, 1 fail with each of the 2 compilers (T1) |
+| w1, w2, wtrap | pass. w1: 79. w2: 422 |
+| wbuild | pass, 411 s (budget 90 s), with other jobs at the same time |
+| l2 | pass, 1107 cases |
+| l3 | pass: 155, 23 skipped |
+| registry-contract | FAIL. 4 pass, 5 fail (T2) |
+
+Disputes (TW18). The code agent did not change these files:
+
+| # | File | Finding |
+| --- | --- | --- |
+| T1 | `packages/records/tests/WireTest.roc:298` (K1) | `release_json` already has double quotes, so `replace_first("'provenance'", ...)` changes nothing and no `kind` is in the text. No code can pass. With `"\"provenance\""` as the search text, in a copy, all 256 tests pass |
+| T2 | The expected files of `registry/cw1-add-releases`, `cw2-add-closure`, `cw3-install-short`, `cw5-ingest-ok` (the cached body and its ETag) and `cw7-artifact` (the diff of the real and the fake server) | They were made with a Worker that gives no `kind`. The only differences are the new member `kind`, the ETag and line numbers |
+
+D1 rows read (local D1, `research/slice-314b-rows/rows.mjs`). The plan has `SEARCH a USING INTEGER PRIMARY KEY`: no scan of `artifacts`. The cost is 1 row more for each release.
+
+| Page | 1 release | 10 releases | 100 releases |
+| --- | --- | --- | --- |
+| R-AP1 (`repo`) | 5 to 6 | 59 to 69 | 599 to 699 |
+| R-AP13 (`after`) | 5 to 6 | 59 to 69 | 599 to 699 |
+| R-AP14 (`group`) | 6 to 7 | 69 to 79 | 699 to 799 |
+| R-AP2 (one artifact, one release) | 5 to 6 | 7 to 8 | 7 to 8 |
+
+Mutants: 10 of 11 killed. Killed: a yanked row counts, a withdrawn row counts, an unknown kind is ignored, an unknown kind is read before the bare app, names not sorted, the bare choice keeps the prefixed candidates, `NoApp` downloads, `--git` with the full name, `kind` not written (with the fixed copy of T1), the Worker drops `kind`. Survivor: G1.
+
+Gaps and limits:
+
+| # | Finding |
+| --- | --- |
+| G1 | With a registry, the check of the binary name (R-T28) runs after the choice. Else a second `tln tool install acme/qux` after K9 can fail for a name that it does not use. No L2 case tests this: the mutant that runs the check first survives. The code agent ran such cases by hand (a repeat, and `qux` held by another tool): they pass |
+| G2 | `tln x owner/repo --offline` after K9 does not find the build of the full name: `--offline` reads no list, so there is no choice. Not run, from the code |
+| G3 | `tln x` with `NoApp` and with `Several` has no L2 case. Run by hand: exit code 2 and the texts of P3 and P4 |
+| G4 | The yank routes (R-YK1) use the same SQL text, so their release has `kind` too |
+| G5 | The release table of R-AP49 does not list `kind`. Only R-AP1 has it |
 
 ## 10. Answers (TalonRegistry, 2026-12-19; confirmed by the user, 2026-12-20)
 
