@@ -16,6 +16,18 @@ sha256_file $HOME/.local/share/talon/bin/joy
 random
 list_dirs $HOME/.cache/roc/packages
 programs curl wget
+make_dirs $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.0123456789abcdef.tmp/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.tar.zst https://github.com/niclas-ahden/joy/releases/download/0.35.0/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.tar.zst
+list_dirs $HOME/.cache/roc/toolchains
+spawn_all limit=8
+  job $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc unbundle 7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.tar.zst
+rename $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.0123456789abcdef.tmp/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y
+delete $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y.0123456789abcdef.tmp
+read_files $HOME/.cache/roc/packages/7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y/main.roc
+random
+list_dirs $HOME/.cache/roc/packages
+programs curl wget
 make_dirs $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp
 spawn_all limit=8
   job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/packages/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.0123456789abcdef.tmp/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst https://github.com/niclas-ahden/joy/releases/download/0.35.0/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst

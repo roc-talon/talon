@@ -166,3 +166,10 @@ expect {
 		.replace_each("\"version\":\"2.1.0\"", "\"version\":\"2.1.0-rc2\"")
 	item(only_rc, "", "") == Ok({ group: "github.com/acme/k/releases/download/{v}/", series: Err(None), range: Err(None) })
 }
+
+# Slice 314c2a (N1, N14, Design Q724, gap of a live mutant): `closure_item` reads `releases` only. A row of `apps` (a bare app, the newest of all, no selector) must not change the group of the closure request of a package.
+expect {
+	app_row = "{\"log_index\":9,\"hash\":\"5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV\",\"group\":\"github.com/acme/k/releases/download/{v}/joy-\",\"series\":\"9\",\"version\":\"9.0.0\",\"url\":\"https://github.com/acme/k/releases/download/9.0.0/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst\",\"tag\":\"9.0.0\",\"roc_version\":null,\"repo\":\"acme/k\",\"published_at\":9000,\"yanked\":false,\"yank_reason\":null,\"withdrawn\":null,\"provenance\":[\"ingest\"]}"
+	with_apps = two_groups.replace_each("\"checked\":null", "\"apps\":[${app_row}],\"checked\":null")
+	item(with_apps, "", "") == Ok({ group: "example.org/k/{v}/", series: Err(None), range: Err(None) }) and item(with_apps, "9.0.0", "=9.0.0") == Err(NoMatch)
+}

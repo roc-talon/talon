@@ -90,7 +90,7 @@ db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=18
 read_files $HOME/.config/talon/config.toml
-ask "acme/foo 1.2.0 has no roc: pin. nightly-2026-10-13-91fa0c2 is the newest release. It is not installed.
+ask "acme/foo/foo 1.2.0 has no roc: pin. nightly-2026-10-13-91fa0c2 is the newest release. It is not installed.
 It becomes the default compiler.
 No installed compiler release built it:
   nightly-2026-10-14-38a3029: check failed: expected list separator
@@ -135,7 +135,7 @@ probes 1
   probe $HOME/.cache/roc/packages/AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc nightly-2026-10-13-91fa0c2 $HOME/.cache/roc/toolchains/nightly-2026-10-13-91fa0c2/roc build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/foo --no-cache timeout=3600
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
 draw up=0
-  | \e[38;5;99mok\e[0m built acme/foo on roc nightly-2026-10-13-91fa0c2  0.0 s
+  | \e[38;5;99mok\e[0m built acme/foo/foo on roc nightly-2026-10-13-91fa0c2  0.0 s
   |
 lock $HOME/.local/share/talon/tools.json nowait: held
 read_files $HOME/.local/share/talon/tools.json
@@ -170,7 +170,7 @@ probes 1
   probe $HOME/.cache/roc/packages/3woEsJVfBenpW8p6JocwhEv3hZBdXQ1PZMqvyoZmGAot nightly-2026-10-13-91fa0c2 $HOME/.cache/roc/toolchains/nightly-2026-10-13-91fa0c2/roc build main.roc --opt=speed --output=$HOME/.cache/roc/talon/tmp/0123456789abcdef/bar --no-cache timeout=3600
     env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
 draw up=0
-  | \e[38;5;99mok\e[0m built acme/bar on roc nightly-2026-10-13-91fa0c2  0.0 s
+  | \e[38;5;99mok\e[0m built acme/bar/bar on roc nightly-2026-10-13-91fa0c2  0.0 s
   |
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1 existing=replace
 lock $HOME/.local/share/talon/tools.json nowait: held

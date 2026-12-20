@@ -59,7 +59,7 @@ db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=54
 read_files $HOME/.config/talon/config.toml
-ask "acme/foo 1.2.0 has no roc: pin. nightly-2026-10-12-2664a27 is the newest release. It is not installed.
+ask "acme/foo/foo 1.2.0 has no roc: pin. nightly-2026-10-12-2664a27 is the newest release. It is not installed.
 It becomes the default compiler.
 No installed compiler release built it:
   nightly-2026-10-14-38a3029: check failed: expected list separator

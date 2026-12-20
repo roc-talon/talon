@@ -1,6 +1,6 @@
 == tool update
-updated foo 1.1.0 to 1.2.0 (acme/foo)
-updated bar 1.0.0 to 1.1.0 (acme/bar)
+updated foo 1.1.0 to 1.2.0 (acme/foo/foo)
+updated bar 1.0.0 to 1.1.0 (acme/bar/bar)
 updated gm git main@11111111 to git main@bbbbbbbb (acme/gm)
 gs git stable@aaaaaaaa is up to date
 gp: pinned to commit dd03c09e
