@@ -1,0 +1,4 @@
+Slice 314c2a (rules N16, N12; a release of a pair). R-DI4 R-T10 (template tool/k10-direct-unchanged): `tln tool install niclas-ahden/joy/joy` with `TALON_REGISTRY=direct`.
+The GitHub list has one release 0.35.0 with 2 bare files, in this order: a platform and the app. For the derived name both are candidates (N16), and no warning is printed for the pair. `first_app!` reads the header of the first (a platform), skips it, and takes the second (the app): the bundle of the platform is fetched, then the bundle of the app.
+The expected files are the files of the analog world (a platform 0.36.0 and the app 0.35.0, both with the prefix `joy-`), baked with the code of today, with the URLs changed (`gen2.py`).
+Red before c2a: 2 bare files give no candidate and the warning of R-DI4.

@@ -1,0 +1,3 @@
+Slice 314c2a (rule N14 row 1; slice 314b K8). R-T10 R-AP1 (template registry/k4-bare-app-wins): `tln tool install acme/qux` with a registry.
+`releases` has a bare app row (1.0.0, kind app, group `.../{v}/`: a row of an older registry, with the plain label) and `apps` has a newer derived app (2.0.0, group `.../{v}/qux-`). The bare app row wins first: `qux 1.0.0` is installed under the name `acme/qux`, with no line.
+Green before c2a (a guard): the answer member `apps` is not read today, so today's choice is also the bare app. It stays green after c2a (N14 row 1 comes before the derived name).

@@ -66,6 +66,32 @@ ToolKind :: [].{
 		Today | Several(_) | NoApp => facts.list
 	}
 
+	## Slice 314c2a (N12, N14, docs/slices/314c2-tln.md): `choose` with the rows of the answer member `apps` (derived rows, slice 314c1). `rows` are the `releases`, `apps` the `apps` of the same answer. With `apps: []` the result is `choose` (same rows, same choice).
+	## `name` is the operand. An app of `apps` is named by `AppName.row_name`. The order of N14, for `owner/repo`:
+	##
+	## | # | Rows | Result |
+	## | --- | --- | --- |
+	## | 1 | a live app row of `rows` with no file prefix (an older registry) | `Bare` |
+	## | 2 | no such row, and a live app whose name is `AppName.of_repo(name)` (an `apps` row, or a row of `rows` with that prefix) | `Prefixed(<that name>)` |
+	## | 3 | no such app, and a kind that is not known (rule 4 of `choose`) | `Today` |
+	## | 4 | the apps have one name | `Prefixed(name)` |
+	## | 5 | 2 names or more | `Several(names)` (byte order, each once) |
+	## | 6 | the kinds are known and no app is live | `NoApp` |
+	##
+	## A row of `apps` is an app whatever its `kind` says. Live means not yanked and not withdrawn (K13, K20). A typed `owner/repo/<shown>` is `Today` (K14).
+	choose_apps : { name : Str, rows : List(WireRelease.Row), apps : List(WireRelease.Row) } -> ToolKind.Choice
+	choose_apps = |_facts| crash "todo"
+
+	## Slice 314c2a (N12): `candidates` with `apps`. `name` is the operand name.
+	##
+	## | Choice | Result |
+	## | --- | --- |
+	## | `Prefixed(full)` | The candidates of `rows` of the name `full` (`ClosureIndex.candidates`) and `AppName.app_candidates` of `apps` for `full`, none of them yanked, in the order of `log_index` of the rows. `list` is not read |
+	## | `Today`, and `name` has 3 parts (a typed `owner/repo/<shown>`, K14) | `list` and `AppName.app_candidates` of the `apps` that are not yanked, for `name`, in the order of `log_index` |
+	## | any other | as `candidates`: `Bare` keeps the candidates of `list` with no file prefix, the others give `list` |
+	candidates_apps : { name : Str, choice : ToolKind.Choice, list : List(Index.Candidate), rows : List(WireRelease.Row), apps : List(WireRelease.Row) } -> List(Index.Candidate)
+	candidates_apps = |_facts| crash "todo"
+
 	## K9 (proposal P2, TW24): the line on stderr before the flow goes on with `full`. `<typed>: the app is <full>`, for example `niclas-ahden/joy: the app is niclas-ahden/joy/joy`.
 	line : { typed : Str, full : Str } -> Str
 	line = |facts| "${facts.typed}: the app is ${facts.full}"

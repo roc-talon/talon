@@ -1,0 +1,3 @@
+Slice 314c2a (rule N13, the refusal; a guard). R-LV2 (T2b, `UrlDiffers`): `tln tool install niclas-ahden/joy` with a registry and a log key.
+`releases` has a bare app row (kind app, so the choice is `Bare`, N14 row 1) whose GROUP is `github.com/someone/joy/releases/download/{v}/joy-`, the derived group of ANOTHER repository, and whose URL is the URL of `niclas-ahden/joy` with no prefix. The log has the entry of that group. N13 accepts a URL with no prefix only for the derived group of the repository of the URL: the check fails with `UrlDiffers`, exit 16, nothing is written.
+Green before and after c2a (a guard): today the check is strict for every URL. It stays red-proof for a too lax N13.

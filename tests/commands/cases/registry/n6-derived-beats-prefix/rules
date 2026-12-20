@@ -1,0 +1,3 @@
+Slice 314c2a (rule N14: the app whose name is the derived name wins). R-T10 R-AP1: `tln tool install niclas-ahden/joy` with a registry.
+`releases` has the bare platform and a real prefixed app `engine-<hash>` (kind app, version 0.34.0). `apps` has the derived app 0.35.0. Without N14 the choice is `Several` (2 names): exit 2. With N14 the derived name wins: the same flow and output as `n1-short-name` (the extra row is only in the cached answer).
+Red before c2a: the derived app is not read, so the choice is the one prefix `engine` (`niclas-ahden/joy/engine`) and the install builds that app.

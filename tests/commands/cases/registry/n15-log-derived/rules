@@ -1,0 +1,4 @@
+Slice 314c2a (rule N13). R-LV1 R-LV2 R-LV8 R-T10 (the world of registry/n1-short-name, the log of logproof/lp16-tool): `tln tool install niclas-ahden/joy` with a registry and a log key (`TALON_LOG_KEY`, a throwaway test key).
+The app is in `apps`: its group is `github.com/niclas-ahden/joy/releases/download/{v}/joy-`, its URL has no prefix. The log has the entry of that group (log index 2). The check of the tool accepts the URL with no prefix, because the group is the derived group of the repository of the URL (N13): the install ends with exit 0, as `n1-short-name`, with the log reads of lp16 (one checkpoint, the entry tile and the level 0 tile) between the bundle read and the platform fetch.
+Red before c2a: no app is read. After the choice, `LogProof.check_release` would give `UrlDiffers` (exit 16) for the URL with no prefix.
+The expected files are baked from the analog world (the app as the file `joy-<hash>`), where the log check passes with the code of today.

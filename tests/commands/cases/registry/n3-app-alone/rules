@@ -1,0 +1,3 @@
+Slice 314c2a (rules N12, N14, section 3 of slice 314c: an app that is alone in its release has the derived name too). R-T10 R-AP1: `tln tool install niclas-ahden/joy` with a registry.
+The R-AP1 answer has `"releases":[]` and one row in `apps`: the app of the repository, alone. The answer is not an error and not empty: the line `niclas-ahden/joy: the app is niclas-ahden/joy/joy` and the install follow, as in `n1-short-name`.
+Red before c2a: `releases` is empty, so today there is no candidate.

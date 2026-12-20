@@ -1,0 +1,4 @@
+== x acme/qux --offline --yes
+exit 0
+== x acme/baz --offline
+exit 0

@@ -1,0 +1,1 @@
+tln: error[integrity]: tool niclas-ahden/joy 0.35.0: the registry http://127.0.0.1:9 gave the URL https://github.com/niclas-ahden/joy/releases/download/0.35.0/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst, which is not the URL of its log entry. Talon wrote nothing.

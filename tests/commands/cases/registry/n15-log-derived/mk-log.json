@@ -1,0 +1,12 @@
+{
+ "host": "127.0.0.1:9",
+ "leaves": {
+  "2": "github.com/niclas-ahden/joy/releases/download/{v}/joy- 0.35.0 AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU 1785585600000"
+ },
+ "serve": [
+  {
+   "file": "checkpoint",
+   "size": 2
+  }
+ ]
+}

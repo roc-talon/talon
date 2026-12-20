@@ -1,0 +1,3 @@
+Slice 314c2a (rule N15). R-T26 R-T27 R-T28 (template tool/k10-direct-unchanged): `tln tool install niclas-ahden/joy/joy` with `TALON_REGISTRY=direct`.
+`tools.json` has `joy` = `niclas-ahden/joy` 0.34.0 (installed from a bare file). The same key and the full name `niclas-ahden/joy/joy`: the same tool (N15), so the build replaces it and `tools.json` has the new name. Without N15 it is a binary name clash (exit 2).
+The expected files are baked from the analog world, in which the installed name is already `niclas-ahden/joy/joy`.

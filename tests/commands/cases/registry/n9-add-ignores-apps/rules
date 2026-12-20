@@ -1,0 +1,3 @@
+Slice 314c2a (the guard of section 12 of slice 314c: package resolution never takes a row of `apps`). R-AD35 R-AD2 R-AP17 R-DI14 (the world of registry/ad35-add-latest): `tln add acme/known --no-check --dry-run` with a registry.
+The R-AP1 answer and the closure answer both have the member `apps` with one derived app row for the repository (a NEWER version, 1.2.0, group `.../{v}/known-`, URL with no prefix, kind app). `add` must not take it: the package resolution reads `releases` only. The result is the one of ad35-add-latest: `known 1.1.0`.
+Green before and after c2a (a guard). A change that merges `apps` into the candidates of a package makes it red (it would pick 1.2.0).

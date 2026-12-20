@@ -1,0 +1,4 @@
+Slice 314c2a (rules N16, N15). R-T24 R-T13 (template tool/tu1-update): `tln tool update joy` with `TALON_REGISTRY=direct`.
+`tools.json` has `joy` = `niclas-ahden/joy/joy` 0.34.0 from a bare file. The GitHub list (`tool update` reads this list only, no kind) has 0.35.0 with a bare platform and a bare app, and 0.34.0. The update finds 0.35.0 (N16): `updated joy 0.34.0 to 0.35.0`.
+Red before c2a: the bare pair gives no candidate for the name `niclas-ahden/joy/joy` (and a warning for the pair), so the tool stays at 0.34.0.
+The analog world has the apps with the file prefix `joy-` and no platform in 0.35.0 (the pair is covered by n11). Its expected files are baked with the code of today.

@@ -1,0 +1,3 @@
+Slice 314c2a (rules N12, K14). R-T10 R-SC8 R-AP1: `tln tool install niclas-ahden/joy/joy`, the full name, with a registry.
+The same answer as `n1-short-name`. A typed full name is the flow of today (K14): no line `the app is ...`. The rows of `releases` of that name are none, so the candidate is the row of `apps` whose name is, by its GROUP (N12), `niclas-ahden/joy/joy`. The URL has no prefix, so the name by URL would be `niclas-ahden/joy`.
+Red before c2a: `decoded` keeps only the rows of `releases` of the typed name, so there is no candidate.

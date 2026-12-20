@@ -1,0 +1,2 @@
+using cached qux 1.0.0, not checked online
+note: baz 1.0.0 is installed. tln did not check it online for yanks and advisories.

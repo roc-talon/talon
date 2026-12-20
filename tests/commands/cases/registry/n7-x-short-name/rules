@@ -1,0 +1,3 @@
+Slice 314c2a (rules N12, N14; slice 314b K18). R-X1 R-T10 R-AP1 (template registry/k9-x-one-prefix): `tln x niclas-ahden/joy -- a` with a registry.
+The same answer as `n1-short-name` (the app is in `apps`). `tln x` takes the same choice as `tool install`: the line `niclas-ahden/joy: the app is niclas-ahden/joy/joy`, the build, then the app runs (the fake exec gives exit 3).
+Red before c2a: no app is read.

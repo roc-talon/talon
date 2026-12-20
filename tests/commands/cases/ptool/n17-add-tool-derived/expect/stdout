@@ -1,0 +1,4 @@
+== add --tool niclas-ahden/joy/joy --file p1/main.roc
+added tool joy 0.35.0 (niclas-ahden/joy/joy)
+$PROJECT/p1/talon.toml: tools.joy = { ref = "niclas-ahden/joy/joy@^0.35.0", url = "https://github.com/niclas-ahden/joy/releases/download/0.35.0/AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU.tar.zst" }
+exit 0

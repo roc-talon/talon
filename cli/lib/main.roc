@@ -6,6 +6,7 @@ package
 		Age,
 		Alias,
 		Answer,
+		AppName,
 		Args,
 		AuditCheck,
 		AuditDirect,

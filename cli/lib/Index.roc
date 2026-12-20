@@ -64,6 +64,13 @@ Index :: [].{
 			)
 	}
 
+	## Slice 314c2a (N16, docs/slices/314c2-tln.md): the candidates of the tool `name` from the pages of the GitHub list (`tln tool install`, `tool update`, the `[tools]` step, `add --tool`, `direct`). These have no kind.
+	## For a name `owner/repo/<shown>` where `<shown>` is the derived name (`AppName.of_repo`): in each release, the files with a real prefix whose shown name is `<shown>` are the candidates, as `candidates` gives them. When the release has none, the bare files (1 or 2) are candidates,
+	## each with the identity of `AppName.ident_of` (the name, the prefix and the group of the derived name, the real URL), in the order of the assets, and the warning of 2 bare files is not given for them. A release with 3 bare files or more: not decided (question Q-c2-3 of the slice file, no test).
+	## For any other name: `Index.of_name(candidates(..), name)`, no change.
+	tool_candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str), name : Str } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
+	tool_candidates = |_facts| crash "todo"
+
 	## Slice 221 (R-PUB2, R-DI4): the package assets of one release object (the pairs of its JSON object): the assets named `<prefix><hash>.tar.zst` (slice 279b), in the order of the assets. `hash` has no prefix. `tln publish` reads one release, not a page.
 	assets_of : List((Str, JsonDoc)) -> List({ name : Str, prefix : Str, hash : Str, size : U64 })
 	assets_of = |pairs| package_assets(pairs)

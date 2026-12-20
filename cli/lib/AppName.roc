@@ -1,0 +1,39 @@
+import records.Release as WireRelease
+import Ident
+import Index
+
+## Slice 314c2a (docs/slices/314c2-tln.md, Design Q724; rules N1, N12, N14 to N16): the name of an app that has no file prefix in its release file (a bare app).
+## The name comes from the repository: `niclas-ahden/joy` gives the app `niclas-ahden/joy/joy`. The registry (slice 314c1) gives such an app in the answer member `apps`, with a derived group (`.../{v}/joy-`) and the real URL (`.../<hash>.tar.zst`).
+## One pure module (TESTING.md 2.2 part A). The tests are `tests/unit/AppnameTest.roc` (L0) and the L2 cases of slice 314c2a.
+## STUB (test step): each function is `crash "todo"`.
+AppName :: [].{
+
+	## N1: the full name of the app of a repository: `owner/repo` gives `owner/repo/<shown>`. `<shown>` is `Ident.shown` of `DerivedName.prefix(repo)` (the same module as the registry uses). The spelling of `owner` and `repo` stays as typed.
+	## `NoName`: the repository name has no ASCII letter and no digit (`o/--`). `NotRepo`: the text has not 2 parts (`joy`, `o/r/x`).
+	of_repo : Str -> Try(Str, [NoName, NotRepo])
+	of_repo = |_repo| crash "todo"
+
+	## N16 (the names a typed `owner/repo` can mean when no list is read, for `tln x --offline`): `[name, of_repo(name)]` for a name of 2 parts with a derived name, else `[name]`.
+	offline_names : Str -> List(Str)
+	offline_names = |_name| crash "todo"
+
+	## N12: the name of a row of `apps`, from its `group` and not from its `url`. The group `github.com/<owner>/<repo>/releases/download/<text>{v}<text>/<prefix>` gives `<owner>/<repo>/<shown prefix>`.
+	## `NotDerived`: a group with no file prefix (it ends with `{v}/`), or a group that is no GitHub release group.
+	row_name : WireRelease.Row -> Try(Str, [NotDerived])
+	row_name = |_row| crash "todo"
+
+	## N12, N16: the identity of the app of a file with no prefix: the identity of the URL as if the file had the derived prefix. `name` is `owner/repo/<shown>`, `prefix` is `<derived>-`, `group.form` ends with that prefix.
+	## `hash`, `version`, `series` and the tag text of the group are those of the URL. `url` of the result is the real URL (the one given). `NoName`: no derived name. `Foreign`: not a release URL (`Ident.of_url`).
+	ident_of : Str -> Try(Ident, [NoName, Foreign])
+	ident_of = |_url| crash "todo"
+
+	## N12: the candidates of `apps` for the full name `name` (`owner/repo/<shown>`). A row is a candidate when `row_name` is `name`, its `repo` is the repository of `name` (lower case), it is not withdrawn, and its URL is a release URL
+	## (`ClosureIndex.candidates` rules 2 and 3). `url` is the real URL of the row, `ident` is `ident_of(url)`, `tag`, `published_at` (seconds) and `size` (0, no artifacts) as `ClosureIndex.candidates`. A row that is yanked stays (the caller drops it, as for `releases`).
+	## A name of 2 parts gives no candidate. The order of the rows stays.
+	app_candidates : { apps : List(WireRelease.Row), name : Str } -> List(Index.Candidate)
+	app_candidates = |_facts| crash "todo"
+
+	## N15: are the names `a` and `b` the same tool? Equal names are. `owner/repo` and `owner/repo/<shown>` (the derived name of that repository, `of_repo`) are. Any other pair is not.
+	same_tool : Str, Str -> Bool
+	same_tool = |_a, _b| crash "todo"
+}

@@ -1,0 +1,7 @@
+Slice 314c2a (the gap of the scope: `tln x owner/repo --offline` finds a local build that is stored under the full name; rules N14, N15, N16). R-B7 R-B8 R-B10 R-SC4 (the world of x/x2-offline).
+`talon/x/` has one entry whose name is the FULL name `acme/qux/qux` (a build of the app of the repository, made with a registry), and the installed tool `baz` has the full name `acme/baz/baz`. With `--offline` no list is read, so no kind is known.
+| Run | Words | Result |
+| --- | --- | --- |
+| 1 | `x acme/qux --offline --yes` | the entry `acme/qux/qux` matches the typed `acme/qux` (the derived name of the repository `qux` is `qux`): `using cached qux 1.0.0, not checked online`, the app runs |
+| 2 | `x acme/baz --offline` | the installed tool `acme/baz/baz` runs in place with the note of R-B8 |
+Red before c2a: the typed name `acme/qux` is compared with the name of the entry by equality, so no build matches (exit 15). The expected files are baked from the analog world, in which the names are `acme/qux` and `acme/baz`, and then the names are changed (`research/slice-314c2a-gen/`).

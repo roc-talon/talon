@@ -1,0 +1,3 @@
+Slice 314c2a (rule N16, N15; `add --tool`). R-PT1 R-PT4 R-DI4 (template ptool/k13-add-tool-github-only): `tln add --tool niclas-ahden/joy/joy --file p1/main.roc` with a registry in `config.toml`.
+`add --tool` reads the GitHub list only (no kind, no request to the registry). The list has one release 0.35.0 with one bare file (the app). For the derived name a bare file is a candidate (N16): `talon.toml` gets `tools.joy = { ref = "niclas-ahden/joy/joy@^0.35.0", url = <the URL with no prefix> }`.
+Red before c2a: the bare file has the name `niclas-ahden/joy`, so the list of the name is empty. The expected files are baked from the analog world (the app as `joy-<hash>`).

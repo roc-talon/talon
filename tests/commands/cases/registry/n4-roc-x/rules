@@ -1,0 +1,2 @@
+Slice 314c2a (rules N1, N12, N14; slice 314c section 7: the repository `roc-x` gives the file prefix `x-`). R-ID3 R-T10: `tln tool install acme/roc-x` with a registry.
+The app row of `apps` has the group `.../{v}/x-` (Ident.shown drops `roc-`). The name is `acme/roc-x/x`, the binary name (key) is `x`. Red before c2a: no app is read.
