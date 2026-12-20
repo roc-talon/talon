@@ -85,7 +85,7 @@ ClosureRoute :: [].{
 				artifacts: all(art)?,
 				deps: all(dep)?,
 				target_rows: all(tgt)?,
-				releases: all(rel)?,
+				releases: ReadRoutes.release_rows(rel)?,
 				unknown: all(unk)?,
 				epochs: all(epo)?,
 				runs: all(run)?,

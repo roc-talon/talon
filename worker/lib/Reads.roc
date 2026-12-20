@@ -234,6 +234,32 @@ Reads :: [].{
 		kind : Try(U8, [Missing]),
 	}
 
+	## The first columns of a `ReleaseRow`. The handlers read a release row in 2 parts, because the time of an `--opt=speed` build
+	## doubles for each field of a record that is read from a row (research/worker-build-time). A new column goes into the smaller part.
+	ReleaseHead : { log_index : U64, hash : List(U8), form : Str, version : Str, version_text : Str, url : Str, tag : Try(Str, [Missing]) }
+
+	## The other columns of a `ReleaseRow`.
+	ReleaseRest : { roc_version : Try(Str, [Missing]), repo : Try(Str, [Missing]), published_at : U64, yanked : Bool, withdrawn : Try(Str, [Missing]), vias : Try(Str, [Missing]), kind : Try(U8, [Missing]) }
+
+	## The two parts of one row.
+	release_row : Reads.ReleaseHead, Reads.ReleaseRest -> Reads.ReleaseRow
+	release_row = |head, rest| {
+		log_index: head.log_index,
+		hash: head.hash,
+		form: head.form,
+		version: head.version,
+		version_text: head.version_text,
+		url: head.url,
+		tag: head.tag,
+		roc_version: rest.roc_version,
+		repo: rest.repo,
+		published_at: rest.published_at,
+		yanked: rest.yanked,
+		withdrawn: rest.withdrawn,
+		vias: rest.vias,
+		kind: rest.kind,
+	}
+
 	## Slice 122, R-AP49 `provenance`, R-PU15, R-RE9: the `via` texts of the provenance rows of a release, strongest first. `vias` is the column `vias` of the row: the codes of `provenance.via`
 	## (R-RE9: `oidc` 0, `webhook` 1, `poll` 2, `ingest` 3) as decimal digits with a comma between them, in any order, for example `3,0`. NULL (`Err(Missing)`) when the release has no row.
 	## The result has the texts of `Code.via_name`, in the order of `Code.via_sort`: `3,0` gives `["oidc", "ingest"]`. A code that is not 0 to 3, and a text that is not a list of codes, is `Err(BadRow(text))`.

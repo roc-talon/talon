@@ -1,6 +1,6 @@
 # Slice 316: the registry stores GitHub's spelling of a repository name
 
-Status: the tests and the rules G1 to G5, with G2 (the spelling of the index stays), are approved by the user (2026-12-20). The code is written, on top of slice 314c1, and waits for the review. The tests T1 and T2 are corrected and the combined cases are added (12.2, 12.3). W0, W2 and the contract cases pass on a `--opt=dev` build. Open: the w1 step in one run, and the optimized Worker build (12.1).
+Status: done, on top of slice 314c1. The rules (Design Q726), the tests and the corrections of section 12 are approved by the user. The deploy is in docs/registry/deploy.md.
 
 ## 1. Scope
 

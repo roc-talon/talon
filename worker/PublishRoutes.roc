@@ -61,7 +61,7 @@ PublishRoutes :: [].{
 		twin_json = Publish.twin_ids_json(body.facts)
 		twin_stmts = if (twin_json == "[]") [] else [Sql.stmt(Publish.known_twins_sql(), [twin_json])]
 		first = session.batch!([pre_read, Sql.stmt(IngestRoutes.repo_sql, [repo_id])].concat(twin_stmts).append(IngestRoutes.reason_stmt(sent))).map_err(IngestRoutes.fault)?
-		place = Ingest.placed(sent, IngestRoutes.label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?.all())?)
+		place = Ingest.placed(sent, IngestRoutes.label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?)?)
 		# G1: the claim has the spelling of GitHub. It decides only for a repository that the index does not have.
 		target = Ingest.spelled(place, claims.repository ?? "")
 		rows = place.rows

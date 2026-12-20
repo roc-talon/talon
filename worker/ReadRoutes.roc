@@ -193,11 +193,20 @@ ReadRoutes :: [].{
 		_ => Err(Fault("artifact: the batch gave ${U64.to_str(results.len())} results, not 6"))
 	}
 
+	## The release rows of a result, read in 2 parts (`Reads.ReleaseHead`).
+	release_rows : D1.Result -> Try(List(Reads.ReleaseRow), ReadRoutes.Error)
+	release_rows = |result| {
+		heads : List(Reads.ReleaseHead)
+		heads = result.all().map_err(|e| Fault(Str.inspect(e)))?
+		rests : List(Reads.ReleaseRest)
+		rests = result.all().map_err(|e| Fault(Str.inspect(e)))?
+		Ok(heads.map2(rests, Reads.release_row))
+	}
+
 	## The records of the rows of `releases_sql`, with the reasons of the rows of `reasons_sql` (slice 246, R-AP49).
 	releases_of : D1.Result, D1.Result -> Try(List(Release.Row), ReadRoutes.Error)
 	releases_of = |result, why| {
-		rows : List(Reads.ReleaseRow)
-		rows = result.all().map_err(|e| Fault(Str.inspect(e)))?
+		rows = release_rows(result)?
 		reasons : List(Reads.ReasonRow)
 		reasons = why.all().map_err(|e| Fault(Str.inspect(e)))?
 		releases = rows.map_try(Reads.release_of_row).map_err(bad_row)?

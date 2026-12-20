@@ -1,6 +1,6 @@
 # Slice 314c1: the registry gives an app with no file prefix its own label
 
-Status: code is written, waits for the review. Source: `docs/slices/314c-app-name.md` (Design Q724, accepted 2026-12-20), rules N1 to N11, the registry rows of its section 5, and the recommended answers of its section 13.
+Status: done. The design (Design Q724) and the tests are approved by the user (2026-12-20). The deploy is in docs/registry/deploy.md.
 
 ## 1. Scope
 

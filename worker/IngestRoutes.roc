@@ -47,6 +47,7 @@ import lib.Reads
 import lib.Version
 import Archive
 import GithubRead
+import ReadRoutes
 import lib.GithubApp
 
 IngestRoutes :: [].{
@@ -72,7 +73,7 @@ IngestRoutes :: [].{
 		now_ms = Time.now_ms!()
 		repo_id = Reads.repo_id(sent.owner, sent.repo)
 		first = session.batch!([Sql.stmt(pre_read_sql(3), pre_read_params(sent)), owner_stmt(sent, now_ms), Sql.stmt(repo_sql, [repo_id]), reason_stmt(sent)]).map_err(fault)?
-		place = Ingest.placed(sent, label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?.all())?)
+		place = Ingest.placed(sent, label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?)?)
 		target = place.target
 		rows = place.rows
 		reasons = checked_reasons(first, rows)?
@@ -359,26 +360,7 @@ IngestRoutes :: [].{
 
 	# ---- the label read (step 2, and the last statement of a batch) ----
 
-	## The columns of `Reads.ReleaseRow`, `has_ingest` and `is_app` (slice 314c1, Q-C3), in one flat row.
-	LabelSqlRow : {
-		log_index : U64,
-		hash : List(U8),
-		form : Str,
-		version : Str,
-		version_text : Str,
-		url : Str,
-		tag : Try(Str, [Missing]),
-		roc_version : Try(Str, [Missing]),
-		repo : Try(Str, [Missing]),
-		published_at : U64,
-		yanked : Bool,
-		withdrawn : Try(Str, [Missing]),
-		vias : Try(Str, [Missing]),
-		has_ingest : Bool,
-		is_app : Bool,
-	}
-
-	## The rows of `LabelSqlRow`, with no `WHERE`. `via` is the code of the provenance row that `has_ingest` asks for: 3 (`ingest`) for the ingest, 0 (`oidc`) for the publish.
+	## The columns of `Reads.ReleaseRow` without `kind`, and `has_ingest` and `is_app` (slice 314c1, Q-C3), with no `WHERE`. `via` is the code of the provenance row that `has_ingest` asks for: 3 (`ingest`) for the ingest, 0 (`oidc`) for the publish.
 	label_select : U8 -> Str
 	label_select = |via| "SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias, EXISTS (SELECT 1 FROM provenance p WHERE p.release = r.log_index AND p.via = ${via.to_str()}) AS has_ingest, EXISTS (SELECT 1 FROM artifacts a WHERE a.artifact = r.artifact AND a.kind = 0) AS is_app FROM releases r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo"
 
@@ -402,40 +384,20 @@ IngestRoutes :: [].{
 	pre_read_params : Ingest.Target -> (I64, Str, Str)
 	pre_read_params = |t| (Reads.repo_id(t.owner, t.repo), t.column.version, t.column.version_text)
 
-	label_rows : Try(List(IngestRoutes.LabelSqlRow), _) -> Try(List(Ingest.LabelRow), IngestRoutes.Error)
-	label_rows = |read| {
-		rows = read.map_err(fault)?
-		Ok(
-			rows.map(
-				|r| {
-					release: {
-						log_index: r.log_index,
-						hash: r.hash,
-						form: r.form,
-						version: r.version,
-						version_text: r.version_text,
-						url: r.url,
-						tag: r.tag,
-						roc_version: r.roc_version,
-						repo: r.repo,
-						published_at: r.published_at,
-						yanked: r.yanked,
-						withdrawn: r.withdrawn,
-						vias: r.vias,
-						kind: Err(Missing),
-					},
-					has_ingest: r.has_ingest,
-					is_app: r.is_app,
-				},
-			),
-		)
+	## The rows of `label_select`. It has no column `kind`, so the `kind` of each row is `Err(Missing)`.
+	label_rows : D1.Result -> Try(List(Ingest.LabelRow), IngestRoutes.Error)
+	label_rows = |result| {
+		releases = ReadRoutes.release_rows(result)?
+		flags : List({ has_ingest : Bool, is_app : Bool })
+		flags = result.all().map_err(fault)?
+		Ok(releases.map2(flags, |release, { has_ingest, is_app }| { release, has_ingest, is_app }))
 	}
 
 	## The release of the label read, the last statement of a batch.
 	last_release : List(D1.Result) -> Try(Release.Row, IngestRoutes.Error)
 	last_release = |results| {
 		last = results.last().map_err(|_| Fault("the batch gave no result"))?
-		rows = label_rows(last.all())?
+		rows = label_rows(last)?
 		match rows {
 			[row, ..] => Reads.release_of_row(row.release).map_err(bad_row)
 			[] => Err(Fault("the label has no row after the write batch"))

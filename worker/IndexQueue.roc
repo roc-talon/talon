@@ -345,7 +345,7 @@ IndexQueue :: [].{
 		pre_read = Sql.stmt(IngestRoutes.pre_read_sql(via), IngestRoutes.pre_read_params(sent))
 		first = session.batch!([pre_read, Sql.stmt(IngestRoutes.repo_sql, [repo_id])]).map_err(fault)?
 		label = first.first().map_err(|_| "the pre-read gave no result")?
-		place = Ingest.placed(sent, IngestRoutes.label_rows(label.all()).map_err(failed)?)
+		place = Ingest.placed(sent, IngestRoutes.label_rows(label).map_err(failed)?)
 		# G2: an indexed repository keeps its spelling, also when GitHub has another letter case now.
 		target = Ingest.spelled(place, found.full_name)
 		rows = place.rows
