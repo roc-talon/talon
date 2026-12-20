@@ -1,6 +1,6 @@
 # Slice 317: `tln` compares `owner/repo` with no letter case (Design Q726, Q-C and Q-D of slice 316)
 
-Status: red tests, for the review of the human. Every rule here (HS1 to HS6) is a **proposal**. No production code: stubs with `crash "todo"` only. Source: `docs/slices/316-github-spelling.md` (3.1, 8.2), `docs/slices/314c-app-name.md` section 4, `DESIGN-CLI.md` R-AD19, R-AU1, R-UP1, R-C9, R-LV2, R-T28.
+Status: done in `tln` (tests and rules approved by the user, 2026-12-20). The Worker part is slice 319. Source: `docs/slices/316-github-spelling.md` (3.1, 8.2), `docs/slices/314c-app-name.md` section 4, `DESIGN-CLI.md` R-AD19, R-AU1, R-UP1, R-C9, R-LV2, R-T28.
 
 ## 1. Problem and scope
 

@@ -1,6 +1,6 @@
 # Slice 318: `tln` sends a pair (or an app alone) of an unknown repository, so that the first try works
 
-Status: red tests, for the review of the human. Every rule here (UR1 to UR5) is a **proposal**: the design does not say what to do (docs/slices/314c2-tln.md, 11.3, row 2). No production code: stubs with `crash "todo"` only. Source: `docs/slices/314c2-tln.md` (done, c2a), `docs/slices/314c1-registry.md` (N2 to N6), `DESIGN-CLI.md` R-AD35, R-DI4, R-T10.
+Status: done in `tln` (tests and rules approved by the user, 2026-12-20). Source: `docs/slices/314c2-tln.md` (done, c2a), `docs/slices/314c1-registry.md` (N2 to N6), `DESIGN-CLI.md` R-AD35, R-DI4, R-T10.
 
 ## 1. Problem and scope
 
