@@ -36,4 +36,18 @@ AppName :: [].{
 	## N15: are the names `a` and `b` the same tool? Equal names are. `owner/repo` and `owner/repo/<shown>` (the derived name of that repository, `of_repo`) are. Any other pair is not.
 	same_tool : Str, Str -> Bool
 	same_tool = |_a, _b| crash "todo"
+
+	## Slice 314c2a, Design Q727 (4): which local build `tln x owner/repo --offline` takes. `name` is the typed name. `names` are the full names of the local builds: the installed tools and the entries of `talon/x` (may repeat). The names of `owner/repo` are compared as they are written (no letter case change).
+	##
+	## | # | Case | Result |
+	## | --- | --- | --- |
+	## | 1 | `name` is in `names` | `Found(name)` |
+	## | 2 | `name` has 2 parts, and `of_repo(name)` is in `names` | `Found(<that name>)` |
+	## | 3 | `name` has 2 parts, and `names` has exactly one other name `owner/repo/<x>` of the same repository (each name once) | `Found(<that name>)` |
+	## | 4 | the same, with 2 names or more | `Several(<the names, each once, in byte order>)`. The command fails with `ToolKind.several_failure` (kind `Usage`, exit 2) |
+	## | 5 | any other | `None` (the failure of today: `XCmd.offline_no_build`, exit 15) |
+	##
+	## A typed name of 3 parts is case 1 or case 5. A name of another repository is never read.
+	local_choice : { name : Str, names : List(Str) } -> [Found(Str), Several(List(Str)), None]
+	local_choice = |_facts| crash "todo"
 }

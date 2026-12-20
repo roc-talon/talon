@@ -1,0 +1,2 @@
+Slice 314c2a, section 10 (Design Q727 (5); N15). The world of `x/n20-online-same-hash`, but the bundle hash of the entry `niclas-ahden/joy` (0.35.0) is another hash than the hash of the release. The entry does not stand for the app: it stays as it is, the app is built (as `registry/n7-x-short-name`), and a second entry is written.
+Red before c2a: no app is read (exit 2). The expected files are baked from the analog world in which the entry has an unrelated name (the calls are the same).

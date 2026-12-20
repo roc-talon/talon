@@ -1,0 +1,3 @@
+Slice 314c2a, section 10 (Design Q727 (4); docs/slices/314c2-tln.md). R-B7 R-B10 (the world of x/x2-offline): `tln x acme/qux --offline --yes`.
+`talon/x/` has 2 entries: `acme/qux` 1.0.0 and `acme/qux/qux` 2.0.0 (newer). The order of the decision is: (1) the typed name, (2) the derived name, (3) another name. The typed name `acme/qux` has a build, so it is used (1.0.0), also when the derived name has a newer one.
+Green before and after c2a (a guard): today the name is compared by equality. Baked with the code of today; for the analog the entry `acme/qux/qux` is named `acme/qux/zzz`.

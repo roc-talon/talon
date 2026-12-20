@@ -1,0 +1,13 @@
+# N1 N12 N13 N14 R-AP1 R-T10 (slice 314c2a section 10, Design Q727 (6), the contract run, tag worker): the real Worker for the twin case tests/commands/cases/registry/n1-short-name (L2, fake routes), in the form of cw10-tool-prefixed.
+# The registry has 2 releases 1.1.0 of acme/qux: a bare platform (kind 2) and a bare app (kind 0, URL `<hash>.tar.zst`, log group `.../{v}/qux-`, the derived group of the repository). The Worker gives the app in the answer member `apps` (slice 314c1), not in `releases`.
+# `tln tool install acme/qux` chooses the derived app: the line `acme/qux: the app is acme/qux/qux` on stderr, then the install of the full name. The log check of a tool accepts the URL with no prefix for the derived group (N13). The key is `qux`, `tools.json` has the full name and the URL with no prefix.
+# The bundle is the one of acme/foo 1.1.0 of the case tools/ti1-tool-install (its main.roc says `acme/foo 1.1.0`, so the binary prints that). Why this layer: `registry-contract` is the one place where `tln` reads the answer of the real Worker, so the member `apps` and its group come from the real code of slice 314c1; the log check runs only if a log key is set (this case sets none: N13 is shown in the L2 cases n15 and n16).
+st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+chmod +x $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc
+J=$XDG_DATA_HOME/talon/tools.json
+st tln tool install acme/qux
+ls -A $HOME/.local/bin $XDG_DATA_HOME/talon/bin
+$HOME/.local/bin/qux
+cat $J
+echo "-- 2: the same line again: qux 1.1.0 is there (R-T26), no build."
+st tln tool install acme/qux

@@ -1,0 +1,3 @@
+Slice 314c2a, section 10 (Design Q727 (4); docs/slices/314c2-tln.md). R-B7 R-B10 (the world of x/x2-offline): `tln x acme/qux --offline --yes`.
+`talon/x/` has one entry of the repository `acme/qux`, and its name is `acme/qux/engine` (not the derived name `acme/qux/qux`). There is no build of `acme/qux` and none of `acme/qux/qux`: (3) exactly one other name of that repository is used: `using cached engine 1.0.0, not checked online`, the app runs.
+Red before c2a: exit 15, no build matches. The expected files are baked from the analog world (the entry is named `acme/qux`) and then the name is `acme/qux/engine` and the binary is `engine` (`gen4.py`).

@@ -1,0 +1,5 @@
+{ "now": "2026-10-15T11:00:00Z",
+  "releases": [
+    {"owner":"acme","repo":"qux","tag":"1.1.0","version":"1.1.0","hash":"CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","kind":2,"published_at":"2026-09-01T12:00:00Z","exposes":[],"repository_id":1,"owner_id":9001},
+    {"owner":"acme","repo":"qux","tag":"1.1.0","version":"1.1.0","hash":"FmC1Lxgigk5cTAemXQfaApV6KUAW4bziBt3v3JMaMVMu","kind":0,"prefix":"qux-","bare_url":true,"published_at":"2026-09-01T12:00:00Z","exposes":[],"repository_id":1,"owner_id":9001}
+  ] }

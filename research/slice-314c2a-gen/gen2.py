@@ -44,8 +44,8 @@ def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "w").write(text)
 
-def tools_json(name, version, url):
-    return json.dumps({"format": 1, "tools": {"joy": {"name": name, "source": {"kind": "release", "version": version, "url": url}, "build": {"hashes": ["4uPftcQA1Veb7PYxeGS64BBpy65Tpgt4Tjfpqs9YPSge"], "nightly": "nightly-2026-10-14-38a3029", "target": "x64musl"}, "sha256": "0" * 64, "libs": [], "installed_at": "2026-09-01T00:00:00Z"}}}, separators=(",", ":")) + "\n"
+def tools_json(name, version, url, key="joy"):
+    return json.dumps({"format": 1, "tools": {key: {"name": name, "source": {"kind": "release", "version": version, "url": url}, "build": {"hashes": ["4uPftcQA1Veb7PYxeGS64BBpy65Tpgt4Tjfpqs9YPSge"], "nightly": "nightly-2026-10-14-38a3029", "target": "x64musl"}, "sha256": "0" * 64, "libs": [], "installed_at": "2026-09-01T00:00:00Z"}}}, separators=(",", ":")) + "\n"
 
 LIST = "fx/http/api.github.com/repos/niclas-ahden/joy/releases%3Fper_page=100"
 TJ = "given/home/.local/share/talon/tools.json"
@@ -108,9 +108,28 @@ spec("ptool/n17-add-tool-derived", base="ptool/k13-add-tool-github-only", cmd="a
            "`add --tool` reads the GitHub list only (no kind, no request to the registry). The list has one release 0.35.0 with one bare file (the app). For the derived name a bare file is a candidate (N16): `talon.toml` gets `tools.joy = { ref = \"niclas-ahden/joy/joy@^0.35.0\", url = <the URL with no prefix> }`.\n"
            "Red before c2a: the bare file has the name `niclas-ahden/joy`, so the list of the name is empty. The expected files are baked from the analog world (the app as `joy-<hash>`).\n")
 
+# Section 10, Design Q727 (2): `tool update` of a tool that is stored as `niclas-ahden/joy` (a bare file, an older tln). The update reads the derived name (a pair), the name in `tools.json` becomes the full name, the key stays.
+for cid, key, cmd in (("tool/n22-update-old-name", "joy", "tool update joy"), ("tool/n23-update-old-name-as", "j", "tool update j")):
+    spec(cid, base="tool/k10-direct-unchanged", cmd=cmd, key=key,
+         analog_page=page([("0.35.0", [f"joy-{A}.tar.zst"]), ("0.34.0", [f"joy-{OLD}.tar.zst"])]),
+         final_page=page([("0.35.0", [f"{P}.tar.zst", f"{A}.tar.zst"]), ("0.34.0", [f"{OLD}.tar.zst"])]),
+         given_tools=(tools_json("niclas-ahden/joy/joy", "0.34.0", U("0.34.0", "joy-" + OLD), key), tools_json("niclas-ahden/joy", "0.34.0", U("0.34.0", OLD), key)),
+         swaps=[(f"joy-{A}.tar.zst", f"{A}.tar.zst"), (f"joy-{OLD}.tar.zst", f"{OLD}.tar.zst")],
+         bins=True,
+         rules="Slice 314c2a, section 10 (Design Q727 (2), N15, N16). R-T24 R-T13 (template tool/k10-direct-unchanged): `tln " + cmd + "` with `TALON_REGISTRY=direct`.\n"
+               "`tools.json` has the key `" + key + "` with the name `niclas-ahden/joy` (0.34.0, from a bare file: the tool of an older tln" + (", installed with `--as j`" if key != "joy" else "") + "). The GitHub list has 0.35.0 as a pair (bare platform, bare app) and 0.34.0. The update reads the derived name (a pair works), and `tools.json` gets the FULL name `niclas-ahden/joy/joy` for the key `" + key + "` (the key stays: the command that the user types stays the same).\n"
+               "Red before c2a: the name `niclas-ahden/joy` reads the pair as 2 bare packages: no candidate, a warning, the tool stays at 0.34.0.\n"
+               "The expected files are baked from the analog world (the name in `tools.json` is already `niclas-ahden/joy/joy`, the files have the prefix `joy-`). The name in the `-` line of `tree.diff` is then `niclas-ahden/joy` (`gen2.py`).\n")
+
+ONLY = os.environ.get("ONLY")  # a part of a case id: only these cases (the other baked cases are not touched)
+
+def chosen():
+    return {k: v for k, v in SPECS.items() if not ONLY or ONLY in k}
+
 def analog_all():
-    shutil.rmtree(ANALOG, ignore_errors=True)
-    for cid, s in SPECS.items():
+    if not ONLY:
+        shutil.rmtree(ANALOG, ignore_errors=True)
+    for cid, s in chosen().items():
         dst = os.path.join(ANALOG, cid)
         repl = [("acme/qux", J), ("engine-", "joy-"), ("engine", "joy"), ("qux", "joy"), ("2.0.0", "0.35.0")]
         copy_tree(os.path.join(CASES, s["base"]), dst, repl, [("acme/qux", J), ("qux", "joy"), ("2.0.0", "0.35.0")])
@@ -129,15 +148,16 @@ def analog_all():
         if s.get("given_tools"):
             write(os.path.join(dst, TJ), s["given_tools"][0])
         if s.get("bins"):
-            write(os.path.join(dst, "given/home/.local/bin/joy"), "old joy")
-            write(os.path.join(dst, "given/home/.local/share/talon/bin/joy"), "old joy")
+            k = s.get("key", "joy")
+            write(os.path.join(dst, "given/home/.local/bin/" + k), "old joy")
+            write(os.path.join(dst, "given/home/.local/share/talon/bin/" + k), "old joy")
         # the version of the app source name
         for f in os.listdir(os.path.join(dst, "fx/src")):
             pass
     print("analog2:", len(SPECS))
 
 def final_all():
-    for cid, s in SPECS.items():
+    for cid, s in chosen().items():
         src = os.path.join(ANALOG, cid)
         dst = os.path.join(CASES, cid)
         if not os.path.isdir(os.path.join(src, "expect")):

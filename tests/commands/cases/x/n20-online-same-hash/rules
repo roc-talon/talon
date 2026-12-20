@@ -1,0 +1,4 @@
+Slice 314c2a, section 10 (Design Q727 (5); N15). R-B1 R-B3 R-T10 (the world of registry/n7-x-short-name): `tln x niclas-ahden/joy -- a` with a registry.
+The answer has the app in `apps` (N12): the choice is `niclas-ahden/joy/joy`. `talon/x/` has an entry that is stored as `niclas-ahden/joy` (0.35.0), and its bundle hash is the hash of that release. The entry is used: no download, no build (`calls.log` has no `probes`), the app runs (exit 3 of the fake exec).
+Red before c2a: the entry has another name, so the app is built.
+The expected files are baked from the analog world (the entry is named `niclas-ahden/joy/joy`, the app has the prefix `joy-`), then the name is `niclas-ahden/joy`.

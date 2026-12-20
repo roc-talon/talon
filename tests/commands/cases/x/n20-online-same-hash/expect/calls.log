@@ -1,0 +1,25 @@
+args
+env_all
+tty
+env_all
+clock
+cwd
+list_dirs $PROJECT
+env_all
+clock
+platform
+read_files $HOME/.local/share/talon/tools.json
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/talon/x
+read_files $HOME/.cache/roc/talon/x/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/manifest.json
+list_dirs $HOME/.cache/roc/talon/x/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+read_files $HOME/.cache/roc/talon/index/github/niclas-ahden/joy/repo.json
+http_get https://api.github.com/repos/niclas-ahden/joy
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/github/niclas-ahden/joy/repo.json
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/packages/niclas-ahden/joy/releases
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/5e0228535328c907dd5b1a974761c03b.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/5e0228535328c907dd5b1a974761c03b.meta
+write_atomic $HOME/.cache/roc/talon/x/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/manifest.json
+exec $HOME/.cache/roc/talon/x/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/joy a

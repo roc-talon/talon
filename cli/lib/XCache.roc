@@ -1,4 +1,6 @@
 import Item
+import Index
+import AppName
 import Clock
 import JsonDoc
 import Lookup
@@ -248,6 +250,11 @@ XCache :: [].{
 			(Ok(win), Online(o)) => if (o.listed.contains(win.version)) win.found else NoMatch
 		}
 	}
+
+	## Slice 314c2a, Design Q727 (5): does the `x` entry `entry` stand for the app `name` (a full name that the registry gave) when `tln x` has the network? `list` are the candidates of the release list.
+	## True when `entry.name == name`. Else true when `AppName.same_tool(entry.name, name)` and a candidate of `list` has the version of the entry (`Release.version`) and the hash `entry.bundle`: the same bundle. An entry with another name of the repository, or another hash, or a version that is not in `list`: false.
+	same_app : { name : Str, entry : XCache.Entry, list : List(Index.Candidate) } -> Bool
+	same_app = |_facts| crash "todo"
 
 	## R-B3: is the build `have` older than the release `newest` (numbers). It decides the note `<have> ... (<newest> is available ...)`: no note for the same or a newer version.
 	is_older : { have : Str, newest : Str } -> Bool

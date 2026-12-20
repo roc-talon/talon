@@ -1,0 +1,4 @@
+Slice 314c2a, section 10 (Design Q727 (2), N15, N16). R-T24 R-T13 (template tool/k10-direct-unchanged): `tln tool update joy` with `TALON_REGISTRY=direct`.
+`tools.json` has the key `joy` with the name `niclas-ahden/joy` (0.34.0, from a bare file: the tool of an older tln). The GitHub list has 0.35.0 as a pair (bare platform, bare app) and 0.34.0. The update reads the derived name (a pair works), and `tools.json` gets the FULL name `niclas-ahden/joy/joy` for the key `joy` (the key stays: the command that the user types stays the same).
+Red before c2a: the name `niclas-ahden/joy` reads the pair as 2 bare packages: no candidate, a warning, the tool stays at 0.34.0.
+The expected files are baked from the analog world (the name in `tools.json` is already `niclas-ahden/joy/joy`, the files have the prefix `joy-`). The name in the `-` line of `tree.diff` is then `niclas-ahden/joy` (`gen2.py`).
