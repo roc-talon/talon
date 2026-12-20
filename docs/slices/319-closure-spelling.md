@@ -1,6 +1,6 @@
 # Slice 319: the closure query finds a group in another letter case
 
-Status: red tests, waits for the human review. Design Q726 (slice 316: the registry stores GitHub's spelling). The `tln` side is slice 317.
+Status: done (tests and the answers of section 6 approved by the user, 2026-12-20). Design Q726 (slice 316: the registry stores GitHub's spelling). The `tln` side is slice 317.
 
 ## 1. Scope
 
@@ -61,7 +61,8 @@ The SQL time of the exact request does not change visibly (10 to 14 ms for 10 gr
 | `prefix.sql` | `g0`: the items. `miss`: the items with a `repo`, no release of the form, and a row in `names` for `repo`. `rf`: the forms of these repositories with the first `log_index` (one scan, only when `miss` has a row). `sp`: for each missed form, the oldest form with the exact `tail` and the lower-case `head`. `grp`: `g0` and the found forms with `lo` and `hi` of the ask. A working text is `research/slice-319/prefix.sql` |
 | `ClosureQuery.names_group(asked, stored)` | The same text, or both start with `github.com/` and `Ingest.same_group` |
 | `ClosureQuery.keep_release` | The filters whose group names the group of the release (`names_group`). None: the release stays. Else it stays when, for at least one asked text, it fits all the filters with that text. A named hash always stays (R-AP63) |
-| `head` is necessary | Without it, the asked group `{v}/` finds the tag form `x/releases/download/{v}/` of the same repository (W2 `rc3` request 9) |
+| `head` is necessary | The SQL cuts the stored text at the length of `head`, and compares both parts. So the cut alone refuses the tag form `x/releases/download/{v}/` of the same repository (W2 `rc3` request 9). `head` refuses a release whose column `repo` is the asked repository, but whose group has another name of the same length (W2 `rc7`) |
+| Can such a release exist? | Not from the Worker. Each way in uses the one `INSERT INTO releases` (`IngestRoutes.writes_of`), and `Ingest.plan` makes `repo` and the group from the same URL. `respelled` changes only the letter case. No statement changes `releases.repo`: a rename on GitHub changes `repos.state` and `successor` (slice 316, Q-B). So `head` is a second lock, for a row that was written by hand or by a later fault |
 
 ## 4. The answer, the limits and the caches
 
@@ -130,6 +131,7 @@ Made by `research/slice-319/gen_w2.py`. The expected bodies are exact and are ma
 | `rc4-other-parts-exact` | 6 | 1, 2, 4, 5, 6: tag form, prefix, derived app with and without its hash | 3 |
 | `rc5-two-stored-spellings` | 4 | 3: a third spelling | 1, 2, 4 |
 | `rc6-limits` | 2 | 1: 255 other spellings and 45 unknown groups | 2: 301 groups, 413 |
+| `rc7-form-of-another-name` | 4 | none (made after the code) | all: the group decides, not the column `repo`: `new/lib` and `NEW/LIB` get nothing of `Old/Lib`; `OLD/lib` and `Old/Lib` get both releases of the group |
 
 The runner counts D1 calls, not statements. The 13 statements are the list in `ClosureRoute.roc`, which this slice does not change.
 
@@ -173,7 +175,7 @@ Mutants of the throwaway implementation, each run on w0 and the W2 closure cases
 | `keep_release` compares exact text | w0 126, 137; `rc2` 2, 5, 8 |
 | Two spellings must both fit | w0 137; `rc2` 5, 6 |
 | `tail` not compared; `tail` with no case | `rc3` 5, 6 and the tag form with slashes |
-| `head` not compared | `rc3` 9 |
+| `head` not compared | `rc3` 9 in the throwaway SQL. In the SQL of the slice: `rc7` 1, 2 |
 | The exact text does not win | `rc5` 2 |
 | The newest spelling, not the oldest | `rc5` 3 |
 | `tail` not escaped | w0 79; `rc3` (a quote and a JSON member) |

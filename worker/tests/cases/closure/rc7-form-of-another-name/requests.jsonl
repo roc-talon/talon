@@ -1,0 +1,4 @@
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/new/lib/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/NEW/LIB/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/OLD/lib/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Old/Lib/releases/download/{v}/"}],"hashes":[]}}

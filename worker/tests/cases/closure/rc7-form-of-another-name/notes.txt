@@ -1,0 +1,5 @@
+Release 1.0.0 has the group github.com/Old/Lib and the repository column new/lib. The group decides, not the column: a request for new/lib gets nothing (RC4). Release 1.1.0 of the same group has the column old/lib.
+1: new/lib: nothing
+2: NEW/LIB: nothing
+3: OLD/lib: the group Old/Lib, so both releases (RC1)
+4: Old/Lib: the same bytes, as before the slice (guard)

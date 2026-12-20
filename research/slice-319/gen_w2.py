@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Slice 319: the W2 cases rc1 to rc6 (docs/slices/319-closure-spelling.md section 7).
+"""Slice 319: the W2 cases rc1 to rc7 (docs/slices/319-closure-spelling.md section 7).
 Usage: research/slice-319/gen_w2.py   (writes worker/tests/cases/closure/rc*/)
 The expected answers are made here from the rules RC1 to RC7 and the rows of WORLD, not read from a run. Each 200 line has the exact body text."""
 import datetime, hashlib, json, os, shutil
@@ -199,4 +199,19 @@ case('rc6-limits', 'RC2 RC6 R-AP41 R-AP46 (slice 319)',
      'The limit of 300 groups counts the groups of the request. 255 other spellings of one group and 45 groups that are not indexed: one answer, each release one time, one D1 call.', [
     ('300 groups', ask(*ok), full),
     ('301 groups: 413 with no D1 call', ask(*ok, form('own99/none99')), {'status': 413, 'problem': {'type': '/errors/too-large', 'field': 'groups', 'limit': 300}}, 0),
+])
+
+# rc7 has its own rows: the column `repo` of one release is another name than its group. No way in writes such a row (slice file 3.3). The functions above read WORLD, ROWS and BY, so the other cases keep their seed.
+WORLD = [('new-lib', 'Old/Lib', '{v}/', '1.0.0', {}), ('old-lib', 'Old/Lib', '{v}/', '1.1.0', {}), ('json-110', 'Acme/Json', '{v}/', '1.1.0', {})]   # json-110: seed() has its compat row
+H = {w[0]: b58(digest(w[0])) for w in WORLD}
+ROWS = [row(i) for i in range(len(WORLD))]
+ROWS[0]['repo'] = 'new/lib'
+BY = {r['label']: r for r in ROWS}
+both = answer(['new-lib', 'old-lib'], checked=['new/lib', 'old/lib'])
+case('rc7-form-of-another-name', 'RC1 RC4 R-AP15 (slice 319, guard)',
+     'Release 1.0.0 has the group github.com/Old/Lib and the repository column new/lib. The group decides, not the column: a request for new/lib gets nothing (RC4). Release 1.1.0 of the same group has the column old/lib.', [
+    ('new/lib: nothing', ask(form('new/lib')), answer([])),
+    ('NEW/LIB: nothing', ask(form('NEW/LIB')), answer([])),
+    ('OLD/lib: the group Old/Lib, so both releases (RC1)', ask(form('OLD/lib')), both),
+    ('Old/Lib: the same bytes, as before the slice (guard)', ask(form('Old/Lib')), both),
 ])
