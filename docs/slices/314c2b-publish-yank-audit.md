@@ -1,6 +1,6 @@
 # Slice 314c2b: `tln publish`, `tln yank` and `tln audit` for an app with no file prefix
 
-Status: done (tests, texts and the answers of section 6 approved by the user, 2026-12-20). Tests for Q-b1 and Q-b4 added (test agent), waiting for the human review of those. Source: `docs/slices/314c-app-name.md` (accepted, Design Q724; rules N17, N18, N9), `docs/slices/314c1-registry.md` (done, live; the exact answers of the registry), `docs/slices/314c2-tln.md` (c2a, done). Next: the human reads sections 4 to 7, then the code agent writes the code (section 8).
+Status: done (tests, texts and the answers of section 6 approved by the user, 2026-12-20). Source: `docs/slices/314c-app-name.md` (accepted, Design Q724; rules N17, N18, N9), `docs/slices/314c1-registry.md` (done, live; the exact answers of the registry), `docs/slices/314c2-tln.md` (c2a, done). Next: the human reads sections 4 to 7, then the code agent writes the code (section 8).
 
 Words: a **bare** file is `<hash>.tar.zst`. A **pair** is one bare app and one bare package or platform in one release. The **derived** name of `owner/repo` is `owner/repo/<shown>` (`niclas-ahden/joy` gives `niclas-ahden/joy/joy`). A **derived row** is a row of the answer member `apps`: its `group` ends with the derived prefix (`.../{v}/joy-`) and its `url` is the real URL (no prefix).
 
