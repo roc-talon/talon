@@ -1,0 +1,3 @@
+R-AD35 R-AD2 R-SC3 R-AP9 R-AP1 R-DI4 R-T10 R-DA8 UR1 UR2 UR3 UR4 (slice 318, docs/slices/318-unknown-repo-app.md). The registry does not know niclas-ahden/joy: R-AP1 answers 404, the GitHub list is read, the ingests are sent, R-AP1 is read again with no-cache and the largest bookmark.
+`tln tool install niclas-ahden/joy/joy`: the user typed the derived full name. Rule UR2 (proposal): the same ingests as for `owner/repo`: both bare files are sent (the platform first). Today the name filter of `FullName.read_real!` keeps only a candidate whose name is the typed name, and a bare file has no name, so no file is sent: exit 2.
+No line `the app is` (a typed full name, N12). The flow of registry/n2-full-name.

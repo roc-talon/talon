@@ -63,6 +63,20 @@ Index :: [].{
 		read_pages({ owner: facts.owner, repo: facts.repo, known: facts.known, derived }, facts.pages).map_ok(|found| { ..found, list: Index.of_name(found.list, facts.name) })
 	}
 
+	## Slice 318 (docs/slices/318-unknown-repo-app.md, rule UR1 to UR4; a PROPOSAL, for the review of the human): the candidates that `tln tool install` and `tln x` SEND to the registry for a repository that it does not know (R-AD35 step 3). `FullName.read_real!` calls it in place of `candidates` for a tool command.
+	## `name` is the typed name: `owner/repo` or `owner/repo/<shown>`.
+	##
+	## | # | Case | Result |
+	## | --- | --- | --- |
+	## | UR1 | `name` is `owner/repo`, or the derived name of that repository (`AppName.of_repo`), and a release has no file with the real prefix of the derived name, and 1 or 2 bare files | Each bare file is a candidate, in the order of the assets. A pair gives 2 candidates: the kind is in the archive, so Talon cannot tell the app from the platform |
+	## | UR2 | `name` is the derived name, and the release has 1 bare file | The file is a candidate (the name filter of `FullName.read_real!` kept no bare file) |
+	## | UR3 | 3 bare files or more in a release | No candidate for them, and the warning of R-DI4 (Design Q727 (3)) |
+	## | UR4 | `name` is another name of 3 parts | The result of `tool_candidates` (the names of the real prefix only) |
+	##
+	## Any file with a real prefix is a candidate as in `candidates`, and with a 3-part name only the files of that name stay (`of_name`). `candidates` (`tln add`, R-DI4) is not changed.
+	send_candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str), name : Str } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
+	send_candidates = |_facts| crash "todo"
+
 	## Slice 221 (R-PUB2, R-DI4): the package assets of one release object (the pairs of its JSON object): the assets named `<prefix><hash>.tar.zst` (slice 279b), in the order of the assets. `hash` has no prefix. `tln publish` reads one release, not a page.
 	assets_of : List((Str, JsonDoc)) -> List({ name : Str, prefix : Str, hash : Str, size : U64 })
 	assets_of = |pairs| package_assets(pairs)

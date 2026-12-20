@@ -1,0 +1,2 @@
+R-AD35 R-AD2 R-SC3 R-AP9 R-AP1 R-DI4 R-T10 R-DA8 UR1 UR2 UR3 UR4 (slice 318, docs/slices/318-unknown-repo-app.md). The registry does not know niclas-ahden/joy: R-AP1 answers 404, the GitHub list is read, the ingests are sent, R-AP1 is read again with no-cache and the largest bookmark.
+`tln x niclas-ahden/joy -- a`: the same world and the same ingests as ur1-pair-tool-install, and the flow of registry/n7-x-short-name (the app runs, the fake exec gives exit 3). Rule UR1. Red before the slice: exit 2, no ingest.

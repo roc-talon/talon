@@ -1,0 +1,7 @@
+status 201
+header Location: /v1/artifacts/x
+header Content-Type: application/json
+header Talon-Bookmark: 0000000d-00000013-00004c63-8e64
+require content-type: application/json
+require-none authorization
+require-none talon-contributor
