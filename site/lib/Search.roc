@@ -9,7 +9,7 @@ import Paths
 ## | S-20 | `parse` reads decoded URL parameters (`(name, value)` pairs; the first `q`, `kind`, `sort`, `page` wins). `kind`: `all`, `packages`, `platforms`, `tools`. `sort`: `relevance`, `newest`, `name`. `page`: a decimal number from 1. A missing, unknown or bad value is the default (All, Relevance, 1, empty `q`). `q` is cut to 100 code points. |
 ## | S-21 | `to_query` prints the query parameters in the order `q`, `kind`, `sort`, `page`, joined by `&`, with no `?`. A default value is left out. `q` is percent-encoded (each byte but `A-Z a-z 0-9 - . _ ~` is `%XX`, upper case hex). `to_url` is `/search`, then `?` and the query when it is not empty. |
 ## | S-22 | The text of `q` is trimmed and in ASCII lower case, and split by spaces. Every word must match (S-23). |
-## | S-23 | Rank of one word: 1 exact: the word is equal to the name, the repo part, the short part (repo without a leading `roc-`) or the shown part. 2 prefix: one of these starts with the word. 3: the name has the word inside. 4: an exposed module name starts with the word (ASCII case-insensitive). Else no match. The name is `Package.key`, the repo part is the repo, the shown part is `shown` in lower case. |
+## | S-23 | Rank of one word: 1 exact: the word is equal to the name, the repo part, the short part (repo without a leading `roc-`) or the shown part. 2 prefix: one of these starts with the word. 3: the name has the word inside. The ranks after the name are in S-64 and S-66. Else no match. The name is `Package.key`, the repo part is the repo, the shown part is `shown` in lower case. |
 ## | S-24 | The rank of a package is the rank of its worst word. |
 ## | S-25 | Relevance order: rank; then the main package of a repository (`shown` is `Err(None)`) before its prefixed packages; then `published_at` high to low; then `key` in byte order. |
 ## | S-26 | An empty query (no word) matches all packages. Relevance then means Newest. |
@@ -18,7 +18,8 @@ import Paths
 ## | S-29 | The page size is 24. `page` starts at 1. A page beyond the end has no items and the true `total`. `total` is the count of the selected kind. |
 ## | S-30 | A package that is not listed (Gone or moved) is not in the items and not in the counts. |
 ## | S-31 | The same catalogue and the same query give the same answer (no random order). |
-## | S-64 | Ranks after the name (R-MD8, ASCII case-insensitive): 4 a tag of the repository is equal to the word (the whole tag). 5 a word of the description has the word inside (the description is split at spaces, so `json.` has `json`). 6 an exposed module name starts with the word. |
+## | S-64 | Ranks after the name (R-MD8, ASCII case-insensitive): a tag of the repository is equal to the word (the whole tag), a word of the description has the word inside (the description is split at spaces, so `json.` has `json`), an exposed module name starts with the word. The numbers are in S-66. |
+## | S-66 | Ranks after the name (slice search-rank, R-MD8): 4 an exposed module is equal to the word, and a tag or the description matches too. 5 a tag. 6 the description. 7 an exposed module is equal to the word. 8 an exposed module name starts with the word. The packages of one repository share its description and tags, so the module says which package is meant. |
 ## | S-32 | `module_hits(p, q)` gives the names, in their original letter case and in the order of `p.modules`, of all modules of `p` whose name starts with a word of `q` (words as S-22, ASCII case-insensitive). It does not depend on the rank: a package that matches by its name also lists its matching modules. Empty query or no match: `[]`. A module is listed once. `Make.found` uses it for the text of the card (S-58). |
 Search :: [].{
 
@@ -153,10 +154,17 @@ Search :: [].{
 		if (key == w or e.repo == w or e.short == w or (has_shown and e.shown == w)) 1
 		else if (key.starts_with(w) or e.repo.starts_with(w) or e.short.starts_with(w) or (has_shown and e.shown.starts_with(w))) 2
 		else if (key.contains(w)) 3
-		else if (e.tags.contains(w)) 4
-		else if (e.words.any(|x| x.contains(w))) 5
-		else if (e.mods.any(|m| m.starts_with(w))) 6
-		else 0
+		else {
+			is_tag = e.tags.contains(w)
+			in_text = e.words.any(|x| x.contains(w))
+			is_mod = e.mods.any(|m| m == w)
+			if (is_mod and (is_tag or in_text)) 4
+			else if (is_tag) 5
+			else if (in_text) 6
+			else if (is_mod) 7
+			else if (e.mods.any(|m| m.starts_with(w))) 8
+			else 0
+		}
 	}
 
 	## S-22: the words of a query text.
