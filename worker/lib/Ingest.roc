@@ -22,7 +22,7 @@ Ingest :: [].{
 
 	# ---- the request ----
 
-	## The release that the URL names (R-DI5, R-PU6). `url` is the request URL as sent. `owner`, `repo` and `tag` are the path parts as sent.
+	## The release that the URL names (R-DI5, R-PU6). `url` is the request URL as sent, and `owner`, `repo` and `tag` are its path parts, until `placed` and `spelled` give `owner/repo` the stored spelling (slice 316).
 	## `name` is `<owner>/<repo>` with the ASCII letters in lower case (R-IK2, R-RE11). `hash` is the base58 hash of the last segment.
 	## `form` is `PackageUrl.url_form` (the group, R-AP15). `version` is the `X.Y.Z` run of the URL. `column` is `Version.column(version)` (R-IK5).
 	Target : { url : Str, owner : Str, repo : Str, name : Str, tag : Str, hash : Str, form : Str, version : Semver, column : Version.Column }
@@ -155,27 +155,65 @@ Ingest :: [].{
 	## `<owner>/<repo>` of the target without the letter case (ASCII): `owner`, `repo`, and these 2 parts of `url` and of `form` get the spelling of `full_name`. `name`, `tag`, `hash`, `version`,
 	## `column`, and the rest of `url` and `form` (the tag, the file prefix) do not change. Another name (a repository that moved), or a text that is no name: the target as it is.
 	respelled : Ingest.Target, Str -> Ingest.Target
-	respelled = |_target, _full_name| {
-		crash "todo"
+	respelled = |target, full_name| {
+		old = "${target.owner}/${target.repo}"
+		match full_name.split_on("/") {
+			[owner, repo] if full_name.caseless_ascii_equals(old) => {
+				url = Str.concat("https://github.com/${full_name}", target.url.drop_prefix("https://github.com/${old}"))
+				form = Str.concat("github.com/${full_name}", target.form.drop_prefix("github.com/${old}"))
+				{ ..target, url, form, owner, repo }
+			}
+			_ => target
+		}
 	}
 
 	## Slice 316 (Design Q726, G4, G5): are 2 group texts (`github.com/<owner>/<repo>/releases/download/<tag form>/<prefix>`) the same group of one repository? The owner and the repository are compared
 	## without the letter case (ASCII), all the other text (the tag form, the file prefix) as it is.
 	same_group : Str, Str -> Bool
-	same_group = |_a, _b| {
-		crash "todo"
+	same_group = |a, b| match (a.split_on("/"), b.split_on("/")) {
+		([host_a, owner_a, repo_a, .. as rest_a], [host_b, owner_b, repo_b, .. as rest_b]) => host_a == host_b and owner_a.caseless_ascii_equals(owner_b) and repo_a.caseless_ascii_equals(repo_b) and rest_a == rest_b
+		_ => a == b
+	}
+
+	## The `owner/repo` of a group text, in its spelling. A text that is no group gives "" (`respelled` then changes nothing).
+	name_in_group : Str -> Str
+	name_in_group = |form| match form.split_on("/") {
+		[_, owner, repo, ..] => "${owner}/${repo}"
+		_ => ""
 	}
 
 	## Slice 316 (Design Q726, G2, G5): where a release of `target` goes, from the rows of the pre-read. `rows` are, in any order: the rows of the lower-case repository name with the version of the
 	## target, and the oldest release of that name (the smallest `log_index`). One row can be both.
-	## 1. A row of the label: `same_group` with `target.form`, and the `version` and `version_text` of `target.column`. `rows` of the result has only this row (the smallest `log_index`, if there are more),
-	##    `target` has its spelling, `known` is true. `after_read` of this result then gives 200, 409 or a provenance row.
-	## 2. No row of the label: `rows` is empty. `target` has the spelling of the row with the smallest `log_index`, and `known` is true.
-	## 3. No row: `target` as it is, `known` is false. Only then the caller uses `respelled` with the name of GitHub.
+	## 1. The rows of the labels of `label_forms(target)`: `same_group` with the form, and the `version` and `version_text` of `target.column`. A URL with a file prefix has 1 label. A URL with no file prefix has 2 labels,
+	##    the plain one and the derived one, and the kind decides later (slice 314c1, N6). `rows` of the result has one row for each label that has a row (the smallest `log_index`, if there are more), the plain label first.
+	##    `target` has the spelling of the first of them, `known` is true. `after_read` of this result then gives 200, 409, a provenance row, or `Index` (a URL with no file prefix).
+	## 2. No row of a label: `rows` is empty. `target` has the spelling of the row with the smallest `log_index`, and `known` is true.
+	## 3. No row: `target` as it is, `known` is false. Only then the name of GitHub decides (`spelled`).
 	placed : Ingest.Target, List(Ingest.LabelRow) -> { target : Ingest.Target, rows : List(Ingest.LabelRow), known : Bool }
-	placed = |_target, _rows| {
-		crash "todo"
+	placed = |target, rows| {
+		version_rows = rows.keep_if(|r| r.release.version == target.column.version and r.release.version_text == target.column.version_text)
+		found = label_forms(target).keep_oks(|form| oldest_row(version_rows.keep_if(|r| same_group(r.release.form, form))))
+		match (found, oldest_row(rows)) {
+			([row, ..], _) => { target: respelled(target, name_in_group(row.release.form)), rows: found, known: Bool.True }
+			([], Ok(row)) => { target: respelled(target, name_in_group(row.release.form)), rows: [], known: Bool.True }
+			([], Err(None)) => { target, rows: [], known: Bool.False }
+		}
 	}
+
+	## The row with the smallest `log_index`.
+	oldest_row : List(Ingest.LabelRow) -> Try(Ingest.LabelRow, [None])
+	oldest_row = |rows| rows.fold(
+		Err(None),
+		|acc, r| match acc {
+			Ok(old) if old.release.log_index <= r.release.log_index => Ok(old)
+			_ => Ok(r)
+		},
+	)
+
+	## Slice 316 (Design Q726, G1, G2): the target in the spelling that the registry stores, from the result of `placed` and the name of GitHub (`full_name` of the repository answer, or the claim `repository`
+	## of a publish). An indexed repository keeps the spelling of the index. The caller does this before `index!`, so `settle` adds the derived prefix to a group that has its final spelling.
+	spelled : { target : Ingest.Target, rows : List(Ingest.LabelRow), known : Bool }, Str -> Ingest.Target
+	spelled = |place, full_name| if (place.known) place.target else respelled(place.target, full_name)
 
 	## R-DI5, R-PU6, slice 274 (Design Q662, rewritten): the kind of a release tag, a proposal. `<prefix>X.Y.Z` with nothing after the run is `Final` (the prefix is `v`, `core-`, `types-`, `ir-`, ...).
 	## `<prefix>X.Y.Z-<pre>` with a semver pre-release `<pre>` (dot separated identifiers of `0-9A-Za-z-`, none empty, a number with no leading zero) is `PreRelease(pre)` (`3.0.0-rc1` gives `PreRelease("rc1")`,
@@ -214,7 +252,7 @@ Ingest :: [].{
 	hash_bytes : Str -> Try(List(U8), [BadHash])
 	hash_bytes = |hash| Reads.hash_of_text(hash).map_err(|_| BadHash)
 
-	## The GitHub reads, in this order (R-AP68 rows 6, 8, 10; Design Q156). The parts are put in the URL as they are in the request URL.
+	## The GitHub reads, in this order (R-AP68 rows 6, 8, 10; Design Q156). The parts are those of the target, in its spelling (GitHub answers for each letter case).
 	repo_url : Ingest.Target -> Str
 	repo_url = |t| "https://api.github.com/repos/${t.owner}/${t.repo}"
 
@@ -227,7 +265,7 @@ Ingest :: [].{
 
 	# ---- the pre-read (D1 call 1, R-AP41 "an optional read batch") ----
 
-	## The release row of the label (form, version, version_text) of the target, if it has one, and if it has a `provenance` row with `via` = `ingest` (code 3, R-RE9).
+	## One release row of the pre-read (the rows are those that `placed` describes), and if it has a `provenance` row with `via` = `ingest` (code 3, R-RE9).
 	## Slice 314c1 (Q-C3): `is_app`: the artifact of the row is an app (`artifacts.kind` 0). It is not in `release`, so the answers of the ingest do not change.
 	LabelRow : { release : Reads.ReleaseRow, has_ingest : Bool, is_app : Bool }
 
@@ -237,7 +275,7 @@ Ingest :: [].{
 	## - `AddProvenance(log_index)`: the label has this hash, and no `ingest` row: the visibility read (R-PU31), then a batch with the provenance row only (R-PU15), 200.
 	## - `Index`: no row for the label: the whole flow.
 	## A row that `Reads.release_of_row` refuses, or a hash that is not 32 bytes, is `Err(BadRow)` (500).
-	## Slice 314c1 (N6, Design Q724): `rows` are the rows of `label_forms(target)`. A row of either label with the hash of the URL decides first (`Answer` or `AddProvenance`), with one exception (Q-C3):
+	## Slice 314c1 (N6, Design Q724): `rows` are the rows of `label_forms(target)` (`placed` gives them, and `target` has their spelling, slice 316). A row of either label with the hash of the URL decides first (`Answer` or `AddProvenance`), with one exception (Q-C3):
 	## for a URL with no file prefix, a row of the derived form counts only when `is_app`. The same package under `joy-<hash>` is not the plain label of the package. For a URL with no file prefix, rows where none decides
 	## give `Index`, not `Conflict`: the label is known only after the kind (`after_kind`). For a URL with a prefix nothing changes.
 	after_read : Ingest.Target, List(Ingest.LabelRow) -> Try([Conflict(Problem), Answer(Release.Row), AddProvenance(U64), Index], [BadRow(Str)])
@@ -252,7 +290,7 @@ Ingest :: [].{
 	decide : Ingest.Target, List(Ingest.LabelRow) -> Try([Same({ row : Ingest.LabelRow, release : Release.Row }), Conflict(Problem), Index], [BadRow(Str)])
 	decide = |target, rows| {
 		read = rows.map_try(|row| Reads.release_of_row(row.release).map_ok(|release| { row, release }))?
-		match read.find_first(|r| r.release.hash == target.hash and (r.row.release.form == target.form or r.row.is_app)) {
+		match read.find_first(|r| r.release.hash == target.hash and (same_group(r.row.release.form, target.form) or r.row.is_app)) {
 			Ok(same) => Ok(Same(same))
 			Err(_) => match read {
 				[first, ..] if prefix_of(file_of(target)) != "" => Ok(Conflict(label_conflict(target, Ok(first.release.hash))))
@@ -261,10 +299,10 @@ Ingest :: [].{
 		}
 	}
 
-	## N6: the target with the form of the row that has the log index `log_index` (the row of `AddProvenance` or of `Publish.after_read` `Write`). The label read after the write, the facts, the provenance and the cache keys need this form.
+	## N6: the target with the form (and the spelling, slice 316) of the row that has the log index `log_index` (the row of `AddProvenance` or of `Publish.after_read` `Write`). The label read after the write, the facts, the provenance and the cache keys need this form.
 	at_row : Ingest.Target, List(Ingest.LabelRow), U64 -> Ingest.Target
 	at_row = |target, rows, log_index| match rows.find_first(|r| r.release.log_index == log_index) {
-		Ok(row) => { ..target, form: row.release.form }
+		Ok(row) => { ..respelled(target, name_in_group(row.release.form)), form: row.release.form }
 		Err(_) => target
 	}
 
@@ -274,7 +312,7 @@ Ingest :: [].{
 
 	# ---- Slice 314c1 (docs/slices/314c1-registry.md, Design Q724): the label of a file with no prefix. ----
 
-	## N2, N6: the group forms whose label rows the pre-read must read, in this order: the plain form (`target.form`), then, for a URL with no file prefix, the derived form (the plain form and `DerivedName.prefix(target.repo)`).
+	## N2, N6: the group forms whose label rows decide (the pre-read gives them in any spelling, `placed`), in this order: the plain form (`target.form`), then, for a URL with no file prefix, the derived form (the plain form and `DerivedName.prefix(target.repo)`).
 	## A URL with a prefix, or a repository with no derived name: only `target.form`.
 	label_forms : Ingest.Target -> List(Str)
 	label_forms = |target| if prefix_of(file_of(target)) != "" {
@@ -311,7 +349,7 @@ Ingest :: [].{
 	## N6: the label check after `settle`, before `.roc-version` and before any write. `rows` are the rows of the pre-read (all of `label_forms`). The row whose form is `settled.form`: another hash is
 	## `Conflict(label_conflict(settled, Ok(<the hash of the row>)))` (409), also when the other file came first. No row of that form: `Go`. A row that `Reads.release_of_row` refuses is `Err(BadRow)`.
 	after_kind : Ingest.Target, List(Ingest.LabelRow) -> Try([Conflict(Problem), Go], [BadRow(Str)])
-	after_kind = |settled, rows| match rows.find_first(|r| r.release.form == settled.form) {
+	after_kind = |settled, rows| match rows.find_first(|r| same_group(r.release.form, settled.form)) {
 		Err(_) => Ok(Go)
 		Ok(row) => {
 			release = Reads.release_of_row(row.release)?

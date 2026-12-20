@@ -1,0 +1,3 @@
+The index has the package and the app of 1.0.0 under Acme/Joy. The app (row 2) is yanked, the package is not.
+3: POST acme/joy, the app: 200 with yanked true and the reason. The read of the reason finds the row of the derived label in the stored spelling (else 500, R-RE10). No GitHub read
+4: POST acme/joy, the package: 200, not yanked, no reason

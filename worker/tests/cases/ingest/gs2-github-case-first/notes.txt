@@ -1,6 +1,6 @@
 1: POST Acme/Roc-Thing: 201 (as before the slice)
 2: POST acme/roc-thing, the same file: 200, the release of line 1, no GitHub read (G5)
-3: POST acme/roc-thing, another hash: 409, the group as stored (G5, R-PU19)
+3: POST acme/roc-thing, another hash: 409, the group as stored (G5, R-PU19), after the reads of the repository, the release (it now has the other package) and the bundle (slice 314c1, N6)
 (sql) the release 1 is yanked, with a reason
 4: POST acme/roc-thing again: 200 with yanked true and the reason. The read of the reasons must find the same release as the read of the label, else the answer is 500 (R-RE10)
 Red before the slice: 2 and 3 read GitHub and make a second group.

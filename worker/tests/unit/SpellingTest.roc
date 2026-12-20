@@ -101,6 +101,7 @@ row = |log_index, name, rest, version, version_text| {
 		kind: Err(Missing),
 	},
 	has_ingest: Bool.False,
+	is_app: Bool.False,
 }
 
 # The group and the url of the placed target, the log indexes of its rows, and `known`, for a request of `name` with the tag and the file.
@@ -141,6 +142,15 @@ expect {
 
 # G4: another tag form or another file prefix of the same version is another label. The spelling comes from the index, and the tag form and the prefix from the request.
 expect place("ACME/LIB", "V1.2.0", "Engine-${h1}", [row(3, "Acme/Lib", "v{v}/", v120, ""), row(5, "Acme/Lib", "V{v}/engine-", v120, "")]) == Ok({ form: group("Acme/Lib", "V{v}/Engine-"), url: "https://github.com/Acme/Lib/releases/download/V1.2.0/Engine-${h1}.tar.zst", rows: [], known: Bool.True })
+
+# G5, 314c1 N6: a URL with no file prefix has 2 labels. The rows of both come, in another case, the plain label first, in each order. A row with the prefix of another name is no row of the label.
+expect {
+	plain = row(7, "Acme/Roc-Joy", "{v}/", v120, "")
+	derived = row(5, "Acme/Roc-Joy", "{v}/joy-", v120, "")
+	other = row(2, "Acme/Roc-Joy", "{v}/engine-", v120, "")
+	want = Ok({ form: group("Acme/Roc-Joy", "{v}/"), url: at("Acme/Roc-Joy", "1.2.0"), rows: [7, 5], known: Bool.True })
+	place("acme/roc-joy", "1.2.0", h1, [plain, derived, other]) == want and place("ACME/ROC-JOY", "1.2.0", h1, [other, derived, plain]) == want
+}
 
 # R-IK5: the version text is in the label: a row with another version text is not the row of the label.
 expect place("acme/lib", "1.2.0", h1, [row(3, "Acme/Lib", "{v}/", v120, "1.2.0-rc1")]) == Ok({ form: group("Acme/Lib", "{v}/"), url: at("Acme/Lib", "1.2.0"), rows: [], known: Bool.True })

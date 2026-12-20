@@ -1,4 +1,4 @@
 The index has the release under acme/roc-thing (written before the slice, or before a rename of the letter case on GitHub).
 1: POST Acme/Roc-Thing, the same file: 200 with the INDEXED release, in its stored spelling. No GitHub read, no write (G5)
-2: POST Acme/Roc-Thing, another hash: 409 with the stored group
+2: POST Acme/Roc-Thing, another hash: 409 with the stored group, after the reads of the repository, the release (it has the other package) and the bundle, in the stored spelling (slice 314c1, N6)
 A NEW version of this repository (G2): ingest/gs11-rename-new-version.

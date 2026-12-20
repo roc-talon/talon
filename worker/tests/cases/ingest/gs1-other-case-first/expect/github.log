@@ -2,3 +2,6 @@ GET https://api.github.com/repos/acme/roc-thing
 GET https://api.github.com/repos/Acme/Roc-Thing/releases/tags/1.2.0
 GET https://github.com/Acme/Roc-Thing/releases/download/1.2.0/7XLjywmoYDZJNNrjftyqesb2Vy3sAmsUCi2K4fYH7C2J.tar.zst
 GET https://raw.githubusercontent.com/Acme/Roc-Thing/1.2.0/.roc-version
+GET https://api.github.com/repos/Acme/Roc-Thing
+GET https://api.github.com/repos/Acme/Roc-Thing/releases/tags/1.2.0
+GET https://github.com/Acme/Roc-Thing/releases/download/1.2.0/7vPYjfhbZHSnJGojEnpq5C9TUs1BCEa3u3w6uTSRgdqi.tar.zst

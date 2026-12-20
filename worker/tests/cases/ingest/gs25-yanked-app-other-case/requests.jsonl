@@ -1,0 +1,5 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/Acme/Joy/releases/download/1.0.0/7vPYjfhbZHSnJGojEnpq5C9TUs1BCEa3u3w6uTSRgdqi.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/Acme/Joy/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"},"now":1767225630000}
+{"sql":["UPDATE releases SET yanked = 1 WHERE log_index = 2","INSERT INTO yanks (release, seq, action, by, claims, reason, time) VALUES (2, 1, 0, 1, NULL, 'broken app', 1767225630001)"]}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/7vPYjfhbZHSnJGojEnpq5C9TUs1BCEa3u3w6uTSRgdqi.tar.zst"},"now":1767225630000}

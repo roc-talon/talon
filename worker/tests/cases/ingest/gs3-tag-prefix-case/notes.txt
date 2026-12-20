@@ -1,3 +1,4 @@
 1: POST ACME/roc-thing, the tag V1.2.0, the file Engine-<hash>: 201. Only the owner and the repository change: the tag, the file prefix and the hash keep their case (G4)
 2: POST acme/Roc-Thing, the same tag and file: 200, the same release (G5)
+3: POST acme/roc-THING, the same tag and prefix, another hash: 409 with the stored group and NO GitHub read. A URL with a file prefix has one label, so its kind is not necessary (slice 314c1, N6)
 The compare of the tag and of the prefix is by exact text: W0 SpellingTest.

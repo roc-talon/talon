@@ -1,0 +1,5 @@
+GitHub spells the repository Acme/Joy. The release 1.0.0 has one app with no file prefix.
+1: POST acme/joy: 201 in the group github.com/Acme/Joy/releases/download/{v}/joy-: the spelling of GitHub (G1), then the derived prefix in lower case (N1, N2)
+2: POST ACME/JOY, the same file: 200, the release of line 1. No GitHub read (G5)
+3: POST acme/JOY, another app: 409, and the text has the stored group. The kind decides the label, so the reads of the repository, the release (it now has the other app) and the bundle come first, in the stored spelling (N6)
+db: one group and one leaf.

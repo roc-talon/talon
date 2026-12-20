@@ -1,0 +1,6 @@
+The index has the package and the app of 1.2.0 under acme/joy (rows 1 and 2). Then the repository has the spelling Acme/Joy (the claim).
+1, 2: POST the package and the app of acme/joy: 201, the plain group and the group joy-
+3: GET the stored group joy-: the answer goes into the cache
+4: publish ACME/joy, the app, with one fact: 200. The provenance oidc and the fact go to the row 2, with the stored group (G5)
+5: GET the stored group joy- again: both provenance texts, so the drop of the cache used the stored group (R-AP69)
+db: 2 groups, 2 leaves, the fact on the row 2.

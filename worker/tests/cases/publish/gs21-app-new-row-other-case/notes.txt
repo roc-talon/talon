@@ -1,0 +1,4 @@
+The index has the package of 1.2.0 under acme/joy (row 1). The claim has the new spelling Acme/Joy.
+1: POST the package of acme/joy: 201
+2: publish ACME/joy, the app, with one fact: 201 in the group joy- of acme/joy: the spelling of the index (G2), not of the claim and not of the URL. All reads have the stored spelling
+db: one spelling, the fact and the provenance oidc on the row 2.

@@ -1,0 +1,5 @@
+The index has the package and the app of 1.0.0 under acme/joy. Then the repository has the spelling Acme/Joy.
+1, 2: POST the package and the app: 201
+3: the first run of the reconcile reads the list (200): no message, no change of a row
+4: one interval later, a list with another etag (200, the same release): the same
+db: 2 groups and 2 leaves in the stored spelling, no row is withdrawn, one repository row (state 0, no successor).

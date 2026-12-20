@@ -1,0 +1,3 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/ACME/JOY/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/JOY/releases/download/1.0.0/3qSFKCr3HiDM61zZd8gMRNSoKf9zRH7zMQcb3UfZ2Rgf.tar.zst"},"now":1767225630000}

@@ -1,0 +1,6 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.2.0/7vPYjfhbZHSnJGojEnpq5C9TUs1BCEa3u3w6uTSRgdqi.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.2.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/releases?group=github.com%2Facme%2Fjoy%2Freleases%2Fdownload%2F%7Bv%7D%2Fjoy-","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/ACME/joy/releases/download/1.2.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst","compat":[{"nightly":"nightly-2026-10-31-f7bef6b","target":"any","result":"pass","error_digest":null}]},"now":1767225630000,"token":"pub"}
+{"wait_ms":300}
+{"method":"GET","path":"/v1/releases?group=github.com%2Facme%2Fjoy%2Freleases%2Fdownload%2F%7Bv%7D%2Fjoy-","now":1767225631000}

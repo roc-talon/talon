@@ -9,8 +9,8 @@
 ##    `Publish.parse_body`: `Bad(problem)` is `Refuse`; `TooLarge(problem, extra)` is `Ok` of the 413 answer with `Problem.to_json_with`. Then `Ingest.parse_url` on `url`.
 ##    No D1 call, no JWKS read, no GitHub read before this step is done.
 ## 2. `Auth.publish!(req, { owner_repo: "<owner>/<repo>" of the URL as sent, tag })`: `Err(problem)` is `Refuse` (401, 403, 502, 500). Then `Publish.claims_ids`: `Err(problem)` is `Refuse` (403).
-## 3. One session `db.with_session!(Primary)` for all the D1 calls of the request. D1 call 1, one `batch!`: the label row (as `IngestRoutes.label_sql`, with `has_ingest` for `via` 0)
-##    and the `repos` row of the name (`IngestRoutes.repo_sql`). No owner count and no IP limit (R-PU34 is for an ingest).
+## 3. One session `db.with_session!(Primary)` for all the D1 calls of the request. D1 call 1, one `batch!`: the pre-read of the label and its spelling (`IngestRoutes.pre_read_sql`, `Ingest.placed`, with `has_ingest` for `via` 0)
+##    and the `repos` row of the name (`IngestRoutes.repo_sql`). `Ingest.spelled` with the claim `repository` gives the target its stored spelling (Design Q726). No owner count and no IP limit (R-PU34 is for an ingest).
 ## 4. `Identity.decide` with the ids of `Publish.claims_ids` as `seen` (R-TP3 row 5, R-TP9): `Err(Changed)` is the answer 403 `repository-changed` with `issues_url` (`Identity.changed_json`,
 ##    the setting `ISSUES_URL`), no D1 call, no more reads, no `talon-bookmark` (Q267). It comes before the label outcome (a 409 never hides a 403).
 ## 5. `Publish.after_read`. `Conflict(problem)`: `Refuse` (409). `Answer(release)`: 200 (step 8). `Write(log_index)`: D1 call 2, one batch: the identity statements, the `oidc` provenance row
@@ -50,18 +50,21 @@ PublishRoutes :: [].{
 			Err(Bad(problem)) => return Err(Refuse(problem))
 			Err(TooLarge(problem, extra)) => return Ok(Response.from_bytes(413, "application/problem+json", Problem.to_json_with(problem, extra).to_utf8()))
 		}
-		target = Ingest.parse_url(body.url).map_err(|p| Refuse(p))?
-		claims = Auth.publish!(req, { owner_repo: "${target.owner}/${target.repo}", tag: target.tag }).map_err(|p| Refuse(p))?
+		sent = Ingest.parse_url(body.url).map_err(|p| Refuse(p))?
+		claims = Auth.publish!(req, { owner_repo: "${sent.owner}/${sent.repo}", tag: sent.tag }).map_err(|p| Refuse(p))?
 		ids = Publish.claims_ids(claims).map_err(|p| Refuse(p))?
 		claims_text = Publish.claims_json(claims)
 		session = IngestRoutes.db.with_session!(Primary).map_err(IngestRoutes.fault)?
-		repo_id = Reads.repo_id(target.owner, target.repo)
-		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(0), IngestRoutes.pre_read_params(target))
+		repo_id = Reads.repo_id(sent.owner, sent.repo)
+		pre_read = Sql.stmt(IngestRoutes.pre_read_sql(0), IngestRoutes.pre_read_params(sent))
 		# The twin ids of the facts are checked against `toolchains` in the pre-read (the reasons statement stays last).
 		twin_json = Publish.twin_ids_json(body.facts)
 		twin_stmts = if (twin_json == "[]") [] else [Sql.stmt(Publish.known_twins_sql(), [twin_json])]
-		first = session.batch!([label_stmt, Sql.stmt(IngestRoutes.repo_sql, [repo_id])].concat(twin_stmts).append(IngestRoutes.reason_stmt(target))).map_err(IngestRoutes.fault)?
-		rows = IngestRoutes.label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?.all())?
+		first = session.batch!([pre_read, Sql.stmt(IngestRoutes.repo_sql, [repo_id])].concat(twin_stmts).append(IngestRoutes.reason_stmt(sent))).map_err(IngestRoutes.fault)?
+		place = Ingest.placed(sent, IngestRoutes.label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?.all())?)
+		# G1: the claim has the spelling of GitHub. It decides only for a repository that the index does not have.
+		target = Ingest.spelled(place, claims.repository ?? "")
+		rows = place.rows
 		reasons = IngestRoutes.checked_reasons(first, rows)?
 		old = IngestRoutes.old_row(first, 1, repo_id)?
 		now = Time.now_ms!()

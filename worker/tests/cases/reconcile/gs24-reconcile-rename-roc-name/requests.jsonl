@@ -1,0 +1,4 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/Acme/Roc-Joy/releases/download/1.0.0/7vPYjfhbZHSnJGojEnpq5C9TUs1BCEa3u3w6uTSRgdqi.tar.zst"},"now":1767225630000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/Acme/Roc-Joy/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"},"now":1767225630000}
+{"cron":"*/5 * * * *","time":1767229231000,"now":1767229231000}
+{"cron":"*/5 * * * *","time":1767232831001,"now":1767232831001}

@@ -127,7 +127,7 @@ IndexQueue :: [].{
 	}
 
 	## Slice 119b (R-PU21, R-PU15, R-PU23): the job of a candidate that the reconcile found. It is the job `Release` (all 6 steps above) with the action `published`, `installation_id` 0, and the
-	## provenance `poll` (via 2) in place of `webhook` (via 1): the label pre-read (`IngestRoutes.label_sql_of(2)`), `AddProvenance` (the row `via` 2 only) and the flow of `IngestRoutes.index!` (`via: 2`).
+	## provenance `poll` (via 2) in place of `webhook` (via 1): the label pre-read (`IngestRoutes.pre_read_sql(2)`), `AddProvenance` (the row `via` 2 only) and the flow of `IngestRoutes.index!` (`via: 2`).
 	## Thread the `via` through `release!`, `release_work!` and `index_label!`; a webhook job keeps via 1. A message that comes 2 times is not a fault (R-PU14): the second time writes nothing.
 	poll! : { repository_id : U64, release_id : U64 }, U32 => Try({}, Str)
 	poll! = |job, attempts| release!({ action: "published", repository_id: job.repository_id, release_id: job.release_id, installation_id: 0, asset: "" }, attempts, 2)
@@ -337,15 +337,18 @@ IndexQueue :: [].{
 	## Step 4: the label of the asset URL, and the shared ingest flow with `via` 1 or 2 (R-PU14, R-PU15, R-PU19, R-PU21, Q333, Q361).
 	index_label! : D1.Session, IndexQueue.ReleaseJob, U8, { repo : Ingest.Repo, full_name : Str }, Str => Try(IndexQueue.Outcome, Str)
 	index_label! = |session, job, via, found, url| {
-		target = match Ingest.parse_url(url) {
+		sent = match Ingest.parse_url(url) {
 			Ok(t) => t
 			Err(problem) => return refused!(job, problem)
 		}
-		repo_id = Reads.repo_id(target.owner, target.repo)
-		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(via), IngestRoutes.pre_read_params(target))
-		first = session.batch!([label_stmt, Sql.stmt(IngestRoutes.repo_sql, [repo_id])]).map_err(fault)?
+		repo_id = Reads.repo_id(sent.owner, sent.repo)
+		pre_read = Sql.stmt(IngestRoutes.pre_read_sql(via), IngestRoutes.pre_read_params(sent))
+		first = session.batch!([pre_read, Sql.stmt(IngestRoutes.repo_sql, [repo_id])]).map_err(fault)?
 		label = first.first().map_err(|_| "the pre-read gave no result")?
-		rows = IngestRoutes.label_rows(label.all()).map_err(failed)?
+		place = Ingest.placed(sent, IngestRoutes.label_rows(label.all()).map_err(failed)?)
+		# G2: an indexed repository keeps its spelling, also when GitHub has another letter case now.
+		target = Ingest.spelled(place, found.full_name)
+		rows = place.rows
 		old = IngestRoutes.old_row(first, 1, repo_id).map_err(failed)?
 		action = Ingest.after_read(target, rows).map_err(|BadRow(text)| text)?
 		match action {

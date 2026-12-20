@@ -1,0 +1,4 @@
+The app of 1.0.0 is indexed under acme/joy. Then the repository has the spelling Acme/Joy, and the file is replaced by another app.
+1: POST acme/joy: 201 in the group joy-
+2: the webhook job (GET /repositories/500 gives Acme/Joy): the row 1 becomes asset-replaced. The new app has the same label in the index and another hash: one warn line with the STORED group of acme/joy, no write, acked
+db: one group and one leaf, no group of Acme/Joy.
