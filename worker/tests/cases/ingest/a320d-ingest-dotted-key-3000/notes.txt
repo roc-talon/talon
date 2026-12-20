@@ -1,0 +1,1 @@
+Slice 320 P16 (R-MD5): a file with a dotted key of 3000 parts (6000 dots, over max_dots 512) is 201, the artifact has no row and no about. The fields description and license of the same file are lost with it (the whole file is absent). A file with 513 dots in a comment, or in a text, is the same (W0).

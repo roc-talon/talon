@@ -40,7 +40,7 @@ const encodeName = (s) => s.replace(/[%?:\\*<>|"]/g, (c) => `%${c.charCodeAt(0).
 class Case {
   constructor(name, rules, notes) {
     this.name = name; this.rules = rules; this.notes = notes;
-    this.files = new Map(); this.reqs = []; this.exp = []; this.calls = []; this.log = []; this.db = '';
+    this.files = new Map(); this.reqs = []; this.exp = []; this.calls = []; this.log = []; this.db = ''; this.settings = null; this.extra = [];
     this.files.set(...this.put(api(`repos/${FULL}`), repoJson));
     this.files.set(...this.put(api('repositories/500'), repoJson));
   }
@@ -67,6 +67,14 @@ class Case {
     this.exp.push({ status: 200, json });
     this.calls.push('1');
   }
+  // the read of an artifact by its hash: the subset `about` (null: no member is checked), the release rows `releases`
+  read(i, about, releases, calls = '1') {
+    this.reqs.push({ method: 'GET', path: `/v1/artifacts/${i.b.hash}`, now: NOW + 1000 });
+    const json = { artifact: { hash: i.b.hash, kind: 'package' }, releases };
+    if (about) json.about = about;
+    this.exp.push({ status: 200, json });
+    this.calls.push(calls);
+  }
   // statements that run on the DB between two requests (no line in responses and d1-calls)
   sql(stmts) { this.reqs.push({ sql: stmts }); }
   // a release that is refused: 422 not-a-candidate, one D1 call, no .roc-version read
@@ -83,8 +91,8 @@ class Case {
     const last = this.exp[this.exp.length - 1].json;
     last.releases = [{ log_index: 1, hash: i.b.hash, group: FORM(''), tag: firstTag }, ...last.releases];
   }
-  write() {
-    const dir = join(casesDir, 'ingest', this.name);
+  write(area = 'ingest') {
+    const dir = join(casesDir, area, this.name);
     rmSync(dir, { recursive: true, force: true });
     for (const [k, v] of this.files) {
       const base = k.replace(/(\.meta\.json)?$/, '');
@@ -101,7 +109,9 @@ class Case {
     writeFileSync(join(dir, 'expect', 'd1-calls'), this.calls.join('\n') + '\n');
     writeFileSync(join(dir, 'expect', 'github.log'), this.log.join('\n') + '\n');
     writeFileSync(join(dir, 'expect', 'db.tsv'), this.db);
-    console.log(`wrote ingest/${this.name}`);
+    if (this.settings) writeFileSync(join(dir, 'settings.json'), this.settings);
+    for (const [name, content] of this.extra) { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), content); }
+    console.log(`wrote ${area}/${this.name}`);
   }
 }
 
@@ -146,4 +156,88 @@ const CLI_W = wireAbout('Runs squealbee queries in basic-cli apps: PostgreSQL an
   c.refuse('1.0.1', iz, 'the archive has the path package.toml two times');
   c.db = ABOUT_Q + NO_REPO_ABOUT;
   c.write();
+}
+
+const TAG = '1.0.0';
+const rel = (i, n, tag) => ({ log_index: n, hash: i.b.hash, group: FORM(''), tag });
+
+// ---- Q-320-6, the other side: the same label again does not read the archive ----
+{
+  const c = new Case('a320d-ingest-same-url-again-no-row', RULES + ' P1 P14', 'Slice 320 Q-320-6 (corrected): the artifact has no artifact_about row (the first ingest, then the row is deleted: a release of before the slice). The SAME URL again is answered from D1: 200 with the release row, one D1 call, no read of GitHub, and NO row is written. Only a new label of the hash reads the archive (a320d-ingest-old-hash-gets-row).');
+  const b = bundle([tomlOf(CORE)]);
+  const i = { file: b.file, b };
+  c.tag(TAG, [i]);
+  c.ingest(TAG, i, 1, CORE_W);
+  c.sql(['DELETE FROM artifact_about']);
+  c.reqs.push({ method: 'POST', path: '/v1/releases', json: { url: dl(TAG, i.file) }, now: NOW });
+  c.exp.push({ status: 200, json: { release: { log_index: 1, hash: i.b.hash, tag: TAG } } });
+  c.calls.push('1');
+  // the answer of the first read is in the Cache API, so this read may have no D1 call
+  c.read(i, null, [rel(i, 1, TAG)], '-');
+  c.db = ABOUT_Q + NO_REPO_ABOUT;
+  c.write();
+}
+
+// ---- P14 (WHERE NOT EXISTS): a second label of a hash that has its row: 201 and still one row ----
+{
+  const c = new Case('a320d-ingest-second-label-keeps-row', RULES + ' P1 P12 P14', 'Slice 320 P14: the file of 1.0.0 is stored. The same file under the tag 1.0.1 (a new label of the same hash) reads the archive again and is 201. The write of the row is INSERT ... WHERE NOT EXISTS, so it does not fail on the key and does not change the row: the table has one row, and the read has about. A plain INSERT would fail the batch.');
+  const b = bundle([tomlOf(CORE)]);
+  const i = { file: b.file, b };
+  c.tag('1.0.0', [i]);
+  c.tag('1.0.1', [i]);
+  c.ingest('1.0.0', i, 1, CORE_W);
+  c.ingestAgain('1.0.1', i, 2, CORE_W, '1.0.0');
+  c.db = ABOUT_Q + row(CORE_W.description, JSON.stringify(CORE_W.tags), 'UPL-1.0', CORE_W.docs) + '\n' + NO_REPO_ABOUT;
+  c.write();
+}
+
+// ---- P16: a key of 3000 parts is 201 and has no row (a trap of workerd made it a 500) ----
+{
+  const c = new Case('a320d-ingest-dotted-key-3000', RULES + ' P4 P11 P16', 'Slice 320 P16 (R-MD5): a file with a dotted key of 3000 parts (6000 dots, over max_dots 512) is 201, the artifact has no row and no about. The fields description and license of the same file are lost with it (the whole file is absent). A file with 513 dots in a comment, or in a text, is the same (W0).');
+  const dotted = `description = "a"\nlicense = "MIT"\n${'a.'.repeat(3000)}b = 1\n`;
+  const over = `description = "a"\n# ${'.'.repeat(513)}\n`;
+  const b1 = bundle([tomlOf(dotted)]);
+  const b2 = bundle([tomlOf(over)]);
+  const i1 = { file: b1.file, b: b1 };
+  const i2 = { file: b2.file, b: b2 };
+  c.tag('1.0.0', [i1]);
+  c.tag('1.0.1', [i2]);
+  c.ingest('1.0.0', i1, 1, null);
+  c.ingest('1.0.1', i2, 2, null);
+  c.db = ABOUT_Q + NO_REPO_ABOUT;
+  c.write();
+}
+
+// ---- P14: the publish path (a token) writes the row ----
+{
+  const c = new Case('a320d-publish-writes-row', 'R-MD1 R-MD3 R-PU1 R-PU2 R-PU38 R-AP2 R-AP26 R-AP75 P1 P12 P14', 'Slice 320 P14: a publish with a token of a package that has package.toml: 201, provenance oidc. The row is written, and the read of the artifact has about. The publish and the ingest have one writer.');
+  c.settings = '{"AUDIENCE":"https://registry.example","ISSUES_URL":"https://github.com/roc-talon/talon/issues"}';
+  c.extra.push(['tokens.json', JSON.stringify({ pub: { base: 'publish', claims: { repository: 'acme/joy' } } }, null, 1) + '\n']);
+  c.add('https://token.actions.githubusercontent.com/.well-known/jwks', '{"keys":[{"$key":"k1","kid":"kid-1","alg":"RS256","use":"sig","x5t":"test"}]}\n');
+  const b = bundle([tomlOf(CORE)]);
+  const i = { file: b.file, b };
+  c.tag('1.2.0', [i]);
+  c.reqs.push({ method: 'POST', path: '/v1/releases', json: { url: dl('1.2.0', i.file) }, now: NOW, token: 'pub' });
+  c.exp.push({ status: 201, headers: { location: `/v1/artifacts/${b.hash}` }, json: { release: { log_index: 1, provenance: ['oidc'], hash: b.hash, group: FORM(''), tag: '1.2.0', repo: FULL } } });
+  c.calls.push('2');
+  c.log.push(gh('https://token.actions.githubusercontent.com/.well-known/jwks'), gh(api(`repos/${FULL}/releases/tags/1.2.0`)), gh(dl('1.2.0', i.file)), gh('https://raw.githubusercontent.com/acme/joy/1.2.0/.roc-version'));
+  c.read(i, CORE_W, [rel(i, 1, '1.2.0')]);
+  c.db = ABOUT_Q + row(CORE_W.description, JSON.stringify(CORE_W.tags), 'UPL-1.0', CORE_W.docs) + '\n' + NO_REPO_ABOUT;
+  c.write('publish');
+}
+
+// ---- P14: the webhook job (and the poll job) writes the row ----
+for (const [event, name] of [['release', 'a320d-job-writes-row'], ['poll', 'a320d-poll-job-writes-row']]) {
+  const c = new Case(name, 'R-MD1 R-MD3 R-PU11 R-PU12 R-PU13 R-PU14 R-PU45 R-PU38 R-AP2 P1 P12 P14', `Slice 320 P14: the ${event} job of a release with a package that has package.toml: indexed, acked. The row is written, and the read of the artifact has about.`);
+  const b = bundle([tomlOf(CORE)]);
+  const i = { file: b.file, b };
+  c.tag(TAG, [i]);
+  c.add(api(`repos/${FULL}/releases/9001`), releaseJson(TAG, [i.file]));
+  c.reqs.push({ queue: 'talon-index', now: 1767225700000, messages: [{ id: 'm1', attempts: 1, body: { event, action: 'published', installation_id: 0, repository_id: 500, release_id: 9001, repository_ids: [] } }] });
+  c.exp.push({ outcome: 'ok', acked: ['m1'], retried: [] });
+  c.calls.push('-');
+  c.log.push(gh(api('repositories/500')), gh(api(`repos/${FULL}/releases/9001`)), gh(api(`repos/${FULL}/releases/tags/${TAG}`)), gh(dl(TAG, i.file)), gh(`https://raw.githubusercontent.com/${FULL}/${TAG}/.roc-version`));
+  c.read(i, CORE_W, [rel(i, 1, TAG)]);
+  c.db = ABOUT_Q + row(CORE_W.description, JSON.stringify(CORE_W.tags), 'UPL-1.0', CORE_W.docs) + '\n' + NO_REPO_ABOUT;
+  c.write('webhook');
 }

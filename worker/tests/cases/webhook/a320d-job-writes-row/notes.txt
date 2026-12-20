@@ -1,0 +1,1 @@
+Slice 320 P14: the release job of a release with a package that has package.toml: indexed, acked. The row is written, and the read of the artifact has about.

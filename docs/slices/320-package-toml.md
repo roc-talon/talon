@@ -35,7 +35,7 @@ Each rule has its design source. The ids P1 to P16 are local to this slice.
 | P13 | A client that does not know `about` ignores it (`tln` 0.0.5 and 0.0.6 read `Index.Detail` with `Index.decode_detail`: an unknown member is skipped) | R-AP44 |
 | P14 | The write is in the batch of the ingest (`IngestRoutes.writes_of`), so the ingest, the publish and the webhook path all have it. It is `INSERT ... SELECT ... WHERE NOT EXISTS` (no `OR IGNORE`, no `UPDATE`): the row of a hash never changes. One more statement in the existing D1 call, only when at least one field is present | R-MD3, Q86 |
 | P15 | The GitHub fields do not change: `repo_about`, the reconcile and `GET /v1/repos` (R-AP84) stay as slice 312. The ingest writes no `repo_about` row. The merge "first valid source for each field" (R-MD1) is made by the reader (section 5, Q-320-2) | R-MD1, R-MD7 |
-| P16 | A hostile file cannot cost more than a file of 16 KiB: `roc-toml` refuses more than 128 levels of arrays and inline tables, and the size limit of P3 bounds the rest (section 6) | R-MD5 |
+| P16 | A hostile file cannot cost more than a file of 16 KiB: `roc-toml` refuses more than 128 levels of arrays and inline tables, the size limit of P3 bounds the rest, and a file with more than 512 bytes `.` (`PackageMeta.max_dots`, in a key, a text or a comment) counts as absent, because a key of 3000 parts is a trap of workerd (section 10, D1) | R-MD5 |
 
 ## 3. Data flow
 
@@ -127,7 +127,7 @@ The test agent left out the part of a test that each question names. An input of
 | Q-320-3 | `description` with a control character (a line end), or with spaces at the ends: a bad value (field absent), or cleaned as G3 of slice 312 (control characters become spaces, the ends are trimmed)? R-MD1 says "one line of plain text: no markup, no control character (as R-YK6)" | Clean as G3, then check the length (the same function for both sources) | No test of a control character, of a line end or of spaces at the ends |
 | Q-320-4 | `tags`: (a) a tag with an upper-case letter (`"SQL"`): lower-cased as for GitHub, or a bad tag? (b) more than 8 valid tags: the first 8, or the whole field absent? (c) do duplicates count before the limit of 8? | (a) lower-case it. (b) the first 8, in file order. (c) No: a duplicate is dropped first | No test of an upper-case letter or of more than 8 tags |
 | Q-320-5 | `license` and `docs`: a control character or a space at the ends, `https://` with no host (`"https://"`), a scheme in upper case (`HTTPS://`)? | A control character or `\n`: absent. No trim. `docs` needs 1 byte or more after `https://`. The scheme is exact lower case | No test of these inputs |
-| Q-320-6 | An artifact that has no row (a release of before this slice) and gets a new ingest of the same URL or of another label of the same hash: does it get the row? | Yes. The write is `WHERE NOT EXISTS`, and the file is a function of the hash (R-MD3). It is no backfill: nothing runs without an ingest | No test |
+| Q-320-6 | An artifact that has no row (a release of before this slice): when does it get the row? | Only with a new LABEL of the hash (another tag, which reads the archive again). The write is `WHERE NOT EXISTS`, and the file is a function of the hash (R-MD3). The SAME URL again is answered from D1 (the release row exists, 200, one D1 call, no archive read), so it writes no row. It is no backfill: nothing runs without an ingest | W2: `a320d-ingest-old-hash-gets-row` (a new label writes the row), `a320d-ingest-same-url-again-no-row` (the same URL writes none) |
 | Q-320-7 | An archive with both `package.toml` and `PACKAGE.TOML` is refused today by the duplicate rule (R-PU38 row 17: the case is folded, because `roc unbundle` writes one over the other on macOS and Windows). R-MD5 says a fault in the metadata never refuses a release | Keep it: the refusal is about the archive, not the metadata. A name in another letter case alone is not refused (tested) | No test of the pair |
 | Q-320-8 | The shape of `about` in R-AP2: `null` for an absent text (as proposed), or leave the member out of the object? | `null`, and `tags` `[]`. One form for the reader | The W0 test pins `null` (a proposal, TW24) |
 
@@ -150,15 +150,21 @@ The test agent left out the part of a test that each question names. An input of
 | W2 | `ingest/a320-ingest-meta-order`: the file first, between, last; 201; the read has `about`; the table has the rows; no `repo_about` row | P3, P12, P14, P15 |
 | W2 | `ingest/a320-ingest-two-packages`: 3 prefixes of one release, 2 own files (the real texts), 1 with none | P1, P12 |
 | W2 | `ingest/a320-ingest-file-faults`: not UTF-8, not TOML, over 16 KiB, 9000 `[`, a sub folder, other letter case, only unknown keys: 201, no row | P2, P4, P10, P11, P16 |
+| W2 | `a320d-ingest-old-hash-gets-row`, `a320d-ingest-same-url-again-no-row` (Q-320-6), `a320d-ingest-both-letter-cases` (Q-320-7) | P1, P14 |
+| W2 | `a320d-ingest-second-label-keeps-row` (a second label of a hash that has its row: 201, one row, `WHERE NOT EXISTS`), `a320d-ingest-dotted-key-3000` (3000 parts and 513 dots in a comment: 201, no row) | P14, P16 |
+| W2 | `publish/a320d-publish-writes-row`, `webhook/a320d-job-writes-row`, `webhook/a320d-poll-job-writes-row`: the other 3 ways in write the row | P14 |
+| W0 | `PackageMetaDecidedTest.roc`: the decisions Q-320-3 to Q-320-5, and `max_dots`: 512 pass, 513 absent, in a key, a text, a comment, and the sum | P5 to P8, P16 |
 | W2 | `ingest/a320-ingest-field-faults`: one bad field each (201 code points, bad tags, wrong types, 101 bytes and `http://`, unknown keys, a file of 16384 bytes) | P5 to P11 |
 
-The W2 cases are made by `worker/tests/tools/mk-package-meta.mjs` (it writes only the `a320-*` dirs). Not tested here: the publish and the webhook path (they share `writes_of`; the code agent must keep one writer), `GET /v1/repos` (unchanged), the migration on a database with data (it only adds a table).
+The W2 cases are made by `worker/tests/tools/mk-package-meta.mjs` (it writes only the `a320-*` dirs). The cases of the decisions and of D1 (Q728) are made by `mk-package-meta-decided.mjs` (the dirs `a320d-*` of `ingest`, `publish` and `webhook`). Not tested here: `GET /v1/repos` (unchanged), the migration on a database with data (it only adds a table).
 
 ### 9.1 Old tests that change
 
 | Test | Change | Reason |
 | --- | --- | --- |
 | `sql/tests/cases/schema/s1-tables/expect.tsv` and `rules` | The table `artifact_about` and its 5 columns | P1: the shape of the whole schema |
+| W0 `PackageMetaTest.roc` line 241 (D1) | A dotted key of 3000 parts: all fields absent (was: the description) | P16: the code stops a trap of workerd with `max_dots` |
+| `PackageMetaTest.roc` (D2) | Only the format (`roc fmt`) | `w0` checks it |
 
 No other old expectation changes: a read of an artifact with no row has the same bytes (P12).
 

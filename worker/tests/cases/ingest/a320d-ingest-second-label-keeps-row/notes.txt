@@ -1,0 +1,1 @@
+Slice 320 P14: the file of 1.0.0 is stored. The same file under the tag 1.0.1 (a new label of the same hash) reads the archive again and is 201. The write of the row is INSERT ... WHERE NOT EXISTS, so it does not fail on the key and does not change the row: the table has one row, and the read has about. A plain INSERT would fail the batch.

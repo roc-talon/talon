@@ -1,0 +1,1 @@
+Slice 320 P14: a publish with a token of a package that has package.toml: 201, provenance oidc. The row is written, and the read of the artifact has about. The publish and the ingest have one writer.

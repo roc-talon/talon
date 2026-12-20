@@ -29,16 +29,14 @@ only_desc = |text| of_text("description = ${text}\n")
 
 # ---- P5 to P9: the real file of squealbee (the data of the user, src/package.toml) and the 3 adapters ----
 
-core_text = lines(
-	[
-		"# The metadata of this package for people: search and the package page of Talon (roc-talon.org). It is in the release bundle (scripts/bundle.sh), so a new text needs a new release.",
-		"description = \"Typed SQL query builder and migrations for PostgreSQL, SQLite, DuckDB, MySQL and SQL Server, written as plain Roc lambdas. Needs the reify fork of Roc\"",
-		"tags = [\"sql\", \"query-builder\", \"postgresql\", \"sqlite\", \"duckdb\", \"mysql\", \"sql-server\", \"migrations\"]",
-		"license = \"UPL-1.0\"",
-		"docs = \"https://karakatiza666.github.io/roc-reify-squealbee/\"",
-		"",
-	],
-)
+core_text = lines([
+	"# The metadata of this package for people: search and the package page of Talon (roc-talon.org). It is in the release bundle (scripts/bundle.sh), so a new text needs a new release.",
+	"description = \"Typed SQL query builder and migrations for PostgreSQL, SQLite, DuckDB, MySQL and SQL Server, written as plain Roc lambdas. Needs the reify fork of Roc\"",
+	"tags = [\"sql\", \"query-builder\", \"postgresql\", \"sqlite\", \"duckdb\", \"mysql\", \"sql-server\", \"migrations\"]",
+	"license = \"UPL-1.0\"",
+	"docs = \"https://karakatiza666.github.io/roc-reify-squealbee/\"",
+	"",
+])
 
 core_fields : PackageMeta.Fields
 core_fields = {
@@ -53,14 +51,12 @@ expect of_text(core_text) == core_fields
 
 # P5 to P9: a second package of the same repository has its own text and its own tags (R-MD3).
 expect {
-	text = lines(
-		[
-			"description = \"The PostgreSQL login and session shared by the squealbee drivers, with no platform. Use it to write a driver for another platform. Needs the reify fork of Roc\"",
-			"tags = [\"squealbee\", \"database-driver\", \"postgresql\"]",
-			"license = \"UPL-1.0\"",
-			"docs = \"https://karakatiza666.github.io/roc-reify-squealbee/\"",
-		],
-	)
+	text = lines([
+		"description = \"The PostgreSQL login and session shared by the squealbee drivers, with no platform. Use it to write a driver for another platform. Needs the reify fork of Roc\"",
+		"tags = [\"squealbee\", \"database-driver\", \"postgresql\"]",
+		"license = \"UPL-1.0\"",
+		"docs = \"https://karakatiza666.github.io/roc-reify-squealbee/\"",
+	])
 	of_text(text).tags == ["squealbee", "database-driver", "postgresql"] and of_text(text) != of_text(core_text)
 }
 
@@ -238,7 +234,8 @@ many_keys = numbered(|i| "k${i} = ${i}", 1000)
 expect of_text("description = \"a\"\n${many_keys}\n") == { ..none, description: Ok("a") }
 many_tables = numbered(|i| "[t${i}]", 1500)
 expect of_text("license = \"MIT\"\n${many_tables}\n") == { ..none, license: Ok("MIT") }
-expect of_text("${Str.repeat("a.", 3000)}b = 1\ndescription = \"a\"\n") == { ..none, description: Ok("a") }
+# P16 (Q728 code): more than `max_dots` (512) bytes `.` count as absent, as a trap of workerd stopped the read of a key of 3000 parts.
+expect of_text("${Str.repeat("a.", 3000)}b = 1\ndescription = \"a\"\n") == none
 expect of_text("description = \"a\"\nbig = \"${Str.repeat("x", 15000)}\"\n") == { ..none, description: Ok("a") }
 
 # ---- P2, P3: the read of the archive. `package.toml` is the member at the root with that exact name; it can come before or after main.roc ----
@@ -369,7 +366,9 @@ expect meta_in([core_file, main_roc, file("sub/package.toml", "license = \"GPL\"
 
 # P11, R-MD5: a fault of the file never refuses the release. Each case: the fields are absent and `finish` is `Ok`.
 bad_size = bytes_file("package.toml", sized(16385))
+
 not_utf8 = bytes_file("package.toml", [100, 61, 34, 255, 34, 10])
+
 not_toml = file("package.toml", "description = = =\n")
 
 expect meta_in([main_roc, zeta, bad_size], 4096) == none

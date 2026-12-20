@@ -1,0 +1,1 @@
+Slice 320 Q-320-6 (corrected): the artifact has no artifact_about row (the first ingest, then the row is deleted: a release of before the slice). The SAME URL again is answered from D1: 200 with the release row, one D1 call, no read of GitHub, and NO row is written. Only a new label of the hash reads the archive (a320d-ingest-old-hash-gets-row).

@@ -139,3 +139,33 @@ expect docs("\"HTTPS://a.org\"") == none
 expect docs("\"Https://a.org\"") == none
 expect docs("\"hTTps://a.org\"") == none
 expect docs("\"https://A.ORG/Path\"") == { ..none, docs: Ok("https://A.ORG/Path") }
+
+# ---- P16 (Design Q728, the code of slice 320): the limit of dots. A file with more than `max_dots` bytes `.` (512) counts as absent: all fields are absent ----
+# Reason: a dotted key of 3000 parts is a trap of workerd (memory out of bounds), and so the ingest was 500. The dots count everywhere in the file: in a key, in a text, in a comment.
+
+dots = |n| Str.repeat(".", n)
+
+expect PackageMeta.max_dots == 512
+
+# In a key: 512 dots pass, 513 are absent. The known keys stay at 512.
+expect of_text("${Str.repeat("a.", 512)}b = 1\ndescription = \"a\"\n") == { ..none, description: Ok("a") }
+expect of_text("${Str.repeat("a.", 513)}b = 1\ndescription = \"a\"\n") == none
+expect of_text("description = \"a\"\n${Str.repeat("a.", 3000)}b = 1\nlicense = \"MIT\"\n") == none
+
+# In a text of an unknown key.
+expect of_text("description = \"a\"\nnote = \"${dots(512)}\"\n") == { ..none, description: Ok("a") }
+expect of_text("description = \"a\"\nnote = \"${dots(513)}\"\n") == none
+
+# In a comment.
+expect of_text("# ${dots(512)}\ndescription = \"a\"\n") == { ..none, description: Ok("a") }
+expect of_text("# ${dots(513)}\ndescription = \"a\"\n") == none
+expect of_text("description = \"a\" # ${dots(513)}\n") == none
+
+# The dots of the known fields count too (the host of the docs has 1 dot), and the sum of all places counts.
+expect of_text("docs = \"https://a.org\"\n# ${dots(511)}\n") == { ..none, docs: Ok("https://a.org") }
+expect of_text("docs = \"https://a.org\"\n# ${dots(512)}\n") == none
+expect of_text("${Str.repeat("a.", 200)}b = 1\nnote = \"${dots(200)}\"\n# ${dots(112)}\nlicense = \"MIT\"\n") == { ..none, license: Ok("MIT") }
+expect of_text("${Str.repeat("a.", 200)}b = 1\nnote = \"${dots(200)}\"\n# ${dots(113)}\nlicense = \"MIT\"\n") == none
+
+# A file of 16384 bytes with few dots is read as before: the limit is the dots, not the size.
+expect of_text("description = \"a\"\n#${Str.repeat("c", 16000)}\n") == { ..none, description: Ok("a") }
