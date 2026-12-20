@@ -220,10 +220,10 @@ FullName :: [].{
 	read! = |fx, facts| read_via!(fx, { net: facts.net, roots: facts.roots, origin: facts.origin, version: facts.version, now: facts.now, offline: facts.offline, name: facts.name, selector: facts.selector, snapshot: facts.snapshot, known: facts.known, source: "" })
 
 	read_via! : Fx, { net : Net.Settings, roots : Roots, origin : Str, version : Str, now : U64, offline : Bool, name : Str, selector : FullName.Typed, snapshot : Try(U64, [None]), known : List(Str), source : Str } => Try([Found(WireIndex.Releases), NoMatch, SourceBuild], Fail)
-	read_via! = |fx, facts| FullName.read_real!(fx, { net: facts.net, roots: facts.roots, origin: facts.origin, version: facts.version, now: facts.now, real: facts.now, offline: facts.offline, name: facts.name, selector: facts.selector, snapshot: facts.snapshot, known: facts.known, source: facts.source })
+	read_via! = |fx, facts| FullName.read_real!(fx, { net: facts.net, roots: facts.roots, origin: facts.origin, version: facts.version, now: facts.now, real: facts.now, offline: facts.offline, name: facts.name, selector: facts.selector, snapshot: facts.snapshot, known: facts.known, source: facts.source, send: Bool.False })
 
 	## Slice 260 (Design Q639): `read_via!` with `real`, the real clock, for the age of a cached GitHub release list page (R-DI2). `now` is for the registry cache.
-	read_real! : Fx, { net : Net.Settings, roots : Roots, origin : Str, version : Str, now : U64, real : U64, offline : Bool, name : Str, selector : FullName.Typed, snapshot : Try(U64, [None]), known : List(Str), source : Str } => Try([Found(WireIndex.Releases), NoMatch, SourceBuild], Fail)
+	read_real! : Fx, { net : Net.Settings, roots : Roots, origin : Str, version : Str, now : U64, real : U64, offline : Bool, name : Str, selector : FullName.Typed, snapshot : Try(U64, [None]), known : List(Str), source : Str, send : Bool } => Try([Found(WireIndex.Releases), NoMatch, SourceBuild], Fail)
 	read_real! = |fx, facts| {
 		chosen = facts.selector.map_ok(|t| t.selector)
 		match FullName.way(chosen) {
@@ -255,7 +255,9 @@ FullName :: [].{
 			Err(None) => {}
 		}
 		fetched = Github.releases!(fx, { net: facts.net, roots: facts.roots, owner, repo, now: facts.real, offline: facts.offline })?
-		found = match Index.candidates({ owner, repo, pages: fetched.pages, known: facts.known }) {
+		# Slice 318 (UR1 to UR5): a tool command sends the bare files of a pair too.
+		read_list = if (facts.send) Index.send_candidates({ owner, repo, pages: fetched.pages, known: facts.known, name: facts.name }) else Index.candidates({ owner, repo, pages: fetched.pages, known: facts.known })
+		found = match read_list {
 			Ok(f) => f
 			Err(BadPage(n)) => return Err(Fail.new(Network, "the release list of ${facts.name} (page ${n.to_str()}) is not a list of releases"))
 		}

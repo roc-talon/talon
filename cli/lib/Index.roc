@@ -75,7 +75,14 @@ Index :: [].{
 	##
 	## Any file with a real prefix is a candidate as in `candidates`, and with a 3-part name only the files of that name stay (`of_name`). `candidates` (`tln add`, R-DI4) is not changed.
 	send_candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str), name : Str } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
-	send_candidates = |_facts| crash "todo"
+	send_candidates = |facts| {
+		own = Ident.app_name("${facts.owner}/${facts.repo}")
+		derived = match own {
+			Ok(shown) if facts.name == "${facts.owner}/${facts.repo}" or facts.name == shown => Ok(shown)
+			_ => Err(None)
+		}
+		read_pages({ owner: facts.owner, repo: facts.repo, known: facts.known, derived }, facts.pages).map_ok(|found| { ..found, list: Index.of_name(found.list, facts.name) })
+	}
 
 	## Slice 221 (R-PUB2, R-DI4): the package assets of one release object (the pairs of its JSON object): the assets named `<prefix><hash>.tar.zst` (slice 279b), in the order of the assets. `hash` has no prefix. `tln publish` reads one release, not a page.
 	assets_of : List((Str, JsonDoc)) -> List({ name : Str, prefix : Str, hash : Str, size : U64 })

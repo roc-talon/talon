@@ -244,7 +244,7 @@ registry_list! = |fx, facts, origin, setting| {
 		Ok(version) => Ok({ selector: Exact(version), text: version })
 		Err(Unset) => Err(None)
 	}
-	read = FullName.read_real!(fx, { net: facts.net, roots: facts.roots, origin, version: Help.version, now: facts.now, real: facts.?real ?? facts.now, offline: facts.offline, name: facts.name, selector: typed, snapshot: Err(None), known: [], source: setting })?
+	read = FullName.read_real!(fx, { net: facts.net, roots: facts.roots, origin, version: Help.version, now: facts.now, real: facts.?real ?? facts.now, offline: facts.offline, name: facts.name, selector: typed, snapshot: Err(None), known: [], source: setting, send: Bool.False })?
 	match read {
 		Found(releases) => Ok({ list: ClosureIndex.candidates({ releases: releases.releases.keep_if(|r| !r.yanked), artifacts: [], name: facts.name }), warnings: [] })
 		NoMatch => Ok({ list: [], warnings: [] })

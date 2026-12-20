@@ -229,7 +229,7 @@ fresh_items! = |fx, request, fresh, known, first| {
 					Ok(selector) => Ok({ selector, text: f.text })
 					Err(None) => Err(None)
 				}
-				read = match FullName.read_real!(fx, { net: request.net, roots: request.roots, origin: registry.origin, version: Help.version, now: request.now, real: request.?real ?? request.now, offline: request.offline, name: f.name, selector: typed, snapshot: registry.snapshot, known, source: registry.source }) {
+				read = match FullName.read_real!(fx, { net: request.net, roots: request.roots, origin: registry.origin, version: Help.version, now: request.now, real: request.?real ?? request.now, offline: request.offline, name: f.name, selector: typed, snapshot: registry.snapshot, known, source: registry.source, send: Bool.False }) {
 					Ok(got) => got
 					# R-RG9 (Design Q601): the full-name read is the first registry request of the run: no answer from the built-in default, the run goes on in `direct`.
 					Err(fail) => {
