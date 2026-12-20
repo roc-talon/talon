@@ -77,12 +77,22 @@ XTake :: [].{
 	}
 
 	## Steps 1 to 4 offline (R-B7): no resolve and no check. `offline!` asks the prompt R-NI9 for a matching entry.
-	offline! : Fx, Args, { facts : ToolBuild.Facts, selector : Try(Selector, [None]) } => Try(Taken, Fail)
+	## Slice 314c2a (N16): `facts` are the facts of the names that the operand can mean, in order: the first name with a matching entry is taken. The entries are read once. `[]` is no match.
+	offline! : Fx, Args, { facts : List(ToolBuild.Facts), selector : Try(Selector, [None]) } => Try(Taken, Fail)
 	offline! = |fx, args, run| {
-		facts = run.facts
-		found = XCacheIo.entries!(fx, facts.roots, facts.os)?
-		match XCache.choose({ name: facts.name, target: facts.target, selector: run.selector, check: Offline, installed: Err(None), entries: found }) {
-			Cached(hit) => {
+		first = match run.facts.first() {
+			Ok(one) => one
+			Err(_) => return Ok(Err(NoMatch))
+		}
+		found = XCacheIo.entries!(fx, first.roots, first.os)?
+		hits = run.facts.keep_oks(
+			|facts| match XCache.choose({ name: facts.name, target: facts.target, selector: run.selector, check: Offline, installed: Err(None), entries: found }) {
+				Cached(hit) => Ok((facts, hit))
+				_ => Err(NoBuild)
+			},
+		)
+		match hits.first() {
+			Ok((facts, hit)) => {
 				version = ToolsJson.source_text(hit.entry.source)
 				prompt = XCmd.unchecked_prompt({ via: TakeOver, key: facts.key, version })
 				mode = Mode.from_env({ env: Dict.from_list(facts.env), json: Bool.False })
@@ -93,7 +103,7 @@ XTake :: [].{
 					_ => Err(XCmd.declined({ via: TakeOver, key: facts.key, version }))
 				}
 			}
-			_ => Ok(Err(NoMatch))
+			Err(_) => Ok(Err(NoMatch))
 		}
 	}
 }

@@ -324,11 +324,15 @@ ToolsStep :: [].{
 	## R-PT10 (as `tln tool install`), R-PT9: the release that a pick gives: the newest candidate when its build is in the `x` cache (no fetch) or with `--dry-run` (no fetch), else the first candidate whose bundle is an app (`ToolFlow.first_app_for!`: the fetch of the bundles). `bundle` is `Err(Read)` for the first case.
 	chosen! : Fx, ToolsStep.Ctx, { pick : { facts : ToolBuild.Facts, picked : ToolInstall.Picked, newest : Index.Candidate, pages : List(Str) }, found : List(XCache.Found) } => Try({ rel : Release, bundle : Try(ToolBuild.Bundle, [Read]) }, Fail)
 	chosen! = |fx, ctx, run| {
-		newest = run.pick.newest
-		release = { version: newest.ident.version, url: newest.url, hash: newest.ident.hash }
-		hit = ToolsPlan.cached({ entries: ToolBinFlow.source_only(run.found), bundle: release.hash, target: run.pick.facts.target })
-		if hit.is_ok() or ctx.dry_run {
-			return Ok({ rel: release, bundle: Err(Read) })
+		rel_of = |c| { version: c.ident.version, url: c.url, hash: c.ident.hash }
+		# Slice 314c2a (N16): with 2 candidates of the newest label, the one with a build is the app.
+		hit = Index.of_label({ list: run.pick.picked.order, newest: run.pick.newest }).find_first(|c| ToolsPlan.cached({ entries: ToolBinFlow.source_only(run.found), bundle: c.ident.hash, target: run.pick.facts.target }).is_ok())
+		match hit {
+			Ok(built) => return Ok({ rel: rel_of(built), bundle: Err(Read) })
+			Err(_) => {}
+		}
+		if ctx.dry_run {
+			return Ok({ rel: rel_of(run.pick.newest), bundle: Err(Read) })
 		}
 		bundle = ToolFlow.first_app_for!(fx, ctx.args, run.pick.facts, run.pick.picked.order)?
 		Ok({ rel: { version: bundle.version, url: bundle.url, hash: bundle.hash }, bundle: Ok(bundle) })
@@ -483,7 +487,9 @@ moved! = |fx, ctx, state, run| {
 	selector = ToolsPlan.selector_for({ phase: run.phase, ref: entry.ref })
 	picked = ToolsStep.pick!(fx, ctx, { machine: state.machine, name, selector })?
 	command = command_of(run.phase)
-	if entry.url == Ok(picked.newest.url) {
+	# Slice 314c2a (N16): a release with 2 files with no prefix gives 2 candidates of one label. The `url` is one of them: nothing is newer.
+	newest_urls = Index.of_label({ list: picked.picked.order, newest: picked.newest }).map(|c| c.url)
+	if entry.url.map_ok(|url| newest_urls.contains(url)) ?? Bool.False {
 		return stays!(fx, ctx, state, { entry, name, command, pages: picked.pages })
 	}
 	# R-UP5: `upgrade` moves the range of the `ref` to the new version. A range with no form is a note and the tool stays.

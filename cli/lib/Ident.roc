@@ -1,4 +1,5 @@
 import header.PackageUrl
+import records.DerivedName
 import semver.Semver
 import base58.Base58
 
@@ -36,7 +37,7 @@ Ident := {
 		Ok(parsed) => if (!Ident.safe_part(parsed.hash()) or Ident.hash_text(parsed.hash()).is_err()) Err(Foreign) else {
 			v = parsed.version()
 			final = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
-			name = github_name(parsed.url_form()).map_ok(|repo| if (parsed.prefix().is_empty()) repo else "${repo}/${Ident.shown(parsed.prefix())}")
+			name = Ident.form_name(parsed.url_form())
 			# Slice 281a (R-DI5, R-ID2, R-ID4, Q662): a semver pre-release after the run is part of the version, not of the group. Other text stays in the group (roc rule, Q281-7 (a)).
 			(version, form) = match form_kind(parsed.url_form()) {
 				Ok({ kind: PreRelease(pre), before, suffix, after }) => ("${final}-${pre}", "${before}{v}${after.drop_prefix(suffix)}")
@@ -52,6 +53,42 @@ Ident := {
 				hash: parsed.hash(),
 				prefix: parsed.prefix(),
 			})
+		}
+	}
+
+	## R-ID3: the full name of a URL form `github.com/<owner>/<repo>/releases/download/<tag>/<prefix>`: `owner/repo` with no file prefix, else `owner/repo/<shown prefix>` (slice 279b). The `group` of a registry row (Registry R-AP15) has this form too. `NoName`: another form.
+	form_name : Str -> Try(Str, [NoName])
+	form_name = |form| match form.split_on("/") {
+		["github.com", owner, repo, "releases", "download", tag, prefix] if Ident.safe_part(owner) and Ident.safe_part(repo) and !tag.is_empty() =>
+			Ok(if (prefix.is_empty()) "${owner}/${repo}" else "${owner}/${repo}/${Ident.shown(prefix)}")
+		_ => Err(NoName)
+	}
+
+	## Slice 314c2a (N1, Design Q724): the full name of the app of a repository whose release file has no prefix: `owner/repo` gives `owner/repo/<shown>` (`DerivedName.prefix`, the module of the registry). `NoName`: the repository name has no ASCII letter and no digit. `NotRepo`: not a text of 2 parts.
+	app_name : Str -> Try(Str, [NoName, NotRepo])
+	app_name = |name| match name.split_on("/") {
+		[owner, repo] if !owner.is_empty() and !repo.is_empty() => match DerivedName.prefix(repo) {
+			Ok(prefix) => Ok("${name}/${Ident.shown(prefix)}")
+			Err(NoName) => Err(NoName)
+		}
+		_ => Err(NotRepo)
+	}
+
+	## Slice 314c2a (N12, N16): the identity of a URL as the identity of an app. A file with no prefix gets the derived prefix of its repository: in `name`, `label`, `prefix` and `group.form`. The other fields, also `url`, are those of `of_url`. A file with a prefix has its own identity.
+	## Only tool code calls this. A package keeps the identity of `of_url`.
+	app_of_url : Str -> Try(Ident, [NoName, Foreign])
+	app_of_url = |url| {
+		own = Ident.of_url(url)?
+		if !own.prefix.is_empty() {
+			Ok(own)
+		} else {
+			repo = own.name?
+			full = match Ident.app_name(repo) {
+				Ok(name) => name
+				Err(_) => return Err(NoName)
+			}
+			prefix = DerivedName.prefix(repo.split_on("/").last() ?? "")?
+			Ok({ ..own, name: Ok(full), label: Ok("${full}@${own.version}"), prefix, group: { ..own.group, form: "${own.group.form}${prefix}" } })
 		}
 	}
 
@@ -186,11 +223,4 @@ suffix_kind = |suffix| if suffix.is_empty() {
 	}
 } else {
 	Refused
-}
-
-# R-ID3: `owner/repo` of the URL form `github.com/<owner>/<repo>/releases/download/<tag>/<prefix>` (slice 279b: the last part is the file prefix, empty for a bare asset).
-github_name : Str -> Try(Str, [NoName])
-github_name = |form| match form.split_on("/") {
-	["github.com", owner, repo, "releases", "download", tag, _] if Ident.safe_part(owner) and Ident.safe_part(repo) and !tag.is_empty() => Ok("${owner}/${repo}")
-	_ => Err(NoName)
 }

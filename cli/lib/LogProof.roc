@@ -2,6 +2,7 @@ import records.Tlog
 import records.Release
 import records.Toolchain
 import Fail
+import Ident
 import JsonDoc
 import LogKey
 import PinOrder
@@ -61,12 +62,13 @@ LogProof :: [].{
 	compiler_group = |x| if (PinOrder.is_release(x.tag)) "roc-lang/roc:${x.target}" else "roc-lang/nightlies:${x.target}"
 
 	## Slice 261c (R-LV1, R-LV2, R-LV11): one release that the command checks. `text` is `<release>` of the texts (`<alias>: <name> <version>`, CLI 3).
-	Check : { text : Str, log_index : U64, group : Str, version : Str, hash : Str, url : Str }
+	## Slice 314c2a (N13): `derived` is `Bool.True` only for a tool (`tool_check`): the log can have the derived group of an app whose file has no prefix. Left out (`to_check`: the packages; `compiler_check`): the strict compare.
+	Check : { text : Str, log_index : U64, group : Str, version : Str, hash : Str, url : Str, derived ?: Bool }
 
 	## Slice 261d (R-LV1, R-LV11, section 7 of slice 261): the check of the tool release that `tln tool install` or `tln x` writes, from the registry row `row` (R-AP1) of the
 	## full name `name`. `text` is `<release>` of the texts: `tool <name> <version>`. The other fields are those of the row (`url` is the row URL, the `release` of `error.details`).
 	tool_check : { name : Str, row : Release.Row } -> LogProof.Check
-	tool_check = |x| { text: "tool ${x.name} ${x.row.version}", log_index: x.row.log_index, group: x.row.group, version: x.row.version, hash: x.row.hash, url: x.row.url }
+	tool_check = |x| { text: "tool ${x.name} ${x.row.version}", log_index: x.row.log_index, group: x.row.group, version: x.row.version, hash: x.row.hash, url: x.row.url, derived: Bool.True }
 
 	## Slice 261d (R-LV1, R-SE11, Registry R-SG3, section 7 of slice 261): the check of a compiler that Talon installs with the sha256 of a registry row (R-CV3), before the download.
 	## `text` is `<release>` of the texts: `<tag> (<target>)`. `log_index` is the row value. `group` is `roc-lang/nightlies:<target>`, `version` the tag, `hash` `sha256:<sha256>`
@@ -78,13 +80,26 @@ LogProof :: [].{
 	## Slice 261d (R-LV2): the compare of a check and its leaf. A compiler check (a `group` that starts with `roc-lang/nightlies:`, `compiler_check`) is compared as
 	## `check_compiler` does (group, version and hash; there is no URL check, so never `UrlDiffers`). Any other check is `check_release` (T1, then T2b).
 	## Slice 269d1 (B3): a group `roc-lang/roc:<target>` (a release, `compiler_check`) is a compiler check too. The group of the check is compared with the group of the leaf (mutant M2).
+	## Slice 314c2a (N13, Design Q724): a tool check whose URL differs is compared once more by `check_derived`.
 	check_leaf : LogProof.Check, Tlog.Leaf -> Try({}, [EntryDiffers, UrlDiffers])
 	check_leaf = |c, leaf| {
 		if c.group.starts_with("roc-lang/nightlies:") or c.group.starts_with("roc-lang/roc:") {
 			if ([leaf.grp == c.group, leaf.version == c.version, leaf.hash == c.hash].all(|b| b)) Ok({}) else Err(EntryDiffers)
 		} else {
-			check_release({ group: c.group, version: c.version, hash: c.hash, url: c.url }, leaf)
+			row = { group: c.group, version: c.version, hash: c.hash, url: c.url }
+			match check_release(row, leaf) {
+				Err(UrlDiffers) if c.?derived ?? Bool.False => check_derived(row, leaf)
+				strict => strict
+			}
 		}
+	}
+
+	## Slice 314c2a (N13, Design Q724): the URL of an app whose file has no prefix. The log has the derived group (`.../{v}/joy-`), and the file is `<hash>.tar.zst`. The call is after T1 (the row is the entry). `Ok` only when the group of the leaf is the derived group of the
+	## repository in the URL (`Ident.app_of_url`), and the URL passes `check_release` for that group with no prefix. Any other URL is `Err(UrlDiffers)` (T2b). Only a tool check comes here.
+	check_derived : { group : Str, version : Str, hash : Str, url : Str }, Tlog.Leaf -> Try({}, [EntryDiffers, UrlDiffers])
+	check_derived = |row, leaf| match (Ident.of_url(row.url), Ident.app_of_url(row.url)) {
+		(Ok(own), Ok(named)) if own.prefix.is_empty() and named.group.form == leaf.grp => LogProof.check_release({ ..row, group: own.group.form }, { ..leaf, grp: own.group.form })
+		_ => Err(UrlDiffers)
 	}
 
 	## Slice 261c (R-LV1, Design R-SE2): the releases that a command checks. `after` are the header values that the command writes (alias, full name, URL), `before`

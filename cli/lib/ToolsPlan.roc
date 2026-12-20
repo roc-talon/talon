@@ -1,3 +1,4 @@
+import AppName
 import Fail
 import Ident
 import Index
@@ -238,6 +239,10 @@ later = |a, b| match Text.compare(a.entry.last_run, b.entry.last_run) {
 	Before => Bool.False
 }
 
+# R-PT7: is the release of `ident` a release of the app `full`? Slice 314c2a (N15): a file with no prefix is named by its repository, so the `ref` can be the derived name (`AppName.same_tool`).
+is_app_of : Ident, Str -> Bool
+is_app_of = |ident, full| ident.name == Ok(full) or (ident.prefix.is_empty() and AppName.same_tool(ident.name ?? "", full))
+
 # R-PT7: the first finding of one entry, or `Err(Locked)`.
 finding : ToolsToml.Entry -> Try(Str, [Locked])
 finding = |entry| match entry.url {
@@ -246,7 +251,7 @@ finding = |entry| match entry.url {
 		Err(Foreign) => Ok("tools.${entry.key}: the url is of ${url}, the ref is of ${ToolsToml.app_of(entry.ref)}")
 		Ok(ident) => if !admits(entry.ref, ident.version) {
 			Ok("tools.${entry.key}: the url has the version ${ident.version}, which the ref ${entry.ref} does not admit")
-		} else if ident.name != Ok(ToolsToml.app_of(entry.ref)) {
+		} else if !is_app_of(ident, ToolsToml.app_of(entry.ref)) {
 			Ok("tools.${entry.key}: the url is of ${ident.name ?? url}, the ref is of ${ToolsToml.app_of(entry.ref)}")
 		} else {
 			Err(Locked)

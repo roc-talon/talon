@@ -1,3 +1,4 @@
+import AppName
 import Age
 import Args
 import Channel
@@ -109,13 +110,10 @@ ToolInstall :: [].{
 		Ok({ as_name, roc })
 	}
 
-	## R-T26, R-T27 (review 2): the key under which the app `name` is installed already. The first entry with that full name gives its key. `Err(None)` when no entry has the name (a short name is no full name). The command uses it when there is no `--as`:
+	## R-T26, R-T27 (review 2): the key under which the app `name` is installed already. The first entry of that app gives its key (`ToolsJson.of_app`). `Err(None)` when no entry has the name (a short name is no full name). The command uses it when there is no `--as`:
 	## `tln tool install acme/qux` after an earlier `--as q` is the tool `q`.
 	installed_key : { entries : List(ToolsJson.Entry), name : Str } -> Try(Str, [None])
-	installed_key = |facts| match facts.entries.find_first(|e| e.name == facts.name) {
-		Ok(e) => Ok(e.key)
-		Err(_) => Err(None)
-	}
+	installed_key = |facts| ToolsJson.of_app(facts).map_ok(|e| e.key)
 
 	## R-T28, R-ST15: the binary name (the key of `tools.json`). `--as` gives it. Else (the command asks `installed_key` first) it is the repo name of the full name (the text after the last `/`): `acme/foo` is `foo`. Question Q1: the design does not say what the default is.
 	key : { plan : Plan, name : Str } -> Str
@@ -135,7 +133,7 @@ ToolInstall :: [].{
 	## | 1 | The selector: `Exact(v)` keeps the candidates with the version `v`. `Range(text)` keeps those that `Ranges.admits`. `Latest` and no selector keep all. | R-B2 |
 	## | 2 | Nothing is left: kind `Usage`, `<name> has no release <v>` (`Exact`) or `<name> has no release in <text>` (`Range`) | |
 	## | 3 | `Exact`: no age rule. `young` is true when the first candidate (the newest of that version) is younger than `min_age` (`published_at + min_age > now`). The order is `Index.order(.., Highest)`. | R-T9 |
-	## | 4 | Else: the candidates that `min-release-age` hides are dropped (`Age.hides`: a pattern of `exclude` that matches `name` keeps a young one), then `Index.new_entry`: the URL form of the newest one, as `tln add` (R-DI6). Then `Index.order(.., Highest)`. `kept` is the note of the first one. | R-T9, R-C7, R-C15, R-C16, R-DI6 |
+	## | 4 | Else: the candidates that `min-release-age` hides are dropped (`Age.hides`: a pattern of `exclude` that matches `name` keeps a young one; for a derived name the pattern compares the repository, `AppName.repo_of`, slice 314c2a), then `Index.new_entry`: the URL form of the newest one, as `tln add` (R-DI6). Then `Index.order(.., Highest)`. `kept` is the note of the first one. | R-T9, R-C7, R-C15, R-C16, R-DI6 |
 	## | 5 | Nothing is left after step 4: kind `Usage`, `no release of <name> is old enough for min-release-age` | R-T9 |
 	pick : { name : Str, list : List(Index.Candidate), selector : Try(Selector, [None]), now : U64, min_age : U64, exclude : List(Str) } -> Try(Picked, Fail)
 	pick = |facts| {
@@ -153,7 +151,7 @@ ToolInstall :: [].{
 			}
 		}
 		young = |c| c.published_at + facts.min_age > facts.now
-		age = |c| { now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: Ok(facts.name) }
+		age = |c| { now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: Ok(AppName.repo_of(facts.name)) }
 		match facts.selector {
 			Ok(Exact(_)) => {
 				order = Index.order(kept, Highest)
@@ -169,7 +167,7 @@ ToolInstall :: [].{
 					Ok(entry) => {
 						order = Index.order(entry.list, Highest)
 						kept_note = match order.first() {
-							Ok(c) => Age.note({ id: facts.name, version: c.ident.version, now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: Ok(facts.name) })
+							Ok(c) => Age.note({ id: facts.name, version: c.ident.version, now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: Ok(AppName.repo_of(facts.name)) })
 							Err(_) => Err(None)
 						}
 						Ok({ order, young: Bool.False, note: entry.note, kept: kept_note })

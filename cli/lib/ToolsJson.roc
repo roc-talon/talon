@@ -1,3 +1,4 @@
+import AppName
 import Fail
 import Ident
 import JsonDoc
@@ -109,14 +110,21 @@ ToolsJson :: [].{
 	add : { path : Str, text : Try(Str, [NotFound]), built : Built } -> Try(Str, Fail)
 	add = |facts| ToolsJson.put({ path: facts.path, text: facts.text, tool: release_tool(facts.built) })
 
-	## The decision of the table of `Clash`. `entries` are the tools of the file, `key` is the binary name that the install wants, `name` is the full name of the app.
+	## The decision of the table of `Clash`. `entries` are the tools of the file, `key` is the binary name that the install wants, `name` is the full name of the app. `owner/repo` and its derived name are one app (`AppName.same_tool`, slice 314c2a, N15).
 	clash : { entries : List(Entry), key : Str, name : Str } -> Clash
 	clash = |facts| match facts.entries.find_first(|e| e.key == facts.key) {
-		Ok(e) => if (e.name == facts.name) Same(e) else Taken(e)
-		Err(_) => match facts.entries.find_first(|e| e.name == facts.name) {
+		Ok(e) => if (AppName.same_tool(e.name, facts.name)) Same(e) else Taken(e)
+		Err(_) => match ToolsJson.of_app({ entries: facts.entries, name: facts.name }) {
 			Ok(e) => Elsewhere(e)
-			Err(_) => Free
+			Err(None) => Free
 		}
+	}
+
+	## The installed tool of the app `name`: the tool with that full name, else the tool that is the same app (`AppName.same_tool`: `owner/repo` and its derived name, slice 314c2a, N15).
+	of_app : { entries : List(Entry), name : Str } -> Try(Entry, [None])
+	of_app = |facts| match facts.entries.find_first(|e| e.name == facts.name) {
+		Ok(e) => Ok(e)
+		Err(_) => facts.entries.find_first(|e| AppName.same_tool(e.name, facts.name)).map_err(|_| None)
 	}
 
 	## R-SC3: the tools as the entities of a name lookup (`Lookup.find` with the scope `Tool`). `alias` is the key (the binary name), `name` the full name. A release tool has its version and its series (`Ident.series_of`). A git tool has no version

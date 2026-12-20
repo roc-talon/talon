@@ -1,3 +1,5 @@
+import AppName
+import ToolKind
 import Args
 import Answer
 import Clock
@@ -64,31 +66,32 @@ flow! = |fx, args, plan| {
 	found = XCacheIo.entries!(fx, machine.roots, machine.os)?
 	typed = full_name!(fx, plan, machine, found)?
 	asked = facts_of(machine, typed)
-	known = { facts: asked, installed: installed_of(machine, typed), found }
 	if args.offline {
-		return offline!(fx, args, plan, { known, why: Err(None) })
+		return offline!(fx, args, plan, { machine, name: typed, found, why: Err(None) })
 	}
 	listed = match ToolFlow.release_list_with_for!(fx, args, asked, { selector: plan.ref.selector, registry: machine.registry }) {
 		Ok(got) => got
 		Err(fail) => match fail.kind {
-			Network => return offline!(fx, args, plan, { known, why: Ok(fail) })
+			Network => return offline!(fx, args, plan, { machine, name: typed, found, why: Ok(fail) })
 			_ => return Err(fail)
 		}
 	}
 	# Slice 314b (K18): the app that `owner/repo` means. From here on `name` is as if the user typed it.
-	chosen = ToolFlow.app_for!(fx, { name: typed, list: listed.list, rows: listed.rows })?
+	chosen = ToolFlow.app_for!(fx, { name: typed, list: listed.list, rows: listed.rows, apps: listed.apps })?
 	name = chosen.name
 	list = chosen.list
 	facts = facts_of(machine, name)
 	key = facts.key
 	installed = installed_of(machine, name)
 	index = ToolFlow.index_for(args, facts, machine.registry)
-	rows = listed.rows
+	# Slice 314c2a (N13): the log check of a tool finds the row of the release in `releases` and in `apps`.
+	rows = listed.rows.concat(listed.apps)
 	picking = ToolInstall.pick({ name, list, selector: plan.ref.selector, now: facts.now, min_age: facts.min_age, exclude: facts.exclude })
 	picked = if (chosen.has_app) picking? else picking.map_err(|_| ToolFlow.no_app({ name, list }))?
 	newest = newest_of(picked)?
 	check = Online({ first: newest.ident.version, listed: list.map(|c| c.ident.version) })
-	match XCache.choose({ name, target: facts.target, selector: plan.ref.selector, check, installed, entries: found }) {
+	# Design Q727 (5): a build that is stored as `owner/repo` is the build of the derived name when its hash is a candidate.
+	match XCache.choose({ name, target: facts.target, selector: plan.ref.selector, check, installed, entries: found, list }) {
 		Installed(tool) => {
 			note_reuse!(fx, { via: RunInstalled, key: tool.key, name, have: ToolsJson.source_text(tool.source), newest: newest.ident.version, index })
 			run_binary!(fx, plan, installed_bin(facts, tool))
@@ -109,11 +112,24 @@ flow! = |fx, args, plan| {
 }
 
 # Step 7 (R-B7, R-B8, R-NI9): no check online (`--offline`, or no network). An installed tool runs with a note and no prompt. An entry needs the prompt. No match: the failure of the list, or `XCmd.offline_no_build` for `--offline`.
-offline! : Fx, Args, XCmd.Plan, { known : { facts : ToolBuild.Facts, installed : Try(ToolsJson.Tool, [None]), found : List(XCache.Found) }, why : Try(Fail, [None]) } => Try(I32, Fail)
+# Design Q727 (4): `name` can also mean the derived name, or the one other name of the repository with a build (`AppName.local_choice`). Only a build that matches the selector and the target counts. 2 other names or more: `ToolKind.several_failure`.
+offline! : Fx, Args, XCmd.Plan, { machine : ToolFlow.Machine, name : Str, found : List(XCache.Found), why : Try(Fail, [None]) } => Try(I32, Fail)
 offline! = |fx, args, plan, run| {
-	facts = run.known.facts
-	choice = XCache.choose({ name: facts.name, target: facts.target, selector: plan.ref.selector, check: Offline, installed: run.known.installed, entries: run.known.found })
-	match choice {
+	build_of = |name| XCache.choose({ name, target: run.machine.target, selector: plan.ref.selector, check: Offline, installed: installed_of(run.machine, name), entries: run.found })
+	stored = run.machine.tools.map(|t| t.name).concat(run.found.map(|f| f.entry.name))
+	names = stored.keep_if(
+		|name| match build_of(name) {
+			NoMatch => Bool.False
+			_ => Bool.True
+		},
+	)
+	name = match AppName.local_choice({ name: run.name, names }) {
+		Found(found) => found
+		Several(several) => return Err(ToolKind.several_failure({ typed: run.name, names: several }))
+		None => run.name
+	}
+	facts = facts_of(run.machine, name)
+	match build_of(name) {
 		Installed(tool) => {
 			fx.err!("note: ${XCmd.offline_installed({ key: tool.key, version: ToolsJson.source_text(tool.source) })}\n")
 			run_binary!(fx, plan, installed_bin(facts, tool))
@@ -175,9 +191,12 @@ facts_of = |machine, name| {
 	}
 }
 
-# The installed tool of the name `name`.
+# The installed tool of the name `name`, else the tool that is the same app under its other name (`AppName.same_tool`). `XCache.choose` decides if its build counts.
 installed_of : ToolFlow.Machine, Str -> Try(ToolsJson.Tool, [None])
-installed_of = |machine, name| machine.tools.find_first(|t| t.name == name).map_err(|_| None)
+installed_of = |machine, name| match machine.tools.find_first(|t| t.name == name) {
+	Ok(tool) => Ok(tool)
+	Err(_) => machine.tools.find_first(|t| AppName.same_tool(t.name, name)).map_err(|_| None)
+}
 
 # The binary of an installed tool, in place (R-B5): `<data>/bin/<file>`.
 installed_bin : ToolBuild.Facts, ToolsJson.Tool -> Str

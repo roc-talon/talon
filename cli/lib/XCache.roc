@@ -1,7 +1,8 @@
-import Item
-import Index
 import AppName
+import Index
+import Item
 import Clock
+import Ident
 import JsonDoc
 import Lookup
 import Roots
@@ -221,18 +222,20 @@ XCache :: [].{
 	##
 	## Among the wanted builds the highest version wins (R-B1, numbers: `1.10.0` is above `1.9.0`). With one version for an installed tool and an entry, the installed tool wins (R-B1). Online, the winner must be in `listed`
 	## (R-B3: a version that is no candidate any more is yanked, deleted or a draft): else the result is `NoMatch`, and no other build is tried (the build of the newest release is the normal path).
-	choose : { name : Str, target : Str, selector : Try(Selector, [None]), check : [Online({ first : Str, listed : List(Str) }), Offline], installed : Try(ToolsJson.Tool, [None]), entries : List(Found) } -> Choice
+	## Slice 314c2a (Design Q727 (5)): `list` are the candidates of the release list: a build of the other name of the same app matches as `same_app` says. Left out (offline): the name only.
+	choose : { name : Str, target : Str, selector : Try(Selector, [None]), check : [Online({ first : Str, listed : List(Str) }), Offline], installed : Try(ToolsJson.Tool, [None]), entries : List(Found), list ?: List(Index.Candidate) } -> Choice
 	choose = |facts| {
+		list = facts.?list ?? []
 		tool = match facts.installed {
-			Ok(t) if t.name == facts.name and t.target == facts.target => match t.source {
-				Release(rel) => [{ version: rel.version, found: Installed(t) }]
-				Git(_) => []
+			Ok(t) if t.target == facts.target => match t.source {
+				Release(rel) if is_build_of({ wanted: facts.name, list }, { name: t.name, version: rel.version, hash: Ident.of_url(rel.url).map_ok(|i| i.hash) ?? "" }) => [{ version: rel.version, found: Installed(t) }]
+				_ => []
 			}
 			_ => []
 		}
 		cached = facts.entries.keep_oks(
 			|f| match f.entry.source {
-				Release(rel) if f.has_bin and !XCache.is_prebuilt(f.entry) and f.entry.name == facts.name and f.entry.target == facts.target => Ok({ version: rel.version, found: Cached(f) })
+				Release(rel) if f.has_bin and !XCache.is_prebuilt(f.entry) and XCache.same_app({ name: facts.name, entry: f.entry, list }) and f.entry.target == facts.target => Ok({ version: rel.version, found: Cached(f) })
 				_ => Err(NoBuild)
 			},
 		)
@@ -254,7 +257,10 @@ XCache :: [].{
 	## Slice 314c2a, Design Q727 (5): does the `x` entry `entry` stand for the app `name` (a full name that the registry gave) when `tln x` has the network? `list` are the candidates of the release list.
 	## True when `entry.name == name`. Else true when `AppName.same_tool(entry.name, name)` and a candidate of `list` has the version of the entry (`Release.version`) and the hash `entry.bundle`: the same bundle. An entry with another name of the repository, or another hash, or a version that is not in `list`: false.
 	same_app : { name : Str, entry : XCache.Entry, list : List(Index.Candidate) } -> Bool
-	same_app = |_facts| crash "todo"
+	same_app = |facts| match facts.entry.source {
+		Release(rel) => is_build_of({ wanted: facts.name, list: facts.list }, { name: facts.entry.name, version: rel.version, hash: facts.entry.bundle })
+		Git(_) => facts.entry.name == facts.name
+	}
 
 	## R-B3: is the build `have` older than the release `newest` (numbers). It decides the note `<have> ... (<newest> is available ...)`: no note for the same or a newer version.
 	is_older : { have : Str, newest : Str } -> Bool
@@ -338,3 +344,7 @@ is_expired = |facts, entry| match Clock.parse_utc(entry.last_run) {
 	Ok(last) => facts.now > last and facts.now - last > facts.age and !facts.kept.contains(entry.bundle)
 	Err(BadTime) => Bool.False
 }
+
+# `XCache.same_app` for a local build of any store: an `x` entry, or an installed tool.
+is_build_of : { wanted : Str, list : List(Index.Candidate) }, { name : Str, version : Str, hash : Str } -> Bool
+is_build_of = |want, have| have.name == want.wanted or (AppName.same_tool(have.name, want.wanted) and want.list.any(|c| c.ident.version == have.version and c.ident.hash == have.hash))

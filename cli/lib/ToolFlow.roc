@@ -1,3 +1,4 @@
+import AppName
 import Args
 import Bird
 import BuildSkip
@@ -105,8 +106,9 @@ ToolFlow :: [].{
 
 	## Slice 092 (R-PT20 step 1, Q9): `release_list_for!` with the texts of the pages of the R-DI2 list that it read (the asset digests of the check come from them, no other call).
 	## Slice 206f (R-SC3, R-SC4, R-AD35, Design Q547): `release_list_for!` for `tln tool install` and `tln x`: with a registry (`IndexQuery.setting` of `--registry`, `TALON_REGISTRY` and `registry` of `config.toml`) the list is the R-AP1 read of `FullName.read!`, else the GitHub list.
-	release_list_with_for! : Fx, Args, ToolBuild.Facts, { selector : Try(Selector, [None]), registry : Try({ text : Str, at : Str }, [Unset]) } => Try({ list : List(Index.Candidate), rows : List(Release.Row) }, Fail)
-	release_list_with_for! = |fx, args, facts, via| release_list_with!(fx, args, facts, via).map_ok(|got| { list: got.list, rows: got.rows })
+	## Slice 314c2a (N12): `rows` are the `releases` and `apps` the `apps` of the answer (an app whose file has no prefix). `list` has the candidates of `releases` only: `app_for!` adds those of `apps`. `direct` has no row.
+	release_list_with_for! : Fx, Args, ToolBuild.Facts, { selector : Try(Selector, [None]), registry : Try({ text : Str, at : Str }, [Unset]) } => Try({ list : List(Index.Candidate), rows : List(Release.Row), apps : List(Release.Row) }, Fail)
+	release_list_with_for! = |fx, args, facts, via| release_list_with!(fx, args, facts, via).map_ok(|got| { list: got.list, rows: got.rows, apps: got.apps })
 
 	## Slice 261d (R-LV1, Q261d-1): the log check of the release at `url` (the first app of `tool install` and `x`), before the platform fetch and the build. No registry in the setting: no check.
 	log_check_for! : Fx, Args, ToolBuild.Facts, { registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]), rows : List(Release.Row) }, Str => Try({}, Fail)
@@ -137,12 +139,13 @@ ToolFlow :: [].{
 	first_app_of! : Fx, Args, ToolBuild.Facts, { order : List(Index.Candidate), git : Str } => Try(ToolBuild.Bundle, Fail)
 	first_app_of! = |fx, args, facts, run| first_app!(fx, args, facts, run)
 
-	## Slice 314b (R-T10, R-X1, Design Q723): which app `tln tool install owner/repo` and `tln x owner/repo` take, after the release list (`ToolKind.choose`). `name` is the operand name, `list` and `rows` are the answer of `release_list_with_for!` (no row for `direct`: no change).
+	## Slice 314b (R-T10, R-X1, Design Q723): which app `tln tool install owner/repo` and `tln x owner/repo` take, after the release list (`ToolKind.choose_apps`). `name` is the operand name, `list` and `rows` are the answer of `release_list_with_for!` (no row for `direct`: no change).
 	## The result has the name that the flow goes on with, its candidates, and `has_app`: `Bool.False` when the kinds say that no row is a live app (K11). `Prefixed` prints `ToolKind.line` on stderr, also with `--quiet` and `--json`. `Several` is the failure of K10.
-	app_for! : Fx, { name : Str, list : List(Index.Candidate), rows : List(Release.Row) } => Try({ name : Str, list : List(Index.Candidate), has_app : Bool }, Fail)
+	## Slice 314c2a (N12, N14, Design Q724): the rows of `apps` count too (`ToolKind.choose_apps`, `ToolKind.candidates_apps`).
+	app_for! : Fx, { name : Str, list : List(Index.Candidate), rows : List(Release.Row), apps : List(Release.Row) } => Try({ name : Str, list : List(Index.Candidate), has_app : Bool }, Fail)
 	app_for! = |fx, facts| {
-		choice = ToolKind.choose({ name: facts.name, rows: facts.rows })
-		list = ToolKind.candidates({ choice, list: facts.list, rows: facts.rows })
+		choice = ToolKind.choose_apps({ name: facts.name, rows: facts.rows, apps: facts.apps })
+		list = ToolKind.candidates_apps({ name: facts.name, choice, list: facts.list, rows: facts.rows, apps: facts.apps })
 		match choice {
 			Today | Bare => Ok({ name: facts.name, list, has_app: Bool.True })
 			NoApp => Ok({ name: facts.name, list, has_app: Bool.False })
@@ -195,7 +198,7 @@ flow! = |fx, args, plan| {
 	}
 	# Slice 049 (R-B7): with `--offline` a matching `x` entry is taken first, and no list is read.
 	if args.offline and gathered.clash.is_ok() {
-		match XTake.offline!(fx, args, { facts: typed, selector: plan.ref.selector })? {
+		match XTake.offline!(fx, args, { facts: gathered.offline, selector: plan.ref.selector })? {
 			Ok(done) => return Ok(done)
 			Err(NoMatch) => {}
 		}
@@ -204,17 +207,19 @@ flow! = |fx, args, plan| {
 		Ok(got) => got
 		Err(fail) => {
 			gathered.clash?
-			return no_list!(fx, args, { plan, facts: typed, fail })
+			return no_list!(fx, args, { plan, facts: gathered.offline, fail })
 		}
 	}
-	chosen = ToolFlow.app_for!(fx, { name: typed.name, list: listed.list, rows: listed.rows })?
+	chosen = ToolFlow.app_for!(fx, { name: typed.name, list: listed.list, rows: listed.rows, apps: listed.apps })?
 	list = chosen.list
+	# Slice 314c2a (N13): the log check of a tool finds the row of the release in `releases` and in `apps`.
+	log_rows = listed.rows.concat(listed.apps)
 	named = name_facts(gathered.machine, plan, chosen.name)?
 	named.clash?
 	facts = named.facts
 	# K9: the flow of a typed full name takes a matching `x` entry first with `--offline` (R-B7).
 	if args.offline and facts.name != typed.name {
-		match XTake.offline!(fx, args, { facts, selector: plan.ref.selector })? {
+		match XTake.offline!(fx, args, { facts: [facts], selector: plan.ref.selector })? {
 			Ok(done) => return Ok(done)
 			Err(NoMatch) => {}
 		}
@@ -237,7 +242,7 @@ flow! = |fx, args, plan| {
 	if !chosen.has_app {
 		return Err(ToolFlow.no_app({ name: facts.name, list }))
 	}
-	match XTake.online!(fx, args, { facts, selector: plan.ref.selector, list, newest, index: index_kind(args, facts, gathered.registry), log: { base: log_base(args, facts, gathered.registry), config: gathered.log_key, rows: listed.rows } })? {
+	match XTake.online!(fx, args, { facts, selector: plan.ref.selector, list, newest, index: index_kind(args, facts, gathered.registry), log: { base: log_base(args, facts, gathered.registry), config: gathered.log_key, rows: log_rows } })? {
 		Ok(done) => return Ok(done)
 		Err(NoMatch) => {}
 	}
@@ -245,7 +250,7 @@ flow! = |fx, args, plan| {
 	ToolBuild.entry_verdict!(fx, facts, Fresh)?
 	bundle = first_app!(fx, args, facts, { order: picked.order, git: typed.name })?
 	# Slice 261d (Q261d-1): the log check of the release of the first app, before the platform fetch, the build and any write.
-	ToolFlow.log_check_for!(fx, args, facts, { registry: gathered.registry, log_key: gathered.log_key, rows: listed.rows }, bundle.url)?
+	ToolFlow.log_check_for!(fx, args, facts, { registry: gathered.registry, log_key: gathered.log_key, rows: log_rows }, bundle.url)?
 	check_platform!(fx, args, facts, bundle)?
 	# Slice 296 (R-T30 step 2, R-AP4): the registry of the compat read of the app hash.
 	compile!(fx, args, plan, { ..facts, origin: ToolFlow.origin_for(args, facts, gathered.registry) }, bundle)
@@ -260,12 +265,19 @@ gather! = |fx, plan| {
 }
 
 # Slice 206f: `gather!` and the `registry` key of `config.toml` that step 3 read (`IndexQuery.setting`, no new call). Slice 314b: `clash` is the stop of step 5 (`name_facts`), which the caller applies, and `machine` is what `name_facts` needs for another name.
-gather_with! : Fx, ToolInstall.Plan => Try({ facts : ToolBuild.Facts, clash : Try({}, Fail), machine : ToolFlow.Machine, registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]) }, Fail)
+# Slice 314c2a (N16): `offline` are the facts of the names that the operand can mean when no list is read (`AppName.offline_names`), the typed name first. A name that clashes with another tool is left out.
+gather_with! : Fx, ToolInstall.Plan => Try({ facts : ToolBuild.Facts, offline : List(ToolBuild.Facts), clash : Try({}, Fail), machine : ToolFlow.Machine, registry : Try({ text : Str, at : Str }, [Unset]), log_key : Try({ text : Str, path : Str, line : U64 }, [Unset]) }, Fail)
 gather_with! = |fx, plan| {
 	m = machine!(fx)?
 	name = full_name!(fx, plan, entries_of(m))?
 	named = name_facts(m, plan, name)?
-	Ok({ facts: named.facts, clash: named.clash, machine: m, registry: m.registry, log_key: m.log_key })
+	others = AppName.offline_names(name).drop_first(1).keep_oks(
+		|other| match name_facts(m, plan, other) {
+			Ok({ facts, clash: Ok({}) }) => Ok(facts)
+			_ => Err(Clash)
+		},
+	)
+	Ok({ facts: named.facts, offline: [named.facts].concat(others), clash: named.clash, machine: m, registry: m.registry, log_key: m.log_key })
 }
 
 entries_of : ToolFlow.Machine -> List(ToolsJson.Entry)
@@ -298,7 +310,7 @@ name_facts = |m, plan, name| {
 }
 
 # Slice 049 (R-B7): a release list that fails with the kind `Network` (no network, and no `--offline`) is the offline case: a matching `x` entry is offered. No match, or another kind: the failure of the list.
-no_list! : Fx, Args, { plan : ToolInstall.Plan, facts : ToolBuild.Facts, fail : Fail } => Try(ToolBuild.Done, Fail)
+no_list! : Fx, Args, { plan : ToolInstall.Plan, facts : List(ToolBuild.Facts), fail : Fail } => Try(ToolBuild.Done, Fail)
 no_list! = |fx, args, run| match run.fail.kind {
 	Network if !args.offline => match XTake.offline!(fx, args, { facts: run.facts, selector: run.plan.ref.selector })? {
 		Ok(done) => Ok(done)
@@ -354,8 +366,9 @@ release_list! = |fx, args, facts| {
 		Cached(time) => fx.err!("${Github.offline_line(time)}\n")
 		Live => {}
 	}
-	listed = match Index.candidates({ owner, repo, pages: fetched.pages, known: [] }) {
-		Ok(got) => { ..got, list: Index.of_name(got.list, facts.name) }
+	# Slice 314c2a (N16): for the derived name of the repository the files with no prefix are candidates too.
+	listed = match Index.tool_candidates({ owner, repo, pages: fetched.pages, known: [], name: facts.name }) {
+		Ok(got) => got
 		Err(BadPage(n)) => return Err(Fail.new(Network, "the release list of ${facts.name} (page ${n.to_str()}) is not a list of releases"))
 	}
 	for w in listed.warnings {
@@ -391,9 +404,9 @@ default_branch! = |fx, args, facts| if args.offline {
 
 # Slice 206f (R-SC3, R-SC4, R-AD35, R-AD36, R-AD37, Design Q430, Q547): step 6 with a registry. `direct` is `release_list!`. With a registry the list is the answer of R-AP1 (`FullName.read!`: the guard, the ingest of a 404, `--offline` with the kept copy).
 # The kind of a candidate comes from the archive header (R-T10), so there is no closure query. A selector that keeps no release is an empty list: `ToolInstall.pick` gives the text of the command (`<name> has no release <v>`). A list with no release: R-T10 as `release_list!`.
-release_list_with! : Fx, Args, ToolBuild.Facts, { selector : Try(Selector, [None]), registry : Try({ text : Str, at : Str }, [Unset]) } => Try({ list : List(Index.Candidate), pages : List(Str), rows : List(Release.Row) }, Fail)
+release_list_with! : Fx, Args, ToolBuild.Facts, { selector : Try(Selector, [None]), registry : Try({ text : Str, at : Str }, [Unset]) } => Try({ list : List(Index.Candidate), pages : List(Str), rows : List(Release.Row), apps : List(Release.Row) }, Fail)
 release_list_with! = |fx, args, facts, via| match IndexQuery.setting({ flag: args.registry, env: facts.net.registry, config: via.registry })? {
-	Direct => release_list!(fx, args, facts).map_ok(|got| { list: got.list, pages: got.pages, rows: [] })
+	Direct => release_list!(fx, args, facts).map_ok(|got| { list: got.list, pages: got.pages, rows: [], apps: [] })
 	Registry(origin) => {
 		typed = match via.selector {
 			Ok(selector) => Ok({ selector, text: selector_text(selector) })
@@ -401,14 +414,17 @@ release_list_with! = |fx, args, facts, via| match IndexQuery.setting({ flag: arg
 		}
 		read = FullName.read_real!(fx, { net: facts.net, roots: facts.roots, origin, version: Help.version, now: facts.now, real: facts.?real ?? facts.now, offline: args.offline, name: facts.name, selector: typed, snapshot: Err(None), known: [], source: IndexQuery.source({ flag: args.registry, env: facts.net.registry, config: via.registry }) })?
 		match read {
-			NoMatch => Ok({ list: [], pages: [], rows: [] })
+			NoMatch => Ok({ list: [], pages: [], rows: [], apps: [] })
 			SourceBuild => Err(Fail.new(Internal, "${facts.name}: a source build is not read from the registry"))
 			Found(releases) => {
 				list = ClosureIndex.candidates({ releases: releases.releases.keep_if(|r| !r.yanked), artifacts: [], name: facts.name })
-				if list.is_empty() {
+				# Slice 314c2a (N12): a repository whose only release is an app with no file prefix has its row in `apps`.
+				live_apps = releases.apps.keep_if(|r| !r.yanked)
+				has_app = AppName.offline_names(facts.name).any(|name| !AppName.app_candidates({ apps: live_apps, name }).is_empty())
+				if list.is_empty() and !has_app {
 					Err(ToolInstall.no_candidate({ name: facts.name, newest: Err(None), branch: default_branch!(fx, args, facts) }))
 				} else {
-					Ok({ list, pages: [], rows: releases.releases })
+					Ok({ list, pages: [], rows: releases.releases, apps: releases.apps })
 				}
 			}
 		}

@@ -1,3 +1,4 @@
+import AppName
 import Args
 import Bird
 import Common
@@ -32,7 +33,7 @@ import ToolsJson
 ## | Step | Does | Rule |
 ## | --- | --- | --- |
 ## | 1 | `ToolManage.read(args)` (a failure: `Common.failed!`, no `Fx` call). `ToolManageFlow.machine!` (the machine, `tools.json`, `config.toml`: one `clock!`, one `platform!`). One operand: `ToolManageFlow.find!` (the tool must be installed). No tool: the line of `ToolManage.ls_report`, exit 0. | R-T7, R-T25, R-SC3 |
-## | 2 | Plan each tool, in order (no build yet). `update`, `ToolUpdate.way`: `Commit`: no call (`Pinned`). `Release`: `ToolFlow.release_list_for!`, `ToolInstall.pick` with `latest` and `ToolInstall.reuse`: `Keep` is `UpToDate`; else the notes, `entry_verdict!`, `first_app_for!` (the bundle of the newest release that is an app), `platform_for!`. `Branch`: `ToolGitFlow.head!` (the commit now), `ToolUpdate.moved`: `Same` is `UpToDate`; else `entry_verdict!`, `check_curl!`, `source!`, `platform_for!`. | R-T24, R-T9, R-T26 |
+## | 2 | Plan each tool, in order (no build yet). `update`, `ToolUpdate.way`: `Commit`: no call (`Pinned`). `Release`: `ToolFlow.release_list_for!`, `ToolInstall.pick` with `latest` and `ToolInstall.reuse`: `Keep` is `UpToDate`; else the notes, `entry_verdict!`, `first_app_of!` (the bundle of the newest release that is an app), `platform_for!`. `Branch`: `ToolGitFlow.head!` (the commit now), `ToolUpdate.moved`: `Same` is `UpToDate`; else `entry_verdict!`, `check_curl!`, `source!`, `platform_for!`. | R-T24, R-T9, R-T26 |
 ## | 2b | `rebuild`, `ToolUpdate.origin`: a release: `entry_verdict!`, `bundle_for!` (the bundle of the URL of the manifest), `platform_for!`. A git tool: `entry_verdict!`, `check_curl!`, `source!` with the commit of the manifest (no request for the commit), `platform_for!`. The compiler is the one of the manifest (R-T5). | R-T7, R-T5 |
 ## | 3 | The downloads of the command: `Launch.toolchains!`, `ToolUpdate.downloads` (the pins of the tools to build that no installed compiler covers). Not empty: one decision for the command (`Mode.from_env`, one `tty!` if `NeedsTty`, `ToolUpdate.want`). `Download`: `RocInstall.fetch_optional!` for each id. `Ask`: `RocInstall.offer!` for each id, one `Prompt.ask!` with `ToolUpdate.prompt`, then `RocInstall.install_offer!` for each. `Stop`: the failure (exit 13), nothing was changed. | R-T25, R-DL1 to R-DL5 |
 ## | 4 | For each tool in order: nothing to build: the line. Else `ToolBuild.finish!` with the compiler (no option 2: the header pin of an update, the release of step 2c, the recorded compiler of a rebuild). Slice 296: a job with step 2c candidates (local passes, then registry passes) builds them in turn (`ToolTry.known!`); when none builds, step 4 under R-NI17 for its pin (`consent_with!`, no new list), then the build with the pin. Slice 315 (Design Q725, N4): a job with no `roc:` pin counts no download in step 3; `ToolCompilerFlow.unpinned_build!` tries the installed releases here and then asks for the download. The line of the tool is printed when it is done. A failure ends the command (question Q-U2): the tools done before stay changed. | R-T7, R-CC6, R-B6 |
@@ -247,7 +248,14 @@ update_item! = |fx, args, facts, tool| match ToolUpdate.way(tool) {
 		}
 		Ok(skip(tool, Pinned, ToolUpdate.pinned_text({ key: tool.key, commit })))
 	}
-	Release => release_item!(fx, args, facts, tool)
+	Release => {
+		# Design Q727 (2): a tool that is installed as `owner/repo` from a file with no prefix is read by its derived name, and a build writes that name in `tools.json`. The key stays.
+		url = match tool.source {
+			Release(rel) => rel.url
+			Git(_) => ""
+		}
+		release_item!(fx, args, { ..facts, name: AppName.update_name({ name: tool.name, url }) }, tool)
+	}
 	Branch => branch_item!(fx, args, facts, tool)
 }
 
@@ -267,9 +275,9 @@ release_item! = |fx, args, facts, tool| {
 	}
 	ToolFlow.notes_for!(fx, args, facts, picked, newest)
 	entry_check!(fx, facts)?
-	bundle = ToolFlow.first_app_for!(fx, args, facts, picked.order)?
+	bundle = ToolFlow.first_app_of!(fx, args, facts, { order: picked.order, git: tool.name })?
 	id = compiler_of_pin!(fx, facts, bundle)?
-	platform_item!(fx, args, { tool, facts, bundle, id, temp: Err(None), known: [], open: Err(Pinned) })
+	platform_item!(fx, args, { tool: { ..tool, name: facts.name }, facts, bundle, id, temp: Err(None), known: [], open: Err(Pinned) })
 }
 
 # A branch or a tag: the commit of the ref now. The same commit is up to date. Another commit is built from its source archive (R-T24).

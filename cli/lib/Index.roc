@@ -51,25 +51,17 @@ Index :: [].{
 	## | A name that a URL must percent-encode (P7, slice 279b, Q279-9) | `<owner>/<repo> <tag>: the asset <name> has a character that a URL must percent-encode. It is not a package asset.` |
 	## | Re-release | `<owner>/<repo> <tag>: the release has the hash <new>, but Talon knows <known URL> with the hash <old>. It is not a candidate.` |
 	candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str) } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
-	candidates = |facts| {
-		ctx = { owner: facts.owner, repo: facts.repo, known: facts.known }
-		facts.pages
-			.map_with_index(|text, i| (i + 1, text))
-			.fold_try(
-				{ list: [], warnings: [] },
-				|found, (n, text)| match JsonDoc.parse(text) {
-					Ok(Arr(releases)) => releases.fold_try(found, |acc, release| read_release(ctx, acc, release).map_err(|_| BadPage(n)))
-					_ => Err(BadPage(n))
-				},
-			)
-	}
+	candidates = |facts| read_pages({ owner: facts.owner, repo: facts.repo, known: facts.known, derived: Err(None) }, facts.pages)
 
 	## Slice 314c2a (N16, docs/slices/314c2-tln.md): the candidates of the tool `name` from the pages of the GitHub list (`tln tool install`, `tool update`, the `[tools]` step, `add --tool`, `direct`). These have no kind.
 	## For a name `owner/repo/<shown>` where `<shown>` is the derived name (`AppName.of_repo`): in each release, the files with a real prefix whose shown name is `<shown>` are the candidates, as `candidates` gives them. When the release has none, the bare files (1 or 2) are candidates,
-	## each with the identity of `AppName.ident_of` (the name, the prefix and the group of the derived name, the real URL), in the order of the assets, and the warning of 2 bare files is not given for them. A release with 3 bare files or more: not decided (question Q-c2-3 of the slice file, no test).
+	## each with the identity of `AppName.ident_of` (the name, the prefix and the group of the derived name, the real URL), in the order of the assets, and the warning of 2 bare files is not given for them. A release with 3 bare files or more has no candidate for the derived name, and the warning of 2 or more files (Design Q727 (3)).
 	## For any other name: `Index.of_name(candidates(..), name)`, no change.
 	tool_candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str), name : Str } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
-	tool_candidates = |_facts| crash "todo"
+	tool_candidates = |facts| {
+		derived = if (Ident.app_name("${facts.owner}/${facts.repo}") == Ok(facts.name)) Ok(facts.name) else Err(None)
+		read_pages({ owner: facts.owner, repo: facts.repo, known: facts.known, derived }, facts.pages).map_ok(|found| { ..found, list: Index.of_name(found.list, facts.name) })
+	}
 
 	## Slice 221 (R-PUB2, R-DI4): the package assets of one release object (the pairs of its JSON object): the assets named `<prefix><hash>.tar.zst` (slice 279b), in the order of the assets. `hash` has no prefix. `tln publish` reads one release, not a page.
 	assets_of : List((Str, JsonDoc)) -> List({ name : Str, prefix : Str, hash : Str, size : U64 })
@@ -123,6 +115,10 @@ Index :: [].{
 		_ => Err(None)
 	}
 
+	## Slice 314c2a (N16): the candidates with the label (group and version) of `newest`, in the order of `list`. A release with 2 bare files gives 2 candidates of one label for the derived name: one of them is the app. Any other list gives one.
+	of_label : { list : List(Candidate), newest : Candidate } -> List(Candidate)
+	of_label = |facts| facts.list.keep_if(|c| c.ident.group == facts.newest.ident.group and c.ident.version == facts.newest.ident.version)
+
 	## The order in which the solver asks for candidates (R-DI9, the strategy): `Highest` is the newest version first, `Lowest` the oldest
 	## version first. The version is compared by the semver precedence (`Semver.order_relative_to`, slice 281a): `1.10.0` is above `1.9.0`, and
 	## `0.26.0-beta.2` < `0.26.0-rc1` < `0.26.0`. Not the release time. Candidates of one version keep their order (a version that does not parse is below each one that does). The list is for one group.
@@ -162,9 +158,22 @@ Index :: [].{
 	fixed_line = |host| "fixed: ${host} has no index without a registry"
 }
 
-Ctx : { owner : Str, repo : Str, known : List(Str) }
+# `derived` is the derived name of the repository when the read is for that tool (slice 314c2a, N16), else `Err(None)`.
+Ctx : { owner : Str, repo : Str, known : List(Str), derived : Try(Str, [None]) }
 
 Found : { list : List(Index.Candidate), warnings : List(Str) }
+
+# The candidates of all pages (`Index.candidates`, `Index.tool_candidates`).
+read_pages : Ctx, List(Str) -> Try(Found, [BadPage(U64)])
+read_pages = |ctx, pages| pages
+	.map_with_index(|text, i| (i + 1, text))
+	.fold_try(
+		{ list: [], warnings: [] },
+		|found, (n, text)| match JsonDoc.parse(text) {
+			Ok(Arr(releases)) => releases.fold_try(found, |acc, release| read_release(ctx, acc, release).map_err(|_| BadPage(n)))
+			_ => Err(BadPage(n))
+		},
+	)
 
 # One release of a page: the new state, or `Bad` for the cases of `BadPage`.
 read_release : Ctx, Found, JsonDoc -> Try(Found, [Bad])
@@ -194,32 +203,45 @@ read_assets = |ctx, found, pairs, tag| {
 	start = { ..found, warnings: found.warnings.concat(encoded) }
 	# R-DI4 (slice 279b): one candidate for each prefix with exactly one asset, in the order of the first asset of each prefix.
 	prefixes = assets.fold([], |seen, a| if (seen.contains(a.prefix)) seen else seen.append(a.prefix))
+	# N16: the read is for the app that the repository names, and no file of this release has its real prefix: the bare files can be that app.
+	bare_app = match ctx.derived {
+		Ok(full) => !prefixes.any(|p| !p.is_empty() and "${ctx.owner}/${ctx.repo}/${Ident.shown(p)}" == full)
+		Err(None) => Bool.False
+	}
 	prefixes.fold_try(
 		start,
-		|acc, prefix| match assets.keep_if(|a| a.prefix == prefix) {
-			[one] => {
-				url = "${base}/${one.name}"
-				match Ident.of_url(url) {
-					Err(Foreign) => Ok(acc)
-					Ok(ident) => {
-						published_at = match field(pairs, "published_at") {
-							Ok(Text(t)) => Clock.parse_utc(t).map_err(|BadTime| Bad)?
-							_ => return Err(Bad)
-						}
-						match re_release(ctx.known, ident) {
-							Ok(old) => Ok({ ..acc, warnings: acc.warnings.append("${name}: the release has the hash ${ident.hash}, but Talon knows ${old.url} with the hash ${old.hash}. It is not a candidate.") })
-							Err(NotFound) => Ok({ ..acc, list: acc.list.append({ url, ident, tag, published_at, size: one.size }) })
-						}
-					}
-				}
-			}
-			same => {
+		|acc, prefix| {
+			same = assets.keep_if(|a| a.prefix == prefix)
+			as_app = bare_app and prefix.is_empty()
+			if same.len() == 1 or (as_app and same.len() == 2) {
+				same.fold_try(acc, |found_now, one| read_asset({ known: ctx.known, name, base, tag, as_app }, pairs, found_now, one))
+			} else {
 				hashes = Str.join_with(same.map(|a| a.hash), ", ")
 				which = if (prefix.is_empty()) "with no prefix" else "with the prefix ${prefix}"
 				Ok({ ..acc, warnings: acc.warnings.append("${name}: the release has ${same.len().to_str()} package assets ${which} (${hashes}). They are not candidates.") })
 			}
 		},
 	)
+}
+
+# One package asset that can be a candidate: it is added to the list, or it gives the warning of a re-release. `as_app`: a bare file that is read as the app of the repository (`Ident.app_of_url`, N16).
+read_asset : { known : List(Str), name : Str, base : Str, tag : Str, as_app : Bool }, List((Str, JsonDoc)), Found, { name : Str, prefix : Str, hash : Str, size : U64 } -> Try(Found, [Bad])
+read_asset = |rel, pairs, acc, one| {
+	url = "${rel.base}/${one.name}"
+	identity = if (rel.as_app) Ident.app_of_url(url).map_err(|_| Foreign) else Ident.of_url(url)
+	match identity {
+		Err(Foreign) => Ok(acc)
+		Ok(ident) => {
+			published_at = match field(pairs, "published_at") {
+				Ok(Text(t)) => Clock.parse_utc(t).map_err(|BadTime| Bad)?
+				_ => return Err(Bad)
+			}
+			match re_release(rel.known, ident) {
+				Ok(old) => Ok({ ..acc, warnings: acc.warnings.append("${rel.name}: the release has the hash ${ident.hash}, but Talon knows ${old.url} with the hash ${old.hash}. It is not a candidate.") })
+				Err(NotFound) => Ok({ ..acc, list: acc.list.append({ url, ident, tag: rel.tag, published_at, size: one.size }) })
+			}
+		}
+	}
 }
 
 field : List((Str, JsonDoc)), Str -> Try(JsonDoc, [NotFound])
