@@ -120,7 +120,7 @@ expect keys_of(run("DECODE")) == ["acme/roc-json"]
 # S-23: a word in the middle of a module name does not match.
 expect keys_of(run("ecode")) == []
 
-# S-23 rank 4: `sql` finds both `Sql` and `Sqlite` (a prefix), newest first (S-25, same rank). A longer word than the module does not match.
+# S-66: `sql` finds both `Sql` and `Sqlite`. The packages with a module named exactly `sql` are first, newest first (S-25), then the prefix. A longer word than the module does not match.
 sql_cat = {
 	entries: [
 		Fx.pkg_of({ name: "a/db-one", kind: Package, published_at: 10, modules: ["Sql"] }),
@@ -131,8 +131,8 @@ sql_cat = {
 }
 
 sql_run = |q| keys_of(Search.run(sql_cat, { ..d, q }))
-expect sql_run("sql") == ["c/db-three", "b/db-two", "a/db-one"]
-expect sql_run("Sql") == ["c/db-three", "b/db-two", "a/db-one"]
+expect sql_run("sql") == ["c/db-three", "a/db-one", "b/db-two"]
+expect sql_run("Sql") == ["c/db-three", "a/db-one", "b/db-two"]
 expect sql_run("sqlite") == ["b/db-two"]
 expect sql_run("sqlites") == []
 
@@ -289,8 +289,8 @@ about_run = |q| Search.run(about_cat, { ..d, q })
 
 about_keys = |q| keys_of(about_run(q))
 
-# R-MD8: name, then tag (newest first inside a rank, S-25), then description, then module. `eve/other` has the tag `sqlite`, not `sql`, so it has no match.
-expect about_keys("sql") == ["acme/sql", "fay/upper", "bob/store2", "bob/store", "cat/lib", "hal/both", "dan/tools"]
+# R-MD8, S-66: name, then a module named exactly as the word together with a tag or a description (`hal/both`), then tag (newest first inside a rank, S-25), then description, then module. `eve/other` has the tag `sqlite`, not `sql`, so it has no match.
+expect about_keys("sql") == ["acme/sql", "hal/both", "fay/upper", "bob/store2", "bob/store", "cat/lib", "dan/tools"]
 
 # R-MD8: no letter case, in the query and in the texts (the tag `SQL`, the description `A JSON PARSER`).
 expect about_keys("SQL") == about_keys("sql")
@@ -324,3 +324,48 @@ expect about_run("sql").counts == { all: 7, pkgs: 7, plats: 0, tools: 0 }
 
 # R-MD8: a package with no text gets no new match: the old catalogue of the tests gives the same result for a query that no text has.
 expect about_keys("zzz") == []
+
+# ---- S-66: a module named exactly as the word ----
+
+# S-66: the ranks after the name: 4 a module is equal to the word, and a tag or the description matches too; 5 tag; 6 description; 7 a module is equal to the word; 8 a module name starts with the word.
+# The packages of one repository share its description and its tags, so the module says which package is meant: `kit/squeal` before `basic-cli` and `session` of the same repository, which are newer here.
+# Each rank has one package or more, and `published_at` goes the other way.
+squeal_about = "A SQL query builder: PostgreSQL and SQLite"
+
+module_cat = {
+	entries: [
+		Fx.pkg_of({ name: "acme/roc-sql", kind: Package, published_at: 100, modules: [] }),
+		text(Fx.pkg_of({ name: "kim/pg", kind: Package, published_at: 150, modules: ["Pg", "Sql"] }), Ok("PostgreSQL client"), []),
+		text(Fx.pkg_of({ name: "kim/tagged", kind: Package, published_at: 160, modules: ["SQL"] }), Err(Missing), ["sql"]),
+		text(Fx.pkg_of({ name: "owl/kit/squeal", kind: Package, published_at: 200, modules: ["Sql", "Sqlite"] }), Ok(squeal_about), []),
+		text(Fx.pkg_of({ name: "lee/tag", kind: Package, published_at: 250, modules: ["Sqlite"] }), Err(Missing), ["sql"]),
+		text(Fx.pkg_of({ name: "owl/kit/basic-cli", kind: Package, published_at: 300, modules: ["Cmd", "SqliteCli"] }), Ok(squeal_about), []),
+		text(Fx.pkg_of({ name: "owl/kit/session", kind: Package, published_at: 310, modules: ["Session"] }), Ok(squeal_about), []),
+		text(Fx.pkg_of({ name: "max/workers", kind: Platform, published_at: 400, modules: ["Http", "Sql"] }), Ok("A platform for workers"), ["wasm"]),
+		text(Fx.pkg_of({ name: "ned/basic-cli", kind: Platform, published_at: 500, modules: ["Http", "Sqlite"] }), Ok("A basic platform"), []),
+	],
+}
+
+module_keys = |q| keys_of(Search.run(module_cat, { ..d, q }))
+
+# S-66: all ranks in one list: name; module with a text (the main packages first, newest first, then the prefixed one, S-25); tag; description; module alone; module prefix.
+expect module_keys("sql") == ["acme/roc-sql", "kim/tagged", "kim/pg", "owl/kit/squeal", "lee/tag", "owl/kit/session", "owl/kit/basic-cli", "max/workers", "ned/basic-cli"]
+
+# S-66: no letter case, in the query and in the module name (`SQL` of `kim/tagged`).
+expect module_keys("SQL") == module_keys("sql")
+
+# S-66: a module name that only starts with the word does not lift a package: for `sqlit`, the 3 packages of the repository are equal (the description has the text), newest first.
+expect module_keys("sqlit") == ["owl/kit/session", "owl/kit/basic-cli", "owl/kit/squeal", "ned/basic-cli", "lee/tag"]
+
+# S-66: the whole word `sqlite` is a module of `owl/kit/squeal`, and its description has it: it is before its siblings.
+expect module_keys("sqlite") == ["owl/kit/squeal", "owl/kit/session", "owl/kit/basic-cli", "ned/basic-cli", "lee/tag"]
+
+# S-66: `http` is only a module here (no tag, no description has it): rank 7 for both, the newest first.
+expect module_keys("http") == ["ned/basic-cli", "max/workers"]
+
+# S-66, S-24: the worst word still gives the rank. `sql` is 4 and `owl` is a name for the 3 packages of `owl/kit`: the order is by `sql`.
+expect module_keys("owl sql") == ["owl/kit/squeal", "owl/kit/session", "owl/kit/basic-cli"]
+
+# S-66: the rank changes only the order for Relevance. Newest is by date, and the counts are the same.
+expect keys_of(Search.run(module_cat, { ..d, q: "sql", sort: Newest })).first() == Ok("ned/basic-cli")
+expect Search.run(module_cat, { ..d, q: "sql" }).counts == { all: 9, pkgs: 7, plats: 2, tools: 0 }
