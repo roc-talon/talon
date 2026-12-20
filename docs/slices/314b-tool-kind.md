@@ -1,6 +1,6 @@
 # Slice 314b: the kind of a release, and `tool install owner/repo` with a prefixed app
 
-Status: the code and the tests are done and reviewed (2026-12-20). The registry deploy is next; the `tln` part goes out with the next `tln` release. Source: `docs/slices/314-apps-as-tools.md` sections 2, 3, 5, 7, 9; Design Q723 (accepted 2026-12-19). Rule ids K1 to K20 are new in this file. The answers to the questions (section 10) are merged into the rules.
+Status: the code and the tests are done and reviewed (2026-12-20). The registry part is deployed (2026-12-20); the `tln` part goes out with the next `tln` release. Source: `docs/slices/314-apps-as-tools.md` sections 2, 3, 5, 7, 9; Design Q723 (accepted 2026-12-19). Rule ids K1 to K20 are new in this file. The answers to the questions (section 10) are merged into the rules.
 
 ## 1. Scope
 
