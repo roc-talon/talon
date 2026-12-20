@@ -25,7 +25,8 @@ Search :: [].{
 
 	Kind : [All, Packages, Platforms, Tools]
 
-	Sort : [Relevance, Newest, Name]
+	## STUB of the test agent (slice 321, S-20): `Popular` is new; the code agent removes `Name` (an old link `sort=name` is Relevance) and makes Popular the default.
+	Sort : [Popular, Relevance, Newest, Name]
 
 	Query : { q : Str, kind : Search.Kind, sort : Search.Sort, page : U64 }
 
@@ -108,6 +109,7 @@ Search :: [].{
 			Tools => ["kind=tools"]
 		}
 		sort_part = match query.sort {
+			Popular => crash "todo"
 			Relevance => []
 			Newest => ["sort=newest"]
 			Name => ["sort=name"]
@@ -229,6 +231,7 @@ Search :: [].{
 		counts = { all: ranked.len(), pkgs: count(Packages), plats: count(Platforms), tools: count(Tools) }
 		selected = ranked.keep_if(|x| Search.in_kind(query.kind, x.e.pkg.kind))
 		sorted = match (query.sort, words.is_empty()) {
+			(Popular, _) => crash "todo"
 			(Name, _) => selected.sort_with(|a, b| Artifact.compare(a.e.pkg.key, b.e.pkg.key))
 			(Newest, _) | (Relevance, Bool.True) => selected.sort_with(|a, b| Search.newer_first(a.e.pkg, b.e.pkg))
 			(Relevance, Bool.False) => selected.sort_with(

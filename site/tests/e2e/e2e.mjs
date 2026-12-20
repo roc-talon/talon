@@ -257,7 +257,8 @@ const tests = {
       ok(`${name}: copy buttons ${o.js === false ? 'do not show' : 'still work, so they show'}`, o.js === false ? shown === 0 : shown > 0, shown);
       await p.goto('/search?q=a&kind=platforms&sort=name'); await p.until(`${at}.includes('sort=name') && document.readyState === 'complete' && ${q}`);
       await p.ev(`${q}.focus(); ${q}.select()`); await p.type('roc'); await p.key('Enter');
-      ok(`${name}: the form keeps the filters`, await p.until(`location.search.includes('q=roc') && location.search.includes('kind=platforms') && location.search.includes('sort=name')`), await p.ev(at));
+      // Slice 321 (S-20, S-21): `sort=name` is an old link for Relevance, so the form keeps the sort as `sort=relevance`.
+      ok(`${name}: the form keeps the filters`, await p.until(`location.search.includes('q=roc') && location.search.includes('kind=platforms') && location.search.includes('sort=relevance')`), await p.ev(at));
       await p.close();
     }
   },

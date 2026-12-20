@@ -106,6 +106,7 @@ Look :: [].{
 
 	sort_param : Search.Sort -> Str
 	sort_param = |s| match s {
+		Popular => crash "todo"
 		Relevance => ""
 		Newest => "newest"
 		Name => "name"
