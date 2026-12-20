@@ -291,8 +291,7 @@ Closure :: [].{
 				Ok({
 					artifacts,
 					releases: w.releases.map(Release.from_wire),
-					# Slice 314c1: a stub of the test agent.
-					apps: [],
+					apps: Release.list_from_wire(w.apps),
 					epochs: w.epochs,
 					runs,
 					nearest,
@@ -312,8 +311,7 @@ Closure :: [].{
 		wire = {
 			artifacts: ans.artifacts.map(Artifact.to_wire),
 			releases: ans.releases.map(Release.to_wire),
-			# Slice 314c1: a stub of the test agent.
-			apps: Err(Missing),
+			apps: Release.list_to_wire(ans.apps),
 			epochs: ans.epochs,
 			runs: ans.runs.map(|r| { hash: r.hash, target: r.target, source: source_text(r.source), result: Code.result_to_str(r.result), error_digest: Nullable.write(r.error_digest), from: r.from, to: r.to }),
 			nearest: ans.nearest.map(

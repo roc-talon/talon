@@ -181,9 +181,9 @@ MoveRoutes :: [].{
 
 	OldSql : { repository_id : U64, owner_id : U64, state : U64, successor : Try(Str, [Missing]), offer : Try(Str, [Missing]), state_at : U64, owner_action : Try(I64, [Missing]), owner_at : Try(U64, [Missing]) }
 
-	## The newest release of a name: the largest version (R-IK5), the largest log index for a tie. `extra` is the condition of a candidate.
+	## The newest release of a name: the largest version (R-IK5). In one version a package or a platform comes before an app (slice 314c1, Q-C8: a pair has 2 rows), then the largest log index. `extra` is the condition of a candidate.
 	newest_sql : Str -> Str
-	newest_sql = |extra| "SELECT a.kind AS kind, a.exposes AS exposed FROM releases r JOIN artifacts a ON a.artifact = r.artifact WHERE r.repo = ?1${extra} ORDER BY r.version DESC, r.log_index DESC LIMIT 1"
+	newest_sql = |extra| "SELECT a.kind AS kind, a.exposes AS exposed FROM releases r JOIN artifacts a ON a.artifact = r.artifact WHERE r.repo = ?1${extra} ORDER BY r.version DESC, (a.kind = 0), r.log_index DESC LIMIT 1"
 
 	NewestSql : { kind : U8, exposed : Str }
 

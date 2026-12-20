@@ -14,12 +14,12 @@
 ## 4. `Identity.decide` with the ids of `Publish.claims_ids` as `seen` (R-TP3 row 5, R-TP9): `Err(Changed)` is the answer 403 `repository-changed` with `issues_url` (`Identity.changed_json`,
 ##    the setting `ISSUES_URL`), no D1 call, no more reads, no `talon-bookmark` (Q267). It comes before the label outcome (a 409 never hides a 403).
 ## 5. `Publish.after_read`. `Conflict(problem)`: `Refuse` (409). `Answer(release)`: 200 (step 8). `Write(log_index)`: D1 call 2, one batch: the identity statements, the `oidc` provenance row
-##    (`Publish.provenance_sql`), the facts (`Publish.facts_sql`, only if the body has facts), and last the label read. 200. No GitHub read. `Index`: step 6.
+##    (`Publish.provenance_sql`), the facts (`Publish.facts_sql`, only if the body has facts), and last the label read, all for the form of the row that was found (`Ingest.at_row`). 200. No GitHub read. `Index`: step 6.
 ## 6. GitHub `GET Ingest.release_url(target)`: 404 is `Publish.no_release(tag)`; another status or no answer is 502 (as `IngestRoutes`). `Ingest.parse_release`, then `Publish.candidate`.
 ##    `Archive.read!(target.url, target.hash)` (as the ingest), then `GET Ingest.roc_version_url(target)` (200 text, 404 `Err(None)`, else 502). There is no `GET /repos/{owner}/{repo}` and
 ##    no visibility read: the visibility is the claim (R-PU31 "Publish"; checked in `Oidc.check_publish`).
 ## 7. `Ingest.plan` with `repo` = `{ id: <claim repository_id>, owner_id: <claim repository_owner_id>, public: Bool.True }`. D1 call 2, one batch: the statements of `IngestRoutes.writes_of`
-##    with the provenance `via` 0 (`oidc`) and the claims text in place of the ingest row, the identity statements (their events carry the claims text), the facts, and last the label read.
+##    with the provenance `via` 0 (`oidc`) and the claims text in place of the ingest row, the identity statements (their events carry the claims text), the facts, and last the label read, all for the settled target (`Ingest.settle`, slice 314c1).
 ##    `Constraint` errors as the ingest (`Ingest.batch_failure`): `LabelConflict` 409 (`Ingest.label_conflict(target, Err(None))`), `IdCollision` D1 call 3 and 409.
 ## 8. The answer: as the ingest (`IngestRoutes.answer!`): `Ingest.status_of(<changes of the release statement>)` (200 for steps 5 `Answer` and `Write`), `content-type: application/json`,
 ##    `cache-control: no-store`, `Ingest.answer_body`, `talon-bookmark`, and `location` for a 201. After a 200 of `Write` and a 201: the cache drop of R-AP69 (`IngestRoutes.dropping`).
@@ -56,7 +56,7 @@ PublishRoutes :: [].{
 		claims_text = Publish.claims_json(claims)
 		session = IngestRoutes.db.with_session!(Primary).map_err(IngestRoutes.fault)?
 		repo_id = Reads.repo_id(target.owner, target.repo)
-		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(0), IngestRoutes.label_params(target))
+		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(0), IngestRoutes.pre_read_params(target))
 		# The twin ids of the facts are checked against `toolchains` in the pre-read (the reasons statement stays last).
 		twin_json = Publish.twin_ids_json(body.facts)
 		twin_stmts = if (twin_json == "[]") [] else [Sql.stmt(Publish.known_twins_sql(), [twin_json])]
@@ -71,30 +71,32 @@ PublishRoutes :: [].{
 			Go(found) => found
 		}
 		artifact = Reads.artifact_id(target.hash).map_err(|_| Fault("the hash of the asset URL has no artifact id"))?
-		form = Reads.form_id(target.form)
 		known : Try(List({ nightly : Str }), _)
 		known = if (twin_stmts.is_empty()) Ok([]) else first.get(2).map_err(|_| Fault("the pre-read gave no twin result"))?.all()
 		known_ids = known.map_err(IngestRoutes.fault)?.keep_oks(|r| I64.from_str(r.nightly))
 		kept = Publish.keep_known(body.facts, known_ids)
 		Log.info!("publish facts skipped", { count: body.skipped + kept.skipped })
-		facts = if kept.facts.is_empty() {
+		# The facts are for the row of the settled label (slice 314c1, N2, N6).
+		facts = |settled| if kept.facts.is_empty() {
 			[]
 		} else {
-			[Sql.stmt(Publish.facts_sql(), (Compat.rows_json(Publish.fact_rows(kept.facts, artifact)), now, form, target.column.version, target.column.version_text))]
+			[Sql.stmt(Publish.facts_sql(), (Compat.rows_json(Publish.fact_rows(kept.facts, artifact)), now, Reads.form_id(settled.form), settled.column.version, settled.column.version_text))]
 		}
 		have = { facts: !kept.facts.is_empty(), events: done.has_events }
 		match Publish.after_read(target, rows, have).map_err(IngestRoutes.bad_row)? {
 			Conflict(problem) => Err(Refuse(problem))
 			Answer(release) => IngestRoutes.answer!(session, 200, IngestRoutes.with_reason(reasons, release))
-			Write(_) => {
-				provenance = Sql.stmt(Publish.provenance_sql(), (form, target.column.version, target.column.version_text, claims_text, now))
-				stmts = [provenance].concat(done.stmts).concat(facts).append(label_stmt)
+			Write(log_index) => {
+				labelled = Ingest.at_row(target, rows, log_index)
+				provenance = Sql.stmt(Publish.provenance_sql(), (Reads.form_id(labelled.form), target.column.version, target.column.version_text, claims_text, now))
+				stmts = [provenance].concat(done.stmts).concat(facts(labelled)).append(Sql.stmt(IngestRoutes.label_sql_of(0), IngestRoutes.label_params(labelled)))
 				results = session.batch!(stmts).map_err(IngestRoutes.fault)?
-				IngestRoutes.dropping(IngestRoutes.answer!(session, 200, IngestRoutes.with_reason(reasons, IngestRoutes.last_release(results)?)), req, target, 200)
+				IngestRoutes.dropping(IngestRoutes.answer!(session, 200, IngestRoutes.with_reason(reasons, IngestRoutes.last_release(results)?)), req, labelled, 200)
 			}
 			Index => {
 				flow = {
 					repo: github_repo.repo,
+					rows,
 					identity: done.stmts,
 					now,
 					via: 0,
@@ -103,7 +105,7 @@ PublishRoutes :: [].{
 					candidate: Publish.release_check,
 					no_release: Publish.no_release,
 				}
-				IngestRoutes.dropping(IngestRoutes.index!(session, target, flow), req, target, 201)
+				IngestRoutes.indexed_answer(IngestRoutes.index!(session, target, flow)?, req)
 			}
 		}
 	}

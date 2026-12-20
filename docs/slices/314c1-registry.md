@@ -1,6 +1,6 @@
 # Slice 314c1: the registry gives an app with no file prefix its own label
 
-Status: red tests and stubs, with the answers of 2026-12-20, for the human review. Source: `docs/slices/314c-app-name.md` (Design Q724, accepted 2026-12-20), rules N1 to N11, the registry rows of its section 5, and the recommended answers of its section 13.
+Status: code is written, waits for the review. Source: `docs/slices/314c-app-name.md` (Design Q724, accepted 2026-12-20), rules N1 to N11, the registry rows of its section 5, and the recommended answers of its section 13.
 
 ## 1. Scope
 
@@ -177,3 +177,53 @@ Not tested:
 | CPU and memory of 2 large bundles | The fixtures are small. Needs a measurement on a deployed Worker |
 | L2, L3, the contract cases `cw*` | No flow of `tln` changes. Not run |
 | W2: a second run with a new list after a swap | Q-C9 is accepted. W0 has the recommendation |
+
+## 10. Verify results (code agent)
+
+| Step | Result |
+| --- | --- |
+| check, fmt, l0 | pass |
+| w0 | pass: 269 of 269 (records), 1284 of 1284 (Worker) |
+| w1 | pass |
+| wbuild | **Not done: 2 attempts, each stopped at the limit of 600 s** (`--opt=speed`, with other heavy work on the machine). No third attempt (the rule of this slice). The same sources build with `--opt=dev` in 2 s, with 0 warnings. CI must do this build before a deploy |
+| w2 | 453 of 453 on the `--opt=dev` build, by `worker/tests/run.mjs`. Not run on a `--opt=speed` build |
+| wtrap, registry-contract | pass on the `--opt=dev` build, started by hand because the steps need wbuild: 9 causes; 10 of 10 scenarios |
+| l2 | pass |
+
+Mutants (a `--opt=dev` build of a copy, W0 and only the `a314c1-*` cases of W2): 10 of 10 killed.
+
+| Mutant | Killed by |
+| --- | --- |
+| A package gets the derived label | W0, 1 |
+| The kind is not the one of the archive (always `App`) | W2, 18 |
+| N5 for an old row in the webhook job | W2, 1: `webhook/a314c1-job-occupied-later-comes-back` |
+| N5 and N1 for an old row in the reconcile | W0, 2 (no W2 case) |
+| The recorded file from the group and the hash (`asset-replaced` for a derived row) | W0, 10. W2, 6 |
+| A derived row in `releases` | W0, 9. W2, 8 |
+| The facts of a new release on the plain label | W2, 1: `publish/a314c1-publish-app-facts` |
+| An app after the platform is refused | W0, 1. W2, 12 |
+| The write for a row that was found uses the form of the URL | W2, 1: `publish/a314c1-publish-after-ingest` |
+| The conflict line has the group of the URL | W2, 1: `webhook/a314c1-job-app-replaced` |
+
+### 10.1 Reads of each path, for a URL with no file prefix
+
+From the code and the `expect/d1-calls` and `github.log` files. "Bundle" is one archive read.
+
+| Path | D1 before | D1 now | GitHub before | GitHub now |
+| --- | --- | --- | --- | --- |
+| New label, ingest, one file | 2 | 2 | Repository, release, 1 bundle, `.roc-version` | The same |
+| New label, ingest, a pair, the package | 2 | 2 | The same with 2 bundles | The same |
+| New label, ingest, a pair, the app | 1 (422) | 2 (201) | Repository, release, 2 bundles | The same and `.roc-version` |
+| Same hash and provenance (200) | 1 | 1 | None | None |
+| Another hash (409), ingest | 1 | 1 | None | Repository, release, 1 bundle (2 for a pair) |
+| Another hash (409), publish | 1 | 1 | None | Release, 1 bundle (2 for a pair) |
+| Another hash, job of a label | 1 pre-read | 1 pre-read | As the job of the release | Also the release and 1 bundle |
+| A URL with a prefix, each path | No change | No change | No change | No change |
+
+### 10.2 Remarks
+
+| # | Remark |
+| --- | --- |
+| V1 | The job writes the line `index label conflict` (no alert) also when the conflict is found only by the trigger in the write batch (a race). Before, this case gave `index job refused` and an alert. No test has this case |
+| V2 | A 409 of a bare URL now comes after the owner limit (429) and after the identity check (403), because the label is not known before |
+| V3 | An app that is in the index with the plain label (before this slice) keeps it. The reconcile counts its row as a row of a package, because its group has no file prefix (N10). So a platform that is added to that release is a candidate at each new list, and its job ends with the conflict line (the cost of Q-C9) |

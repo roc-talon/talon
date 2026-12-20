@@ -24,12 +24,18 @@ Index :: [].{
 	PageWire : { releases : List(Release.Wire), apps : Try(List(Release.Wire), [Missing]), repos : List(Closure.RepoWire) }
 	DetailWire : { artifact : Artifact.Wire, releases : List(Release.Wire), apps : Try(List(Release.Wire), [Missing]), repos : List(Closure.RepoWire) }
 
-	# Slice 314c1: the stubs of the test agent write no `apps` and read `[]`.
 	list : List(Str) -> Str
 	list = |items| "[${Str.join_with(items, ",")}]"
 
 	releases_text : List(Release.Row) -> Str
 	releases_text = |rows| list(rows.map(Release.encode))
+
+	## The members `releases` and `apps` (slice 314c1, P1, P2): `apps` is left out when it is empty.
+	rows_text : List(Release.Row), List(Release.Row) -> Str
+	rows_text = |releases, apps| {
+		more = if (apps.is_empty()) "" else ",\"apps\":${releases_text(apps)}"
+		"\"releases\":${releases_text(releases)}${more}"
+	}
 
 	repos_text : List(Closure.Repo) -> Str
 	repos_text = |repos| list(repos.map(Closure.encode_repo))
@@ -46,7 +52,7 @@ Index :: [].{
 			Ok(c) => Closure.encode_checked(c)
 			Err(None) => "null"
 		}
-		"{\"releases\":${releases_text(a.releases)},\"checked\":${checked},\"repos\":${repos_text(a.repos)}}"
+		"{${rows_text(a.releases, a.apps)},\"checked\":${checked},\"repos\":${repos_text(a.repos)}}"
 	}
 
 	decode_releases : Str -> Try(Index.Releases, [BadJson(Str)])
@@ -54,28 +60,28 @@ Index :: [].{
 		parsed : Try(Index.ReleasesWire, _)
 		parsed = Json.parse(text)
 		w = parsed.map_err(bad_json)?
-		Ok({ releases: w.releases.map(Release.from_wire), apps: [], checked: Nullable.read(w.checked).map_ok(Closure.checked_from_wire), repos: repos_of(w.repos)? })
+		Ok({ releases: w.releases.map(Release.from_wire), apps: Release.list_from_wire(w.apps), checked: Nullable.read(w.checked).map_ok(Closure.checked_from_wire), repos: repos_of(w.repos)? })
 	}
 
 	encode_page : Index.Page -> Str
-	encode_page = |a| "{\"releases\":${releases_text(a.releases)},\"repos\":${repos_text(a.repos)}}"
+	encode_page = |a| "{${rows_text(a.releases, a.apps)},\"repos\":${repos_text(a.repos)}}"
 
 	decode_page : Str -> Try(Index.Page, [BadJson(Str)])
 	decode_page = |text| {
 		parsed : Try(Index.PageWire, _)
 		parsed = Json.parse(text)
 		w = parsed.map_err(bad_json)?
-		Ok({ releases: w.releases.map(Release.from_wire), apps: [], repos: repos_of(w.repos)? })
+		Ok({ releases: w.releases.map(Release.from_wire), apps: Release.list_from_wire(w.apps), repos: repos_of(w.repos)? })
 	}
 
 	encode_detail : Index.Detail -> Str
-	encode_detail = |a| "{\"artifact\":${Artifact.encode(a.artifact)},\"releases\":${releases_text(a.releases)},\"repos\":${repos_text(a.repos)}}"
+	encode_detail = |a| "{\"artifact\":${Artifact.encode(a.artifact)},${rows_text(a.releases, a.apps)},\"repos\":${repos_text(a.repos)}}"
 
 	decode_detail : Str -> Try(Index.Detail, [BadJson(Str)])
 	decode_detail = |text| {
 		parsed : Try(Index.DetailWire, _)
 		parsed = Json.parse(text)
 		w = parsed.map_err(bad_json)?
-		Ok({ artifact: Artifact.from_wire(w.artifact)?, releases: w.releases.map(Release.from_wire), apps: [], repos: repos_of(w.repos)? })
+		Ok({ artifact: Artifact.from_wire(w.artifact)?, releases: w.releases.map(Release.from_wire), apps: Release.list_from_wire(w.apps), repos: repos_of(w.repos)? })
 	}
 }

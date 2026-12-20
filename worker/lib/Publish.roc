@@ -175,18 +175,10 @@ Publish :: [].{
 	## A row that `Reads.release_of_row` refuses is `Err(BadRow(text))`, as `Ingest.after_read`.
 	## Slice 314c1 (N6): as `Ingest.after_read`: `rows` are the rows of `Ingest.label_forms(target)`, the row with the hash of the URL decides first (a row of the derived form for a URL with no file prefix only when `is_app`, Q-C3), and a URL with no file prefix never gives `Conflict` here (it gives `Index`).
 	after_read : Ingest.Target, List(Ingest.LabelRow), { facts : Bool, events : Bool } -> Try([Conflict(Problem), Answer(Release.Row), Write(U64), Index], [BadRow(Str)])
-	after_read = |target, rows, have| match rows {
-		[] => Ok(Index)
-		[row, ..] => {
-			release = Reads.release_of_row(row.release)?
-			if release.hash != target.hash {
-				Ok(Conflict(Ingest.label_conflict(target, Ok(release.hash))))
-			} else if row.has_ingest and !have.facts and !have.events {
-				Ok(Answer(release))
-			} else {
-				Ok(Write(release.log_index))
-			}
-		}
+	after_read = |target, rows, have| match Ingest.decide(target, rows)? {
+		Same({ row, release }) => if (row.has_ingest and !have.facts and !have.events) Ok(Answer(release)) else Ok(Write(release.log_index))
+		Conflict(problem) => Ok(Conflict(problem))
+		Index => Ok(Index)
 	}
 
 	## R-PU6, R-PU16: `Ingest.candidate`, with another text for a draft (the author can fix it): a draft is 422 `not-a-candidate` with `draft(tag)`. The other faults and the

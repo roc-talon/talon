@@ -86,6 +86,13 @@ Release :: [].{
 		},
 	}
 
+	## The optional member `apps` of the index bodies (slice 314c1, R-AP1): a missing member is no row, and no row gives no member.
+	list_from_wire : Try(List(Release.Wire), [Missing]) -> List(Release.Row)
+	list_from_wire = |list| (list ?? []).map(from_wire)
+
+	list_to_wire : List(Release.Row) -> Try(List(Release.Wire), [Missing])
+	list_to_wire = |rows| if (rows.is_empty()) Err(Missing) else Ok(rows.map(to_wire))
+
 	decode : Str -> Try(Release.Row, [BadJson(Str)])
 	decode = |text| {
 		parsed : Try(Release.Wire, _)

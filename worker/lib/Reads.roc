@@ -361,23 +361,40 @@ Reads :: [].{
 	## Slice 314c1 (N10, Design Q724): true when the release has a derived label: a bare app. Its `url` is the real URL of the file with no prefix, and its `group` ends with the derived prefix.
 	## N10 (the answer to Q-C1): the last segment of `group` is not empty (a file prefix), and the last segment of `url` is `<hash>.tar.zst` (a file with no prefix). The tag and the version do not count: the tag `01.0.0` has the version 1.0.0.
 	is_derived : Release.Row -> Bool
-	is_derived = |_release| crash "todo"
+	is_derived = |release| is_derived_label({ group: release.group, url: release.url, hash: release.hash })
+
+	## N10 for the 3 fields of a row. `Reconcile` has only these.
+	is_derived_label : { group : Str, url : Str, hash : Str } -> Bool
+	is_derived_label = |{ group, url, hash }| !group.ends_with("/") and url.ends_with("/${hash}.tar.zst")
+
+	## N9, N11: the rows in 2 lists, each in the order of `rows`.
+	split_apps : List(Release.Row) -> { releases : List(Release.Row), apps : List(Release.Row) }
+	split_apps = |rows| { releases: rows.keep_if(|r| !is_derived(r)), apps: rows.keep_if(is_derived) }
 
 	# Slice 314c1 (N9, N11): the three bodies take ALL the rows in `releases`, as before. A derived row (`is_derived`) goes to the member `apps`, each other row to `releases`. The order of the rows is kept in each list.
-	# So the 404 of R-AP1, the limit of a page and `repos` are for both lists together, with no change in `ReadRoutes`. The stubs of the test agent give `apps: []`.
+	# So the 404 of R-AP1, the limit of a page and `repos` are for both lists together, with no change in `ReadRoutes`.
 
 	## R-AP1 and R-AP13 (R-AP53): `Index.encode_releases` of `records` (slice 124): `{"releases":[<Release.encode each>],"checked":<item or null>,"repos":[<items>]}`. No white space.
 	## The items of `repos` are sorted by `name` (bytes) here, because the encoder writes the lists in the order given (R-AP53).
 	releases_body : { releases : List(Release.Row), checked : Try(Reads.CheckedItem, [None]), repos : List(Reads.RepoItem) } -> Str
-	releases_body = |a| Index.encode_releases({ releases: a.releases, apps: [], checked: a.checked, repos: sorted_repos(a.repos) })
+	releases_body = |a| {
+		{ releases, apps } = split_apps(a.releases)
+		Index.encode_releases({ releases, apps, checked: a.checked, repos: sorted_repos(a.repos) })
+	}
 
 	## R-AP14 without a group: `Index.encode_page`: `{"releases":[..],"repos":[..]}`.
 	page_body : { releases : List(Release.Row), repos : List(Reads.RepoItem) } -> Str
-	page_body = |a| Index.encode_page({ releases: a.releases, apps: [], repos: sorted_repos(a.repos) })
+	page_body = |a| {
+		{ releases, apps } = split_apps(a.releases)
+		Index.encode_page({ releases, apps, repos: sorted_repos(a.repos) })
+	}
 
 	## R-AP2 (R-AP53): `Index.encode_detail`: `{"artifact":<Artifact.encode>,"releases":[..],"repos":[..]}`.
 	artifact_body : { artifact : Artifact.Row, releases : List(Release.Row), repos : List(Reads.RepoItem) } -> Str
-	artifact_body = |a| Index.encode_detail({ artifact: a.artifact, releases: a.releases, apps: [], repos: sorted_repos(a.repos) })
+	artifact_body = |a| {
+		{ releases, apps } = split_apps(a.releases)
+		Index.encode_detail({ artifact: a.artifact, releases, apps, repos: sorted_repos(a.repos) })
+	}
 
 	# ---- the problems of the three routes (R-AP21) ----
 

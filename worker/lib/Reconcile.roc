@@ -3,6 +3,7 @@
 ## The tests are `worker/tests/unit/ReconcileTest.roc` (W0) and `worker/tests/cases/reconcile/` (W2).
 ## The doc comment of each function is the rule. Every function that is not a constant is `crash "todo"` until the code agent writes it (TW18).
 import Ingest
+import Reads
 import Toolchains
 import Webhook
 
@@ -158,7 +159,7 @@ Reconcile :: [].{
 				if input.old.contains(r.log_index) {
 					return Webhook.stale_changes({ tag: r.tag, rows: [{ log_index: r.log_index, version_text: "", withdrawn: r.withdrawn }] })
 				}
-				recorded = Webhook.recorded_asset(r.hash, r.form)
+				recorded = Webhook.recorded_file(r.url)
 				# Slice 273b: the row is a candidate when its recorded asset is the only package asset of its prefix.
 				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
 					Final({ assets, candidate: _ }) => Final({ assets, candidate: Ingest.package_assets(assets).chosen.contains(recorded) })
@@ -203,12 +204,12 @@ Reconcile :: [].{
 				if input.old.contains(r.log_index) {
 					return Webhook.stale_changes({ tag: r.tag, rows: [{ log_index: r.log_index, version_text: "", withdrawn: r.withdrawn }] })
 				}
-				recorded = Webhook.recorded_asset(r.hash, r.form)
-				# The recorded asset is in the index as a package or a platform: it counts as a non-app, with no read.
-				kinds = if (input.kinds.any(|k| k.name == recorded)) input.kinds else input.kinds.append({ name: recorded, read: Read(Package) })
+				recorded = Webhook.recorded_file(r.url)
+				kinds = known_kinds(input.kinds, rows_of(input, r.tag))
 				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
 					Final({ assets, candidate: _ }) => {
-						chosen = Ingest.resolve_assets({ repo: input.full_name.split_on("/").last() ?? "", names: assets, kinds }) ?? { chosen: [], many: [] }
+						# Q-C5: not `resolve_assets`: N1 and N5 are for new rows only.
+						chosen = Ingest.resolve_kinds({ names: assets, kinds }) ?? { chosen: [], many: [] }
 						Final({ assets, candidate: chosen.chosen.contains(recorded) })
 					}
 					other => other
@@ -224,16 +225,42 @@ Reconcile :: [].{
 				if item.release.draft or item.release.prerelease {
 					return Err(No)
 				}
-				new_label = |asset| match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${asset}") {
-					Ok(t) => !input.rows.any(|r| r.tag == item.tag and file_prefix(r.form) == file_prefix(t.form) and !input.old.contains(r.log_index))
-					Err(_) => Bool.False
-				}
+				rows = rows_of(input, item.tag)
+				is_version = |asset| Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${asset}").is_ok()
 				# A pair is a candidate with no read: the job reads it (J9).
 				plan = Ingest.asset_plan(item.release.assets)
-				if (plan.chosen.any(new_label) or plan.ask.any(new_label)) Ok(item.id) else Err(No)
+				files = plan.chosen.concat(plan.ask)
+				new_prefix = files.any(|f| Ingest.prefix_of(f) != "" and is_version(f) and !rows.any(|r| file_prefix(r.form) == Ingest.prefix_of(f)))
+				bare = files.keep_if(|f| Ingest.prefix_of(f) == "")
+				if (new_prefix or (bare.any(is_version) and bare_work(bare, rows, input.kinds))) Ok(item.id) else Err(No)
 			},
 		)
 		{ changes, candidates }
+	}
+
+	## The rows of a tag, with no old row.
+	rows_of : { rows : List(Reconcile.Indexed), old : List(U64), .. }, Str -> List(Reconcile.Indexed)
+	rows_of = |input, tag| input.rows.keep_if(|r| r.tag == tag and !input.old.contains(r.log_index))
+
+	is_app_row : Reconcile.Indexed -> Bool
+	is_app_row = |r| Reads.is_derived_label({ group: r.form, url: r.url, hash: r.hash })
+
+	## `kinds` and the kinds that the rows of a tag show with no read: a derived row is an app, another row is no app. An entry of `kinds` comes first.
+	known_kinds : List(Ingest.KindEntry), List(Reconcile.Indexed) -> List(Ingest.KindEntry)
+	known_kinds = |kinds, rows| kinds.concat(
+		rows.map(|r| { name: Webhook.recorded_file(r.url), read: if (is_app_row(r)) Read(App) else Read(Package) }).keep_if(|k| !kinds.any(|x| x.name == k.name)),
+	)
+
+	## N8: the 3 conditions for the files with no prefix of one release (one file, or a pair). `rows` are the rows of its tag.
+	bare_work : List(Str), List(Reconcile.Indexed), List(Ingest.KindEntry) -> Bool
+	bare_work = |files, rows, kinds| {
+		unrecorded = files.any(|f| !rows.any(|r| Webhook.recorded_file(r.url) == f))
+		has_app = rows.any(is_app_row)
+		has_other = rows.any(|r| Ingest.prefix_of(Webhook.recorded_file(r.url)) == "" and !is_app_row(r))
+		known = known_kinds(kinds, rows)
+		no_app = |f| known.any(|k| k.name == f and (k.read == Read(Package) or k.read == Read(Platform)))
+		two_others = files.len() == 2 and files.all(no_app)
+		unrecorded and !(has_app and has_other) and !two_others
 	}
 
 	## Slice 313a, J12: the reads of the reconcile. For a row with a `withdrawn` value (also `repo-missing`) whose recorded asset is one of a pair of a final release: the OTHER asset of the pair.
@@ -248,7 +275,7 @@ Reconcile :: [].{
 			if item.release.draft or item.release.prerelease {
 				return Err(No)
 			}
-			recorded = Webhook.recorded_asset(r.hash, r.form)
+			recorded = Webhook.recorded_file(r.url)
 			ask = Ingest.asset_plan(item.release.assets).ask
 			if !ask.contains(recorded) {
 				return Err(No)

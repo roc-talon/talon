@@ -169,6 +169,17 @@ Check of the file (2026-11-23): the TOML parses and each row has only `path`, `s
 | The secret `LOG_KEY` | Stays. Harmless. |
 | The next deploy of the log code | The first step reads the checkpoint, finds the tiles of the old size and goes on. The tiles are a function of the leaves, so a step also repairs a stop in the middle. Do not delete the bucket: the key and the checkpoint would not match a new bucket that has other tiles. If you must start again, make a new bucket and a new key (a new log). |
 
+### Rollback after slice 314c1 (derived groups, Design Q724)
+
+An app with no file prefix has a row with a derived group (`.../{v}/joy-`). The Worker of before this slice makes the file name from the group and the hash (`joy-<hash>.tar.zst`). No release has this file.
+
+| State at the rollback | What the old Worker does | What to do |
+| --- | --- | --- |
+| No derived row yet | Nothing is different | Roll back as usual |
+| One derived row or more | Each reconcile that gets a new list, and each webhook job of such a release, sets `withdrawn` = `asset-replaced` on the derived rows. The read routes give these rows in `releases`, not in `apps`. An `ingest` of a bare app writes a permanent leaf with the plain group | Stop the reconcile cron BEFORE the rollback (remove its line from `crons` in `wrangler.toml`, then `wrangler triggers deploy`). The webhook jobs go on: keep the time with the old version short, or stop the queue consumer too |
+
+After the next deploy of the new code, start the cron again. The job or the reconcile of the release clears `asset-replaced` when the file is in the release (R-PU20). A 304 list clears nothing, so set `etag` to NULL for the repositories of these rows.
+
 ### The bench
 
 See the slice file, section 257e. The bench has its own bucket `talon-log-bench`, its own key and origin, and no cron. The platform session deploys it.

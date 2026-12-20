@@ -9,17 +9,19 @@
 ## 2. One session `db.with_session!(Primary)` for all the D1 calls of the request (a write reads the newest state, R-AP41 row 5).
 ##    D1 call 1, the pre-read: the `Ingest.LabelRow` of the label (`releases.form` = the form id, `version`, `version_text` of `target.column`; the columns of
 ##    `Reads.ReleaseRow` as `ReadRoutes` reads them, and `EXISTS (SELECT 1 FROM provenance WHERE release = log_index AND via = 3)` as `has_ingest`).
+##    A URL with no file prefix: the rows of both forms of `Ingest.label_forms` (slice 314c1, N6).
 ##    `Ingest.after_read`: `Conflict` is `Refuse`. `Answer(release)` is the answer 200 (step 7). `AddProvenance` and `Index` go on.
 ## 3. GitHub `GET Ingest.repo_url(target)` (headers `user-agent: talon-registry`, `accept: application/vnd.github+json`). 404: `Ingest.not_public`.
 ##    Another status than 200: `Ingest.github_status("repository", s)`. No answer: `github_no_answer("repository")`. `Ingest.parse_repo` refuses: `github_bad("repository")`.
 ##    `public` is false: `Ingest.not_public` (R-PU32: nothing is written, and the log line has the problem type only).
-## 4. `AddProvenance(log_index)`: D1 call 2, one batch: the provenance statement of section 3.2 row 8 and the read of step 2. Status 200 (step 7).
+## 4. `AddProvenance(log_index)`: D1 call 2, one batch: the provenance statement of section 3.2 row 8 and the read of the label that was found (`Ingest.at_row`). Status 200 (step 7).
 ## 5. `Index`: GitHub `GET Ingest.release_url(target)` (the same headers). 404: `Ingest.no_release(tag)`. Another status: `github_status("release", s)`. No answer, or
 ##    `Ingest.parse_release` refuses: `github_no_answer("release")`, `github_bad("release")`. Then `Ingest.candidate`.
 ##    `Archive.read!(target.url, target.hash)`: `Refused(r)` is `ArchiveRead.problem(r)`, `Upstream(u)` is `ArchiveRead.upstream_problem(u)` (502), `Fault` is `Fault`.
+##    Then the label (slice 314c1, N2, N5, N6): `Ingest.settle` with the kind of the archive (422), and `Ingest.after_kind` with the rows of step 2 (409). From here `target` is the settled target.
 ##    GitHub `GET Ingest.roc_version_url(target)` with the header `user-agent: talon-registry`: 200 is `Ok(Ingest.roc_version_of(text))`, 404 is `Err(None)`,
 ##    another status `github_status(".roc-version", s)`, no answer `github_no_answer(".roc-version")`.
-## 6. `Ingest.plan` with `Time.now_ms!()` (once for the request). D1 call 2: one batch with the statements of the slice file section 3.2, in that order, and last the read of step 2.
+## 6. `Ingest.plan` with `Time.now_ms!()` (once for the request). D1 call 2: one batch with the statements of the slice file section 3.2, in that order, and last the read of the settled label.
 ##    `Err(Constraint(c))`: `Ingest.batch_failure(c)`. `LabelConflict`: `Refuse(Ingest.label_conflict(target, Err(None)))`. `IdCollision`: D1 call 3, the read of
 ##    `Ingest.NameRow` for the ids of `plan.names`, then `Refuse(Ingest.collision(plan.names, rows))`. `Fault`: `Fault`.
 ## 7. The answer: the status `Ingest.status_of(<changes of the releases statement>)` (200 for steps 2 and 4), `content-type: application/json`,
@@ -69,7 +71,7 @@ IngestRoutes :: [].{
 		session = db.with_session!(Primary).map_err(fault)?
 		now_ms = Time.now_ms!()
 		repo_id = Reads.repo_id(target.owner, target.repo)
-		first = session.batch!([Sql.stmt(label_sql, label_params(target)), owner_stmt(target, now_ms), Sql.stmt(repo_sql, [repo_id]), reason_stmt(target)]).map_err(fault)?
+		first = session.batch!([Sql.stmt(label_sql, pre_read_params(target)), owner_stmt(target, now_ms), Sql.stmt(repo_sql, [repo_id]), reason_stmt(target)]).map_err(fault)?
 		rows = label_rows(first.first().map_err(|_| Fault("the pre-read gave no result"))?.all())?
 		reasons = checked_reasons(first, rows)?
 		old = old_row(first, 2, repo_id)?
@@ -84,9 +86,10 @@ IngestRoutes :: [].{
 					Go(done) => done.stmts
 				}
 				provenance = Sql.stmt("INSERT INTO provenance (release, via, claims, time) SELECT ?1, 3, NULL, ?2 WHERE NOT EXISTS (SELECT 1 FROM provenance WHERE release = ?1 AND via = 3)", (log_index, now))
-				stmts = [provenance].concat(identity).append(Sql.stmt(label_sql, label_params(target)))
+				labelled = Ingest.at_row(target, rows, log_index)
+				stmts = [provenance].concat(identity).append(Sql.stmt(label_sql, label_params(labelled)))
 				results = session.batch!(stmts).map_err(fault)?
-				dropping(answer!(session, 200, with_reason(reasons, last_release(results)?)), req, target, 200)
+				dropping(answer!(session, 200, with_reason(reasons, last_release(results)?)), req, labelled, 200)
 			}
 			Index => {
 				match IngestLimits.owner_check(owner_input(target, first, now_ms)?) {
@@ -101,17 +104,25 @@ IngestRoutes :: [].{
 				}
 				flow = {
 					repo: github_repo.repo,
+					rows,
 					identity,
 					now,
 					via: 3,
 					claims: Err(None),
-					extra: [],
+					extra: |_| [],
 					candidate: Ingest.release_check,
 					no_release: Ingest.no_release,
 				}
-				dropping(index!(session, target, flow), req, target, 201)
+				indexed_answer(index!(session, target, flow)?, req)
 			}
 		}
+	}
+
+	## The answer of the ingest and of the publish for the result of `index!`: the cache keys are those of the settled label, and a conflict is the 409.
+	indexed_answer : IngestRoutes.Outcome, Request -> Try(Response, IngestRoutes.Error)
+	indexed_answer = |outcome, req| match outcome {
+		Indexed({ response, target }) => dropping(Ok(response), req, target, 201)
+		LabelConflict({ problem, target: _ }) => Err(Refuse(problem))
 	}
 
 	## R-AP68 row 3 (R-PU34 row 1): 60 ingests a minute for each rate key.
@@ -179,32 +190,37 @@ IngestRoutes :: [].{
 	}
 
 	## What `index!` needs from its caller (the ingest and the publish, slice 114). `repo` is what the GitHub read of the repository shows (the ingest) or what the claims show (the publish).
-	## `identity` has the statements of the identity. `now` is the clock of the request. `via` and `claims` are the code and the claims of the provenance row of a new release.
-	## `extra` has the statements after the identity (the author facts of a publish). `candidate` and `no_release` are the rules of the release read.
+	## `rows` are the label rows of the pre-read (both labels of a URL with no file prefix). `identity` has the statements of the identity. `now` is the clock of the request. `via` and `claims` are the code and the claims of the provenance row of a new release.
+	## `extra` gives the statements after the identity (the author facts of a publish) for the settled target (`Ingest.settle`). `candidate` and `no_release` are the rules of the release read.
 	Flow : {
 		repo : Ingest.Repo,
+		rows : List(Ingest.LabelRow),
 		identity : List(Sql.Stmt),
 		now : U64,
 		via : U8,
 		claims : Try(Str, [None]),
-		extra : List(Sql.Stmt),
+		extra : Ingest.Target -> List(Sql.Stmt),
 		candidate : Ingest.Target, Ingest.GithubRelease -> Try({ published_at : U64, other : Try(Str, [None]) }, Problem),
 		no_release : Str -> Problem,
 	}
 
+	## The result of `index!` (slice 314c1, N6). `target` is the settled target. `LabelConflict` is the 409 of its label: the job writes the group of `target` in its log line.
+	Outcome : [Indexed({ response : Response, target : Ingest.Target }), LabelConflict({ problem : Problem, target : Ingest.Target })]
+
 	## Steps 5, 6: the release read, the archive read, and the write batch. The caller has done the repository read and the identity.
-	index! : D1.Session, Ingest.Target, IngestRoutes.Flow => Try(Response, IngestRoutes.Error)
-	index! = |session, target, flow| {
+	## `url_target` is the target of the URL. The label is `Ingest.settle` of it, after the kind of the archive is known.
+	index! : D1.Session, Ingest.Target, IngestRoutes.Flow => Try(IngestRoutes.Outcome, IngestRoutes.Error)
+	index! = |session, url_target, flow| {
 		repo = flow.repo
 		now = flow.now
-		release_text = match github!(Ingest.release_url(target), "release")? {
+		release_text = match github!(Ingest.release_url(url_target), "release")? {
 			Found(text) => text
-			Missing => return Err(Refuse((flow.no_release)(target.tag)))
+			Missing => return Err(Refuse((flow.no_release)(url_target.tag)))
 		}
 		release = Ingest.parse_release(release_text).map_err(|_| Refuse(Ingest.github_bad("release")))?
-		checked = (flow.candidate)(target, release).map_err(|p| Refuse(p))?
+		checked = (flow.candidate)(url_target, release).map_err(|p| Refuse(p))?
 		published_at = checked.published_at
-		artifact = Archive.read!(target.url, target.hash).map_err(
+		artifact = Archive.read!(url_target.url, url_target.hash).map_err(
 			|e| match e {
 				Refused(r) => Refuse(ArchiveRead.problem(r))
 				Upstream(u) => Refuse(ArchiveRead.upstream_problem(u))
@@ -215,26 +231,33 @@ IngestRoutes :: [].{
 		match checked.other {
 			Err(None) => {}
 			Ok(other_name) => {
-				mine_name = target.url.split_on("/").last() ?? ""
-				other_url = Str.concat(target.url.drop_suffix(mine_name), other_name)
+				mine_name = url_target.url.split_on("/").last() ?? ""
+				other_url = Str.concat(url_target.url.drop_suffix(mine_name), other_name)
 				read = Ingest.kind_read_of(Archive.read_kind!(other_url, Ingest.hash_of_file(other_name)))
-				Ingest.pair_verdict({ tag: target.tag, prefix: Ingest.prefix_of(mine_name), mine_name, other_name, mine: artifact.kind, other: read }).map_err(|p| Refuse(p))?
+				Ingest.pair_verdict({ tag: url_target.tag, prefix: Ingest.prefix_of(mine_name), mine_name, other_name, mine: artifact.kind, other: read }).map_err(|p| Refuse(p))?
 			}
+		}
+		# The label: the kind is the one of the checked archive (N2). A name that is taken is a 422 before the 409 of the label (Q-C6).
+		target = Ingest.settle({ target: url_target, kind: artifact.kind, assets: release.assets }).map_err(|p| Refuse(p))?
+		match Ingest.after_kind(target, flow.rows).map_err(bad_row)? {
+			Conflict(problem) => return Ok(LabelConflict({ problem, target }))
+			Go => {}
 		}
 		roc_version = match github!(Ingest.roc_version_url(target), ".roc-version")? {
 			Found(text) => Ok(Ingest.roc_version_of(text))
 			Missing => Err(None)
 		}
 		plan = Ingest.plan({ target, repo, artifact, published_at, roc_version, now_ms: now })
-		writes = writes_of(plan, flow.via, flow.claims).concat(flow.identity).concat(flow.extra)
+		writes = writes_of(plan, flow.via, flow.claims).concat(flow.identity).concat((flow.extra)(target))
 		release_at = plan.names.len() + plan.new_targets.len() + 1 + plan.deps.len() + plan.target_names.len() + 1
 		match session.batch!(writes.append(Sql.stmt(label_sql, label_params(target)))) {
 			Ok(results) => {
 				changes = results.get(release_at).map_ok(|r| r.info().changes) ?? 0
-				answer!(session, Ingest.status_of(changes), last_release(results)?)
+				response = answer!(session, Ingest.status_of(changes), last_release(results)?)?
+				Ok(Indexed({ response, target }))
 			}
 			Err(Constraint(c)) => match Ingest.batch_failure(c) {
-				LabelConflict => Err(Refuse(Ingest.label_conflict(target, Err(None))))
+				LabelConflict => Ok(LabelConflict({ problem: Ingest.label_conflict(target, Err(None)), target }))
 				IdCollision => {
 					ids = plan.names.map(|n| n.id)
 					marks = Str.join_with(ids.map(|_| "?"), ", ")
@@ -307,9 +330,9 @@ IngestRoutes :: [].{
 	}
 
 	## Slice 246b, R-AP49, Design Q627: the statement that reads the reason of the release of the label, the last statement of the first batch (no more D1 call). The result has no row for an unyanked release.
-	## The label has the same 3 parameters as `label_sql`.
+	## The label has the same 4 parameters as `label_sql` in the pre-read: both labels of a URL with no file prefix.
 	reason_stmt : Ingest.Target -> Sql.Stmt
-	reason_stmt = |target| Sql.stmt(Reads.reasons_select("(SELECT * FROM releases WHERE form = ?1 AND version = ?2 AND version_text = ?3)"), label_params(target))
+	reason_stmt = |target| Sql.stmt(Reads.reasons_select("(SELECT * FROM releases WHERE form IN (?1, ?4) AND version = ?2 AND version_text = ?3)"), pre_read_params(target))
 
 	## The reasons of the first batch (its last result). A release of the label that is yanked and has no row in `yanks` is a fault of the registry: 500 (Design Q627, R-RE10). The check is before any write.
 	checked_reasons : List(D1.Result), List(Ingest.LabelRow) -> Try(List(Reads.ReasonRow), IngestRoutes.Error)
@@ -353,14 +376,23 @@ IngestRoutes :: [].{
 	}
 
 	## `via` is the code of the provenance row that `has_ingest` asks for: 3 (`ingest`) for the ingest, 0 (`oidc`) for the publish.
+	## The statement reads 2 forms: the pre-read has the forms of `Ingest.label_forms` (N6), the read after a write has the settled form two times.
 	label_sql_of : U8 -> Str
-	label_sql_of = |via| "SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias, EXISTS (SELECT 1 FROM provenance p WHERE p.release = r.log_index AND p.via = ${via.to_str()}) AS has_ingest, EXISTS (SELECT 1 FROM artifacts a WHERE a.artifact = r.artifact AND a.kind = 0) AS is_app FROM releases r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo WHERE r.form = ?1 AND r.version = ?2 AND r.version_text = ?3"
+	label_sql_of = |via| "SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias, EXISTS (SELECT 1 FROM provenance p WHERE p.release = r.log_index AND p.via = ${via.to_str()}) AS has_ingest, EXISTS (SELECT 1 FROM artifacts a WHERE a.artifact = r.artifact AND a.kind = 0) AS is_app FROM releases r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo WHERE r.form IN (?1, ?4) AND r.version = ?2 AND r.version_text = ?3"
 
 	label_sql : Str
 	label_sql = label_sql_of(3)
 
-	label_params : Ingest.Target -> (I64, Str, Str)
-	label_params = |t| (Reads.form_id(t.form), t.column.version, t.column.version_text)
+	## The parameters of one label: the form of the target, which is settled.
+	label_params : Ingest.Target -> (I64, Str, Str, I64)
+	label_params = |t| params_of(t, t.form)
+
+	## The parameters of the pre-read: the form of the URL and, for a URL with no file prefix, the derived form.
+	pre_read_params : Ingest.Target -> (I64, Str, Str, I64)
+	pre_read_params = |t| params_of(t, Ingest.label_forms(t).last() ?? t.form)
+
+	params_of : Ingest.Target, Str -> (I64, Str, Str, I64)
+	params_of = |t, other| (Reads.form_id(t.form), t.column.version, t.column.version_text, Reads.form_id(other))
 
 	label_rows : Try(List(IngestRoutes.LabelSqlRow), _) -> Try(List(Ingest.LabelRow), IngestRoutes.Error)
 	label_rows = |read| {

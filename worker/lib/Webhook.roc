@@ -314,7 +314,7 @@ Webhook :: [].{
 	}
 
 	## An indexed label of the release: the `releases` row (`log_index`), the `hash` of its artifact (base58) and its `withdrawn` value.
-	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`), which ends with the file prefix. The recorded asset is the text after the last `/` of `form`, the `hash`, and `.tar.zst`.
+	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`), which ends with the file prefix.
 	## Slice 314c1 (N7): `url` is `releases.url` of the row, the real URL of the file. The recorded asset is `recorded_file(url)`, not the form and the hash: the form of a bare app has the derived prefix, its file has none.
 	Indexed : { log_index : U64, hash : Str, form : Str, url : Str, withdrawn : Try(Str, [None]) }
 
@@ -331,13 +331,9 @@ Webhook :: [].{
 		input.urls.map(|u| { action: input.action, installation_id: input.installation_id, repository_id: input.repository_id, release_id: input.release_id, asset: u.split_on("/").last() ?? "" })
 	}
 
-	## The recorded asset of an indexed row (Q668 (1)): the file prefix is the text after the last `/` of the group form.
-	recorded_asset : Str, Str -> Str
-	recorded_asset = |hash, form| "${form.split_on("/").last() ?? ""}${hash}.tar.zst"
-
-	## Slice 314c1 (N7): the recorded asset of an indexed row: the last segment of its `url`. It replaces `recorded_asset` in `change_of`, `IndexQueue.write_changes!` and `Reconcile`; then the code agent removes `recorded_asset`.
+	## Slice 314c1 (N7): the recorded asset of an indexed row: the last segment of its `url`. The label of a bare app has a prefix that its file does not have, so the form and the hash do not give the file.
 	recorded_file : Str -> Str
-	recorded_file = |_url| crash "todo"
+	recorded_file = |url| url.split_on("/").last() ?? ""
 
 	## The state of the release for `row_changes`: `Final({ assets, candidate })` when the release is final (`assets` are all its asset names, also the ones that are not packages; `candidate` is True when the step is `Index`, False for
 	## `NoAsset` and `TooMany`, Q360), `Withdrawn(value)` for the `Withdraw(value)` step.
@@ -348,7 +344,7 @@ Webhook :: [].{
 
 	## R-PU17, R-PU20, Q339, Q360: the writes for the indexed rows of the release. A row that needs no write is not in the list. The list has the order of `rows`.
 	## - `Withdrawn(value)`: each row with no `withdrawn` value gets `Ok(value)`. A row that has a value keeps its first value and time (Q339).
-	## - `Final({ assets, candidate })`: the recorded asset of a row is `<hash>.tar.zst`. It is in `assets`: a row with a `withdrawn` value gets `Err(Clear)` ONLY when `candidate` is True (the release is a candidate again with the same hash, R-PU17;
+	## - `Final({ assets, candidate })`: the recorded asset of a row is `recorded_file(url)`. It is in `assets`: a row with a `withdrawn` value gets `Err(Clear)` ONLY when `candidate` is True (the release is a candidate again with the same hash, R-PU17;
 	##   the asset is there again, R-PU20), and never when the value is `repo-missing` (only the reconcile clears it, R-PU24, Q360). A row with no value needs no write. It is not in `assets`: a row with no value gets `Ok("asset-replaced")`
 	##   (R-PU20), whatever `candidate` is; a row with a value keeps it.
 	row_changes : { state : Webhook.State, rows : List(Webhook.Indexed) } -> List(Webhook.Change)
@@ -360,7 +356,7 @@ Webhook :: [].{
 		(Withdrawn(value), Err(None)) => Ok({ log_index: row.log_index, to: Ok(value) })
 		(Withdrawn(_), Ok(_)) => Err(NoChange)
 		(Final({ assets, candidate }), withdrawn) => {
-			there = assets.contains(recorded_asset(row.hash, row.form))
+			there = assets.contains(recorded_file(row.url))
 			match withdrawn {
 				Err(None) => if (there) Err(NoChange) else Ok({ log_index: row.log_index, to: Ok("asset-replaced") })
 				Ok("repo-missing") => Err(NoChange)

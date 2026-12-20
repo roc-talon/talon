@@ -200,7 +200,7 @@ IndexQueue :: [].{
 		kinds = read_pairs!(found.full_name, read)?
 		step = Webhook.release_step_with({ action: job.action, full_name: found.full_name, read, kinds }).map_err(|Retry(why)| "the read of a bundle of the release failed: ${why}")?
 		session = db.with_session!(Primary).map_err(fault)?
-		write_changes!(session, found.full_name, job.repository_id, read, step, kinds)?
+		write_changes!(session, job.repository_id, read, step, kinds)?
 		if job.asset.is_empty() {
 			warn_many!(job, found.full_name, read, step, kinds)
 		}
@@ -275,8 +275,8 @@ IndexQueue :: [].{
 	repo_part = |full_name| full_name.split_on("/").last() ?? ""
 
 	## Step 3: R-PU17 and R-PU20 on the rows of the release. The writes are one batch, before the rest of the job (Q363).
-	write_changes! : D1.Session, Str, U64, Webhook.ReleaseRead, Webhook.Step, List(Ingest.KindEntry) => Try({}, Str)
-	write_changes! = |session, full_name, repository_id, read, step, kinds| {
+	write_changes! : D1.Session, U64, Webhook.ReleaseRead, Webhook.Step, List(Ingest.KindEntry) => Try({}, Str)
+	write_changes! = |session, repository_id, read, step, kinds| {
 		# Slice 274: a final release whose tag is no candidate is `Skip`, but its old rows are still withdrawn (`Webhook.stale_changes`).
 		final = !read.release.draft and !read.release.prerelease
 		state = match step {
@@ -308,11 +308,12 @@ IndexQueue :: [].{
 			Ok(Withdrawn(value)) => Webhook.row_changes({ state: Withdrawn(value), rows: rows.keep_if(|r| !old(r)).map(|r| { log_index: r.log_index, hash: r.hash, form: r.form, url: r.url, withdrawn: r.withdrawn }) })
 			# Slice 273b: a row is a candidate when its recorded asset is the only package asset of its prefix.
 			Ok(Final({ assets, candidate: _ })) => {
-				chosen = (Ingest.resolve_assets({ repo: repo_part(full_name), names: assets, kinds }) ?? { chosen: [], many: [] }).chosen
+				# Not `resolve_assets`: the rules N1 and N5 of slice 314c1 are for new rows only (Q-C5).
+				chosen = (Ingest.resolve_kinds({ names: assets, kinds }) ?? { chosen: [], many: [] }).chosen
 				rows.keep_if(|r| !old(r)).join_map(
 					|r| {
 						row = { log_index: r.log_index, hash: r.hash, form: r.form, url: r.url, withdrawn: r.withdrawn }
-						Webhook.row_changes({ state: Final({ assets, candidate: chosen.contains(Webhook.recorded_asset(row.hash, row.form)) }), rows: [row] })
+						Webhook.row_changes({ state: Final({ assets, candidate: chosen.contains(Webhook.recorded_file(row.url)) }), rows: [row] })
 					},
 				)
 			}
@@ -341,17 +342,14 @@ IndexQueue :: [].{
 			Err(problem) => return refused!(job, problem)
 		}
 		repo_id = Reads.repo_id(target.owner, target.repo)
-		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(via), IngestRoutes.label_params(target))
+		label_stmt = Sql.stmt(IngestRoutes.label_sql_of(via), IngestRoutes.pre_read_params(target))
 		first = session.batch!([label_stmt, Sql.stmt(IngestRoutes.repo_sql, [repo_id])]).map_err(fault)?
 		label = first.first().map_err(|_| "the pre-read gave no result")?
 		rows = IngestRoutes.label_rows(label.all()).map_err(failed)?
 		old = IngestRoutes.old_row(first, 1, repo_id).map_err(failed)?
 		action = Ingest.after_read(target, rows).map_err(|BadRow(text)| text)?
 		match action {
-			Conflict(_) => {
-				Log.warn!("index label conflict", { repository_id: job.repository_id, release_id: job.release_id, group: target.form, version: target.version.to_str() })
-				Ok(Nothing)
-			}
+			Conflict(_) => conflict!(job, target)
 			Answer(_) => Ok(Nothing)
 			AddProvenance(log_index) => {
 				stmt = Sql.stmt("INSERT INTO provenance (release, via, claims, time) SELECT ?1, ?3, NULL, ?2 WHERE NOT EXISTS (SELECT 1 FROM provenance WHERE release = ?1 AND via = ?3)", (log_index, Time.now_ms!(), via))
@@ -367,9 +365,10 @@ IndexQueue :: [].{
 					}
 					Go(done) => done.stmts
 				}
-				flow = { repo: found.repo, identity, now, via, claims: Err(None), extra: [], candidate: no_other, no_release: Ingest.no_release }
+				flow = { repo: found.repo, rows, identity, now, via, claims: Err(None), extra: |_| [], candidate: no_other, no_release: Ingest.no_release }
 				match IngestRoutes.index!(session, target, flow) {
-					Ok(res) => {
+					Ok(LabelConflict({ problem: _, target: settled })) => conflict!(job, settled)
+					Ok(Indexed({ response: res, target: _ })) => {
 						# R-SG7: a 201 added a leaf: ONE tile step at the end of the job. A failed step is only a log line (the ack does not change).
 						if LogTrigger.wrote_leaf(res.status()) {
 							LogWriter.once!()
@@ -384,6 +383,13 @@ IndexQueue :: [].{
 				}
 			}
 		}
+	}
+
+	## R-PU19: the label has another hash. One warn line, then an ack. `target` is settled (slice 314c1, N6), so the group is the one of the label that is held.
+	conflict! : IndexQueue.ReleaseJob, Ingest.Target => Try(IndexQueue.Outcome, Str)
+	conflict! = |job, target| {
+		Log.warn!("index label conflict", { repository_id: job.repository_id, release_id: job.release_id, group: target.form, version: target.version.to_str() })
+		Ok(Nothing)
 	}
 
 	## A refusal with a 4xx type is final: one warn line with the ids and the type, then an ack (Q361).
