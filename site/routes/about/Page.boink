@@ -31,6 +31,7 @@ code = "font-mono text-base"
 			</li>
 		</ol>
 		<p class="mt-4 text-lg">Talon finds your later releases by itself, usually within an hour or two. Drafts are not indexed.</p>
+		<p class="mt-3 text-lg">To give each package its own description, tags, licence and docs link, add a <a class="link" href="https://github.com/roc-talon/talon/blob/main/docs/package-metadata.md"><code class={code}>package.toml</code></a> to its bundle. This matters most when one repository has more than one package.</p>
 	</section>
 	<p class="mt-12 text-lg text-muted">More in the <a class="link" href="https://github.com/roc-talon/talon#readme">guide</a>. To report a problem, <a class="link" href="https://github.com/roc-talon/talon/issues">open an issue</a>.</p>
 </main>
