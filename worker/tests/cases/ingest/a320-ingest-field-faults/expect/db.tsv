@@ -1,0 +1,9 @@
+@ SELECT description, tags, license, docs FROM artifact_about ORDER BY description, tags
+\N	["sql"]	MIT	https://a.org
+d1	["sql","ok-2","last"]	\N	\N
+d2	[]	\N	\N
+d3	["a","b"]	\N	\N
+d4	[]	\N	\N
+d5	[]	\N	\N
+@ SELECT count(*) FROM repo_about
+0

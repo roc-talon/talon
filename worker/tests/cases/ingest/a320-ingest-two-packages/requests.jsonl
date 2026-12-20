@@ -1,0 +1,6 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/sql-BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/cli-CNFSagzHgvtYYMnNLdxt7jLbpwMuvZ1hfWJTbH3qWcj2.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/CNFSagzHgvtYYMnNLdxt7jLbpwMuvZ1hfWJTbH3qWcj2","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/web-4rzKvZUnCLMDqKmHqGUaHjtcq1pFaguxHYVq6qBEazeS.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/4rzKvZUnCLMDqKmHqGUaHjtcq1pFaguxHYVq6qBEazeS","now":1767225631000}

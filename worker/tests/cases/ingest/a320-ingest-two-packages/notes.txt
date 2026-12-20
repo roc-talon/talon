@@ -1,0 +1,1 @@
+Slice 320 P1, P12 (R-MD3): one release, 3 packages (the file prefixes sql-, cli- and web-). sql- and cli- have their own package.toml (the real texts of squealbee), web- has none. Each artifact has its own about (or none). The read of web- has no about, and no row is stored.

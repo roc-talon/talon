@@ -1,0 +1,1 @@
+Slice 320 P2, P4, P11, P16 (R-MD5): the release is 201 and the artifact has no about (no row) for each of: bytes that are not UTF-8, text that is not TOML, a file of 16385 bytes, a hostile file (9000 open brackets), a file in a sub folder (sub/package.toml), a file with another letter case (Package.toml), a valid file with only unknown keys. The table artifact_about stays empty.

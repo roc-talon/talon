@@ -1,5 +1,6 @@
 @ SELECT t.name, t.ncol, t.wr, t.strict FROM pragma_table_list t WHERE t.schema = 'main' AND t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY t.name
 alert_sent	2	0	1
+artifact_about	5	0	1
 artifact_targets	2	1	1
 artifacts	6	0	1
 compat	8	1	1
@@ -28,6 +29,11 @@ yanks	7	0	1
 @ SELECT t.name, c.name, c.type, CASE WHEN c.pk > 0 THEN NULL ELSE c."notnull" END, c.pk, c.hidden FROM pragma_table_list t, pragma_table_xinfo(t.name) c WHERE t.schema = 'main' AND t.type = 'table' AND t.name NOT GLOB 'sqlite_*' AND t.name NOT GLOB '_cf_*' ORDER BY t.name, c.name
 alert_sent	at	INTEGER	1	0	0
 alert_sent	channel	TEXT	\N	1	0
+artifact_about	artifact	INTEGER	\N	1	0
+artifact_about	description	TEXT	0	0	0
+artifact_about	docs	TEXT	0	0	0
+artifact_about	license	TEXT	0	0	0
+artifact_about	tags	TEXT	1	0	0
 artifact_targets	artifact	INTEGER	\N	1	0
 artifact_targets	target	INTEGER	\N	2	0
 artifacts	artifact	INTEGER	\N	1	0

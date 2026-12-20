@@ -1,0 +1,4 @@
+Slice 320, case s11-artifact-about (the table artifact_about of migration 0009, Registry R-MD1, R-MD3, R-MD5; W1 on node:sqlite and on local D1).
+  P1: one row for each artifact id (R-IK2); description, license and docs are text or NULL (absent); tags is text and required (a JSON array, `[]` for none).
+  R-IK2, R-IK8: STRICT; the key is a 64-bit id (above 2^53) and keeps all digits. There is no `time` column: the row never changes, because the hash covers the file (R-MD3).
+  P14: the row is written by an INSERT ... WHERE NOT EXISTS, so a second write for the same artifact changes nothing. The step shows the form that the Worker uses.

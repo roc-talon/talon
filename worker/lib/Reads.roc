@@ -10,6 +10,7 @@ import records.Closure
 import records.Code
 import base58.Base58
 import records.Id
+import PackageMeta
 import records.Index
 import records.Release
 import semver.Semver
@@ -421,6 +422,12 @@ Reads :: [].{
 		{ releases, apps } = split_apps(a.releases)
 		Index.encode_detail({ artifact: a.artifact, releases, apps, repos: sorted_repos(a.repos) })
 	}
+
+	## Slice 320, P12: R-AP2 with the metadata of the artifact (`artifact_about`). `Err(None)`: no row, and the body is `artifact_body` of the same arguments, byte for byte.
+	## `Ok(fields)`: the same body with the member `about` last: `"about":{"description":<text or null>,"tags":[..],"license":<text or null>,"docs":<text or null>}`.
+	## STUB of the test agent.
+	artifact_body_about : { artifact : Artifact.Row, releases : List(Release.Row), repos : List(Reads.RepoItem), about : Try(PackageMeta.Fields, [None]) } -> Str
+	artifact_body_about = |_a| crash "todo"
 
 	# ---- the problems of the three routes (R-AP21) ----
 

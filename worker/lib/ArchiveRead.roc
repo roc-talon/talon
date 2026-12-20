@@ -7,6 +7,7 @@ import records.Artifact
 import records.Code
 import Problem
 import Reads
+import PackageMeta
 
 ## The archive read of a package asset (Registry R-PU38, Design 2, R-GA2, R-PK5, R-PK8; slice 111). Pure: the steps of one read and their checks.
 ## `worker/Archive.roc` (`Archive.read!`) orders the effects: the HTTP read, `Native.Blake3` and `Native.ZstdStream`. The tests are W0 (`worker/tests/unit/ArchiveReadTest.roc`)
@@ -94,6 +95,14 @@ ArchiveRead :: {
 	## Slice 314a, P8: the most nested headers of one bundle. `main.roc` is not one of them, and a file counts once.
 	max_nested : U64
 	max_nested = 32
+
+	## Slice 320, P2, P3: the member `package.toml` at the archive root is collected up to this many bytes (16 KiB, R-MD5). A larger file is skipped, not refused.
+	max_meta_bytes : U64
+	max_meta_bytes = 16384
+
+	## Slice 320, P2: the member path of the metadata file (R-MD2): the exact path, at the archive root.
+	meta_path : Str
+	meta_path = "package.toml"
 
 	## Row 7: the header file is the member `main.roc` at the archive root.
 	header_path : Str
@@ -188,6 +197,11 @@ ArchiveRead :: {
 			Skip => Skip
 		}
 	}
+
+	## Slice 320, P3 to P12: the fields of the `package.toml` that the read has seen. No file, or a file that is not complete in the state: all fields absent. It does not depend on the order of the members or the size of the chunks.
+	## STUB of the test agent.
+	meta_of : ArchiveRead -> PackageMeta.Fields
+	meta_of = |_state| crash "todo"
 
 	## The state before the first chunk.
 	empty : () -> ArchiveRead

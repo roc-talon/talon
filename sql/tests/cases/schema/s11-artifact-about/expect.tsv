@@ -1,0 +1,5 @@
+@ SELECT CAST(artifact AS TEXT), description, tags, license, docs FROM artifact_about ORDER BY artifact
+-2711836427192366856	big id	[]	MIT	\N
+1	Typed SQL query builder	["sql","query-builder"]	UPL-1.0	https://karakatiza666.github.io/roc-reify-squealbee/
+2	\N	["a"]	\N	\N
+4	new	["n"]	\N	https://a.org

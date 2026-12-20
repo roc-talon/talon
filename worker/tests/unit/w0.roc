@@ -24,6 +24,7 @@ import CompatReadsTest
 import DailyTest
 import GithubAppTest
 import OidcTest
+import PackageMetaTest
 import PathEntryTest
 import PrefixTest
 import ArchiveReadTest

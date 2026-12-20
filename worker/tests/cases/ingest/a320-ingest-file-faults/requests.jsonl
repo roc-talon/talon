@@ -1,0 +1,14 @@
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.0/DTNW1o6RGFBUmuYc6MsmdbhuBa4aCgXTwFkk9srSzaYa.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/DTNW1o6RGFBUmuYc6MsmdbhuBa4aCgXTwFkk9srSzaYa","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.1/Dh5ipXGpxySEyu3jWuzq2jbHdi3jdzPf1BCVKt4nQHp5.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/Dh5ipXGpxySEyu3jWuzq2jbHdi3jdzPf1BCVKt4nQHp5","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.2/EmoU1kpTCpaVySvXW9pe8cpMXpvt5LoG2PYXMP9w6sqp.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/EmoU1kpTCpaVySvXW9pe8cpMXpvt5LoG2PYXMP9w6sqp","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.3/4y3GvtQJcfDEQZw4doH2A4x3Rm9BdLoDSXPSbibdqRXy.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/4y3GvtQJcfDEQZw4doH2A4x3Rm9BdLoDSXPSbibdqRXy","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.4/9czwebWZaw6EztkGYazZjRVtWrGxhbfEBaUpKgc5NNuF.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/9czwebWZaw6EztkGYazZjRVtWrGxhbfEBaUpKgc5NNuF","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.5/8WJwvdDH3cfn3A6NBF1vQ3UvS82jju6bqN4BTC5LbxkQ.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/8WJwvdDH3cfn3A6NBF1vQ3UvS82jju6bqN4BTC5LbxkQ","now":1767225631000}
+{"method":"POST","path":"/v1/releases","json":{"url":"https://github.com/acme/joy/releases/download/1.0.6/6vuHoXn8hcA8bRgrstZoTdLvjgE4Vu7UvSxkgDBDWe6D.tar.zst"},"now":1767225630000}
+{"method":"GET","path":"/v1/artifacts/6vuHoXn8hcA8bRgrstZoTdLvjgE4Vu7UvSxkgDBDWe6D","now":1767225631000}

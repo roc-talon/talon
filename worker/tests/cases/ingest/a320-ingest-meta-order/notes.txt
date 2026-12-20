@@ -1,0 +1,1 @@
+Slice 320 P3, P12: a package with package.toml before main.roc (tag 1.0.0), between main.roc and Zeta.roc (1.0.1) and after them (1.0.2). Each ingest is 201, and the read of the artifact has the member about with the 4 fields. The table artifact_about has one row for each artifact. No repo_about row (only the reconcile writes it, R-MD7).

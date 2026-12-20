@@ -1,0 +1,6 @@
+@ SELECT description, tags, license, docs FROM artifact_about ORDER BY description, tags
+after main	["sql"]	UPL-1.0	https://a.org/x
+before main	["sql"]	UPL-1.0	https://a.org/x
+between	["sql"]	UPL-1.0	https://a.org/x
+@ SELECT count(*) FROM repo_about
+0
