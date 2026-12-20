@@ -1,6 +1,6 @@
 # Slice 315: a tool whose app header has no `roc:` pin
 
-Status: the design (Design Q725), the tests and the answers of section 10 are approved by the user (2026-12-20). Next: code. `tln` only: the registry does not change.
+Status: the design (Design Q725), the tests and the answers of section 10 are approved by the user (2026-12-20). The code is written, waits for the review (section 12.7: `np28` is red until the test agent corrects the lines of bar). `tln` only: the registry does not change.
 
 ## 1. Scope
 
@@ -72,6 +72,15 @@ The expected files of the L2 cases were not written by hand from nothing: each c
 | Project tool with no person and no consent: exit 13, the end of the message for `--allow-downloads` (P3') | U4, N5 | L2 | `tool/np20-project-no-consent` |
 | `--offline`: an untested installed release is tried and builds, no request | U3, N6 | L2 | `tool/np21-offline-works` |
 | `--offline`: nothing works, the download cannot be offered: exit 15 | U4, N6 | L2 | `tool/np22-offline-stop` |
+| U5 (test review 2026-12-20): a candidate that failed here before is not offered, also when it is not installed. One facts query for the releases of the list comes after the list is read | U5 | L2 | `np13` and each case that offers or names a candidate: `np3`, `np4a` to `np4d`, `np5`, `np8` run 3, `np14`, `np17` to `np20`, `np24` to `np27` |
+| A project tool with no pin, a person cancels: the end of the cancel text names `--allow-downloads` | U4, N5 | L2 | `tool/np24-project-cancel` |
+| The registry candidate obeys `min-release-age` (and a yanked compiler: the list has no yanked release, L0 rows of `ToolNoPin.passes`) | U4, N7 | L2, L0 | `tool/np25-registry-min-age`, `ToolnopinTest` |
+| A downloaded release fails the build: exit 11. The next install tries it as an installed release, records the fail, and does not offer it again (exit 11, P8) | U4, U5, U9 | L2 | `tool/np26-download-build-fails` |
+| `tool update` with 2 tools with no pin and a pinned git tool: the one question is the plan question for the pin of `gm` (R-T25); the try of the 2 apps uses the release that was downloaded for `gm` | U3, N4, R-T25 | L2 | `tool/np27-update-two-one-download` |
+| `tool update` of 2 tools with no pin, no pinned tool: the first gets the U4 offer, the download passes, the second builds with that release, no second question | U3, U4, N4 | L2 | `tool/np28-update-two-u4-offer` |
+| `tool update` of 2 tools with no pin (different bundle hashes) and a registry: foo's offer downloads A, the registry names B for bar; bar builds with A in its try, no question about B | U3, U4, N7 | L2 | `tool/np31-update-registry-second-tool` |
+| `tln run` of a project tool with no pin: no person, no consent: the stop names `--yes` (R-DL7) | U4, N5 | L2 | `tool/np29-run-no-consent` |
+| `tln run` of a project tool with no pin: a person cancels: the cancel text names `--yes` | U4, N5 | L2 | `tool/np30-run-cancel` |
 | GUARD: apps with a pin have the calls of today (evidence, question with option 2, pin download) | R-T12 to R-T14, R-NI8 | L2 | `tool/np0-guard-pin` (green) |
 | `direct` (U11) | U11 | L2 | np1 to np7 and np9 to np12 all run with `TALON_REGISTRY=direct` |
 
@@ -80,7 +89,7 @@ The expected files of the L2 cases were not written by hand from nothing: each c
 | Layer | Red now | Green now (guards) | Total new |
 | --- | --- | --- | --- |
 | L0 | 12 (`ToolnopinTest`, 110 rows in 12 expects: `todo`) | 0 | 12 |
-| L2 | 27 (np1 to np23 with np4a to np4d and np6b) | 1 (`np0-guard-pin`) | 28 |
+| L2 | 0 with the code of 2026-12-20 (before the code, the 34 cases np1 to np30 with np4a to np4d and np6b were red or waited for the facts query and the flag) | 36 (the 35 and `np0-guard-pin`; `tool/` alone after 12.7: 146 pass, 0 fail) | 36 |
 | L3, W0, W1, W2 | 0 | 0 (L3 passes: 22 s. The W layers are not touched) | 0 |
 
 The 27 red L2 cases are red for one reason: today's code stops with exit 2 and the text of R-T29 (`... has no roc: pin in its app header ...`). `np6` and the changed run of `ti2-refusals` are red for the text only (the calls are those of today).
@@ -105,7 +114,7 @@ The 27 red L2 cases are red for one reason: today's code stops with exit 2 and t
 | `ToolNoPin.passes` | `{ known : List(Str), list : List(Str), installed : List(Str) } -> List(Str)` |
 | `ToolNoPin.no_candidate` | `{ name : Str, version : Str, tried : List(ToolCompiler.Tried) } -> Fail` |
 
-Notes for the code agent. `passes` of `candidate` is `ToolNoPin.passes` of `ToolCompiler.known` called with the releases of the registry list, with the registry answer (the same R-AP4 answer as U2; `[]` for `direct`, for `--offline` and for a failed request). `failed` is the releases with a local `fail` or `crash` of the tool (`ToolCompiler.local_fail`) and each release that this command tried. `try_list` is `ToolCompiler.candidates_for` with no pin, `tryable`, then `try_order`, so the rows of U2 that failed in this command must be in `facts`. A reference implementation that passes the 12 expects is in `research/slice-315-gen/ToolNoPin.reference.roc` (not part of the build, a proof that the expects can pass).
+Notes for the code agent. `passes` of `candidate` is `ToolNoPin.passes` of `ToolCompiler.known` called with the releases of the registry list, with the registry answer (the same R-AP4 answer as U2; `[]` for `direct`, for `--offline` and for a failed request). `failed` is the releases with a local `fail` or `crash` of the tool (`ToolCompiler.local_fail`) and each release that this command tried. `try_list` is `ToolCompiler.candidates_for` with no pin, `tryable`, then `try_order`, so the rows of U2 that failed in this command must be in `facts`. The test agent had a reference implementation (a proof that the expects can pass). The code agent deleted it, because no test and no generator used it.
 
 ## 5. Old tests that change
 
@@ -161,7 +170,7 @@ No other old test changed: after the change the L2 run has 1112 passed and 16 fa
 | Step | Result |
 | --- | --- |
 | check, fmt | pass |
-| l0 | `ToolnopinTest`: 12 red (`todo`). The 12 expects pass against `research/slice-315-gen/ToolNoPin.reference.roc` (a throwaway implementation, removed from `cli/lib` again). All other files pass |
+| l0 | `ToolnopinTest`: 12 red (`todo`). The 12 expects pass against a reference implementation of the test agent (deleted). All other files pass |
 | l2 | 1112 pass, 28 fail: np1 to np23 (27 cases) and `ti2-refusals`. Each fails on the stop of R-T29 (exit 2) or, for np6, np6b and `ti2-refusals`, on the text. No case fails for a broken fixture (no `the test app wrote no exit file`). The 1111 other old cases and `np0-guard-pin` pass |
 | l3, selftest | pass |
 | w0, w1, w2 | not run: no file of the registry changed |
@@ -186,3 +195,124 @@ No other old test changed: after the change the L2 run has 1112 passed and 16 fa
 | --- | --- | --- | --- |
 | N8 | `--offline` with no person and nothing known: the stop P3 names the candidate, so it needs the compiler list. With no cached list, is the stop exit 15 (as `np22`, with a person) or exit 13 with a text that names no candidate? | `np22` has only the person case. The pinned flow with no person gives exit 13 (it needs no list) | Exit 15 `no cached list of compilers and --offline is set`: the same stop as the pinned flow when it needs the list. Not tested |
 
+## 12. Verify results (code agent, green)
+
+| Step | Result |
+| --- | --- |
+| check, fmt, l0, l1, l3, selftest | pass |
+| l2 | 1146 pass, 1 fail: `np28` (12.7). `np0-guard-pin` and each old case pass |
+| w0, w1, w2 | not run: no file of the registry changed |
+
+### 12.1 Disputes (TW18: the tests are not changed, a decision is needed)
+
+| Case | The expected file | The result of the code | Proposal |
+| --- | --- | --- | --- |
+| `np13-u5-registry-failed` | Offers 91fa0c2, because 2664a27 failed here before. Its one facts query has only the keys of the 2 installed releases (`facts=12`), so no call can read the fail of 2664a27 | Offers 2664a27. **U5 is not met for a release that failed before and is not installed now** | Add one facts query for the candidates after the compiler list is read. It adds one line to `calls.log` of each case that offers a release (`np3`, `np4a` to `np4d`, `np5`, `np8` run 3, `np13`, `np17` to `np20`). The code agent stopped this part |
+| `np4c-u7-installed-person` | The list in the prompt says `expected list separator` for 4 releases | `fx/units` gives `app-errors.stderr` for 2664a27 and bbbbbbb, so their line is `type mismatch` | Correct the 2 lines |
+| `np15-u6-one-fails` | Has no `tty` and no `read_files config.toml` after `env_all` (made from a run with `TALON_INTERACTIVE=0`) | The run has a person, so the 2 calls are there, as in `np7` | Add the 2 lines |
+| `np16-update-untested`, `np18-update-u3-fails-no-person` | Read the compiler list from GitHub and send no compat request | `fx/env` does not set `TALON_REGISTRY=direct`, so the default registry is used. With that line in a copy, both cases pass | Add `TALON_REGISTRY=direct` to `fx/env` |
+| `np17-update-u3-fails-person` | The same. Also no `tty` and no config read at the start, and no default line in the prompt | With `TALON_REGISTRY=direct` in a copy, 3 differences stay: `tty` and the config read at the start; the config read before the prompt; the line `It becomes the default compiler.` (the world has no `default-roc`) | Add the env line and the 4 lines |
+
+Decisions (test agent, 2026-12-20, each claim checked against the fixture and the rule). Decision: accepted, corrected by the test agent, for each row:
+
+| Case | Check | Change |
+| --- | --- | --- |
+| `np13` and the facts query | The fixture has a local `check` fail row of 2664a27 and 2664a27 is not installed, so only a query for the releases of the list can read it. The claim is right | The expected `calls.log` of `np3`, `np4a` to `np4d`, `np5`, `np8` (run 3), `np13`, `np14`, `np17` to `np20` has one line after the `db_write ... pinned=K` of the offer (after the `db_query` when no write follows): `db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=<6 * N>`. `N` is the number of releases in the list that was read (the `pinned=K` of the offer) that are not installed. 6 keys for each release: 5 build keys and 1 check key. Values: `np3`, `np4a` to `np4d`, `np5`: 48; `np14`: 42; `np8` run 3 and `np13`: 18; `np17`, `np18`, `np19`, `np20`: 54. The same line is in the new cases `np24` (54), `np25` (18), `np26` (48 in run 1, 42 in run 2: the second offer reads the list and finds no candidate) and `np27` (54). No query when the list has no release that is not installed |
+| `np4c` | `fx/units` gives `app-errors.stderr` for 2664a27 and bbbbbbb of the app hash of `acme/again`; that file says `type mismatch`. The claim is right | 2 lines of the prompt in `calls.log` |
+| `np15` | The run has a person: `tty` and the config read follow `env_all`. Right | 2 lines in `calls.log` |
+| `np16`, `np17`, `np18` | `fx/env` had no `TALON_REGISTRY=direct`. Right | The line is in `fx/env`. `np17`: also `tty` and the config read at the start, the config read before the prompt, and `It becomes the default compiler.` in the prompt |
+
+### 12.2 Weak test
+
+`np8-registry` run 3 says that the candidate is the registry pass 2664a27 and not the newest of the channel 91fa0c2. At its `TALON_NOW` (2026-10-15T12:00) `min-release-age` hides 91fa0c2, so 2664a27 is also the newest of the channel, and a mutant that ignores the registry candidate survives. With `TALON_NOW=2026-10-16T12:00:00Z` in a copy the code offers 2664a27 and the mutant offers 91fa0c2.
+
+Decision: accepted, corrected by the test agent. `np8-registry` has `TALON_NOW=2026-10-16T12:00:00Z` (the dates of `tree.diff` changed). Mutant: `ToolNoPin.candidate` ignores `passes` (`open = facts.passes.keep_if(|_id| Bool.False)`). `np8` run 3 fails on the stop text and on the prompt (91fa0c2 instead of 2664a27). The code is restored (checked with `cmp`).
+
+### 12.3 Mutants
+
+| # | Mutant | Cases | Result |
+| --- | --- | --- | --- |
+| 1 | A prompt before the try | `np2`, `np4a` | killed |
+| 2 | A release that failed in U2 is tried again in U3 | `np8` | killed |
+| 3 | The registry candidate is ignored | `np8` | **survives** (12.2) |
+| 4 | `--roc pinned` builds | `np6`, `np6b` | killed |
+| 5 | An app with a pin that is not installed takes the new path | `np0` | killed |
+| 6 | A release that failed in this command is offered again | `np14` | killed |
+| 7 | The check of `--git` runs in `packages/` | `np12` | killed |
+| 8 | The plan of `tool update` counts a download | `np16`, `np18` (copies with the env line) | killed |
+| 9 | A failed update deletes the tool | `np18` (the copy) | killed, by the calls |
+| 10 | The line P1 is missing after a download | `np3`, `np5` | killed |
+
+### 12.5a Decisions on 12.5 (test agent, 2026-12-20)
+
+Decision: accepted, corrected by the test agent, for both disputes.
+
+| Case | Check | Change |
+| --- | --- | --- |
+| `np15` | Nothing is installed at the start. After the unpack download of 2664a27 the second offer reads the list (10 releases) with 1 installed, so by the rule of 12.1 the query is `facts=54` | The line is at the end of `calls.log` |
+| `np27` | `fx/src/gm.src` has `roc: "nightly-2026-10-12-2664a27"` and `tools.json` has `gm`. The question is the plan question for the pin of `gm` (R-T25). The apps with no pin count no download (N4). The claim is right | The facts line is removed. `rules` says what the case shows. The case of U4 for 2 tools is `np28` |
+
+### 12.6 What the test agent read line by line (`np25` to `np28`, `np29`, `np30`)
+
+| Case | What was read in `calls.log` and `tree.diff` |
+| --- | --- |
+| `np25` | The list is read (`pinned=3`), the facts query is `facts=18`, then the `ask` with 1a2b3c4 as the channel newest. No download call, no `tools.json`, no bin: nothing installed. `tree.diff`: the 2 `.last-use` files of the 2 installed releases, the registry cache, `compat.tsv` with the pinned and check rows. No toolchain of 1a2b3c4 |
+| `np26` | Run 1: the 4 checks, the `pinned=10` write, `facts=48`, the `ask`, the download of 1df370f (curl, tar, `roc check` of an empty file, rename), one build probe that fails, no `db_write` after it, no `tools.json`. Run 2: `facts=30` at the start, one check probe of 1df370f (the 4 others have a local fail), `db_write facts=1`, `pinned=10`, `facts=42`, no `ask`, no download. `tree.diff`: 1df370f is installed, the 4 old fails and the new fail are in `compat.tsv`, no tool and no bin |
+| `np27` | One `ask` (the plan question), one download of 2664a27, no facts query for U4. 3 `draw` lines (foo, bar, gm builds with 2664a27). `tree.diff`: `default-roc` in `config.toml`, the bins and `tools.json` of foo, bar and gm with `nightly-2026-10-12-2664a27` |
+| `np28` | foo: 1 check probe of 38a3029 (fail, one fact), `pinned=10`, `facts=54`, the `ask`, the download of 2664a27, 1 build probe, `tools.json` write. bar: **see the finding below**. `tree.diff`: `default-roc = "nightly-2026-10-12-2664a27"` (the prompt says that it becomes the default), foo and bar in `tools.json` with `nightly-2026-10-12-2664a27` (U10), 2664a27 installed |
+| `np29`, `np30` | `stdout`, `stderr` and exit were written from the rule (`--yes` for `tln run`), then the run passed. In `np30` the `ask` is the same as `np24`. `facts=54` stands after the `pinned=10` write |
+
+Finding (for the review, not a dispute: the case is green because the run is the same as the expected file): in `np28` the second tool, bar, runs the check of 38a3029 again (the same bundle hash `AuoSBc...` already has a local fail from foo in this command, one `db_write` before) and reaches 2664a27 not through its try but through the `Present` result of the offer (`pinned=10`, `facts=54`, then the build). By U3 a release with a local fail is not tried again and 2664a27 is an installed release, so the try of bar would be 1 release (2664a27), with no second check and no offer. The expected `stderr` (`trying 1 installed compiler release`) holds for both. The code reads its facts once at the start of the command. The `calls.log` of `np28` keeps the calls of today for bar. If the code agent changes this, only the lines of bar change.
+
+### 12.8 Test pass after 12.7 (test agent, 2026-12-20)
+
+Decision: accepted, corrected by the test agent. `np28` is written from U3 and U9 (not baked): `stderr` has `trying 2 installed compiler releases` for bar; `calls.log` of bar has the 2 `.last-use` writes, one check round with 2 probes (38a3029, 2664a27), `db_write facts=2`, no call of the offer (`clock` to `facts=54`), and `db_write facts=1` after the build; `tree.diff` has 2 more rows in `compat.tsv`: the check pass of 2664a27 (bundle hash AuoSBc) and the build pass (platform hash, the digest was copied from the run, a hash that the test agent cannot derive). `np28` passes.
+
+New case `np31-update-registry-second-tool`: 2 tools with no pin and different bundle hashes (foo AuoSBc..., bar 3woEsJ...), a registry set. The registry has no pass for foo and names 2664a27 (B) as a pass for bar. foo: one question for the channel newest 91fa0c2 (A), one download. bar: its try has A (check and build with A), no question about B. Read in `calls.log`: one `ask`, 2 `compat` requests, one `pinned=3` and `facts=18`, bar's round of 2 probes. Mutant: the line of `ToolUpdateFlow.build_all!` that adds the id (`$installed = ... append(chosen.id)`) is replaced by `$installed = $installed`: `np31` fails (bar asks about 2664a27: exit 13 `needs consent`) and `np28` fails (bar tries 1 release and goes to the offer). The code is restored (`cmp`). L2 `tool/`: 146 pass, 0 fail.
+
+### 12.4 For the review
+
+| # | Point |
+| --- | --- |
+| 1 | The registry candidate obeys the rules of an automatic choice: `min-release-age`, not yanked, the `nightly` switch. U4 does not say it. Case `np25-registry-min-age` (min-release-age); the yanked case is in the L0 rows of `passes` (a release not in the list) |
+| 2 | When the build with the downloaded release fails, the command ends as a failed build with a pin does (exit 11). No second release is offered, and no fact is recorded in that run. Case `np26-download-build-fails`: the next install tries the release as an installed one, records the fail, and ends with exit 11 and P8 with no offer |
+| 3 | `tool update` of more than one tool: a release that was downloaded for one tool is used for the next tool with no second question. No case |
+| 4 | The cancel text P5 of a project tool names `--yes`, as with a pin today. Test review: N5 says that the flag must work for the command, and `--yes` is not a flag of `install`. `np24-project-cancel` expects `--allow-downloads`; it is red until the code agent changes `ToolNoPin.declined` (the flag as for `stop`, P3') |
+| 5 | `ToolInstall.no_pin` stays: `tln talon update --from-source` uses it (not in this slice) |
+
+### 12.5 Second pass of the code agent (2026-12-20)
+
+| Part | Result |
+| --- | --- |
+| U5 | One `Facts.load!` after the list read, for the releases of the list that are not installed (`ToolNoPin.not_installed`, `ToolCompiler.known_keys`, `ToolCompiler.tryable`). No query when there is none. `np13` passes |
+| The flag (N5, 12.4 point 4) | `ToolCompiler.Run.flag` goes into `ToolNoPin.stop` and `declined`. `stop_flag` is removed. `np20` and `np24` pass. `tln run` names `--yes`: checked with copies of `np20` and `np24` that use `run`. No case in the repository |
+
+| Mutant | Cases | Result |
+| --- | --- | --- |
+| The rows of the new facts query are ignored | `np13` | killed |
+| The registry candidate is ignored (the survivor of 12.3) | `np8` | killed |
+
+New disputes (TW18). In both cases all other lines are equal:
+
+| Case | The expected file | The result of the code | Proposal |
+| --- | --- | --- | --- |
+| `np15-u6-one-fails` | No facts query after the second read of the list | `db_query ... facts=54` at the end (10 releases in the list, 1 installed). `np26` run 2 has the same form and expects its query (`facts=42`) | Add the line at the end of `calls.log` |
+| `np27-update-two-one-download` | `db_query ... facts=54` before `ask "Download 1 compiler ..."` | No query. This question is for the pin of the git tool `gm` (`gm.src`: `roc: "nightly-2026-10-12-2664a27"`), in the plan (R-T25). The apps with no pin count no download (N4), and their try then works with 2664a27, so no offer of U4 runs | Remove the line. Correct `rules`: the question is for the pin of `gm`. The case does not show that a download of U4 serves the next tool (12.4 point 3) |
+
+For the review: the rows of the new query can hold a local pass of a release that is no longer installed. The code gives it no meaning: the candidate stays the registry pass or the newest of the channel.
+
+### 12.7 Third pass of the code agent (2026-12-20)
+
+`ToolUpdateFlow.build_all!` adds the compiler of each finished tool to `installed` for the tools after it. So the try (U3) of the next tool has the release that the offer of an earlier tool downloaded, and no second question can come before that try. The facts are not read again.
+
+`np28` is red until the test agent corrects it. Only the part of bar changes (and the 2 new facts in `tree.diff`):
+
+| File | Change | Why |
+| --- | --- | --- |
+| `stderr` | The second `trying 1 installed compiler release` is `trying 2 installed compiler releases` | U3: 38a3029 and 2664a27 are installed. The facts are read once, so the fail of foo is not known for bar (the same bundle hash is an artefact of the fixture) |
+| `calls.log` | The check round has 2 probes (38a3029, then 2664a27), 2 `.last-use` writes and `facts=2` | U3: newer before older. One check round for all releases of the try |
+| `calls.log` | The calls of the offer are gone (`clock` to `facts=54`) | U4 runs only when the try finds no release |
+| `calls.log` | `db_write ... facts=1` after the build and before `lock` | U9: a build of the try is a local fact |
+| `tree.diff` | 2 new `pass` rows of 2664a27 (the check and the build) | U9 |
+
+For the review: the selected compiler and the facts are read once, before the first build. So a download that becomes the default does not change the order of the try for the next tool, and a release that this command downloaded and that failed for the next tool in an older command is tried one more time.

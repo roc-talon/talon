@@ -139,6 +139,7 @@ build! = |fx, args, run, know, what| {
 		home_text: run.text,
 		tools: run.tools,
 		selected: Fetch.selected({ held: "", default: config.default_roc ?? "" }),
+		flag: Yes,
 		machine_bins: config.tool_binaries,
 		bins: run.bins,
 	}

@@ -2,10 +2,8 @@ import Db
 import Facts
 import Fail
 import Fx
-import Item
 import Launch
 import Probe
-import Roots
 import ToolCompiler
 import ToolInstall
 
@@ -31,13 +29,14 @@ ToolTry :: [].{
 	##
 	## | Rank | Before the build | Build passes | Build does not pass |
 	## | --- | --- | --- | --- |
-	## | `Local` | nothing | the line `ToolCompiler.built_line` (R-T13, TW24: only after a passed build), the result, no fact (R-T21: a release with a local pass records nothing) | one `Facts.save!` with `ToolCompiler.build_row` (a local fail now), the line `ToolCompiler.tried_text` (stage `Build`), the next candidate |
-	## | `Registry` | nothing | one `Facts.save!` with the row (R-T21), then the line `built_line`, the result | the same as `Local` |
+	## | `Local` | nothing | the line `line(id)` (`ToolCompiler.built_line`, or `ToolNoPin.built_line` for an app with no pin) (R-T13, TW24: only after a passed build), the result, no fact (R-T21: a release with a local pass records nothing) | one `Facts.save!` with `ToolCompiler.build_row` (a local fail now), the line `ToolCompiler.tried_text` (stage `Build`), the next candidate |
+	## | `Registry` | nothing | one `Facts.save!` with the row (R-T21), then the line `line(id)`, the result | the same as `Local` |
 	##
-	## `first` of the first build is true (the caller prints the platform line once, R-SE8). `Failed`: no candidate built the app: `rows` are the rows of the failed builds (the caller adds them to its facts: `ToolCompiler.tryable` drops these releases), `built` is true when a build ran.
-	known! : Fx, ToolCompiler.Run, { known : List({ id : Str, rank : [Local, Registry] }), pin : Str, build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try([Passed({ id : Str, layout : ToolInstall.Layout }), Failed({ rows : List(Db.Fact), built : Bool })], Fail)
+	## `first` of the first build is true (the caller prints the platform line once, R-SE8). `Failed`: no candidate built the app: `rows` are the rows of the failed builds (the caller adds them to its facts: `ToolCompiler.tryable` drops these releases), `tried` are their records (R-T20), `built` is true when a build ran.
+	known! : Fx, ToolCompiler.Run, { known : List({ id : Str, rank : [Local, Registry] }), line : (Str -> Str), build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try([Passed({ id : Str, layout : ToolInstall.Layout }), Failed({ rows : List(Db.Fact), tried : List(ToolCompiler.Tried), built : Bool })], Fail)
 	known! = |fx, run, step| {
 		var $rows = []
+		var $tried = []
 		var $first = Bool.True
 		for candidate in step.known {
 			attempt = (step.build)({ id: candidate.id, first: $first })?
@@ -47,7 +46,7 @@ ToolTry :: [].{
 					if candidate.rank == Registry {
 						_ = save_build!(fx, run, { id: candidate.id, attempt })?
 					}
-					fx.err!("${ToolCompiler.built_line({ id: candidate.id, pin: step.pin })}\n")
+					fx.err!("${(step.line)(candidate.id)}\n")
 					return Ok(Passed({ id: candidate.id, layout: attempt.layout }))
 				}
 				class => {
@@ -57,11 +56,13 @@ ToolTry :: [].{
 						}
 						Err(None) => {}
 					}
-					fx.err!("${ToolCompiler.tried_text(ToolCompiler.tried_of({ id: candidate.id, stage: Build, class, errors: attempt.errors }))}\n")
+					failed = ToolCompiler.tried_of({ id: candidate.id, stage: Build, class, errors: attempt.errors })
+					$tried = $tried.append(failed)
+					fx.err!("${ToolCompiler.tried_text(failed)}\n")
 				}
 			}
 		}
-		Ok(Failed({ rows: $rows, built: !$first }))
+		Ok(Failed({ rows: $rows, tried: $tried, built: !$first }))
 	}
 
 	installed! : Fx, ToolCompiler.Run, { ids : List(Str), build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try(ToolTry.Result, Fail)
@@ -103,7 +104,8 @@ checked! = |fx, run, ids| {
 	# Slice 304 (R-CH6): an id can be a user-channel build.
 	installed = Launch.toolchains_all!(fx, run.roots)
 	var $specs = []
-	dir = Roots.item(run.roots, Item.Package(run.bundle))
+	# Slice 315 (F2, R-T23): the dir of the source. A git source is not in `packages/`.
+	dir = run.dir
 	for id in ids {
 		program = Launch.program!(fx, { roots: run.roots, id, installed, path: Err(NoCompiler) })?
 		Launch.touch!(fx, run.roots, { id, now: run.now })

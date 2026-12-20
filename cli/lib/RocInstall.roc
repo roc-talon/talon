@@ -93,7 +93,7 @@ RocInstall :: [].{
 	## `Ask` with the facts (the setting `progress` of `config.toml`) in its `ctx`: no call here. The consent (`WaitFlow.drawn!`) or the download (`WaitFlow.resolve!`) asks the terminal, and the caller drops the answer line of R-NM6 when
 	## the look is not `Off`: the final line takes its place. No `wait`: the look is `Off`.
 	offer_line! = |fx, run, line| {
-		got = offer_found!(fx, run, line)?
+		got = offer_found!(fx, run, line, Newest)?
 		match (got.offer, run.?wait) {
 			(Download(d), Ok(w)) => {
 				look = Ask({ quiet: w.quiet, json: w.json, env: run.env, setting: d.ctx.progress, bird: w.bird })
@@ -103,8 +103,16 @@ RocInstall :: [].{
 		}
 	}
 
-	offer_found! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } }, [Any, Stable] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
-	offer_found! = |fx, run, line| {
+	## Slice 315 (Design Q725, U4, N7): `offer_noted!` of `@latest` with a choice in the list that was read (one read of the list). `list` has the releases that an automatic choice can take (the switch, `min-release-age`, not yanked: R-NS3, R-C7), `newest` is the pick of `@latest` (R-SO23).
+	## `all` has each release of the list as it was read (no filter). `choose!` gives the release of the offer, or the failure of the command. It can read facts (U5): it runs after the list calls and before the checks of the download.
+	offer_chosen! : Fx, { env : List((Str, Str)), offline : Bool }, ({ all : List(Str), list : List(Str), newest : Str } => Try(Str, Fail)) => Try({ offer : RocInstall.Offer, note : Try(Str, [None]) }, Fail)
+	offer_chosen! = |fx, run, choose!| {
+		got = offer_found!(fx, { id: "@latest", env: run.env, offline: run.offline, registry: First(Err(Unset)) }, Any, Choose(choose!))?
+		Ok({ offer: got.offer, note: got.note })
+	}
+
+	offer_found! : Fx, { id : Str, env : List((Str, Str)), offline : Bool, list ?: Nightlies.Source, registry ?: [Off, First(Try(Str, [Unset])), Later(Try(Str, [Unset]))], safe ?: [Off, Mapped(SafeRoc.Source), Update(SafeRoc.Source)], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool } }, [Any, Stable], [Newest, Choose(({ all : List(Str), list : List(Str), newest : Str } => Try(Str, Fail)))] => Try({ offer : RocInstall.Offer, note : Try(Str, [None]), times : List({ id : Str, published_at : U64 }) }, Fail)
+	offer_found! = |fx, run, line, how| {
 		roots = Roots.of_run!(fx, run.env)?
 		real = fx.clock!()
 		now = match Clock.now({ talon_now: RocInstall.env_var(run.env, "TALON_NOW"), real }) {
@@ -276,7 +284,10 @@ RocInstall :: [].{
 		id = match picked_id {
 			Ok(picked) => {
 				warn_changed!(fx, found.changed)
-				picked
+				match how {
+					Newest => picked
+					Choose(choose!) => choose!({ all: found.releases.map(|r| r.id), list: auto, newest: picked })?
+				}
 			}
 			Err(error) => {
 				# Slice 269d1 (B11, R-NS2, D-STOP condition 2): an automatic choice that finds only yanked releases stops (exit 10), and never goes to GitHub.
@@ -317,8 +328,13 @@ RocInstall :: [].{
 		if (run.offline) return Err(Toolchain.offline_missing(id))
 		# Slice 261d (R-LV1, R-LV8, Q261d): a compiler of a registry list is checked against the log before the prompt, the lock and the download.
 		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
+		# Slice 315: the text of a chosen offer is its id (the caller names that release).
+		typed = match how {
+			Newest => run.id
+			Choose(_) => id
+		}
 		item = Roots.item(roots, Item.Toolchain(id))
-		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: run.id, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user.map_ok(|t| RocInstall.first_of_key(config.channels, t))), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
+		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed, id, item, asset, sha, system, source: RocInstall.source_of(found.via, user.map_ok(|t| RocInstall.first_of_key(config.channels, t))), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
 		Ok({ offer: Download({ id, size: asset.size, ctx }), note, times })
 	}
 

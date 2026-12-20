@@ -1,5 +1,7 @@
 args
 env_all
+tty
+read_files $HOME/.config/talon/config.toml
 env_all
 clock
 platform
@@ -95,3 +97,4 @@ list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies
 read_files $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=54

@@ -1,0 +1,5 @@
+R-T30 R-T25 R-DL1 R-DL3 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, U3, U4, U9, N4, test review 2026-12-20): `tool update` of foo 1.2.0 and bar 1.1.0, both with NO pin. No tool with a pin needs a download. The only installed release 38a3029 fails the check of foo. The offer of foo downloads 2664a27 after one question. It is an installed release for bar: the try of bar has 2 releases and builds with it, with no second offer.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update` (answer `1`) | one question, one download, foo and bar updated, exit 0 | U3, U4, U9, N4 |

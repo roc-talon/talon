@@ -85,7 +85,7 @@ ToolFlow :: [].{
 	machine_for! : Fx => Try(ToolFlow.Machine, Fail)
 	machine_for! = |fx| machine!(fx)
 
-	choose_for! : Fx, Args, { roc : [Auto, Pinned, Installed] }, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolCompilerFlow.Chosen, Fail)
+	choose_for! : Fx, Args, { roc : [Auto, Pinned, Installed], flag : ToolCompiler.ConsentFlag }, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolCompilerFlow.Chosen, Fail)
 	choose_for! = |fx, args, plan, facts, bundle| choose!(fx, args, plan, facts, bundle)
 
 	## R-T30, R-SO2, R-SO6, R-SO7, R-SO10 (slices 079, 079b): the compiler that a tool command selects: `ROC_TOOLCHAIN`, else `default-roc` (`facts.selected`), else (slice 080, R-SO24 case 3) the newest installed nightly or release (one `list_dirs!`, a note on stderr), else the `roc` on `PATH` (rank 7). The lookup of `PATH` is lazy: a rank above 7 decides with no call (R-SO7), so only the commands with nothing installed make the calls of `OnPath.file!`.
@@ -519,12 +519,12 @@ check_platform! = |fx, args, facts, bundle| match bundle.pf {
 # Steps 9 to 12: the compiler (`ToolCompilerFlow.choose!`: the pin, the evidence, the prompt, option 2), the build, then the install.
 compile! : Fx, Args, ToolInstall.Plan, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolBuild.Done, Fail)
 compile! = |fx, args, plan, facts, bundle| {
-	chosen = choose!(fx, args, { roc: plan.roc }, facts, bundle)?
+	chosen = choose!(fx, args, { roc: plan.roc, flag: Yes }, facts, bundle)?
 	ToolBuild.finish!(fx, args, facts, bundle, chosen)
 }
 
 # Step 9 (R-X1): the compiler choice (`ToolCompilerFlow.choose!`: the pin, the evidence, the prompt, option 2) with the run facts of the build.
-choose! : Fx, Args, { roc : [Auto, Pinned, Installed] }, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolCompilerFlow.Chosen, Fail)
+choose! : Fx, Args, { roc : [Auto, Pinned, Installed], flag : ToolCompiler.ConsentFlag }, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolCompilerFlow.Chosen, Fail)
 choose! = |fx, args, plan, facts, bundle| {
 	run = {
 		env: facts.env,
@@ -541,6 +541,8 @@ choose! = |fx, args, plan, facts, bundle| {
 		timeout: facts.probe_timeout,
 		selected: ToolFlow.selected_for!(fx, facts),
 		origin: facts.?origin ?? Err(None),
+		dir: bundle.dir,
+		flag: plan.flag,
 	}
 	ToolCompilerFlow.choose!(fx, args, run, { build: |req| ToolBuild.attempt!(fx, args, facts, bundle, req) })
 }

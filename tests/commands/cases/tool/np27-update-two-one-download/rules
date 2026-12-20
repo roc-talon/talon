@@ -1,0 +1,5 @@
+R-T30 R-T25 R-DL1 R-DL3 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, N4, test review 2026-12-20): `tool update` of the whole set: foo 1.2.0 and bar 1.1.0 have NO pin, the git tool gm has the pin nightly-2026-10-12-2664a27 (`fx/src/gm.src`). The plan asks ONE question (`Download 1 compiler, 73.6 MB: nightly-2026-10-12-2664a27? [Y/n]`): it is for the pin of gm (R-T25). The apps with no pin count no download in the plan (N4: an installed release has no local fail). After the download, the try of foo and bar finds 2664a27 installed and builds with it, with no second question and no offer of U4 (so no facts query). This case shows: a release that is downloaded for a pinned tool is used by the try of the apps with no pin. The case of U4 for 2 tools is `np28`. `calls.log` and `tree.diff` were taken from the run and read by hand.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update` (answer `y`) | one question, one download, foo, bar and gm updated, exit 0 | U3, N4, R-T25 |

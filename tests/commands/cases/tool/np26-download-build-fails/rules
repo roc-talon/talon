@@ -1,0 +1,6 @@
+R-T30 R-NI8 R-T20 R-DL1 R-SO23 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, U5, P8, test review 2026-12-20): the world of `np3-u4-download` (4 installed compilers, no `roc:` pin), but the one build with the downloaded 1df370f fails (`fx/probes`: build errors). The expected `stdout`, `stderr` and exit were written from the rule; `calls.log` and `tree.diff` were taken from the run and read by hand (the lines of the offer, the download, the failed build with no fact written in run 1, the check of 1df370f and its fact in run 2).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/dl` (answer `1`) | the 4 checks fail, the prompt offers 1df370f, the person says 1: the download, the build fails. Exit 11 (`app_error`, no second offer). 1df370f stays installed | U4, U5 |
+| 2 | `tool install acme/dl` | 1df370f is an installed release now: the try runs it (1 compiler, the 4 others have a local fail), its check fails and the fail is recorded (`facts=1`). The offer reads the list, the facts query shows that the only candidate (the newest of the channel) failed: no prompt, exit 11, text P8 with the tried release | U3, U5, U9, P8 |

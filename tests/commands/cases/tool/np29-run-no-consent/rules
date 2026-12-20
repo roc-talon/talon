@@ -1,0 +1,5 @@
+R-T30 R-PT6 R-T16 R-DL5 R-DL7 R-NM5 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N5, test review 2026-12-20): `tln run go` of a project tool whose app has NO pin. The world of np20 (project p5, compilers 38a3029 and 9e9e9e9, no tty): acme/qq fails its check with both. The newest release of the channel is 2664a27. The stop text names `--yes`, the flag of `tln run` (R-DL7), and not `--allow-downloads` (np20).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `run go` in p5 | no person, no consent: exit 13 with `pass --yes or set TALON_AUTO_INSTALL=yes.` | U4, N5, R-DL7 |

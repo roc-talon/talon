@@ -1,0 +1,5 @@
+R-T30 R-C7 R-NS3 R-SO23 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, N7, test review 2026-12-20): the registry says that 2664a27 builds acme/v, but at `TALON_NOW=2026-10-14T00:00:00Z` the release is younger than `min-release-age` (2 days), so the compiler list that an automatic choice can take does not have it. The registry candidate must be in that list (N7), so it is not offered. The candidate is the newest release of the channel that is visible, 1a2b3c4. A yanked release is hidden the same way (`Nightlies.is_yanked`, the list of `RocInstall.offer_chosen!`; the L0 rows of `ToolNoPin.passes` check that a pass outside the list is no candidate).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/v`, answer `3` | the prompt offers 1a2b3c4 (channel), cancel: exit 13 | U4, N7, R-C7, R-NS3 |

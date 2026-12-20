@@ -214,7 +214,7 @@ build! = |fx, args, plan, run| {
 	# Slice 261d (R-LV1, Q261d-1): the log check of the release of the first app, before the platform fetch and the build.
 	ToolFlow.log_check_for!(fx, args, facts, run.log, bundle.url)?
 	ToolFlow.platform_for!(fx, args, facts, bundle)?
-	chosen = ToolFlow.choose_for!(fx, args, { roc: plan.roc }, facts, bundle)?
+	chosen = ToolFlow.choose_for!(fx, args, { roc: plan.roc, flag: Yes }, facts, bundle)?
 	attempt = ToolBuild.built!(fx, args, facts, bundle, chosen)?
 	match attempt.class {
 		Pass => {

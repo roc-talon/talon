@@ -1,0 +1,5 @@
+R-T30 R-PT6 R-T16 R-DL5 R-DL7 R-NM5 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N5, test review 2026-12-20): `tln run go` of a project tool whose app has NO pin, and a person who cancels. The world of np24: acme/qq fails its check with both installed compilers. The cancel text names `--yes`, the flag of `tln run` (R-DL7), and not `--allow-downloads` (np24).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `run go` in p5, answer `3` | exit 13, the cancel text P5 with `pass --yes` | U4, N5, R-DL7 |

@@ -143,11 +143,11 @@
 --- home/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/.last-use
 +++ home/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/.last-use
 @@ -0,0 +1 @@
-+2026-10-15T12:00:00Z
++2026-10-16T12:00:00Z
 --- home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 +++ home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
 @@ -0,0 +1 @@
-+2026-10-15T12:00:00Z
++2026-10-16T12:00:00Z
 --- home/.local/bin/x
 +++ home/.local/bin/x
 @@ -0,0 +1 @@
@@ -171,4 +171,4 @@
 --- home/.local/share/talon/tools.json
 +++ home/.local/share/talon/tools.json
 @@ -0,0 +1 @@
-+{"format":1,"tools":{"x":{"name":"acme/x","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/x/releases/download/1.0.0/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"x":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}},"y":{"name":"acme/y","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/y/releases/download/1.0.0/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"y":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}}}}
++{"format":1,"tools":{"x":{"name":"acme/x","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/x/releases/download/1.0.0/EfCkL57GXxK7AgV8RMbFNBWQ3NFMqSj7WkT2nkCkUJrU.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-16T12:00:00Z","bin":{"x":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}},"y":{"name":"acme/y","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/y/releases/download/1.0.0/4yUwFgumMQiw7gVYVnMSCTXy4LBkVmyhCUrdQHexZGRu.tar.zst"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-05-aaaaaaa","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-16T12:00:00Z","bin":{"y":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}}}}

@@ -68,6 +68,7 @@ http_get http://127.0.0.1:9/v1/toolchains?after=0
 write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=18
 ask "acme/v 1.0.0 has no roc: pin. nightly-2026-10-13-91fa0c2 is the newest release. It is not installed.
 No installed compiler release built it:
   nightly-2026-10-14-38a3029: check failed: expected list separator

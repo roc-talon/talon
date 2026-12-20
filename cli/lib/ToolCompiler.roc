@@ -44,7 +44,12 @@ ToolCompiler :: [].{
 	## `pf` is the hash of the platform (`Err(None)` for a path entry or a foreign URL: then the build has no key, `BuildSkip.pf_hash`). `roc` is `--roc`. `timeout` is `probe.timeout` in seconds (R-T18: `Probe.settings` of `config.toml`).
 	## Slice 079 (R-T30, Q-A1): `selected` is the compiler that the command selects (`Fetch.selected`, `ToolBuild.Facts.selected`: the `default-roc` of `config.toml`), `""` for none. The try of R-T30 step 3 starts with it, when it is installed.
 	## Slice 296 (R-T30 step 2, R-AP4): `origin` is the registry that `GET /v1/artifacts/{bundle}/compat` goes to (`Registry.base` form). `Err(None)`: no request (`direct`, `--offline`, or a command that has no registry facts).
-	Run : { env : List((Str, Str)), roots : Roots, now : U64, target : Str, name : Str, version : Str, bundle : Str, pin : Try(Str, [NoPin]), pf : Try(Str, [None]), hashes : List(Str), roc : [Auto, Pinned, Installed], timeout : U64, selected : Str, origin : Try(Str, [None]) }
+	## Slice 315 (R-T18, R-T23): `dir` is the dir of the source (`ToolBuild.Bundle.dir`: the dir of the bundle in `packages/`, or the scratch dir of a git source). The check runs there, as the build does.
+	## Slice 315 (N5): `flag` is the consent flag that the texts of a tool with no pin name.
+	Run : { env : List((Str, Str)), roots : Roots, now : U64, target : Str, name : Str, version : Str, bundle : Str, pin : Try(Str, [NoPin]), pf : Try(Str, [None]), hashes : List(Str), roc : [Auto, Pinned, Installed], timeout : U64, selected : Str, origin : Try(Str, [None]), dir : Str, flag : ToolCompiler.ConsentFlag }
+
+	## Slice 315 (N5, R-DL4, R-DL5, Q719): the flag of the command that is the consent for a compiler download: `--yes` (`tool install`, `x`, `tool update`, `tln run`) or `--allow-downloads` (a project tool of `install`, `update`, `upgrade`, `add`).
+	ConsentFlag : [Yes, AllowDownloads]
 
 	## What one build of a release gave (the build of the `roc build` probe of `ToolFlow.attempt!`): the class of the result, its errors (`Probe.errors`) and the paths of the attempt (`ToolInstall.layout`: the output is in `layout.output`).
 	Attempt : { class : Probe.Class, errors : List(Probe.Err), layout : ToolInstall.Layout }

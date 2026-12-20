@@ -66,6 +66,7 @@ http_get https://api.github.com/repos/roc-lang/nightlies/releases?per_page=100
 write_atomic $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.json $HOME/.cache/roc/talon/index/github/roc-lang/nightlies/1.meta
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
 db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=10
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=48
 ask "acme/dl 1.0.0 has no roc: pin. nightly-2026-10-16-1df370f is the newest release. It is not installed.
 No installed compiler release built it:
   nightly-2026-10-14-38a3029: check failed: expected list separator

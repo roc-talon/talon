@@ -69,7 +69,15 @@ ToolBuild :: [].{
 	built! : Fx, Args, Facts, Bundle, ToolCompilerFlow.Chosen => Try(ToolCompiler.Attempt, Fail)
 	built! = |fx, args, facts, bundle, chosen| match chosen.passed {
 		Ok(layout) => Ok({ class: Pass, errors: [], layout })
-		Err(None) => attempt!(fx, args, facts, bundle, { id: chosen.id, first: chosen.first })
+		Err(None) => {
+			attempt = attempt!(fx, args, facts, bundle, { id: chosen.id, first: chosen.first })?
+			# Slice 315 (U8): the line of a tool with no `roc:` pin comes after the build, also for a release that this command downloaded.
+			match (attempt.class, chosen.?line) {
+				(Pass, Ok(line)) => fx.err!("${line}\n")
+				_ => {}
+			}
+			Ok(attempt)
+		}
 	}
 
 	# Steps 11 to 13: the attempt that option 2 passed, else one build with the chosen compiler. Then the install under the lock for the last step only (R-CC6). The temp dir goes also after a failure (R-CC2).

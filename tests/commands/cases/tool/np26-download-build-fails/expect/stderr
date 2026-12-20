@@ -1,0 +1,6 @@
+trying 4 installed compiler releases
+platform https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst (hash CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA)
+building acme/dl 1.0.0 with nightly-2026-10-16-1df370f
+tln: error[app_error]: the build of acme/dl 1.0.0 with nightly-2026-10-16-1df370f failed: 5 errors: type mismatch
+trying 1 installed compiler release
+tln: error[app_error]: no compiler release built acme/dl 1.0.0 (nightly-2026-10-16-1df370f: check failed: expected list separator). The app has no roc: pin, so tln does not know which release its author used. If you know a release that works, run: tln roc install <id>, then run this command again.

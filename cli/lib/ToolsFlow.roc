@@ -113,6 +113,7 @@ context! = |fx, args, cmd| {
 		home_text: text,
 		tools: read.intent.tools,
 		selected: Fetch.selected({ held: "", default: config.default_roc ?? "" }),
+		flag: AllowDownloads,
 		machine_bins: config.tool_binaries,
 		bins: read.intent.tool_bins,
 	})

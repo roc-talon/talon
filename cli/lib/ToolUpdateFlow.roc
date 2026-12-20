@@ -35,7 +35,7 @@ import ToolsJson
 ## | 2 | Plan each tool, in order (no build yet). `update`, `ToolUpdate.way`: `Commit`: no call (`Pinned`). `Release`: `ToolFlow.release_list_for!`, `ToolInstall.pick` with `latest` and `ToolInstall.reuse`: `Keep` is `UpToDate`; else the notes, `entry_verdict!`, `first_app_for!` (the bundle of the newest release that is an app), `platform_for!`. `Branch`: `ToolGitFlow.head!` (the commit now), `ToolUpdate.moved`: `Same` is `UpToDate`; else `entry_verdict!`, `check_curl!`, `source!`, `platform_for!`. | R-T24, R-T9, R-T26 |
 ## | 2b | `rebuild`, `ToolUpdate.origin`: a release: `entry_verdict!`, `bundle_for!` (the bundle of the URL of the manifest), `platform_for!`. A git tool: `entry_verdict!`, `check_curl!`, `source!` with the commit of the manifest (no request for the commit), `platform_for!`. The compiler is the one of the manifest (R-T5). | R-T7, R-T5 |
 ## | 3 | The downloads of the command: `Launch.toolchains!`, `ToolUpdate.downloads` (the pins of the tools to build that no installed compiler covers). Not empty: one decision for the command (`Mode.from_env`, one `tty!` if `NeedsTty`, `ToolUpdate.want`). `Download`: `RocInstall.fetch_optional!` for each id. `Ask`: `RocInstall.offer!` for each id, one `Prompt.ask!` with `ToolUpdate.prompt`, then `RocInstall.install_offer!` for each. `Stop`: the failure (exit 13), nothing was changed. | R-T25, R-DL1 to R-DL5 |
-## | 4 | For each tool in order: nothing to build: the line. Else `ToolBuild.finish!` with the compiler (no option 2: the header pin of an update, the release of step 2c, the recorded compiler of a rebuild). Slice 296: a job with step 2c candidates (local passes, then registry passes) builds them in turn (`ToolTry.known!`); when none builds, step 4 under R-NI17 for its pin (`consent_with!`, no new list), then the build with the pin. The line of the tool is printed when it is done. A failure ends the command (question Q-U2): the tools done before stay changed. | R-T7, R-CC6, R-B6 |
+## | 4 | For each tool in order: nothing to build: the line. Else `ToolBuild.finish!` with the compiler (no option 2: the header pin of an update, the release of step 2c, the recorded compiler of a rebuild). Slice 296: a job with step 2c candidates (local passes, then registry passes) builds them in turn (`ToolTry.known!`); when none builds, step 4 under R-NI17 for its pin (`consent_with!`, no new list), then the build with the pin. Slice 315 (Design Q725, N4): a job with no `roc:` pin counts no download in step 3; `ToolCompilerFlow.unpinned_build!` tries the installed releases here and then asks for the download. The line of the tool is printed when it is done. A failure ends the command (question Q-U2): the tools done before stay changed. | R-T7, R-CC6, R-B6 |
 ## | 5 | `delete!` of the scratch dirs of the git sources (also after a failure, R-CC2). `--json`: one envelope with `ToolUpdate.data` (the text goes to stderr). | R-J1 to R-J4 |
 ToolUpdateFlow :: [].{
 
@@ -53,8 +53,9 @@ ToolUpdateFlow :: [].{
 }
 
 # One tool that the command builds: the facts of the tool, its source (the bundle), the compiler of the build, and the scratch dir of a git source (R-CC2).
+# Slice 315 (Design Q725, N4): `open` is given for an update whose new header has no `roc:` pin (the reads of step 2c). Its `id` is the first candidate of step 2, or `""` (none is known): then the plan counts no download, and the build tries the installed releases and asks.
 # Slice 296 (R-T30 step 2, Q698): `known` are the candidates of step 2, local passes then registry passes (`id` is the first): built in turn; when none builds, the tool goes to step 4 under R-NI17. Empty: one build with `id`.
-Job : { tool : ToolsJson.Tool, facts : ToolBuild.Facts, bundle : ToolBuild.Bundle, id : Str, temp : Try(Str, [None]), known : List({ id : Str, rank : [Local, Registry] }) }
+Job : { tool : ToolsJson.Tool, facts : ToolBuild.Facts, bundle : ToolBuild.Bundle, id : Str, temp : Try(Str, [None]), known : List({ id : Str, rank : [Local, Registry] }), open : Try(ToolCompilerFlow.Unpinned, [Pinned]) }
 
 # One tool of the plan: nothing to build (the line and the outcome are known), or a build.
 Item : [Skip({ line : Str, outcome : ToolUpdate.Outcome }), Build(Job)]
@@ -125,8 +126,10 @@ run! = |fx, args, cmd, kind| {
 		}
 	}
 	jobs = jobs_of(items)
-	result = match consent!(fx, args, base, jobs.map(|j| j.id)) {
-		Ok(_) => build_all!(fx, args, items, { kind, base, installed: installed.concat(ToolUpdate.downloads_for({ pins: jobs.map(|j| j.id), installed, config: [], project: [] }).downloads) })
+	# Slice 315 (N4): a job with no pin and no known release has no id: no download is counted for it.
+	needs = jobs.map(|j| j.id).keep_if(|id| !id.is_empty())
+	result = match consent!(fx, args, base, needs) {
+		Ok(_) => build_all!(fx, args, items, { kind, base, installed: installed.concat(ToolUpdate.downloads_for({ pins: needs, installed, config: [], project: [] }).downloads) })
 		Err(fail) => Err(fail)
 	}
 	clean!(fx, jobs)
@@ -152,7 +155,8 @@ evidenced! = |fx, kind, base, items| {
 	# Slice 304 (R-CH6, R-NI17): the user-channel builds too. A job of a user build (the plan mapped its pin) is never a download, so it has no step 2.
 	installed = Launch.toolchains_all!(fx, base.roots)
 	ids = ToolCompiler.candidates(installed)
-	missing = |job| !ToolUpdate.downloads_for({ pins: [job.id], installed, config: [], project: [] }).downloads.is_empty()
+	unpinned = |job| job.bundle.pin.is_err()
+	missing = |job| unpinned(job) or !ToolUpdate.downloads_for({ pins: [job.id], installed, config: [], project: [] }).downloads.is_empty()
 	closure = |job| { pf: ToolBuild.pf_hash(job.bundle), target: job.facts.target }
 	pending = jobs.keep_if(missing)
 	if (pending.is_empty()) return Ok((items, installed))
@@ -162,6 +166,15 @@ evidenced! = |fx, kind, base, items| {
 	for item in items {
 		$known = $known.append(
 			match item {
+				# Slice 315 (U2, U3): no pin, so the releases first, each newest first.
+				Build(job) if unpinned(job) => {
+					found = ToolCompilerFlow.known_asked!(fx, { roots: base.roots, origin: base.?origin ?? Err(None), now: base.now, ids, pf: closure(job).pf, target: closure(job).target, digest: ToolCompiler.digest({ bundle: job.bundle.hash, hashes: job.bundle.hashes }), facts, bundle: job.bundle.hash })
+					id = match found.known {
+						[first, ..] => first.id
+						[] => ""
+					}
+					Build({ ..job, id, open: Ok({ installed, facts, known: found.known, registry: found.registry }) })
+				}
 				# Slice 269c2 (Q269c2-1 (b), R-T17): the line of the pin of the job first, then the other line.
 				Build(job) if missing(job) => {
 					found = ToolCompilerFlow.known!(fx, { roots: base.roots, origin: base.?origin ?? Err(None), now: base.now, ids: ToolCompiler.candidates_for({ installed, pin: Ok(job.id) }), pf: closure(job).pf, target: closure(job).target, digest: ToolCompiler.digest({ bundle: job.bundle.hash, hashes: job.bundle.hashes }), facts, bundle: job.bundle.hash })
@@ -220,7 +233,7 @@ rebuild_item! = |fx, args, facts, tool| {
 			(made.bundle, Ok(made.temp))
 		}
 	}
-	job = { tool, facts, bundle, id, temp, known: [] }
+	job = { tool, facts, bundle, id, temp, known: [], open: Err(Pinned) }
 	platform_item!(fx, args, job)
 }
 
@@ -255,8 +268,8 @@ release_item! = |fx, args, facts, tool| {
 	ToolFlow.notes_for!(fx, args, facts, picked, newest)
 	entry_check!(fx, facts)?
 	bundle = ToolFlow.first_app_for!(fx, args, facts, picked.order)?
-	id = compiler_of!(fx, facts, pin_of(tool, bundle)?)?
-	platform_item!(fx, args, { tool, facts, bundle, id, temp: Err(None), known: [] })
+	id = compiler_of_pin!(fx, facts, bundle)?
+	platform_item!(fx, args, { tool, facts, bundle, id, temp: Err(None), known: [], open: Err(Pinned) })
 }
 
 # A branch or a tag: the commit of the ref now. The same commit is up to date. Another commit is built from its source archive (R-T24).
@@ -278,12 +291,8 @@ branch_item! = |fx, args, facts, tool| {
 	}
 	entry_check!(fx, facts)?
 	made = git_source!(fx, facts, tool, { owner, repo, sha })?
-	job = { tool, facts, bundle: made.bundle, id: "", temp: Ok(made.temp), known: [] }
-	mapped = match pin_of(tool, made.bundle) {
-		Ok(pin) => compiler_of!(fx, facts, pin)
-		Err(fail) => Err(fail)
-	}
-	match mapped {
+	job = { tool, facts, bundle: made.bundle, id: "", temp: Ok(made.temp), known: [], open: Err(Pinned) }
+	match compiler_of_pin!(fx, facts, made.bundle) {
 		Ok(id) => platform_item!(fx, args, { ..job, id })
 		Err(fail) => {
 			clean!(fx, [job])
@@ -295,11 +304,11 @@ branch_item! = |fx, args, facts, tool| {
 skip : ToolsJson.Tool, [Updated, UpToDate, Pinned, Rebuilt], Str -> Item
 skip = |tool, how, line| Skip({ line, outcome: { tool: tool.key, name: tool.name, how, from: Err(None), to: ToolManage.source_text(tool) } })
 
-# D11: the compiler of an update is the pin of the new header.
-pin_of : ToolsJson.Tool, ToolBuild.Bundle -> Try(Str, Fail)
-pin_of = |tool, bundle| match bundle.pin {
-	Ok(id) => Ok(id)
-	Err(NoPin) => Err(ToolInstall.no_pin({ name: tool.name, version: bundle.version }))
+# D11: the compiler of an update is the pin of the new header. Slice 315 (Design Q725): no pin is no stop: `""`, and `evidenced!` looks for a known release.
+compiler_of_pin! : Fx, ToolBuild.Facts, ToolBuild.Bundle => Try(Str, Fail)
+compiler_of_pin! = |fx, facts, bundle| match bundle.pin {
+	Ok(pin) => compiler_of!(fx, facts, pin)
+	Err(NoPin) => Ok("")
 }
 
 # Slice 304 (R-CH6, R-T5, Design Q709 (5), Q710 (3)): the compiler of a build for the pin `pin` (the header pin of an update, the recorded compiler of a rebuild). A fork tag or a user id: the installed build
@@ -422,6 +431,8 @@ build_all! = |fx, args, items, run| {
 		},
 	)
 	var $look = Unknown
+	# Slice 315 (U3): the compiler of each tool that is done is installed for the tools after it (the offer of U4 can have downloaded it).
+	var $installed = run.installed
 	for item in items {
 		match item {
 			Skip(done) => {
@@ -435,7 +446,8 @@ build_all! = |fx, args, items, run| {
 						Off => Off
 					}
 				}
-				chosen = known_build!(fx, args, { job, facts: { ..job.facts, look: $look }, base: run.base, installed: run.installed })?
+				chosen = known_build!(fx, args, { job, facts: { ..job.facts, look: $look }, base: run.base, installed: $installed })?
+				$installed = if ($installed.contains(chosen.id)) $installed else $installed.append(chosen.id)
 				match ToolBuild.finish!(fx, args, { ..job.facts, look: $look }, job.bundle, chosen) {
 					Ok(_) => {
 						done = built(job, kind)
@@ -455,7 +467,7 @@ build_all! = |fx, args, items, run| {
 known_build! : Fx, Args, { job : Job, facts : ToolBuild.Facts, base : ToolBuild.Facts, installed : List(Str) } => Try(ToolCompilerFlow.Chosen, Fail)
 known_build! = |fx, args, x| {
 	job = x.job
-	if (job.known.is_empty()) return Ok({ id: job.id, passed: Err(None), first: Bool.True })
+	if (job.known.is_empty() and job.open.is_err()) return Ok({ id: job.id, passed: Err(None), first: Bool.True })
 	pin = job.bundle.pin ?? job.id
 	run = {
 		env: x.facts.env,
@@ -472,8 +484,16 @@ known_build! = |fx, args, x| {
 		timeout: x.facts.probe_timeout,
 		selected: x.facts.selected,
 		origin: x.facts.?origin ?? Err(None),
+		dir: job.bundle.dir,
+		flag: Yes,
 	}
-	match ToolTry.known!(fx, run, { known: job.known, pin, build: |req| ToolBuild.attempt!(fx, args, x.facts, job.bundle, req) })? {
+	build! = |req| ToolBuild.attempt!(fx, args, x.facts, job.bundle, req)
+	match job.open {
+		# Slice 315 (N4): U2, U3 and U4 in the build. `installed` also has the releases that this command downloaded for other tools.
+		Ok(open) => return ToolCompilerFlow.unpinned_build!(fx, args, run, { have: { ..open, installed: x.installed }, build: build! })
+		Err(_) => {}
+	}
+	match ToolTry.known!(fx, run, { known: job.known, line: |id| ToolCompiler.built_line({ id, pin }), build: build! })? {
 		Passed(done) => Ok({ id: done.id, passed: Ok(done.layout), first: Bool.False })
 		Failed(failed) => {
 			consent_with!(fx, args, x.base, { pins: [pin], installed: x.installed })?

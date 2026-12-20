@@ -20,6 +20,7 @@ import ToolBinCheck
 import ToolBinFlow
 import ToolBinUse
 import ToolBuild
+import ToolCompiler
 import ToolFlow
 import ToolInstall
 import ToolsPlan
@@ -47,7 +48,8 @@ ToolsStep :: [].{
 
 	## What a run needs. `home` is the `talon.toml` that holds `[tools]` (`ToolsPlan.home`), `home_text` its text as the command read it (`""` for no file), `tools` the entries of that text.
 	## Slice 092: `machine_bins` is `tool-binaries` of `config.toml` (R-PT25), `bins` the `bin` keys of the entries (R-PT18).
-	Ctx : { args : Args, env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real ?: U64, min_age : U64, exclude : List(Str), probe_timeout : U64, snapshot : Try(U64, [None]), dry_run : Bool, allow : Bool, home : Str, home_text : Str, tools : List(ToolsToml.Entry), selected : Str, machine_bins : Try(Bool, [Unset]), bins : List({ key : Str, bin : ToolBin.Lock }), registry ?: Try({ text : Str, at : Str }, [Unset]) }
+	## Slice 315 (N5): `flag` is the consent flag of the command that the texts name (`tln run`: `Yes`).
+	Ctx : { args : Args, env : List((Str, Str)), roots : Roots, net : Net.Settings, now : U64, real ?: U64, min_age : U64, exclude : List(Str), probe_timeout : U64, snapshot : Try(U64, [None]), dry_run : Bool, allow : Bool, flag : ToolCompiler.ConsentFlag, home : Str, home_text : Str, tools : List(ToolsToml.Entry), selected : Str, machine_bins : Try(Bool, [Unset]), bins : List({ key : Str, bin : ToolBin.Lock }), registry ?: Try({ text : Str, at : Str }, [Unset]) }
 
 	## One result. `action` is `Added`, `Locked`, `Moved`, `Built`, `Kept` or `Removed`. A `Kept` row has no line. `would_build` is set by `--dry-run` for a release that has no `x` entry: the real run would build it (D8 of the review).
 	## Slice 092 (R-PT23): `bin` is `bin` after the command (`Off` for `bin = false`), `binary` what the command got (`NoBinary`: no binary was made), `bin_skip` the name of the skip of step 2 of R-PT20, `would_check` the targets of `--dry-run` (Q233).
@@ -100,6 +102,7 @@ ToolsStep :: [].{
 			home_text: ResolveBase.loaded_text(loaded, home),
 			tools: loaded.intent.tools,
 			selected: request.selected,
+			flag: AllowDownloads,
 			machine_bins: loaded.config.tool_binaries,
 			bins: loaded.intent.tool_bins,
 		})
@@ -356,7 +359,7 @@ ToolsStep :: [].{
 			}
 		}
 		ToolFlow.platform_for!(fx, ctx.args, facts, bundle)?
-		chosen = match ToolFlow.choose_for!(fx, ctx.args, { roc: Auto }, facts, bundle) {
+		chosen = match ToolFlow.choose_for!(fx, ctx.args, { roc: Auto, flag: ctx.flag }, facts, bundle) {
 			Ok(found) => found
 			Err(fail) => return Err(ToolsPlan.compiler_stop(fail))
 		}

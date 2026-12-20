@@ -1,0 +1,5 @@
+R-T30 R-PT6 R-T16 R-DL5 R-NM5 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N5, test review 2026-12-20): a project tool with an app that has NO pin, and a person who cancels. The world of np20 (project p5, compilers 38a3029 and 9e9e9e9): acme/qq fails its check with both. The newest release of the channel is 2664a27. The cancel text names `--allow-downloads`, the flag that works for a project tool (R-DL5, Q719), and not `--yes`.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `install --frozen --file p5/main.roc`, answer `3` | exit 13, the cancel text P5 with `pass --allow-downloads` | U4, N5, R-PT6 |
