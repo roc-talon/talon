@@ -1,0 +1,1 @@
+Slice 314c1 N10 (Q-C1): the tag 01.0.0 has the version 1.0.0, so the URL of a row is not its group with the version. A pair is indexed. The platform stays in releases and only the app is in apps.

@@ -429,6 +429,7 @@ expect {
 			{ hash: b2, kind: Platform, exposed: [], platform_hash: Err(None), roc_pin: Ok(t1), size: 20, deps: [], target_names: ["arm64linux", "x64musl"] },
 		],
 		releases: [{ log_index: 1, hash: b1, group: g1, series: "1", version: "1.0.0", url: "https://github.com/o/a/releases/download/1.0.0/a.tar.zst", tag: Ok("1.0.0"), roc_version: Err(None), repo: Ok("o/a"), published_at: 1000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["webhook", "ingest"], kind: Err(None) }],
+		apps: [],
 		epochs: [{ target: "any", from: t1, to: t2 }],
 		runs: [],
 		nearest: [],
@@ -463,7 +464,37 @@ expect {
 		Ok(_) => Bool.False
 	}
 	nothing : Closure.Answer
-	nothing = { artifacts: [], releases: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 0, unknown: [], checked: [], repos: [] }
+	nothing = { artifacts: [], releases: [], apps: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 0, unknown: [], checked: [], repos: [] }
 	ClosureQuery.answer(empty_q, none, 0) == Ok(Closure.encode_answer(nothing))
 		and [bad_result, bad_source, bad_side, bad_hash, bad_exposes].all(is_bad)
+}
+
+# Slice 314c1 (docs/slices/314c1-registry.md N9, N10, Design Q724), R-AP17 R-AP63: the row of a bare app (the group ends with `app-`, the file of the URL has no prefix) is never in `releases`.
+# It is in `apps` only when the request names its hash in `hashes`. A request for the group of the plain label and a request for the derived group do not show it. Red now: `apps` is empty and the row is in `releases`.
+expect {
+	url = "https://github.com/o/app/releases/download/1.0.0/${b1}.tar.zst"
+	first = {
+		log_index: 1,
+		hash: h1,
+		form: "github.com/o/app/releases/download/{v}/app-",
+		version: "-9223090561877999617",
+		version_text: "",
+		url,
+		tag: Ok("1.0.0"),
+		roc_version: Err(Missing),
+		repo: Ok("o/app"),
+		published_at: 1000,
+		yanked: Bool.False,
+		withdrawn: Err(Missing),
+		vias: Ok("1"),
+		kind: Err(Missing),
+	}
+	got = { artifacts: [], deps: [], target_rows: [], releases: [first], unknown: [], epochs: [], runs: [], nearest: [], hints: [], checked: [], repos: [], log_size: 1 }
+	ask = |hash_texts, filters| match ClosureQuery.answer({ ..query, hashes_json: "[]", hash_texts, filters }, got, 0) {
+		Ok(text) => Closure.decode_answer(text).map_ok(|a| { releases: a.releases.map(|r| r.url), apps: a.apps.map(|r| r.url) }).map_err(|_| Bad)
+		Err(_) => Err(Bad)
+	}
+	named = ask([b1], [])
+	by_group = ask([], [{ group: "github.com/o/app/releases/download/{v}/app-", series: Err(None), range: Err(None) }])
+	named == Ok({ releases: [], apps: [url] }) and by_group == Ok({ releases: [], apps: [] })
 }

@@ -327,6 +327,7 @@ r_old = { ..rel("someone/roc-old", "1.0.0", h_old), yanked: Bool.True, yank_reas
 
 answer = {
 	artifacts: [],
+	apps: [],
 	releases: [
 		rel("acme/pfx", "0.1.0", h_pf),
 		# Slice 244 mutation gap G1: the decoys come BEFORE r_json, so a match by hash only, or by hash and version only, finds a decoy.

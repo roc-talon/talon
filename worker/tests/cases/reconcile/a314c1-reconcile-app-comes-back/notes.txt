@@ -1,0 +1,1 @@
+Slice 314c1 N7: both files of a pair are indexed, then the row of the app is withdrawn ('deleted'). The list shows the release with both files. The reconcile reads the other bundle (the platform, J12), not the app: the row of the app is cleared. Nothing is sent.

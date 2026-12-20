@@ -1,0 +1,1 @@
+Slice 314c1 N5 is for new rows only (Q-C5): both files of a pair are indexed, then joy-<another app> is added to the release. Both rows are withdrawn ('edited'). The job of the release: both rows are cleared, also the row of the bare app. The messages are for the platform and the joy- file.

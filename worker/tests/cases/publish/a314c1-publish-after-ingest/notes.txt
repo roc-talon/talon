@@ -1,0 +1,1 @@
+Slice 314c1: the pair of 1.2.0 is indexed (ingest, rows 1 and 2). The group joy- is read (the answer goes into the cache). Then a publish with a token and one fact of the app URL: 200, the oidc row and the fact are on row 2. The cache of the group joy- is dropped (R-AP69): the next read has both provenance texts. The platform row has no change.

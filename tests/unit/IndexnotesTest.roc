@@ -18,7 +18,7 @@ fresh_item = |name, ago| { name, checked_at: at(ago), stale: Bool.False }
 
 never_item = |name| { name, checked_at: Err(None), stale: Bool.True }
 
-answer_of = |checked| { artifacts: [], releases: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 40, unknown: [], checked, repos: [] }
+answer_of = |checked| { artifacts: [], releases: [], apps: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 40, unknown: [], checked, repos: [] }
 
 # R-AP30 (proposal): the age. Whole days from 86400 s, else whole hours from 3600 s, else whole minutes. Each unit rounds down. Under one minute is `0m`.
 expect {

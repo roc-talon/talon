@@ -98,19 +98,20 @@ expect {
 
 # ---- J4: resolve_assets ----
 
-# J4 section 3, R-PU6: app + platform, in both asset orders, with no prefix: the platform is chosen. With the prefix `engine-`: the same.
+# J4 section 3, R-PU6: app + platform, in both asset orders, with the prefix `engine-`: the platform is chosen.
+# Slice 314c1 (N3, Design Q724) changed the rows with no prefix: both files are chosen, in asset order (before: only the platform).
 expect {
-	r = |names, kinds| Ingest.resolve_assets({ names, kinds })
-	r([plat, appf], [entry(plat, read_plat), entry(appf, read_app)]) == Ok({ chosen: [plat], many: [] })
-		and r([appf, plat], [entry(appf, read_app), entry(plat, read_plat)]) == Ok({ chosen: [plat], many: [] })
-		and r([appf, plat], [entry(appf, read_app), entry(plat, read_pkg)]) == Ok({ chosen: [plat], many: [] })
+	r = |names, kinds| Ingest.resolve_assets({ repo: "joy", names, kinds })
+	r([plat, appf], [entry(plat, read_plat), entry(appf, read_app)]) == Ok({ chosen: [plat, appf], many: [] })
+		and r([appf, plat], [entry(appf, read_app), entry(plat, read_plat)]) == Ok({ chosen: [appf, plat], many: [] })
+		and r([appf, plat], [entry(appf, read_app), entry(plat, read_pkg)]) == Ok({ chosen: [appf, plat], many: [] })
 		and r([eng(h_app), eng(h_plat)], [entry(eng(h_app), read_app), entry(eng(h_plat), read_pkg)]) == Ok({ chosen: [eng(h_plat)], many: [] })
 		and r([eng(h_plat), eng(h_app)], [entry(eng(h_plat), read_pkg), entry(eng(h_app), read_app)]) == Ok({ chosen: [eng(h_plat)], many: [] })
 }
 
 # J4 section 3: 2 packages, package + platform, 2 apps, and an archive that cannot be read: no candidate of that prefix (`many` names it). 3 bundles: `many`, no read needed.
 expect {
-	r = |names, kinds| Ingest.resolve_assets({ names, kinds })
+	r = |names, kinds| Ingest.resolve_assets({ repo: "joy", names, kinds })
 	r([plat, appf], [entry(plat, read_pkg), entry(appf, read_pkg)]) == Ok({ chosen: [], many: [""] })
 		and r([plat, appf], [entry(plat, read_pkg), entry(appf, read_plat)]) == Ok({ chosen: [], many: [""] })
 		and r([plat, appf], [entry(plat, read_app), entry(appf, read_app)]) == Ok({ chosen: [], many: [""] })
@@ -120,18 +121,18 @@ expect {
 		and r([plat, appf, cli], []) == Ok({ chosen: [], many: [""] })
 }
 
-# J4 R-DI4: a pair with no prefix beside a third bundle with another prefix: both are candidates, in asset order. A pair with no entry in `kinds` is `many` (the old view of `package_assets`).
+# J4 R-DI4: a pair with no prefix beside a third bundle with another prefix: all three are candidates, in asset order (slice 314c1, N3; before: not the app). A pair with no entry in `kinds` is `many` (the old view of `package_assets`).
 expect {
-	r = |names, kinds| Ingest.resolve_assets({ names, kinds })
-	r([plat, appf, eng(h_cli)], [entry(plat, read_plat), entry(appf, read_app)]) == Ok({ chosen: [plat, eng(h_cli)], many: [] })
-		and r([eng(h_cli), appf, plat], [entry(appf, read_app), entry(plat, read_plat)]) == Ok({ chosen: [eng(h_cli), plat], many: [] })
+	r = |names, kinds| Ingest.resolve_assets({ repo: "joy", names, kinds })
+	r([plat, appf, eng(h_cli)], [entry(plat, read_plat), entry(appf, read_app)]) == Ok({ chosen: [plat, appf, eng(h_cli)], many: [] })
+		and r([eng(h_cli), appf, plat], [entry(appf, read_app), entry(plat, read_plat)]) == Ok({ chosen: [eng(h_cli), appf, plat], many: [] })
 		and r([plat, appf], []) == Ok({ chosen: [], many: [""] })
 		and r([plat], []) == Ok({ chosen: [plat], many: [] })
 }
 
 # J4 J16 section 3: a fault of a read (no answer, 5xx) is a retry for the whole release, not "no candidate". Even when another prefix is fine.
 expect {
-	r = |names, kinds| Ingest.resolve_assets({ names, kinds })
+	r = |names, kinds| Ingest.resolve_assets({ repo: "joy", names, kinds })
 	r([plat, appf], [entry(plat, read_plat), entry(appf, Fault("status 503"))]) == Err(Retry("status 503"))
 		and r([plat, appf, eng(h_cli)], [entry(plat, Fault("no answer")), entry(appf, read_app)]) == Err(Retry("no answer"))
 }
@@ -174,11 +175,15 @@ verdict = |mine, other| Ingest.pair_verdict({ tag: "0.35.0", prefix: "", mine_na
 # J6 section 4: the URL is the package or the platform and the other is an app: ok.
 expect verdict(Platform, read_app) == Ok({}) and verdict(Package, read_app) == Ok({})
 
-# J6 J7 section 4: the URL is the app and the other is a package or a platform: 422 `not-a-candidate`, the detail says that the release also has a package and names a prefix as the fix.
+# J6 J7 section 4: the URL is the app and the other is a package or a platform, with the prefix `engine-`: 422 `not-a-candidate`, the detail says that the release also has a package and names a prefix as the fix.
+# Slice 314c1 (N3): with no prefix the app is a candidate too (before: the same 422).
 expect {
-	p = Ingest.pair_verdict({ tag: "0.35.0", prefix: "", mine_name: appf, other_name: plat, mine: App, other: read_plat })
+	p = Ingest.pair_verdict({ tag: "0.35.0", prefix: "engine-", mine_name: eng(h_app), other_name: eng(h_plat), mine: App, other: read_plat })
+	bare = |other| Ingest.pair_verdict({ tag: "0.35.0", prefix: "", mine_name: appf, other_name: plat, mine: App, other })
 	want = Ingest.app_beside_package("0.35.0", appf, plat)
-	p == Err(want)
+	p == Err(Ingest.app_beside_package("0.35.0", eng(h_app), eng(h_plat)))
+		and bare(read_plat) == Ok({})
+		and bare(read_pkg) == Ok({})
 		and want.http_status() == 422
 		and want.type_of() == "/errors/not-a-candidate"
 		and want.detail_of() == "the release 0.35.0 has the app ${appf} beside the package ${plat}: only the package is a candidate. To publish the app as its own package, give its file a prefix that is its command name, for example mytool-<hash>.tar.zst"
@@ -272,14 +277,15 @@ expect {
 		and Webhook.pair_reads(read_of("1.2.3.4", Bool.False, Bool.False, [plat, appf])) == []
 }
 
-# J9 section 3 R-PU13: app + platform and app + package, in both orders: `Index(url)` of the non-app. With a third bundle of another prefix: `IndexMany` in asset order.
+# J9 section 3 R-PU13: app + platform and app + package with the prefix `engine-`: `Index(url)` of the non-app. Slice 314c1 (N3): with no prefix both files are `IndexMany` in asset order (before: `Index` of the non-app), also with a third bundle of another prefix.
 expect {
 	both = [entry(plat, read_plat), entry(appf, read_app)]
-	step("published", [plat, appf], both) == Ok(Index(job_url(plat)))
-		and step("released", [appf, plat], both) == Ok(Index(job_url(plat)))
-		and step("edited", [appf, plat], [entry(plat, read_pkg), entry(appf, read_app)]) == Ok(Index(job_url(plat)))
-		and step("published", [plat, appf, eng(h_cli)], both) == Ok(IndexMany([job_url(plat), job_url(eng(h_cli))]))
-		and step("published", [eng(h_cli), appf, plat], both) == Ok(IndexMany([job_url(eng(h_cli)), job_url(plat)]))
+	step("published", [plat, appf], both) == Ok(IndexMany([job_url(plat), job_url(appf)]))
+		and step("released", [appf, plat], both) == Ok(IndexMany([job_url(appf), job_url(plat)]))
+		and step("edited", [appf, plat], [entry(plat, read_pkg), entry(appf, read_app)]) == Ok(IndexMany([job_url(appf), job_url(plat)]))
+		and step("released", [eng(h_app), eng(h_plat)], [entry(eng(h_plat), read_plat), entry(eng(h_app), read_app)]) == Ok(Index(job_url(eng(h_plat))))
+		and step("published", [plat, appf, eng(h_cli)], both) == Ok(IndexMany([job_url(plat), job_url(appf), job_url(eng(h_cli))]))
+		and step("published", [eng(h_cli), appf, plat], both) == Ok(IndexMany([job_url(eng(h_cli)), job_url(appf), job_url(plat)]))
 }
 
 # J9 section 3 R-PU13: 2 packages, package + platform, 2 apps, one that cannot be read, and 3 bundles: `TooMany` (not read again). A fault of a read: `Err(Retry)`.
@@ -306,11 +312,11 @@ expect {
 
 form = "github.com/acme/joy/releases/download/{v}/"
 
-row_of = |hash, withdrawn| { log_index: 1, hash, form, withdrawn }
+row_of = |hash, withdrawn| { log_index: 1, hash, form, url: url_of("${hash}.tar.zst"), withdrawn }
 
 # The state of a release for `row_changes`: the recorded asset is a candidate when it is in `chosen` of `resolve_assets` (J10).
-changes = |assets, kinds, hash, withdrawn| match Ingest.resolve_assets({ names: assets, kinds }) {
-	Ok({ chosen, many: _ }) => Webhook.row_changes({ state: Final({ assets, candidate: chosen.contains(Webhook.recorded_asset(hash, form)) }), rows: [row_of(hash, withdrawn)] })
+changes = |assets, kinds, hash, withdrawn| match Ingest.resolve_assets({ repo: "joy", names: assets, kinds }) {
+	Ok({ chosen, many: _ }) => Webhook.row_changes({ state: Final({ assets, candidate: chosen.contains(Webhook.recorded_file(url_of("${hash}.tar.zst"))) }), rows: [row_of(hash, withdrawn)] })
 	Err(Retry(_)) => []
 }
 
@@ -338,19 +344,19 @@ expect {
 
 zst = |h| "${h}.tar.zst"
 
-indexed = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form, withdrawn }
+indexed = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form, url: "https://github.com/acme/joy/releases/download/${tag}/${hash}.tar.zst", withdrawn }
 
 item = |id, tag, assets| { id, tag, release: { draft: Bool.False, prerelease: Bool.False, published_at: Ok(1792497600000), assets } }
 
 work = |rows, list, kinds| Reconcile.list_work_kinds({ full_name: "acme/joy", rows, old: [], list, kinds })
 
 # J11 section 4 R-PU21 R-PU23: a release with no row of its label and a pair is a candidate (its id goes to the queue, the job reads the bundles). 3 or more of a prefix, and no bundle, are not.
-# A pair beside a bundle of another prefix is a candidate too. A tag that has a row is not a candidate.
+# A pair beside a bundle of another prefix is a candidate too. Slice 314c1 (N8): a tag that has a row of the platform only is a candidate for its app (before: not a candidate).
 expect {
 	work([], [item(9101, "0.35.0", [plat, appf])], []).candidates == [9101]
 		and work([], [item(9101, "0.35.0", [appf, plat]), item(9102, "0.36.0", [plat, appf, cli]), item(9103, "0.37.0", [plat])], []).candidates == [9101, 9103]
 		and work([], [item(9101, "0.35.0", [plat, appf, eng(h_cli)])], []).candidates == [9101]
-		and work([indexed(1, "0.35.0", h_plat, Err(None))], [item(9101, "0.35.0", [plat, appf])], [entry(appf, read_app)]).candidates == []
+		and work([indexed(1, "0.35.0", h_plat, Err(None))], [item(9101, "0.35.0", [plat, appf])], [entry(appf, read_app)]).candidates == [9101]
 }
 
 # J12 R-PU24 R-PU37: the reads of the reconcile. For a row with a value whose recorded asset is one of a pair of a final release: the OTHER asset. No read for a row with no value, a release with one bundle, 3 bundles,
@@ -411,13 +417,13 @@ expect {
 	ArchiveRead.header_seen(whole) and !ArchiveRead.header_seen(part) and !ArchiveRead.header_seen(ArchiveRead.empty())
 }
 
-# J10 J4 Q313-5: a platform beside an app that has a path entry is the candidate (the kind is `Read(App)`; the header is not read further).
+# J10 J4 Q313-5: a platform beside an app that has a path entry is a candidate (the kind is `Read(App)`; the header is not read further). Slice 314c1 (N3): the app is one too.
 expect {
 	kind = match ArchiveRead.kind_of_header(joy_app.to_utf8()) {
 		Ok(k) => Ingest.kind_read_of(Ok(k))
 		Err(_) => Unreadable("refused")
 	}
-	Ingest.resolve_assets({ names: [plat, appf], kinds: [entry(plat, read_plat), entry(appf, kind)] }) == Ok({ chosen: [plat], many: [] })
+	Ingest.resolve_assets({ repo: "joy", names: [plat, appf], kinds: [entry(plat, read_plat), entry(appf, kind)] }) == Ok({ chosen: [plat, appf], many: [] })
 }
 
 # ---- J2b: next_read ----

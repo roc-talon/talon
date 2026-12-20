@@ -245,7 +245,7 @@ function afterIngest() {
   const T = '1.0.0';
   const form = formOf(NAME, T);
   const A = rocHash(pkg('slice 114 label A'));
-  const B = rocHash(pkg('slice 114 label B'));
+  const B = c.release({ name: NAME, tag: T, note: 'slice 114 label B' }); // slice 314c1 (N6): the 409 of a bare file comes after its kind
   c.bound(NAME, { id: 900, owner: 9100 });
   c.indexed(NAME, T, A, { via: 3 });
   const rec = wire(1, { hash: A, form, version: T, tag: T, repo: NAME, provenance: ['oidc', 'ingest'] });
@@ -258,9 +258,10 @@ function afterIngest() {
   c.jwks();
   // # R-PU14: now there is an oidc row and no fact: the answer of the pre-read, 1 D1 call
   c.req('again with no compat: 200 and 1 D1 call', publish('ok', urlA), okRelease(200, rec), 1);
-  // # R-PU19, R-AP8: the label with another hash: 409, the detail names the hash in the index; 1 D1 call; no bookmark (Q165); no fact is written
+  // # R-PU19, R-AP8: the label with another hash: 409, the detail names the hash in the index; 1 D1 call; no bookmark (Q165); no fact is written. Slice 314c1 (N6): the release and the bundle are read first (the label needs the kind), and no .roc-version
   const conflict = { status: 409, headers: ISSUES_HEADER, problem: { type: '/errors/label-conflict', detail: `the label ${form} 1.0.0 has the hash ${A} in the index, not ${B}: release a new version` } };
   c.req('another hash: 409', publish('ok', gh(NAME, T, B), [fact(N2, 'pass')]), conflict, 1);
+  c.log.push(`GET https://api.github.com/repos/${NAME}/releases/tags/${T}`, `GET ${gh(NAME, T, B)}`);
   // # R-TP3 row 5 (Q267), R-TP9 row 4: both ids of the token differ from the row: 403 repository-changed with issues_url, and this comes before the 409 of the label; 1 D1 call; no bookmark
   c.req('both ids differ, another hash: 403 before 409', publish('both', gh(NAME, T, B)), changed(NAME, 900), 1);
   // # R-TP3 row 5, R-TP9 row 2: one id equal (the repository id), the owner id is another: a transfer. The label has an oidc row and no fact, but the identity has an event, so there is a write:

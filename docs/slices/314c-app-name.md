@@ -38,9 +38,11 @@ Cost: an app that is alone is shown as `o/r/r`. The user can still type `o/r` (3
 
 ## 4. Rules
 
+The exact text of N5, N6 and N8 is in `314c1-registry.md` (changed on 2026-12-20 after the test step). Where the two files differ, that file holds.
+
 | Id | Rule |
 | --- | --- |
-| N1 | **Derived prefix.** `shown(<repo>-)` in ASCII lower case, and `-`. `shown` is `Ident.shown`: it cuts trailing characters that are not alphanumeric, then drops `roc-`. `joy` gives `joy-`, `roc-x` gives `x-`, `My.App` gives `my.app-`. A repository name with no letter and no digit has no derived label: 422 |
+| N1 | **Derived prefix.** First the repository name in ASCII lower case, then `shown(<name>-)`, then `-` (correction of 2026-12-20: the text had `shown` first, so `Roc-X` gave `roc-x-` and `roc-x` gave `x-`). `shown` is `Ident.shown`: it cuts trailing characters that are not alphanumeric, then drops `roc-`. `joy` gives `joy-`, `roc-x` and `Roc-X` give `x-`, `My.App` gives `my.app-`. A repository name with no letter and no digit has no derived label: 422 |
 | N2 | **When.** The kind from the archive header is `app` and the file has no prefix. Then `form` is the plain form and the derived prefix. The kind never comes from the request. A package or a platform never gets a derived label |
 | N3 | **Pair.** One bare app and one bare package or platform: both are candidates. The package keeps the plain label |
 | N4 | **Still refused**, as in slice 313: 2 bare apps, 2 bare packages or platforms, 3 or more bare bundles, a pair with one bundle that cannot be read. A pair with a real prefix (`engine-` two times) stays as in 313: only the package |
@@ -49,7 +51,7 @@ Cost: an app that is alone is shown as `o/r/r`. The user can still type `o/r` (3
 | N7 | **Recorded file.** The file of a row is the last segment of `releases.url`, not form + hash. Without this, each derived row is set to `asset-replaced` at the next event |
 | N8 | **Skip key of the reconcile.** For a bare file: version and (bare, app or not app). A row with a derived label is found by N10. So a repository rename does not index an old app again |
 | N9 | **Answers.** R-AP1, R-AP2, R-AP13 and R-AP14 get a list member `apps` with the record of `releases`. A derived row is only in `apps`. The status is 200 when only `apps` has rows. R-AP17 gets `apps` only for asked hashes (for `tln audit`), and its `releases` leaves derived rows out |
-| N10 | **How a row is known as derived.** `url` is not `https://` + form with the version + hash + `.tar.zst`. No new column |
+| N10 | **How a row is known as derived.** The group ends with a file prefix, and the file in `url` has none (its name is `<hash>.tar.zst`). No new column. (Correction of 2026-12-20. The text was: `url` is not `https://` + form with the version + hash + `.tar.zst`. That is also true for a package with the tag `01.0.0`, because its version is 1.0.0.) |
 | N11 | **Page.** R-AP14 pages by `log_index` over both lists together |
 | N12 | **Name in `tln`.** The name of an `apps` row comes from `group`, not from `url` |
 | N13 | **Log check.** For a tool from `apps`, `tln` accepts the URL with no prefix, only when the group is the derived group of the repository of the URL (N1). `add` and `lock` stay strict |

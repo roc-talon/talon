@@ -1,0 +1,1 @@
+Slice 314c1 N9: a pair is indexed. Request 3: the closure of the two hashes: releases has the platform, apps has the app (for tln audit). Request 4: the plain group and the hash of the app: releases has the platform, apps has the app. Request 5: the plain group only: the app is in no list.

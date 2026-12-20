@@ -234,7 +234,7 @@ expect {
 
 # ---- Reconcile.list_work (R-PU23, R-PU6, R-PU17, R-PU19, R-DI4): candidates, and the clear of a row ----
 
-row = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form: form_base, withdrawn }
+row = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form: form_base, url: "${base}${hash}.tar.zst", withdrawn }
 
 final = |id, tag, assets| { id, tag, release: { draft: Bool.False, prerelease: Bool.False, published_at: Ok(1792497600000), assets } }
 
@@ -382,8 +382,8 @@ expect {
 # (1) R-PU20, R-PU17, R-AP15, Q668 (1): an indexed row carries its group form (`log.grp`, with the prefix), so the recorded asset is `<prefix><hash>.tar.zst`. A prefixed row whose asset is there is NOT `asset-replaced`;
 # a row whose recorded asset is gone is; a row with a value is cleared only when its recorded asset is there and the release is a candidate. Red now: the recorded asset is `<hash>.tar.zst`.
 expect {
-	eng = |withdrawn| { log_index: 1, hash: h_engine, form: "${form_base}engine-", withdrawn }
-	bare = |withdrawn| { log_index: 2, hash: h_bare, form: form_base, withdrawn }
+	eng = |withdrawn| { log_index: 1, hash: h_engine, form: "${form_base}engine-", url: "${base}${engine_file}", withdrawn }
+	bare = |withdrawn| { log_index: 2, hash: h_bare, form: form_base, url: "${base}${bare_file}", withdrawn }
 	fin = |assets| Final({ assets, candidate: Bool.True })
 	all = [engine_file, bare_file, sig_file]
 	(Webhook.row_changes({ state: fin(all), rows: [eng(Err(None)), bare(Err(None))] }) == [])
@@ -395,7 +395,7 @@ expect {
 # (1) R-PU20, R-PU23, Q668 (1): the same in `list_work`, and a row is a candidate of its own prefix: an `engine-` row with a value in a release that has 2 `engine-` assets and a bare one is not cleared;
 # with one `engine-` asset it is. Red now: the recorded asset is `<hash>.tar.zst`.
 expect {
-	eng = |withdrawn| { log_index: 1, tag: "0.8.0", hash: h_engine, form: "${form_base}engine-", withdrawn }
+	eng = |withdrawn| { log_index: 1, tag: "0.8.0", hash: h_engine, form: "${form_base}engine-", url: "${base}${engine_file}", withdrawn }
 	work = |withdrawn, assets| Reconcile.list_work({ full_name: "lukewilliamboswell/roc-signals", rows: [eng(withdrawn)], list: [final(5, "0.8.0", assets)] }).changes
 	two = [engine_file, file_of("engine-", h_sig), bare_file]
 	(work(Err(None), [engine_file, bare_file]) == [])
@@ -407,16 +407,16 @@ expect {
 # (1) R-PU23, Q668 (1): the claim reads the group form of each row (`log.grp`, in the member `form` of the JSON), and `indexed_of` keeps it. Red now: no `grp` in the statement, `form` is "".
 expect {
 	c = Reconcile.claim_sql()
-	json = "[{\"log_index\":1,\"tag\":\"0.8.0\",\"version_text\":\"\",\"hash\":\"${h_engine}\",\"form\":\"${form_base}engine-\",\"withdrawn\":\"\"}]"
-	(c.contains("l.grp") and c.contains("'form', x.form"))
-		and (Reconcile.indexed_of(json) == Ok([{ log_index: 1, tag: "0.8.0", hash: h_engine, form: "${form_base}engine-", withdrawn: Err(None) }]))
+	json = "[{\"log_index\":1,\"tag\":\"0.8.0\",\"version_text\":\"\",\"hash\":\"${h_engine}\",\"form\":\"${form_base}engine-\",\"url\":\"${base}${engine_file}\",\"withdrawn\":\"\"}]"
+	(c.contains("l.grp") and c.contains("'form', x.form") and c.contains("'url', x.url"))
+		and (Reconcile.indexed_of(json) == Ok([{ log_index: 1, tag: "0.8.0", hash: h_engine, form: "${form_base}engine-", url: "${base}${engine_file}", withdrawn: Err(None) }]))
 }
 
 # (2) R-PU14, R-PU19, R-PU23, Q668 (2): the reconcile skips a release PER LABEL (form and tag), not per tag. A tag with the bare row only still gives a candidate for its `engine-` asset; with both rows, or
 # a row of the same label with another hash (R-PU19), it gives none. Red now: a tag that has a row gives no candidate.
 expect {
-	bare_row = { log_index: 1, tag: "0.8.0", hash: h_bare, form: form_base, withdrawn: Err(None) }
-	eng_row = { log_index: 2, tag: "0.8.0", hash: h_engine, form: "${form_base}engine-", withdrawn: Err(None) }
+	bare_row = { log_index: 1, tag: "0.8.0", hash: h_bare, form: form_base, url: "${base}${bare_file}", withdrawn: Err(None) }
+	eng_row = { log_index: 2, tag: "0.8.0", hash: h_engine, form: "${form_base}engine-", url: "${base}${engine_file}", withdrawn: Err(None) }
 	list = [final(5, "0.8.0", [bare_file, engine_file])]
 	cands = |rows| Reconcile.list_work({ full_name: "lukewilliamboswell/roc-signals", rows, list }).candidates
 	moved = [final(5, "0.8.0", [bare_file, file_of("engine-", h_sig)])]

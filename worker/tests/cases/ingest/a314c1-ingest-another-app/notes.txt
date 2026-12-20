@@ -1,0 +1,1 @@
+Slice 314c1 N6: another app with no prefix is indexed, then the file is deleted and an app with no prefix and another hash is uploaded. Its label is joy- too: 409 label-conflict. The kind is known only after the read of the bundle, so the repository, the release and the bundle are read first (design section 5), but no .roc-version, and there is no write. One leaf.

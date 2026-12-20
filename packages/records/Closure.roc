@@ -73,9 +73,11 @@ Closure :: [].{
 	}
 
 	## The answer of `POST /v1/closure` (R-AP17), with `repos` of R-AP32.
+	## Slice 314c1 (N9, Design Q724): `apps` has the rows with a derived label (a bare app) of the hashes that the request names in `hashes`. `releases` has none of them. The member is left out when the list is empty (P1), and a missing member is the empty list.
 	Answer : {
 		artifacts : List(Artifact.Row),
 		releases : List(Release.Row),
+		apps : List(Release.Row),
 		epochs : List(Closure.Epoch),
 		runs : List(Closure.Run),
 		nearest : List(Closure.Nearest),
@@ -100,6 +102,7 @@ Closure :: [].{
 	AnswerWire : {
 		artifacts : List(Artifact.Wire),
 		releases : List(Release.Wire),
+		apps : Try(List(Release.Wire), [Missing]),
 		epochs : List(Closure.Epoch),
 		runs : List(Closure.RunWire),
 		nearest : List(Closure.NearestWire),
@@ -288,6 +291,8 @@ Closure :: [].{
 				Ok({
 					artifacts,
 					releases: w.releases.map(Release.from_wire),
+					# Slice 314c1: a stub of the test agent.
+					apps: [],
 					epochs: w.epochs,
 					runs,
 					nearest,
@@ -302,41 +307,47 @@ Closure :: [].{
 	}
 
 	encode_answer : Closure.Answer -> Str
-	encode_answer = |ans| Json.to_str({
-		artifacts: ans.artifacts.map(Artifact.to_wire),
-		releases: ans.releases.map(Release.to_wire),
-		epochs: ans.epochs,
-		runs: ans.runs.map(|r| { hash: r.hash, target: r.target, source: source_text(r.source), result: Code.result_to_str(r.result), error_digest: Nullable.write(r.error_digest), from: r.from, to: r.to }),
-		nearest: ans.nearest.map(
-			|n| {
-				hash: n.hash,
-				target: n.target,
-				source: source_text(n.source),
-				result: Code.result_to_str(n.result),
-				error_digest: Nullable.write(n.error_digest),
-				nightly: n.nightly,
-				side: match n.side {
-					Before => "before"
-					After => "after"
+	encode_answer = |ans| {
+		wire : Closure.AnswerWire
+		wire = {
+			artifacts: ans.artifacts.map(Artifact.to_wire),
+			releases: ans.releases.map(Release.to_wire),
+			# Slice 314c1: a stub of the test agent.
+			apps: Err(Missing),
+			epochs: ans.epochs,
+			runs: ans.runs.map(|r| { hash: r.hash, target: r.target, source: source_text(r.source), result: Code.result_to_str(r.result), error_digest: Nullable.write(r.error_digest), from: r.from, to: r.to }),
+			nearest: ans.nearest.map(
+				|n| {
+					hash: n.hash,
+					target: n.target,
+					source: source_text(n.source),
+					result: Code.result_to_str(n.result),
+					error_digest: Nullable.write(n.error_digest),
+					nightly: n.nightly,
+					side: match n.side {
+						Before => "before"
+						After => "after"
+					},
 				},
-			},
-		),
-		hints: ans.hints,
-		log_size: ans.log_size,
-		unknown: ans.unknown,
-		checked: ans.checked.map(|c| { name: c.name, checked_at: Nullable.write(c.checked_at), stale: c.stale }),
-		repos: ans.repos.map(
-			|r| {
-				name: r.name,
-				state: match r.state {
-					Active => "active"
-					Missing => "missing"
-					Moved => "moved"
+			),
+			hints: ans.hints,
+			log_size: ans.log_size,
+			unknown: ans.unknown,
+			checked: ans.checked.map(|c| { name: c.name, checked_at: Nullable.write(c.checked_at), stale: c.stale }),
+			repos: ans.repos.map(
+				|r| {
+					name: r.name,
+					state: match r.state {
+						Active => "active"
+						Missing => "missing"
+						Moved => "moved"
+					},
+					successor: Nullable.write(r.successor),
+					state_at: r.state_at,
+					owner_changed: owner_to_wire(r.owner_changed),
 				},
-				successor: Nullable.write(r.successor),
-				state_at: r.state_at,
-				owner_changed: owner_to_wire(r.owner_changed),
-			},
-		),
-	})
+			),
+		}
+		Json.to_str(wire)
+	}
 }

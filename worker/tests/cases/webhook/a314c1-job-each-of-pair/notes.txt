@@ -1,0 +1,1 @@
+Slice 314c1 N2, N3: the two jobs that the job of a pair sends (a313-job-platform-beside-app). Each reads the kinds of the pair, then its own file in full. The platform gets the plain label, the app gets joy-. Both have the provenance 1.

@@ -1,0 +1,4 @@
+{"method":"PUT","path":"/v1/packages/old/one/successor","json":{"name":"new/one"},"token":"t-one","now":1767225630000}
+{"method":"PUT","path":"/v1/packages/old/two/successor","json":{"name":"new/two"},"token":"t-two","now":1767225630000}
+{"method":"PUT","path":"/v1/packages/old/three/successor","json":{"name":"new/three"},"token":"t-three","now":1767225630000}
+{"method":"PUT","path":"/v1/packages/old/four/successor","json":{"name":"new/four"},"token":"t-four","now":1767225630000}

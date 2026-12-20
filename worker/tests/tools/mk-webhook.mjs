@@ -560,15 +560,18 @@ function releaseLabels() {
   c.bound(FULL, { id: 500, owner: 10 });
   const h1 = c.indexed(FULL, '1.0.0', 1, 1, { via: 3 });
   c.indexed(FULL, '2.0.0', 2, 2, { via: 3 });
-  const other = b58encode(Buffer.alloc(32, 9));
+  const asset = pkg('slice 314c1 another hash');
+  const other = rocHash(asset);
+  c.file(tagUrl(FULL, '2.0.0'), releaseJson(9102, '2.0.0', { assets: [`${other}.tar.zst`] }));
+  c.file(assetUrl(FULL, '2.0.0', other), asset);
   gh(c, { id: 500, full: FULL, owner: 10 });
   ghRelease(c, { full: FULL, id: 9101, tag: '1.0.0', assets: [h1] });
   ghRelease(c, { full: FULL, id: 9102, tag: '2.0.0', assets: [other] });
   const T2 = NOW + 1000;
   c.queue('published 1.0.0 with the hash that the index has (indexed by an ingest, via 3): no artifact, release or log row; the job adds its provenance row (via 1). No read of the tag, the asset or .roc-version. Acked', 'talon-index', [rjob('m1', 'published', 500, 9101)], ackAll(['m1']));
   c.queue('the same event again (GitHub sends it again): the webhook row is there, nothing is written. Acked', 'talon-index', [rjob('m2', 'published', 500, 9101)], ackAll(['m2']), T2);
-  c.queue('published 2.0.0 now shows another hash: 409 label-conflict in the other paths. The webhook path writes no index row and logs the conflict (Design Q333). R-PU20: the recorded asset of 2.0.0 is gone: withdrawn = asset-replaced with the clock. Acked, not retried', 'talon-index', [rjob('m3', 'published', 500, 9102)], ackAll(['m3']), T2);
-  c.log.push(`GET ${repoUrl(500)}`, `GET ${relUrl(FULL, 9101)}`, `GET ${repoUrl(500)}`, `GET ${relUrl(FULL, 9101)}`, `GET ${repoUrl(500)}`, `GET ${relUrl(FULL, 9102)}`);
+  c.queue('published 2.0.0 now shows another hash: 409 label-conflict in the other paths. The webhook path writes no index row and logs the conflict (Design Q333). R-PU20: the recorded asset of 2.0.0 is gone: withdrawn = asset-replaced with the clock. Slice 314c1 (N6): the kind is read before the 409 (the release by tag, the bundle; no .roc-version). Acked, not retried', 'talon-index', [rjob('m3', 'published', 500, 9102)], ackAll(['m3']), T2);
+  c.log.push(`GET ${repoUrl(500)}`, `GET ${relUrl(FULL, 9101)}`, `GET ${repoUrl(500)}`, `GET ${relUrl(FULL, 9101)}`, `GET ${repoUrl(500)}`, `GET ${relUrl(FULL, 9102)}`, `GET ${tagUrl(FULL, '2.0.0')}`, `GET ${assetUrl(FULL, '2.0.0', other)}`);
   c.logs.push({ level: 'warn', msg: 'index label conflict', repository_id: 500, release_id: 9102, group: formOf(FULL), version: '2.0.0' });
   c.db = dbOf([
     block(Q.releases, [[1, FULL, '1.0.0', null, null], [2, FULL, '2.0.0', 'asset-replaced', T2]]),

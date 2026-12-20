@@ -1,0 +1,1 @@
+Slice 314c1 N11: 1002 rows. Row 1000 (the last of the first page) and row 1001 are bare apps, the others are packages. The page after 0 has 999 rows in releases and row 1000 in apps: a reader must take the largest log_index of both lists for the next page. The page after 1000 has both lists, the page after 1001 has only row 1002, the page after 1002 is empty.

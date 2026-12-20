@@ -1,2 +1,2 @@
 {"status":201,"headers":{"content-type":"application/json","cache-control":"no-store","location":"/v1/artifacts/F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA"},"d1_session":"first-primary","headers_set":["talon-bookmark"],"json":{"release":{"log_index":1,"hash":"F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA","group":"github.com/acme/joy/releases/download/{v}/","version":"1.0.0","tag":"1.0.0","url":"https://github.com/acme/joy/releases/download/1.0.0/F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA.tar.zst","repo":"acme/joy"}}}
-{"status":200,"json":{"outcome":"ok"},"queue_sent":[]}
+{"status":200,"json":{"outcome":"ok"},"queue_sent":[{"body":{"event":"poll","action":"published","installation_id":0,"repository_id":500,"release_id":9001,"repository_ids":[]},"delay_s":0}]}

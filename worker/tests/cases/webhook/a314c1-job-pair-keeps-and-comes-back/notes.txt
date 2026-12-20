@@ -1,0 +1,1 @@
+Slice 314c1 N7: both files of a pair are indexed. Request 3, the job of an edited release: no row changes (without N7 the app row gets asset-replaced, because no file is named joy-<hash>). Then both rows are withdrawn ('edited'). Request 4, the job again: both rows are cleared (R-PU17).

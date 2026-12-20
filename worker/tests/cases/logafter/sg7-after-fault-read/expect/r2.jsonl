@@ -1,5 +1,5 @@
 {"key":"tile/entries/000.p/2","sha256":"4e76544cd1406af8823f2813187b20cde591d4a65b7aa453dc25887ce67d9246","size":227,"content_type":"application/octet-stream"}
 {"key":"tile/0/000.p/2","sha256":"af77693596205a19986978bdb2747155a9a24634dacc60cc417537346057f63b","size":64,"content_type":"application/octet-stream"}
-{"key":"checkpoint","sha256":"d3353c67b0f0f541b93a640d9286fa642ee782b40fc623c457cfbe1fcebbde79","size":199,"content_type":"text/plain; charset=utf-8","text":"registry.roc-talon.org/log\n3\nCNfFt3ERUw04Ly7fzCEx+lFEvUWtjYXlsjBkeHeNUws=\n\n— registry.roc-talon.org/log 74VGPxjBZo9c0uDDmxp6rO0lqsf7qX+L8RK55V/n495Ym3jhdM5etE9Y9q+/nHyRJegE6fxHLWy2v+VMYe5l/x5e6wY=\n"}
-{"key":"tile/entries/000.p/3","sha256":"b952bc4185b83eea17091ae77b9b93e094d191586ef2c85bf4a180ac67ea1ace","size":337,"content_type":"application/octet-stream"}
-{"key":"tile/0/000.p/3","sha256":"61b083913cd06d774b8cd8422ce6cec86f25ffaaee0e98d862b23dc83f498782","size":96,"content_type":"application/octet-stream"}
+{"key":"checkpoint","sha256":"2bf4debc175bf7cc4d24f6ef0d9060e7297a6843fcd13cca1bcc539957ce2622","size":199,"content_type":"text/plain; charset=utf-8","text":"registry.roc-talon.org/log\n3\nmFxypcCurs0lj6GlbMTw0ubuJ3VZK3rBgDlQvyUh/OU=\n\n— registry.roc-talon.org/log 74VGP47mysWeuD0cqNApXpYSPRspcxtTeIl0hFPrwTjN9AxHPxn9tMpWuPoDdkpiYZcgEU98itnicZ2grvb/DBFmMg8=\n"}
+{"key":"tile/entries/000.p/3","sha256":"3d66b2aa1cba15e8156a3a5e9982e35d7bbcac0b6a1023852087fc825c1d0b0e","size":341,"content_type":"application/octet-stream"}
+{"key":"tile/0/000.p/3","sha256":"cf362ce87aa716d60da4aaf627c69b7dcf881612efcb2a417a1532a80fd8194f","size":96,"content_type":"application/octet-stream"}

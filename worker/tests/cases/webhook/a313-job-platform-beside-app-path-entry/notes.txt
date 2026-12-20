@@ -1,1 +1,1 @@
-Slice 313 Q313-5: the job of a release with a platform and an app that has a path entry in its header (joy 0.35.0). The kind read of the app does not check the path entry: the platform is the candidate and is indexed.
+Slice 313 Q313-5: the job of a release with a platform and an app that has a path entry in its header (joy 0.35.0). The kind read of the app does not check the path entry: both are candidates (slice 314c1 N3), one message for each. Nothing is written by this job.

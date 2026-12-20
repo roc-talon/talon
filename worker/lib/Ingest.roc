@@ -201,7 +201,8 @@ Ingest :: [].{
 	# ---- the pre-read (D1 call 1, R-AP41 "an optional read batch") ----
 
 	## The release row of the label (form, version, version_text) of the target, if it has one, and if it has a `provenance` row with `via` = `ingest` (code 3, R-RE9).
-	LabelRow : { release : Reads.ReleaseRow, has_ingest : Bool }
+	## Slice 314c1 (Q-C3): `is_app`: the artifact of the row is an app (`artifacts.kind` 0). It is not in `release`, so the answers of the ingest do not change.
+	LabelRow : { release : Reads.ReleaseRow, has_ingest : Bool, is_app : Bool }
 
 	## What to do after the pre-read (R-AP68 rows 4 and 7; Design Q156, Q157):
 	## - `Conflict(problem)`: the label has another hash (R-PU19): 409 `label_conflict(target, Ok(<the other hash>))`. No GitHub read, no write.
@@ -209,6 +210,9 @@ Ingest :: [].{
 	## - `AddProvenance(log_index)`: the label has this hash, and no `ingest` row: the visibility read (R-PU31), then a batch with the provenance row only (R-PU15), 200.
 	## - `Index`: no row for the label: the whole flow.
 	## A row that `Reads.release_of_row` refuses, or a hash that is not 32 bytes, is `Err(BadRow)` (500).
+	## Slice 314c1 (N6, Design Q724): `rows` are the rows of `label_forms(target)`. A row of either label with the hash of the URL decides first (`Answer` or `AddProvenance`), with one exception (Q-C3):
+	## for a URL with no file prefix, a row of the derived form counts only when `is_app`. The same package under `joy-<hash>` is not the plain label of the package. For a URL with no file prefix, rows where none decides
+	## give `Index`, not `Conflict`: the label is known only after the kind (`after_kind`). For a URL with a prefix nothing changes.
 	after_read : Ingest.Target, List(Ingest.LabelRow) -> Try([Conflict(Problem), Answer(Release.Row), AddProvenance(U64), Index], [BadRow(Str)])
 	after_read = |target, rows| match rows {
 		[] => Ok(Index)
@@ -223,6 +227,34 @@ Ingest :: [].{
 			}
 		}
 	}
+
+	# ---- Slice 314c1 (docs/slices/314c1-registry.md, Design Q724): the label of a file with no prefix. Stubs: the code agent writes the bodies (TW18). ----
+
+	## N2, N6: the group forms whose label rows the pre-read must read, in this order: the plain form (`target.form`), then, for a URL with no file prefix, the derived form (the plain form and `DerivedName.prefix(target.repo)`).
+	## A URL with a prefix, or a repository with no derived name: only `target.form`.
+	label_forms : Ingest.Target -> List(Str)
+	label_forms = |_target| crash "todo"
+
+	## N1, N2, N5: the final target, after the kind of the URL asset is known (from the archive, never from the request). `assets` are the names of all the assets of the release. The first rule that fits:
+	## 1. The kind is not `App`, or the file has a prefix: `Ok(target)`, not changed.
+	## 2. The repository has no derived name (N1): 422 `no_app_name(target.repo)`.
+	## 3. N5: a package asset of the release has a prefix whose `DerivedName.shown` in lower case is that of the derived prefix: 422 `name_occupied(tag, <the file of the URL>, <the first such asset>)`.
+	## 4. Else `Ok` of the target with `form` the derived form. Nothing else changes: `url` is the real URL. The caller uses this `form` for the write, the label read after it, the facts, the provenance and the cache keys.
+	settle : { target : Ingest.Target, kind : Code.Kind, assets : List(Str) } -> Try(Ingest.Target, Problem)
+	settle = |_input| crash "todo"
+
+	## N6: the label check after `settle`, before `.roc-version` and before any write. `rows` are the rows of the pre-read (all of `label_forms`). The row whose form is `settled.form`: another hash is
+	## `Conflict(label_conflict(settled, Ok(<the hash of the row>)))` (409), also when the other file came first. No row of that form: `Go`. A row that `Reads.release_of_row` refuses is `Err(BadRow)`.
+	after_kind : Ingest.Target, List(Ingest.LabelRow) -> Try([Conflict(Problem), Go], [BadRow(Str)])
+	after_kind = |_settled, _rows| crash "todo"
+
+	## N1: 422 `not-a-candidate`. The text is a proposal (slice file section 6).
+	no_app_name : Str -> Problem
+	no_app_name = |_repo| crash "todo"
+
+	## N5: 422 `not-a-candidate`, with the name of the file that has the app name. `tag`, the bare file, the other file. The text is a proposal (slice file section 6).
+	name_occupied : Str, Str, Str -> Problem
+	name_occupied = |_tag, _mine_name, _other_name| crash "todo"
 
 	# ---- the GitHub answers ----
 
@@ -405,7 +437,11 @@ Ingest :: [].{
 
 	## J4: `chosen` has the alone assets and each `Pick` of a pair, in asset order. `many` has the prefixes of 3 or more and the pairs with `Neither`, in order of first sight.
 	## A pair with no entry in `kinds` is `many` (the view of `package_assets`). A `Retry` of any pair gives `Err(Retry(why))`.
-	resolve_assets : { names : List(Str), kinds : List(Ingest.KindEntry) } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
+	## Slice 314c1 (N3, N4, N5): `repo` is the repository name (the part after `/` of `full_name`). A bare pair of an app and a package or platform gives BOTH names in `chosen`. A pair with a real prefix gives only the package, as before.
+	## A bare app of a pair is not in `chosen` when a package asset of the release has the same shown name (the rule of `settle` 3), or when `repo` has no derived name. `many` does not name the prefix in these cases.
+	## A bare app that is alone in its prefix has no read here, so it stays in `chosen`: `settle` refuses it after the read.
+	## N5 and N1 are for new rows only (Q-C5). The row of an indexed bare app is judged by its own file, with N3 and N4 only. So `Reconcile.list_work_kinds` and `IndexQueue.write_changes!` must not use this `chosen` as it is for such a row.
+	resolve_assets : { repo : Str, names : List(Str), kinds : List(Ingest.KindEntry) } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
 	resolve_assets = |input| {
 		split = asset_plan(input.names)
 		found = input.names.keep_if(is_package_asset)
@@ -475,6 +511,7 @@ Ingest :: [].{
 		}
 	}
 
+	## Slice 314c1 (N3): with `prefix` "" an app beside a package or a platform is `Ok({})` too, in both directions. With a real prefix the app is still `app_beside_package`.
 	## J6: the verdict for a pair. `mine` is the kind of the URL asset, `other` the read of the other asset.
 	pair_verdict : { tag : Str, prefix : Str, mine_name : Str, other_name : Str, mine : Code.Kind, other : Ingest.KindRead } -> Try({}, Problem)
 	pair_verdict = |input| match input.other {

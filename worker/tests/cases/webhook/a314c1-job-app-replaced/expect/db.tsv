@@ -1,0 +1,4 @@
+@ SELECT idx, grp, version, hash FROM log ORDER BY idx
+1	github.com/acme/joy/releases/download/{v}/joy-	1.0.0	EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq
+@ SELECT log_index, tag, withdrawn FROM releases ORDER BY log_index
+1	1.0.0	asset-replaced

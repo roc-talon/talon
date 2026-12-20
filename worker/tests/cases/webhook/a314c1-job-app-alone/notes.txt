@@ -1,0 +1,1 @@
+Slice 314c1 N2: the job of a release that has only an app with no prefix: one bundle, so no read of kinds. The row has the label joy- and the real URL.

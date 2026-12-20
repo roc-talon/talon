@@ -40,6 +40,7 @@ art = |hash| { hash, kind: Package, exposed: [], platform_hash: Err(None), roc_p
 
 answer = {
 	artifacts: [art(h1), art(h2), art(h3), art(h4)],
+	apps: [],
 	releases: [rel(10, "1.0.0", h1), rel(30, "1.1.0", h2), rel(31, "1.2.0", h3), rel(50, "1.3.0", h4)],
 	epochs: [{ target: "linux_x86_64", from: "nightly-2026-10-01-aaaaaaa", to: "nightly-2026-10-09-bbbbbbb" }],
 	runs: [],

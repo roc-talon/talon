@@ -7,7 +7,7 @@
 1959415667704248090	1	AEFCBCBEECF759B17C6CD74E127D728727227ACB427E8A9A586E7218D1644BDC
 2875351502665305330	2	github.com/Karakatiza666/roc-cbor/releases/download/{v}/
 -7163292474072844271	2	github.com/Karakatiza666/roc-semver/releases/download/{v}/
-8403020328855985657	2	github.com/acme/app/releases/download/{v}/
+7115305558586247009	2	github.com/acme/app/releases/download/{v}/app-
 3760840769798076254	2	github.com/acme/plat/releases/download/v{v}/
 -3648328433645902207	2	github.com/acme/roc-thing/releases/download/{v}/
 8104212146272099543	3	acme/app
@@ -29,11 +29,11 @@
 @ SELECT log_index, CAST(form AS TEXT), CAST(version AS TEXT), version_text, CAST(artifact AS TEXT), CAST(repo AS TEXT), url, tag, roc_version, published_at, yanked, withdrawn, withdrawn_at FROM releases ORDER BY log_index
 1	-3648328433645902207	-9223090553288065025		4902443319752811639	-5098407274140512775	https://github.com/acme/roc-thing/releases/download/1.2.0/7XLjywmoYDZJNNrjftyqesb2Vy3sAmsUCi2K4fYH7C2J.tar.zst	1.2.0	nightly-2026-10-31-f7bef6b	1792497600000	0	\N	\N
 2	3760840769798076254	-9223372023969808385		-2520680117492241062	6409962513437831361	https://github.com/acme/plat/releases/download/v0.3.0/LGNEVuRQZ539pc52dydViRcsnjP2rUxEFyXNfRRESHk.tar.zst	v0.3.0	\N	1792497600000	0	\N	\N
-3	8403020328855985657	-9222809086901288961		-5005490903799381472	8104212146272099543	https://github.com/acme/app/releases/download/2.0.0/9D1XgRuKsxZJn4Meja8MNDGQ9NxT9HhF2aS54an8Vhb6.tar.zst	2.0.0	nightly-2026-10-14-38a3029	1792497600000	0	\N	\N
+3	7115305558586247009	-9222809086901288961		-5005490903799381472	8104212146272099543	https://github.com/acme/app/releases/download/2.0.0/9D1XgRuKsxZJn4Meja8MNDGQ9NxT9HhF2aS54an8Vhb6.tar.zst	2.0.0	nightly-2026-10-14-38a3029	1792497600000	0	\N	\N
 @ SELECT idx, grp, version, hash, time FROM log ORDER BY idx
 1	github.com/acme/roc-thing/releases/download/{v}/	1.2.0	7XLjywmoYDZJNNrjftyqesb2Vy3sAmsUCi2K4fYH7C2J	1767225630000
 2	github.com/acme/plat/releases/download/v{v}/	0.3.0	LGNEVuRQZ539pc52dydViRcsnjP2rUxEFyXNfRRESHk	1767225630000
-3	github.com/acme/app/releases/download/{v}/	2.0.0	9D1XgRuKsxZJn4Meja8MNDGQ9NxT9HhF2aS54an8Vhb6	1767225630000
+3	github.com/acme/app/releases/download/{v}/app-	2.0.0	9D1XgRuKsxZJn4Meja8MNDGQ9NxT9HhF2aS54an8Vhb6	1767225630000
 @ SELECT release, via, claims, time FROM provenance ORDER BY release, via
 1	3	\N	1767225630000
 2	3	\N	1767225630000

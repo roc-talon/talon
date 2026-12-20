@@ -166,6 +166,7 @@ ClosureQuery :: [].{
 	## The body of the 200 answer (R-AP17, R-AP32): `Closure.encode_answer` of the answer that the rows give.
 	## `artifacts`: `Reads.artifact_of_rows` of each artifact row with its deps and targets (the rows whose `owner` is its hash), in the order of the rows.
 	## `releases`: `Reads.release_of_row` of each row, then `keep_release(query, release)` (R-AP63). `epochs`: as read.
+	## Slice 314c1 (N9, Design Q724): a derived row (`Reads.is_derived`) is never in `releases`. It is in `apps` when its hash is one of `query.hashes` (the hashes that the request names), and left out else.
 	## `runs`, `nearest`: the hash in base58, the codes as `Code.Source` and `Code.Result`, `error_digest` `null` for NULL (R-AP58), `side` `Before` or `After`.
 	## `hints`: the hash in base58. `unknown`: `unknown_of`. `checked`: `Reads.checked_of_row(row, now_ms)`. `repos`: `Reads.repo_item_of_row`.
 	## A row that does not convert (a hash of other than 32 bytes, an unknown code, an `exposes` that is not a JSON array) is `Err(BadRow(text))`: 500 `internal`.
@@ -189,6 +190,8 @@ ClosureQuery :: [].{
 			Closure.encode_answer({
 				artifacts,
 				releases: all.keep_if(|r| keep_release(query, r)),
+				# Slice 314c1: a stub of the test agent.
+				apps: [],
 				epochs: rows.epochs,
 				runs,
 				nearest,

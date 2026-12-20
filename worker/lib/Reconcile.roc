@@ -37,23 +37,24 @@ Reconcile :: [].{
 	claim_sql = || {
 		due = "SELECT repo FROM repo_checks WHERE next_check_at <= ?1 ORDER BY next_check_at, repo LIMIT ?2"
 		same_id = "SELECT repository_id FROM repos WHERE repos.repo = repo_checks.repo"
-		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, l.grp AS form, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
-		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'form', x.form, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
+		release = "SELECT r.log_index AS log_index, COALESCE(r.tag, '') AS tag, COALESCE(r.version_text, '') AS version_text, l.hash AS hash, l.grp AS form, r.url AS url, COALESCE(r.withdrawn, '') AS withdrawn FROM releases r JOIN log l ON l.idx = r.log_index WHERE r.repo IN (SELECT repo FROM repos WHERE repository_id = (${same_id})) ORDER BY r.log_index"
+		releases = "(SELECT json_group_array(json_object('log_index', x.log_index, 'tag', x.tag, 'version_text', x.version_text, 'hash', x.hash, 'form', x.form, 'url', x.url, 'withdrawn', x.withdrawn)) FROM (${release}) x) AS releases"
 		"UPDATE repo_checks SET next_check_at = ?1 + 900000 WHERE repo IN (${due}) RETURNING CAST(repo AS TEXT) AS repo, (SELECT CAST(repository_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_id, COALESCE(etag, '') AS etag, fail_count, app_installed, ${releases}, COALESCE(repo_etag, '') AS repo_etag, COALESCE((SELECT value FROM names WHERE names.id = repo_checks.repo AND names.kind = 3), '') AS name, (SELECT CAST(repository_owner_id AS TEXT) FROM repos WHERE repos.repo = repo_checks.repo) AS repository_owner_id, COALESCE((SELECT state FROM repos WHERE repos.repo = repo_checks.repo), 0) AS state"
 	}
 
 	## An indexed release of the repository of a claimed row (from the JSON of the claim): its `releases.log_index`, its `tag`, the hash of its artifact (base58) and its `withdrawn` value.
 	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`, with the file prefix). The claim JSON has the member `form`.
-	Indexed : { log_index : U64, tag : Str, hash : Str, form : Str, withdrawn : Try(Str, [None]) }
+	## Slice 314c1 (N7, N8, N10): `url` is `releases.url`. The claim JSON has the member `url` (`r.url`). A row is bare when `recorded_file(url)` has no prefix. A bare row is an app when its `form` has a file prefix, else a package or a platform.
+	Indexed : { log_index : U64, tag : Str, hash : Str, form : Str, url : Str, withdrawn : Try(Str, [None]) }
 
 	## The column `releases` of the claim: a JSON array of `{ log_index, tag, hash, withdrawn }`, with an empty `withdrawn` for NULL. Any other text is `Err(BadRows)`.
 	indexed_of : Str -> Try(List(Reconcile.Indexed), [BadRows])
 	indexed_of = |text| {
 		items = claim_rows(text)?
-		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, form: r.form, withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
+		Ok(items.map(|r| { log_index: r.log_index, tag: r.tag, hash: r.hash, form: r.form, url: r.url, withdrawn: if (r.withdrawn.is_empty()) Err(None) else Ok(r.withdrawn) }))
 	}
 
-	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, form : Str, withdrawn : Str }
+	ClaimRow : { log_index : U64, tag : Str, version_text : Str, hash : Str, form : Str, url : Str, withdrawn : Str }
 
 	claim_rows : Str -> Try(List(Reconcile.ClaimRow), [BadRows])
 	claim_rows = |text| {
@@ -165,7 +166,7 @@ Reconcile :: [].{
 				}
 				match (state, r.withdrawn) {
 					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains(recorded)) [{ log_index: r.log_index, to: Err(Clear) }] else []
-					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }] })
+					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, url: r.url, withdrawn: r.withdrawn }] })
 				}
 			},
 		)
@@ -187,6 +188,14 @@ Reconcile :: [].{
 
 	## Slice 313a, J11: `list_work_with` with the reads of the pairs. `kinds` are the reads of `reads_needed` (the other asset of a pair). A release with no row of its label and a pair is a candidate (the job reads it, J9).
 	## A release with 3 or more of a prefix is not. A row is a candidate when its recorded asset is in `Ingest.resolve_assets(...).chosen`; the recorded asset of a row has no entry in `kinds` and counts as a non-app; a pair whose other asset has no entry in `kinds` keeps the row as it is.
+	## Slice 314c1 (N3, N7, N8): the recorded asset is `Webhook.recorded_file(r.url)`. The kind of a recorded asset with no entry in `kinds` is `App` for a derived row and a non-app for another row; this holds for each row of the tag.
+	## New labels, for the files with no prefix of a final release with a version tag. The release is a candidate when all 3 are true (the job reads the kind, J9; Q-C4):
+	## 1. One such file, or a pair of them, and a file of them is the recorded file of no row of the tag.
+	## 2. The tag has no bare app row, or no bare row that is not an app (N8). With both rows no label is free.
+	## 3. A pair: not both files are known as no app (a row of the tag, or an entry in `kinds`). The job would refuse them (N4).
+	## A row of an old name of the repository counts (the `tag`, the file and the kind, not the form), so a rename gives no new candidate.
+	## N5 and N1 do not count for the change of an existing row (Q-C5): its own file decides (N7), with N3 and N4.
+	## For a file with a prefix the rule is as before.
 	list_work_kinds : { full_name : Str, rows : List(Reconcile.Indexed), old : List(U64), list : List(Reconcile.ListItem), kinds : List(Ingest.KindEntry) } -> Reconcile.Work
 	list_work_kinds = |input| {
 		changes = input.rows.join_map(
@@ -199,14 +208,14 @@ Reconcile :: [].{
 				kinds = if (input.kinds.any(|k| k.name == recorded)) input.kinds else input.kinds.append({ name: recorded, read: Read(Package) })
 				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
 					Final({ assets, candidate: _ }) => {
-						chosen = Ingest.resolve_assets({ names: assets, kinds }) ?? { chosen: [], many: [] }
+						chosen = Ingest.resolve_assets({ repo: input.full_name.split_on("/").last() ?? "", names: assets, kinds }) ?? { chosen: [], many: [] }
 						Final({ assets, candidate: chosen.chosen.contains(recorded) })
 					}
 					other => other
 				}
 				match (state, r.withdrawn) {
 					(Final({ assets, candidate }), Ok("repo-missing")) => if (candidate and assets.contains(recorded)) [{ log_index: r.log_index, to: Err(Clear) }] else []
-					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, withdrawn: r.withdrawn }] })
+					_ => Webhook.row_changes({ state, rows: [{ log_index: r.log_index, hash: r.hash, form: r.form, url: r.url, withdrawn: r.withdrawn }] })
 				}
 			},
 		)

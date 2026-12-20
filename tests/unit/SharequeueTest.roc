@@ -41,7 +41,7 @@ happ = { ..art("HA"), kind: App }
 
 release = |hash| { log_index: 1, hash, group: "github.com/x/y/releases/download/{v}/", series: "1", version: "1.0.0", url: "https://github.com/x/y/releases/download/1.0.0/${hash}.tar.zst", tag: Ok("1.0.0"), roc_version: Err(None), repo: Ok("x/y"), published_at: 1790848800000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["webhook"], kind: Err(None) }
 
-answer = |artifacts, runs, nearest, unknown| { artifacts, releases: [], epochs: [], runs, nearest, hints: [], log_size: 40, unknown, checked: [], repos: [] }
+answer = |artifacts, runs, nearest, unknown| { artifacts, releases: [], apps: [], epochs: [], runs, nearest, hints: [], log_size: 40, unknown, checked: [], repos: [] }
 
 plain = answer([art("H1"), art("H2")], [], [], [])
 

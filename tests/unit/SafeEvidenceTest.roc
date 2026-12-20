@@ -189,7 +189,7 @@ at = "2026-11-03T10:00:00Z"
 
 art = |hash| { hash, kind: Package, exposed: [], platform_hash: Err(None), roc_pin: Err(None), size: 10, deps: [], target_names: [] }
 
-answer = |runs| { artifacts: [art("H1")], releases: [], epochs: [], runs, nearest: [], hints: [], log_size: 40, unknown: [], checked: [], repos: [] }
+answer = |runs| { artifacts: [art("H1")], releases: [], apps: [], epochs: [], runs, nearest: [], hints: [], log_size: 40, unknown: [], checked: [], repos: [] }
 
 fact : Str, Str, Str, Db.Outcome, Str -> Db.Fact
 fact = |hash, nightly, target, outcome, closure| { hash, nightly, target, outcome, modules: [], closure }

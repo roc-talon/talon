@@ -1,4 +1,6 @@
 GET https://token.actions.githubusercontent.com/.well-known/jwks
+GET https://api.github.com/repos/acme/lib/releases/tags/1.0.0
+GET https://github.com/acme/lib/releases/download/1.0.0/FfhdJC6hjGYxLT2it8N1ipqaofCXs4K6AQLt9zzEKNLG.tar.zst
 GET https://api.github.com/repos/acme/lib/releases/tags/2.0.0
 GET https://api.github.com/repos/acme/lib/releases/tags/2.1.0
 GET https://api.github.com/repos/acme/lib/releases/tags/3.0.0

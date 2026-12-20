@@ -1,0 +1,2 @@
+@ SELECT r.log_index, n.value, r.url, r.withdrawn FROM releases r JOIN names n ON n.id = r.form ORDER BY r.log_index
+1	github.com/acme/joy/releases/download/{v}/joy-	https://github.com/acme/joy/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst	\N

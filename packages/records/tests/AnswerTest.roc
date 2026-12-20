@@ -97,12 +97,12 @@ expect {
 			Ok(a) => a.releases.len() == 4 and a.checked == Ok({ name: "roc-lang/unicode", checked_at: Ok(1767222000000), stale: Bool.False }) and a.repos.len() == 1
 			_ => Bool.False
 		}
-	) and empty == Ok({ releases: [], checked: Err(None), repos: [] }) and Index.encode_releases({ releases: [], checked: Err(None), repos: [] }) == js("{'releases':[],'checked':null,'repos':[]}")
+	) and empty == Ok({ releases: [], apps: [], checked: Err(None), repos: [] }) and Index.encode_releases({ releases: [], apps: [], checked: Err(None), repos: [] }) == js("{'releases':[],'checked':null,'repos':[]}")
 }
 
 # R-AP73, R-AP53, R-AP14, R-AP2: the page and the artifact answer: same bytes after a round trip, with the members in the order of the table.
 expect {
-	empty_page = Index.encode_page({ releases: [], repos: [] })
+	empty_page = Index.encode_page({ releases: [], apps: [], repos: [] })
 	page_bodies.all(|b| same(Index.decode_page, Index.encode_page, b)) and detail_bodies.all(|b| same(Index.decode_detail, Index.encode_detail, b)) and empty_page == js("{'releases':[],'repos':[]}") and detail_bodies.all(|b| b.starts_with(js("{'artifact':{"))) and (
 		match Index.decode_detail(detail_bodies.first() ?? "") {
 			Ok(a) => a.artifact.hash == "1thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE" and a.artifact.deps.len() == 2 and a.artifact.deps.map(|d| d.is_platform) == [Bool.False, Bool.True] and a.releases.len() == 1
@@ -123,7 +123,7 @@ expect {
 		"[]",
 	]
 	ok = Index.decode_releases(js("{'releases':[],'checked':null,'repos':[],'future':{'a':1}}"))
-	cases.all(|c| bad_with(Index.decode_releases, js(c))) and bad_with(Index.decode_page, js("{'releases':[]}")) and bad_with(Index.decode_detail, js("{'releases':[],'repos':[]}")) and bad_with(Index.decode_detail, js("{'artifact':null,'releases':[],'repos':[]}")) and ok == Ok({ releases: [], checked: Err(None), repos: [] })
+	cases.all(|c| bad_with(Index.decode_releases, js(c))) and bad_with(Index.decode_page, js("{'releases':[]}")) and bad_with(Index.decode_detail, js("{'releases':[],'repos':[]}")) and bad_with(Index.decode_detail, js("{'artifact':null,'releases':[],'repos':[]}")) and ok == Ok({ releases: [], apps: [], checked: Err(None), repos: [] })
 }
 
 # R-AP73, R-AP5, R-AP6, R-AP49 (row of R-RE4): the toolchain answers. The Worker bodies (page of 1000-row fixtures, a put, a row) round trip to the same bytes. A row has its members in the order tag, target, asset_name, sha256, size, published_at, log_index.
@@ -215,5 +215,5 @@ expect {
 			Ok(a) => provs(a.releases).all(|p| !p.is_empty())
 			_ => Bool.False
 		}
-	) and Index.encode_page({ releases: [], repos: [] }) == js("{'releases':[],'repos':[]}")
+	) and Index.encode_page({ releases: [], apps: [], repos: [] }) == js("{'releases':[],'repos':[]}")
 }

@@ -248,6 +248,7 @@ row = |bytes, has_ingest| {
 		kind: Err(Missing),
 	},
 	has_ingest,
+	is_app: Bool.False,
 }
 
 record7 : Release.Row
@@ -270,6 +271,7 @@ record7 = {
 }
 
 # R-PU14: the same hash with an ingest row is the answer; with no ingest row it adds the provenance (R-PU15); R-PU19: another hash is 409 with that hash; no row is Index.
+# Slice 314c1 (N6, Design Q724): the URL has no file prefix, so a row with another hash is `Index`: the label is known only after the kind, and `after_kind` gives the 409 (before: the 409 here). A URL with a prefix: AppNameTest.
 expect {
 	t = target(h1)
 	got = [
@@ -278,7 +280,7 @@ expect {
 		Ingest.after_read(t, [row(List.repeat(1, 32), Bool.False)]),
 		Ingest.after_read(t, [row(List.repeat(2, 32), Bool.True)]),
 	]
-	got == [Ok(Index), Ok(Answer(record7)), Ok(AddProvenance(7)), Ok(Conflict(Ingest.label_conflict(t, Ok(h2))))]
+	got == [Ok(Index), Ok(Answer(record7)), Ok(AddProvenance(7)), Ok(Index)]
 }
 
 # A hash in the row that is not 32 bytes is a fault (500), not an answer.

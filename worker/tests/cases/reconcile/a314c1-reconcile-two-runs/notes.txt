@@ -1,0 +1,1 @@
+Slice 314c1 N7, N8: both files of a pair are indexed. The first run of the reconcile reads the list (200): no row changes and nothing is sent. The second run, one interval later, reads a list with another etag (200, the same release): the same. No row gets asset-replaced, no bundle is read.

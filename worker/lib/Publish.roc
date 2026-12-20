@@ -173,6 +173,7 @@ Publish :: [].{
 	## 3. The row has this hash, an `oidc` row, no fact and no event: `Answer(release)` (200, no write, 1 D1 call).
 	## 4. The row has this hash and something to write: `Write(log_index)` (the batch with the identity statements, the `oidc` row, the facts, the label read; 200; no GitHub read).
 	## A row that `Reads.release_of_row` refuses is `Err(BadRow(text))`, as `Ingest.after_read`.
+	## Slice 314c1 (N6): as `Ingest.after_read`: `rows` are the rows of `Ingest.label_forms(target)`, the row with the hash of the URL decides first (a row of the derived form for a URL with no file prefix only when `is_app`, Q-C3), and a URL with no file prefix never gives `Conflict` here (it gives `Index`).
 	after_read : Ingest.Target, List(Ingest.LabelRow), { facts : Bool, events : Bool } -> Try([Conflict(Problem), Answer(Release.Row), Write(U64), Index], [BadRow(Str)])
 	after_read = |target, rows, have| match rows {
 		[] => Ok(Index)

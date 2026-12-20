@@ -1,0 +1,4 @@
+{"status":201,"json":{"name":"old/one","state":"moved","successor":"new/one","state_at":1767225630000}}
+{"status":201,"json":{"name":"old/two","state":"moved","successor":"new/two","state_at":1767225630000}}
+{"status":422,"problem":{"type":"/errors/successor-mismatch","detail":"the successor new/three fails the Kind check: the newest candidate of the successor is not the same kind as the newest release of the old name"}}
+{"status":422,"problem":{"type":"/errors/successor-mismatch","detail":"the successor new/four fails the Kind check: the newest candidate of the successor is not the same kind as the newest release of the old name"}}

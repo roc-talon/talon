@@ -258,6 +258,7 @@ row = |bytes, has_oidc| {
 		kind: Err(Missing),
 	},
 	has_ingest: has_oidc,
+	is_app: Bool.False,
 }
 
 record7 : Release.Row
@@ -283,6 +284,7 @@ nothing = { facts: Bool.False, events: Bool.False }
 
 # R-PU14, R-PU16, R-PU19, R-AP41: no row is the whole flow. Another hash is 409 with that hash, also with facts and events. The same hash with an oidc row and nothing to write is the answer (200, no
 # write). The same hash with no oidc row, or with a fact, or with an identity event, is a write with no release (R-PU16: the oidc row and the author facts of a label that an ingest or the webhook indexed).
+# Slice 314c1 (N6, Design Q724): the URL has no file prefix, so a row with another hash is `Index`: the 409 comes after the kind (before: the 409 here).
 expect {
 	t = target(h1)
 	got = [
@@ -299,8 +301,8 @@ expect {
 		== [
 			Ok(Index),
 			Ok(Index),
-			Ok(Conflict(Ingest.label_conflict(t, Ok(h2)))),
-			Ok(Conflict(Ingest.label_conflict(t, Ok(h2)))),
+			Ok(Index),
+			Ok(Index),
 			Ok(Answer(record7)),
 			Ok(Write(7)),
 			Ok(Write(7)),

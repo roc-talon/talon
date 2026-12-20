@@ -157,7 +157,7 @@ function kinds() {
   P.hash = c.release({ ...P, asset: pkg, rocVersion: '  nightly-2026-10-31-f7bef6b\n' });
   const L = { owner: 'acme', repo: 'plat', tag: 'v0.3.0', form: 'github.com/acme/plat/releases/download/v{v}/', version: '0.3.0', repoId: 502, ownerId: 9001 };
   L.hash = c.release({ ...L, asset: platBundle, assets: ['docs.tar.gz', `${PLAT_H}.tar.zst`, `${PLAT_H}.tar.zst.intoto.jsonl`] });
-  const A = { owner: 'acme', repo: 'app', tag: '2.0.0', form: 'github.com/acme/app/releases/download/{v}/', version: '2.0.0', repoId: 503, ownerId: 9001 };
+  const A = { owner: 'acme', repo: 'app', tag: '2.0.0', form: 'github.com/acme/app/releases/download/{v}/app-', version: '2.0.0', repoId: 503, ownerId: 9001 }; // slice 314c1 (N2): a bare app gets the derived label; the URL is the real one
   A.hash = c.release({ ...A, asset: appBundle, rocVersion: 'nightly-2026-10-14-38a3029' });
   const rel = (x, i, roc) => wire(i, { hash: x.hash, form: x.form, version: x.version, url: gh(x.owner, x.repo, x.tag, x.hash), tag: x.tag, roc_version: roc, repo: `${x.owner}/${x.repo}` });
   // # R-AP68 rows 4, 6, 8 to 11 (Q156, Q159, Q165), R-AP9, R-AP8, R-PU4, R-PU6: a new package release: 201, Location, the record, Talon-Bookmark, 2 D1 calls (R-AP41), the 4 GitHub reads in order
@@ -173,7 +173,7 @@ function kinds() {
   // # R-AP2 (slice 106) reads what the ingest wrote: the artifact record of R-AP49
   c.req('read the app artifact', { method: 'GET', path: `/v1/artifacts/${A.hash}`, now: NOW }, {
     status: 200,
-    json: { artifact: { hash: A.hash, kind: 'app', exposed: [], platform_hash: PLAT_H, roc_pin: 'nightly-2026-10-31-f7bef6b', size: appBundle.length, deps: [], target_names: [] }, releases: [rel(A, 3, 'nightly-2026-10-14-38a3029')], repos: [{ name: 'acme/app', state: 'active', successor: null }] },
+    json: { artifact: { hash: A.hash, kind: 'app', exposed: [], platform_hash: PLAT_H, roc_pin: 'nightly-2026-10-31-f7bef6b', size: appBundle.length, deps: [], target_names: [] }, releases: [], apps: [rel(A, 3, 'nightly-2026-10-14-38a3029')], repos: [{ name: 'acme/app', state: 'active', successor: null }] },
   }, 1);
   c.req('read the package artifact', { method: 'GET', path: `/v1/artifacts/${P.hash}`, now: NOW }, {
     status: 200,
@@ -306,12 +306,12 @@ function labels() {
     `INSERT INTO repo_checks (repo, etag, checked_at, next_check_at, fail_count, app_installed) VALUES (${textId(3, repoName)}, NULL, NULL, 1767003600000, 0, 1);`,
   ].join('\n') + '\n';
   const recA = wire(1, { hash: A, form, version: '1.0.0', url: urlA, tag: '1.0.0', roc_version: null, repo: repoName, provenance: ['webhook', 'ingest'] });
-  // The repository answer, read by requests 1, 5, 6, 7 and 8 (`%2F`, `%2F.2`, `%2F.3`, `%2F.4` private, `%2F.5`). Before the 3rd answer, "another request" writes the label 2.0.0 (race).
+  // The repository answer, read by requests 1, 3, 4, 5, 6, 7 and 8 (`%2F`, `%2F.2` to `%2F.5`, `%2F.6` private, `%2F.7`; slice 314c1 added the reads of 3 and 4). Before the 5th answer, "another request" writes the label 2.0.0 (race).
   c.file('https://api.github.com/repos/acme/lib', repoJson(repoName, 900, 9100));
   c.file('https://api.github.com/repos/acme/lib.2', repoJson(repoName, 900, 9100));
-  c.file('https://api.github.com/repos/acme/lib.3', repoJson(repoName, 900, 9100));
+  for (const n of [3, 4, 5]) c.file(`https://api.github.com/repos/acme/lib.${n}`, repoJson(repoName, 900, 9100));
   const D = rocHash(pkgBundle('the hash of the race'));
-  c.files.set('api.github.com/repos/acme/lib.3.sql', [
+  c.files.set('api.github.com/repos/acme/lib.5.sql', [
     `INSERT INTO names (id, kind, value) VALUES (${hashId(D)}, 1, X'${hex(D)}');`,
     `INSERT INTO log (idx, grp, version, hash, time) VALUES (3, '${form}', '2.0.0', '${D}', 1767225600000);`,
     `INSERT INTO releases (log_index, form, version, version_text, artifact, repo, url, tag, roc_version, published_at, yanked, withdrawn, withdrawn_at) VALUES (3, ${textId(2, form)}, ${versionCol('2.0.0')}, '', ${hashId(D)}, ${textId(3, repoName)}, '${gh('acme', 'lib', '2.0.0', D)}', '2.0.0', NULL, ${PUB_MS}, 0, NULL, NULL);`,
@@ -321,12 +321,19 @@ function labels() {
   c.log.push('GET https://api.github.com/repos/acme/lib');
   // # R-PU14: again: 200, 1 D1 call, no GitHub read
   c.req('same hash again: 200', post(urlA), ok(200, recA, A), 1);
-  // # R-AP68 row 4 (Q156), R-PU19: the tag released again with another hash: 409, no GitHub read, nothing written
+  // # R-AP68 row 4 (Q156), R-PU19: the tag released again with another hash: 409, nothing written. Slice 314c1 (N6): the label of a bare file is known only after its kind, so the repository, the release and the bundle are read first, and no .roc-version
   const conflict = (u) => problem(409, '/errors/label-conflict', `the label ${form} 1.0.0 has the hash ${A} in the index, not ${B}: release a new version`);
   // # R-AP68 (Q165): a problem answer has no talon-bookmark
   c.req('another hash: 409', post(gh('acme', 'lib', '1.0.0', B)), { ...conflict(), headers: { 'talon-bookmark': null } }, 1);
+  const refusedReads = (tag) => c.log.push('GET https://api.github.com/repos/acme/lib', `GET https://api.github.com/repos/acme/lib/releases/tags/${tag}`, `GET ${gh('acme', 'lib', tag, B)}`);
+  for (const tag of ['1.0.0', '01.0.0']) {
+    c.file(`https://api.github.com/repos/acme/lib/releases/tags/${tag}`, releaseJson(tag, [`${B}.tar.zst`]));
+    c.file(gh('acme', 'lib', tag, B), bundleB);
+  }
+  refusedReads('1.0.0');
   // # R-IK5: 01.0.0 is the label 1.0.0 (roc compares the numbers): 409 too
   c.req('01.0.0: 409', post(gh('acme', 'lib', '01.0.0', B)), conflict(), 1);
+  refusedReads('01.0.0');
   // # R-DI5: v1.0.0 is another group: no conflict, 201 with leaf 2
   const formV = 'github.com/acme/lib/releases/download/v{v}/';
   c.file('https://api.github.com/repos/acme/lib/releases/tags/v1.0.0', releaseJson('v1.0.0', [`${B}.tar.zst`]));
@@ -350,16 +357,16 @@ function labels() {
     `INSERT INTO releases (log_index, form, version, version_text, artifact, repo, url, tag, roc_version, published_at, yanked, withdrawn, withdrawn_at) VALUES (4, ${textId(2, form)}, ${versionCol('3.0.0')}, '', ${hashId(E)}, ${textId(3, repoName)}, '${gh('acme', 'lib', '3.0.0', E)}', '3.0.0', NULL, ${PUB_MS}, 0, NULL, NULL)`,
     `INSERT INTO provenance (release, via, claims, time) VALUES (4, 1, NULL, 1767100000000)`,
   ]);
-  c.file('https://api.github.com/repos/acme/lib.4', repoJson(repoName, 900, 9100, 'private'));
+  c.file('https://api.github.com/repos/acme/lib.6', repoJson(repoName, 900, 9100, 'private'));
   c.req('known label, now private: 422', post(gh('acme', 'lib', '3.0.0', E)), { ...problem(422, '/errors/not-a-candidate', 'repository not found or not public'), headers: { 'talon-bookmark': null } }, 1);
   c.log.push('GET https://api.github.com/repos/acme/lib');
-  // # R-SG8 rows 3, 4, R-AP41 row 3, Q86: another request writes the same label 5.0.0 with the same hash F between the pre-read and the batch (the 5th repository answer).
+  // # R-SG8 rows 3, 4, R-AP41 row 3, Q86: another request writes the same label 5.0.0 with the same hash F between the pre-read and the batch (the 7th repository answer).
   // The leaf statement and the release statement skip by their WHERE NOT EXISTS: no second leaf, no second release. The batch adds the ingest provenance row: 200.
   const bundleF = pkgBundle('label hash F, same-hash race');
   const F = rocHash(bundleF);
   const urlF = gh('acme', 'lib', '5.0.0', F);
-  c.file('https://api.github.com/repos/acme/lib.5', repoJson(repoName, 900, 9100));
-  c.files.set('api.github.com/repos/acme/lib.5.sql', [
+  c.file('https://api.github.com/repos/acme/lib.7', repoJson(repoName, 900, 9100));
+  c.files.set('api.github.com/repos/acme/lib.7.sql', [
     `INSERT INTO names (id, kind, value) VALUES (${hashId(F)}, 1, X'${hex(F)}');`,
     `INSERT INTO log (idx, grp, version, hash, time) VALUES (5, '${form}', '5.0.0', '${F}', 1767225600000);`,
     `INSERT INTO releases (log_index, form, version, version_text, artifact, repo, url, tag, roc_version, published_at, yanked, withdrawn, withdrawn_at) VALUES (5, ${textId(2, form)}, ${versionCol('5.0.0')}, '', ${hashId(F)}, ${textId(3, repoName)}, '${urlF}', '5.0.0', NULL, ${PUB_MS}, 0, NULL, NULL);`,

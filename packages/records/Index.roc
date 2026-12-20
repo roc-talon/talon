@@ -9,19 +9,22 @@ import Release
 Index :: [].{
 
 	## R-AP1, R-AP13, R-AP14 with `group`. Members in this order: `releases`, `checked` (one item or `null`), `repos`.
-	Releases : { releases : List(Release.Row), checked : Try(Closure.Checked, [None]), repos : List(Closure.Repo) }
+	## Slice 314c1 (N9, Design Q724): `apps` has the releases with a derived label (a bare app). No item of `apps` is in `releases`. The encoder writes the member after `releases`, and leaves it out when the list is empty (proposal P1).
+	## The decoder reads a missing member as the empty list (an answer of an older Worker, R-AP44). The same for `Page` and `Detail`.
+	Releases : { releases : List(Release.Row), apps : List(Release.Row), checked : Try(Closure.Checked, [None]), repos : List(Closure.Repo) }
 
 	## R-AP14 with no `group`. Members: `releases`, `repos`.
-	Page : { releases : List(Release.Row), repos : List(Closure.Repo) }
+	Page : { releases : List(Release.Row), apps : List(Release.Row), repos : List(Closure.Repo) }
 
 	## R-AP2. Members: `artifact`, `releases`, `repos`.
-	Detail : { artifact : Artifact.Row, releases : List(Release.Row), repos : List(Closure.Repo) }
+	Detail : { artifact : Artifact.Row, releases : List(Release.Row), apps : List(Release.Row), repos : List(Closure.Repo) }
 
 	## The wire forms (the nested records are the wire forms of their modules).
-	ReleasesWire : { releases : List(Release.Wire), checked : Nullable(Closure.CheckedWire), repos : List(Closure.RepoWire) }
-	PageWire : { releases : List(Release.Wire), repos : List(Closure.RepoWire) }
-	DetailWire : { artifact : Artifact.Wire, releases : List(Release.Wire), repos : List(Closure.RepoWire) }
+	ReleasesWire : { releases : List(Release.Wire), apps : Try(List(Release.Wire), [Missing]), checked : Nullable(Closure.CheckedWire), repos : List(Closure.RepoWire) }
+	PageWire : { releases : List(Release.Wire), apps : Try(List(Release.Wire), [Missing]), repos : List(Closure.RepoWire) }
+	DetailWire : { artifact : Artifact.Wire, releases : List(Release.Wire), apps : Try(List(Release.Wire), [Missing]), repos : List(Closure.RepoWire) }
 
+	# Slice 314c1: the stubs of the test agent write no `apps` and read `[]`.
 	list : List(Str) -> Str
 	list = |items| "[${Str.join_with(items, ",")}]"
 
@@ -51,7 +54,7 @@ Index :: [].{
 		parsed : Try(Index.ReleasesWire, _)
 		parsed = Json.parse(text)
 		w = parsed.map_err(bad_json)?
-		Ok({ releases: w.releases.map(Release.from_wire), checked: Nullable.read(w.checked).map_ok(Closure.checked_from_wire), repos: repos_of(w.repos)? })
+		Ok({ releases: w.releases.map(Release.from_wire), apps: [], checked: Nullable.read(w.checked).map_ok(Closure.checked_from_wire), repos: repos_of(w.repos)? })
 	}
 
 	encode_page : Index.Page -> Str
@@ -62,7 +65,7 @@ Index :: [].{
 		parsed : Try(Index.PageWire, _)
 		parsed = Json.parse(text)
 		w = parsed.map_err(bad_json)?
-		Ok({ releases: w.releases.map(Release.from_wire), repos: repos_of(w.repos)? })
+		Ok({ releases: w.releases.map(Release.from_wire), apps: [], repos: repos_of(w.repos)? })
 	}
 
 	encode_detail : Index.Detail -> Str
@@ -73,6 +76,6 @@ Index :: [].{
 		parsed : Try(Index.DetailWire, _)
 		parsed = Json.parse(text)
 		w = parsed.map_err(bad_json)?
-		Ok({ artifact: Artifact.from_wire(w.artifact)?, releases: w.releases.map(Release.from_wire), repos: repos_of(w.repos)? })
+		Ok({ artifact: Artifact.from_wire(w.artifact)?, releases: w.releases.map(Release.from_wire), apps: [], repos: repos_of(w.repos)? })
 	}
 }

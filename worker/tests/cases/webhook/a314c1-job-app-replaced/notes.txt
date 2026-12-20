@@ -1,0 +1,1 @@
+Slice 314c1 N6, N7 (design section 8): the app is indexed, then its file is deleted and another app with no prefix is uploaded. The row becomes asset-replaced. The new app has the same label and another hash: after the read of its bundle, one warn line with the group joy-, no write, acked.

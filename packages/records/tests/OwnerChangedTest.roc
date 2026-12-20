@@ -53,7 +53,7 @@ expect {
 # R-AP17: the closure answer has the member in each item of `repos`, and a decode of an older answer (no member) gives none for each.
 expect {
 	row : Closure.Answer
-	row = { artifacts: [], releases: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 3, unknown: [], checked: [], repos: [xfer, again, base] }
+	row = { artifacts: [], releases: [], apps: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 3, unknown: [], checked: [], repos: [xfer, again, base] }
 	text = Closure.encode_answer(row)
 	older = text.replace_each(",\"owner_changed\":null", "").replace_each("\"owner_changed\":null,", "")
 	[
@@ -67,13 +67,13 @@ expect {
 
 # R-AP1, R-AP2, R-AP13, R-AP14: the 3 read answers of `Index` write and read the member in their `repos` items.
 expect {
-	releases = Index.encode_releases({ releases: [], checked: Err(None), repos: [xfer] })
-	page = Index.encode_page({ releases: [], repos: [again, base] })
+	releases = Index.encode_releases({ releases: [], apps: [], checked: Err(None), repos: [xfer] })
+	page = Index.encode_page({ releases: [], apps: [], repos: [again, base] })
 	[
 		releases.contains(js("'repos':[{'name':'a/b','owner_changed':{'action':'transfer','at':1767225630000},'state':'active'")),
 		page.contains(js("'owner_changed':{'action':'recreate','at':1767100000000}")),
 		page.contains(js("'owner_changed':null")),
-		Index.decode_releases(releases) == Ok({ releases: [], checked: Err(None), repos: [xfer] }),
-		Index.decode_page(page) == Ok({ releases: [], repos: [again, base] }),
+		Index.decode_releases(releases) == Ok({ releases: [], apps: [], checked: Err(None), repos: [xfer] }),
+		Index.decode_page(page) == Ok({ releases: [], apps: [], repos: [again, base] }),
 	].all(|b| b)
 }

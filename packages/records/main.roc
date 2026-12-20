@@ -10,6 +10,7 @@ package
 		Closure,
 		Code,
 		Compat,
+		DerivedName,
 		Id,
 		Index,
 		Move,

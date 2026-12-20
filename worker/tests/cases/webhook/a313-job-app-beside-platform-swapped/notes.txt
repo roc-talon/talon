@@ -1,1 +1,1 @@
-Slice 313 section 3, J8, J9: the job of a release with a platform and an app (app first). It reads the 2 bundles in asset order (their kinds), then the platform is the candidate: the release by tag, the full read of the platform, .roc-version, and the row is written (provenance 1). Acked.
+Slice 314c1 N3 (slice 313 indexed the platform only), J8, J9: the job of a release with a platform and an app (app first). It reads the 2 bundles in asset order (their kinds). Both are candidates: one message for each file, in asset order (Q668 (3)). It writes no row itself. Acked.

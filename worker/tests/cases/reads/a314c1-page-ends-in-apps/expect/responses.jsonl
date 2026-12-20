@@ -1,0 +1,4 @@
+{"status":200,"json_len":{"releases":999,"apps":1},"json_range":{"path":"releases","field":"log_index","from":1,"to":999},"json":{"apps":[{"log_index":1000,"version":"1.0.1000","group":"github.com/acme/page/releases/download/{v}/page-"}]}}
+{"status":200,"headers":{"content-type":"application/json","cache-control":"max-age=60"},"json":{"releases":[{"log_index":1002,"version":"1.0.1002","group":"github.com/acme/page/releases/download/{v}/"}],"apps":[{"log_index":1001,"version":"1.0.1001","group":"github.com/acme/page/releases/download/{v}/page-"}]},"json_len":{"releases":1,"apps":1}}
+{"status":200,"headers":{"content-type":"application/json","cache-control":"max-age=60"},"json":{"releases":[{"log_index":1002,"version":"1.0.1002","group":"github.com/acme/page/releases/download/{v}/"}]},"json_len":{"releases":1}}
+{"status":200,"headers":{"content-type":"application/json","cache-control":"max-age=60"},"json":{"releases":[]},"json_len":{"releases":0}}

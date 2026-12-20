@@ -101,7 +101,7 @@ SuccessorFlow :: [].{
 					end_rows = if (in_answer.is_empty()) rows_of($rows, end) else in_answer
 					# Step 3: the URL form of the end.
 					selector = facts.asked.picks.find_first(|p| s.variable.uses.any(|u| u.alias == p.alias)).map_ok(|p| p.selector).map_err(|_| None)
-					form = match FullName.closure_item({ releases: { releases: end_rows, checked: Err(None), repos: [] }, selector, text: "", range: "" }) {
+					form = match FullName.closure_item({ releases: { releases: end_rows, apps: [], checked: Err(None), repos: [] }, selector, text: "", range: "" }) {
 						Ok(item) => item.group
 						Err(NoMatch) => return Err(SuccessorFlow.no_release({ alias, name: end }))
 					}

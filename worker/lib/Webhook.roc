@@ -300,7 +300,7 @@ Webhook :: [].{
 		} else if Ingest.tag_kind(input.read.tag) == Refused {
 			Ok(Skip)
 		} else {
-			resolved = Ingest.resolve_assets({ names: release.assets, kinds: input.kinds })?
+			resolved = Ingest.resolve_assets({ repo: input.full_name.split_on("/").last() ?? "", names: release.assets, kinds: input.kinds })?
 			urls = resolved.chosen.map(|n| "https://github.com/${input.full_name}/releases/download/${input.read.tag}/${n}")
 			Ok(
 				match (urls, resolved.many) {
@@ -315,7 +315,8 @@ Webhook :: [].{
 
 	## An indexed label of the release: the `releases` row (`log_index`), the `hash` of its artifact (base58) and its `withdrawn` value.
 	## Slice 273b (Design Q668 (1)): `form` is the group form of the row (`log.grp`), which ends with the file prefix. The recorded asset is the text after the last `/` of `form`, the `hash`, and `.tar.zst`.
-	Indexed : { log_index : U64, hash : Str, form : Str, withdrawn : Try(Str, [None]) }
+	## Slice 314c1 (N7): `url` is `releases.url` of the row, the real URL of the file. The recorded asset is `recorded_file(url)`, not the form and the hash: the form of a bare app has the derived prefix, its file has none.
+	Indexed : { log_index : U64, hash : Str, form : Str, url : Str, withdrawn : Try(Str, [None]) }
 
 	## Slice 273b (Design Q668 (3)): the message of one package of a release with 2 or more candidates (`IndexMany`). `asset` is the file name of the package.
 	PackageMessage : { action : Str, installation_id : U64, repository_id : U64, release_id : U64, asset : Str }
@@ -333,6 +334,10 @@ Webhook :: [].{
 	## The recorded asset of an indexed row (Q668 (1)): the file prefix is the text after the last `/` of the group form.
 	recorded_asset : Str, Str -> Str
 	recorded_asset = |hash, form| "${form.split_on("/").last() ?? ""}${hash}.tar.zst"
+
+	## Slice 314c1 (N7): the recorded asset of an indexed row: the last segment of its `url`. It replaces `recorded_asset` in `change_of`, `IndexQueue.write_changes!` and `Reconcile`; then the code agent removes `recorded_asset`.
+	recorded_file : Str -> Str
+	recorded_file = |_url| crash "todo"
 
 	## The state of the release for `row_changes`: `Final({ assets, candidate })` when the release is final (`assets` are all its asset names, also the ones that are not packages; `candidate` is True when the step is `Index`, False for
 	## `NoAsset` and `TooMany`, Q360), `Withdrawn(value)` for the `Withdraw(value)` step.

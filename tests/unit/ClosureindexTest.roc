@@ -61,7 +61,7 @@ artifacts = [
 	{ ..art(h_cli, Platform, 9000000, []), target_names: ["linux_x86_64", "macos_apple_silicon"] },
 ]
 
-answer = { artifacts, releases, epochs: [], runs: [], nearest: [], hints: [], log_size: 40, unknown: [], checked: [{ name: "someone/roc-json", checked_at: Ok(1791540000000), stale: Bool.False }], repos: [] }
+answer = { artifacts, releases, apps: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 40, unknown: [], checked: [{ name: "someone/roc-json", checked_at: Ok(1791540000000), stale: Bool.False }], repos: [] }
 
 view = |list| list.map(|c| (c.url, c.tag, c.published_at, c.size, c.ident.version))
 

@@ -1,0 +1,1 @@
+Slice 314c1: a pair is indexed. The repository and the group joy- are read (they go into the cache). The yank by log index of the row of the app (2): 200 with the record in the group joy-. After it the reads have the yank in apps, and the platform has no yank.

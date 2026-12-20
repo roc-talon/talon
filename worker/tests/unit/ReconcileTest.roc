@@ -30,7 +30,7 @@ zst : Str -> Str
 zst = |h| "${h}.tar.zst"
 
 row : U64, Str, Str, Try(Str, [None]) -> Reconcile.Indexed
-row = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form: "github.com/acme/lib/releases/download/{v}/", withdrawn }
+row = |log_index, tag, hash, withdrawn| { log_index, tag, hash, form: "github.com/acme/lib/releases/download/{v}/", url: "https://github.com/acme/lib/releases/download/${tag}/${hash}.tar.zst", withdrawn }
 
 final : U64, Str, List(Str) -> Reconcile.ListItem
 final = |id, tag, assets| { id, tag, release: { draft: Bool.False, prerelease: Bool.False, published_at: Ok(1792497600000), assets } }

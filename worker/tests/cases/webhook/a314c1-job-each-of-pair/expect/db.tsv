@@ -1,0 +1,9 @@
+@ SELECT idx, grp, version, hash FROM log ORDER BY idx
+1	github.com/acme/joy/releases/download/{v}/	1.0.0	F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA
+2	github.com/acme/joy/releases/download/{v}/joy-	1.0.0	EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq
+@ SELECT r.log_index, n.value, r.url, r.withdrawn FROM releases r JOIN names n ON n.id = r.form ORDER BY r.log_index
+1	github.com/acme/joy/releases/download/{v}/	https://github.com/acme/joy/releases/download/1.0.0/F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA.tar.zst	\N
+2	github.com/acme/joy/releases/download/{v}/joy-	https://github.com/acme/joy/releases/download/1.0.0/EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst	\N
+@ SELECT release, via FROM provenance ORDER BY release, via
+1	1
+2	1

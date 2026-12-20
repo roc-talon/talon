@@ -1,0 +1,1 @@
+Slice 314c1 N8: acme/joy has the pair of 1.0.0 (rows 1 and 2) and an app alone in 2.0.0 (row 3). Then the repository has the name acme/fun. The list of acme/fun shows the same releases. The rows are found by version and kind, not by the name in the label: nothing is sent, so no app gets a second leaf under fun-. No row changes.

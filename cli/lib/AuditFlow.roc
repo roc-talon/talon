@@ -147,4 +147,4 @@ pin_window = |pins| match pins {
 }
 
 empty_answer : Wire.Answer
-empty_answer = { artifacts: [], releases: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 0, unknown: [], checked: [], repos: [] }
+empty_answer = { artifacts: [], releases: [], apps: [], epochs: [], runs: [], nearest: [], hints: [], log_size: 0, unknown: [], checked: [], repos: [] }

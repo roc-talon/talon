@@ -1,0 +1,1 @@
+Slice 314c1 N5 before N6 (Q-C6): the release has an app with no prefix and joy-<another hash>, and the joy- file is indexed (request 1). Request 2, the URL with no prefix: N5 and N6 both apply, and the answer is the 422 that names the joy- file, not the 409. No .roc-version, no write. One leaf.

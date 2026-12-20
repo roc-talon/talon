@@ -199,8 +199,8 @@ function list() {
     c.read(repoUrl(ids[n]));
     if (n === 'acme/same' || n === 'acme/lib') c.read(listUrl(n));
   }
-  c.req('run 1: the claim takes the 4 due rows (acme/later is due 1 ms later: not taken, no read, R-PU35). For each: the visibility read by id, then the list of the public ones. acme/same: 304 with If-None-Match = the stored etag: only checked_at and next_check_at (1 h). acme/lib (App, 24 h): 200 with no If-None-Match (no etag stored): the new etag, prereleased, deleted (not in the list, a draft again, also the release of the moved name acme/lib-old), asset-replaced, the clear of unpublished and (slice 119c) of repo-missing, deleted kept, ONE message for 8.0.0 (the only candidate). acme/gone: 404, acme/priv: private: missing, the event, repo-missing on the releases that have no value. 1 + 4 D1 calls',
-    cron(NOW), okRun([sent(pollMsg(600, 9108))]), 5);
+  c.req('run 1: the claim takes the 4 due rows (acme/later is due 1 ms later: not taken, no read, R-PU35). For each: the visibility read by id, then the list of the public ones. acme/same: 304 with If-None-Match = the stored etag: only checked_at and next_check_at (1 h). acme/lib (App, 24 h): 200 with no If-None-Match (no etag stored): the new etag, prereleased, deleted (not in the list, a draft again, also the release of the moved name acme/lib-old), asset-replaced, the clear of unpublished and (slice 119c) of repo-missing, deleted kept, one message for 5.0.0 (slice 314c1, Q-C4: no row has its new file, so the job reads the kind) and one for 8.0.0. acme/gone: 404, acme/priv: private: missing, the event, repo-missing on the releases that have no value. 1 + 4 D1 calls',
+    cron(NOW), okRun([sent(pollMsg(600, 9105)), sent(pollMsg(600, 9108))]), 5);
   c.req('run 2 with the same planned time (R-PU36): every row has a next_check_at after now: the claim takes no row, no GitHub read, no send, 1 D1 call', cron(NOW), okRun([]), 1);
   c.db = [
     block(Q.checks, [

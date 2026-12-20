@@ -34,7 +34,7 @@ art = |hash| { hash, kind: Package, exposed: [], platform_hash: Err(None), roc_p
 
 plat = { ..art("HP"), kind: Platform, target_names: ["x64musl", "arm64mac"] }
 
-answer = |artifacts, runs, nearest| { artifacts, releases: [], epochs: [], runs, nearest, hints: [], log_size: 40, unknown: [], checked: [], repos: [] }
+answer = |artifacts, runs, nearest| { artifacts, releases: [], apps: [], epochs: [], runs, nearest, hints: [], log_size: 40, unknown: [], checked: [], repos: [] }
 
 plain = answer([art("H1"), art("H2"), plat], [], [])
 

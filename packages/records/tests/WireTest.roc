@@ -107,6 +107,7 @@ answer_row : Closure.Answer
 answer_row = {
 	artifacts: [],
 	releases: [release_row],
+	apps: [],
 	epochs: [{ target: "x64linux", from: "nightly-2026-10-09-258ab27", to: "nightly-2026-10-14-38a3029" }],
 	runs: [{ hash: "H1", target: "any", source: Bot, result: Fail, error_digest: Ok("e1"), from: "nightly-2026-10-09-258ab27", to: "nightly-2026-10-14-38a3029" }],
 	nearest: [{ hash: "H1", target: "any", source: Author, result: Pass, error_digest: Err(None), nightly: "nightly-2026-10-01-1111111", side: Before }],

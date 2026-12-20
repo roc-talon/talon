@@ -333,7 +333,7 @@ IngestRoutes :: [].{
 
 	# ---- the label read (step 2, and the last statement of a batch) ----
 
-	## The columns of `Reads.ReleaseRow` and `has_ingest`, in one flat row.
+	## The columns of `Reads.ReleaseRow`, `has_ingest` and `is_app` (slice 314c1, Q-C3), in one flat row.
 	LabelSqlRow : {
 		log_index : U64,
 		hash : List(U8),
@@ -349,11 +349,12 @@ IngestRoutes :: [].{
 		withdrawn : Try(Str, [Missing]),
 		vias : Try(Str, [Missing]),
 		has_ingest : Bool,
+		is_app : Bool,
 	}
 
 	## `via` is the code of the provenance row that `has_ingest` asks for: 3 (`ingest`) for the ingest, 0 (`oidc`) for the publish.
 	label_sql_of : U8 -> Str
-	label_sql_of = |via| "SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias, EXISTS (SELECT 1 FROM provenance p WHERE p.release = r.log_index AND p.via = ${via.to_str()}) AS has_ingest FROM releases r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo WHERE r.form = ?1 AND r.version = ?2 AND r.version_text = ?3"
+	label_sql_of = |via| "SELECT r.log_index AS log_index, an.value AS hash, fn.value AS form, CAST(r.version AS TEXT) AS version, r.version_text AS version_text, r.url AS url, r.tag AS tag, r.roc_version AS roc_version, rn.value AS repo, r.published_at AS published_at, r.yanked AS yanked, r.withdrawn AS withdrawn, (SELECT group_concat(via) FROM (SELECT via FROM provenance WHERE release = r.log_index ORDER BY via)) AS vias, EXISTS (SELECT 1 FROM provenance p WHERE p.release = r.log_index AND p.via = ${via.to_str()}) AS has_ingest, EXISTS (SELECT 1 FROM artifacts a WHERE a.artifact = r.artifact AND a.kind = 0) AS is_app FROM releases r JOIN names an ON an.id = r.artifact JOIN names fn ON fn.id = r.form LEFT JOIN names rn ON rn.id = r.repo WHERE r.form = ?1 AND r.version = ?2 AND r.version_text = ?3"
 
 	label_sql : Str
 	label_sql = label_sql_of(3)
@@ -384,6 +385,7 @@ IngestRoutes :: [].{
 						kind: Err(Missing),
 					},
 					has_ingest: r.has_ingest,
+					is_app: r.is_app,
 				},
 			),
 		)

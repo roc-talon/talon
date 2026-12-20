@@ -1,1 +1,1 @@
-Slice 313 Q313-9: as the case before, then a second run 5 min later: the app is readable. The list read has no if-none-match (no etag was stored), the other bundle is read, the row is cleared, fail_count is 0 and the etag is stored.
+Slice 313 Q313-9: as the case before, then a second run 5 min later: the app is readable. The list read has no if-none-match (no etag was stored), the other bundle is read, the row is cleared, fail_count is 0 and the etag is stored. The app has no row (slice 314c1 N8): the release goes to the queue.

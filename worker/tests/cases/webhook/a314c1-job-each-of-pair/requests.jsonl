@@ -1,0 +1,2 @@
+{"queue":"talon-index","now":1767225700000,"messages":[{"id":"m1","attempts":1,"body":{"action":"published","installation_id":0,"repository_id":500,"release_id":9001,"asset":"F3nDxNPtnytPtj3WNhrpYph6ZUAvWx9D8psGtYnebSkA.tar.zst"}}]}
+{"queue":"talon-index","now":1767225700000,"messages":[{"id":"m1","attempts":1,"body":{"action":"published","installation_id":0,"repository_id":500,"release_id":9001,"asset":"EHxNvEvSwTenWMhL3zWBqCjpWkGkemDzuwM9hWMVVCfq.tar.zst"}}]}

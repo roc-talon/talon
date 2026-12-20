@@ -1,0 +1,1 @@
+Slice 314c1 N2, N3 (design section 3): the platform is uploaded and indexed alone, then the other file is uploaded and indexed. Both get 201, in any order: the app has the group joy-, the platform has the plain group.

@@ -1,0 +1,1 @@
+Slice 314c1, design section 5: the platform of 1.2.0 is indexed (ingest). Then the app of the same release is published with a token and one fact. 201 in joy-. The fact and the oidc provenance are on the row of the app (2), not on the row of the platform (1), also when the label of the URL as sent is the label of the platform.

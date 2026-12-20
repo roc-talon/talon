@@ -4,3 +4,5 @@ GET https://api.github.com/repositories/500
 GET https://api.github.com/repos/acme/lib/releases/9101
 GET https://api.github.com/repositories/500
 GET https://api.github.com/repos/acme/lib/releases/9102
+GET https://api.github.com/repos/acme/lib/releases/tags/2.0.0
+GET https://github.com/acme/lib/releases/download/2.0.0/3Sk53sF7LNihdLYQFptdnDDxdvTUqt4zHg7VLhzyVi6j.tar.zst

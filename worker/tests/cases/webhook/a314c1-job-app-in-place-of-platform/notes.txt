@@ -1,0 +1,1 @@
+Slice 314c1 design section 8: the platform is indexed, then its file is deleted and an app with no prefix is uploaded. The platform row becomes asset-replaced and keeps the plain label. The app gets its own label joy- (before: a label conflict).
