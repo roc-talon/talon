@@ -1,0 +1,5 @@
+@ SELECT n.value, r.provider, r.count, r.time FROM repo_ratings r JOIN names n ON n.id = r.repo ORDER BY n.value, r.provider
+acme/lib	github	12	1767000000000
+acme/lib2	github	14	1767225600000
+@ SELECT n.value, a.description, a.tags, a.license, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib2	same	["sql"]	MIT	1767225600000

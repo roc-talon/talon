@@ -280,16 +280,16 @@ expect Catalog.from_json("{\"entries\":[]}").is_err()
 expect Catalog.from_json("{\"schema\":1}").is_err()
 
 # S-14: the text fields are Missing today.
-expect Fx.in_built(bp).meta == { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) }
+expect Fx.in_built(bp).meta == { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] }
 
 # S-14: when the fields are present they survive the JSON form.
 expect (
 	{
 		p = Fx.in_built("roc-lang/path")
-		full = { ..p, meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0") } }
+		full = { ..p, meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0"), ratings: [] } }
 		data = { entries: [full] }
 		Catalog.from_json(Catalog.to_json(data))
-	} == Ok({ entries: [{ ..Fx.in_built("roc-lang/path"), meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0") } }] })
+	} == Ok({ entries: [{ ..Fx.in_built("roc-lang/path"), meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0"), ratings: [] } }] })
 )
 
 # ---- S-17, S-18, S-19: dependencies and used by ----
@@ -338,7 +338,7 @@ expect (
 
 # ---- S-60 to S-63: description, tags and licence of the repository (slice 312b) ----
 
-about_item = |name, description, tags, license| { name, description, tags, license }
+about_item = |name, description, tags, license| { name, description, tags, license, ratings: [] }
 
 # A hand-made catalogue: a repository with 2 packages (one with a file prefix), one with a main package only, one that has no item.
 about_data = {
@@ -453,6 +453,52 @@ expect match Catalog.from_json(old_text) {
 	Err(OtherSchema(_)) => Bool.True
 	Err(BadJson(_)) => Bool.False
 }
+
+# ---- S-67, S-78 (slice 321): the ratings of the repository ----
+
+rated_item = |name, ratings| { ..about_item(name, Err(None), [], Err(None)), ratings }
+
+ratings_of = |data, key| Catalog.find(data, key).map_ok(|p| p.meta.ratings)
+
+gh = |count| { provider: "github", count }
+
+# The catalogue of the last run: each package has 5 stars.
+old_ratings = { entries: about_data.entries.map(|p| { ..p, meta: { ..p.meta, ratings: [gh(5)] } }) }
+
+# S-67: a package gets the ratings of its repository, all providers, also a prefixed package. The names match with no letter case.
+expect {
+	data = Catalog.apply_about(about_data, Ok([rated_item("Acme/SQL", [gh(12), { provider: "other", count: 3 }])]))
+	both = [gh(12), { provider: "other", count: 3 }]
+	ratings_of(data, "acme/sql") == Ok(both) and ratings_of(data, "acme/sql/engine") == Ok(both) and ratings_of(data, "bob/other") == Ok([])
+}
+
+# S-67: the route answered, so the list is the truth: a new count replaces the old one, `[]` and a missing item take the rating away.
+expect {
+	data = Catalog.apply_about(old_ratings, Ok([rated_item("acme/sql", [gh(4)]), rated_item("bob/other", [])]))
+	ratings_of(data, "acme/sql") == Ok([gh(4)]) and ratings_of(data, "bob/other") == Ok([]) and ratings_of(data, "cat/none") == Ok([])
+}
+
+# S-67: a failed read changes nothing.
+expect Catalog.apply_about(old_ratings, Err(Failed)) == old_ratings
+
+# S-67: the JSON form of the catalogue keeps the ratings.
+expect Catalog.from_json(Catalog.to_json(old_ratings)) == Ok(old_ratings)
+
+# S-67: a catalogue text of before slice 321 (no member `ratings`) is read with no rating. It is never `BadJson`.
+expect match Catalog.from_json(old_text) {
+	Ok(data) => data.entries.map(|p| p.meta.ratings) == [[]]
+	Err(_) => Bool.False
+}
+
+# S-78: the one number: the sum of all providers, 0 for none.
+rating_sum = |ratings| {
+	p = Fx.pkg_of({ name: "a/b", kind: Package, published_at: 1, modules: [] })
+	Catalog.rating_of({ ..p, meta: { ..p.meta, ratings } })
+}
+expect rating_sum([]) == 0
+expect rating_sum([gh(0)]) == 0
+expect rating_sum([gh(12)]) == 12
+expect rating_sum([gh(12), { provider: "other", count: 3 }]) == 15
 
 # ---- S-74 to S-76 (slice 314c3, Design Q724): an app in a bare file is in the answer member `apps` ----
 # Fixture: the repository `niclas-ahden/joy` has a platform (a bare file, group `{v}/`) and an app (a bare file too). The registry gives the app in `apps`, with the derived group `{v}/joy-` and the real URL.

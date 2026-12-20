@@ -13,10 +13,10 @@ AboutChecks :: [].{}
 hostile = "<script>alert(1)</script> \"q\" 'a' {x} &amp; </p>"
 
 text_meta : Str -> Catalog.Meta
-text_meta = |description| { description: Ok(description), tags: ["sql", "web-framework"], readme: Err(Missing), examples: Err(Missing), license: Ok("MIT") }
+text_meta = |description| { description: Ok(description), tags: ["sql", "web-framework"], readme: Err(Missing), examples: Err(Missing), license: Ok("MIT"), ratings: [] }
 
 base : Catalog.Package
-base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) } }
+base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] } }
 
 with_description : Str -> Catalog.Package
 with_description = |d| { ..base, meta: text_meta(d) }
@@ -29,6 +29,23 @@ pkg_of = |p| Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat
 expect Make.card(with_description("A database."), 20).description == Ok("A database.")
 expect Make.card(with_description(hostile), 20).description == Ok(hostile)
 expect Make.card(base, 20).description == Err(Missing)
+
+# ---- slice 321, S-79: the rating on the card and on the page ----
+
+rated : List({ provider : Str, count : U64 }) -> Catalog.Package
+rated = |ratings| { ..base, meta: { ..base.meta, ratings } }
+
+# S-79: the card has the rating text. No rating, or only 0: no text.
+expect Make.card(rated([{ provider: "github", count: 128 }]), 20).rating == Ok("128 GitHub stars")
+expect Make.card(rated([{ provider: "github", count: 0 }]), 20).rating == Err(Missing)
+expect Make.card(base, 20).rating == Err(Missing)
+
+# S-79: the home page, a search result and the page of the package have the same text (the page reads it from its card).
+expect {
+	p = rated([{ provider: "github", count: 1 }])
+	cards = [pkg_of(p).card].concat(Make.home({ entries: [p] }, 20).recent).concat(Make.found({ entries: [p] }, Search.default_query, 20).items)
+	cards.map(|c| c.rating) == [Ok("1 GitHub star"), Ok("1 GitHub star"), Ok("1 GitHub star")]
+}
 
 # R-MD8, S-58: a result with a description and a matching module shows both: the description, and the module text as well.
 expect found_texts(with_description("A SQL toolkit"), "sql") == [(Ok("A SQL toolkit"), Ok("Exposes Sqlite, SqlMigration and 1 more."))]

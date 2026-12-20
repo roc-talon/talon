@@ -1,0 +1,2 @@
+@ SELECT n.value, r.provider, r.count, r.time FROM repo_ratings r JOIN names n ON n.id = r.repo ORDER BY n.value, r.provider
+acme/new	github	3	1767000000000

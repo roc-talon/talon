@@ -1,0 +1,6 @@
+@ SELECT CAST(repo AS TEXT), provider, count, time FROM repo_ratings ORDER BY repo, provider
+-2711836427192366856	github	4294967295	1767225600003
+1	github	11	1767225700000
+1	gitlab	7	1767225600001
+2	github	0	1767225600002
+4	github	5	1767225700000

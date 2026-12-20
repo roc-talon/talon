@@ -1,0 +1,1 @@
+Slice 321 A4. 1: the repository read gives 404 (acme/mid), private (acme/priv) and internal (acme/two): the withdraw deletes the ratings of every provider (acme/mid has github and gitlab), also of acme/zed, the second name of the repository id of acme/mid. acme/new is public with the same count: its row stays, time T0.

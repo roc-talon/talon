@@ -1,0 +1,1 @@
+Slice 321 A2, A4. 1: 6 repositories with 5 stars (time T0). The answer has no usable count: null, a text, -1, 12.5, a number over 64 bits, no member. A fault of the count never fails the pass (fail_count 0, the texts are written) and never removes a rating: each row stays as it is.

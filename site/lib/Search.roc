@@ -11,9 +11,9 @@ import Paths
 ## | S-22 | The text of `q` is trimmed and in ASCII lower case, and split by spaces. Every word must match (S-23). |
 ## | S-23 | Rank of one word: 1 exact: the word is equal to the name, the repo part, the short part (repo without a leading `roc-`) or the shown part. 2 prefix: one of these starts with the word. 3: the name has the word inside. The ranks after the name are in S-64 and S-66. Else no match. The name is `Package.key`, the repo part is the repo, the shown part is `shown` in lower case. |
 ## | S-24 | The rank of a package is the rank of its worst word. |
-## | S-25 | Relevance order: rank; then the main package of a repository (`shown` is `Err(None)`) before its prefixed packages; then `published_at` high to low; then `key` in byte order. |
+## | S-25 | Relevance order: rank; then the main package of a repository (`shown` is `Err(None)`) before its prefixed packages; then the rating (S-78) high to low (slice 321); then `published_at` high to low; then `key` in byte order. |
 ## | S-26 | An empty query (no word) matches all packages. Relevance then means Newest. |
-## | S-27 | `Newest`: `published_at` high to low, then `key`. `Name`: `key` in byte order. |
+## | S-27 | `Newest`: `published_at` high to low, then `key`. `Name` (slice 321): the name with no owner in byte order, then the rating (S-78) high to low, then `key`. The name is, in lower case: the repo with no leading `roc-`, then the repo, then the shown part (the main package first). So `json` and `roc-json` are side by side, and the rating decides only between packages of different owners with the same name. `Newest` does not use the rating. |
 ## | S-28 | The kind filter: Packages, Platforms and Tools keep one kind (App is a Tool). Unknown kind shows only under All. `counts` (`all`, `pkgs`, `plats`, `tools`) are for the query and do not depend on the selected kind. |
 ## | S-29 | The page size is 24. `page` starts at 1. A page beyond the end has no items and the true `total`. `total` is the count of the selected kind. |
 ## | S-30 | A package that is not listed (Gone or moved) is not in the items and not in the counts. |

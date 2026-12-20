@@ -211,11 +211,11 @@ expect run_with({ ..d, sort: Newest }) == run("")
 # S-27: Newest: published_at high to low (the query "json").
 expect keys_of(run_with({ ..d, q: "json", sort: Newest })) == ["eve/jsonx", "cat/basic-json-cli", "bob/parser", "bob/roc-jsonschema", "acme/json", "acme/roc-json", "unk/json"]
 
-# S-27: Name: the key in byte order.
-expect keys_of(run_with({ ..d, q: "json", sort: Name })) == ["acme/json", "acme/roc-json", "bob/parser", "bob/roc-jsonschema", "cat/basic-json-cli", "eve/jsonx", "unk/json"]
+# S-27 (slice 321, proposal Q-321-2): Name: the name with no owner and as if a leading `roc-` is not there. `roc-json` is after `json`, and before `roc-jsonschema`. No package has a rating here: the same name is by key.
+expect keys_of(run_with({ ..d, q: "json", sort: Name })) == ["cat/basic-json-cli", "acme/json", "unk/json", "acme/roc-json", "bob/roc-jsonschema", "eve/jsonx", "bob/parser"]
 
-# S-27: Name with the empty query: all, by key. `dan/roc-signals` is before `dan/roc-signals/engine`.
-expect keys_of(run_with({ ..d, sort: Name })) == ["acme/json", "acme/roc-json", "bob/parser", "bob/roc-jsonschema", "cat/basic-json-cli", "dan/roc-signals", "dan/roc-signals/engine", "eve/jsonx", "unk/json"]
+# S-27: Name with the empty query: all, by name. `dan/roc-signals` is before `dan/roc-signals/engine`.
+expect keys_of(run_with({ ..d, sort: Name })) == ["cat/basic-json-cli", "acme/json", "unk/json", "acme/roc-json", "bob/roc-jsonschema", "eve/jsonx", "bob/parser", "dan/roc-signals", "dan/roc-signals/engine"]
 
 # ---- S-28: kind filter and counts ----
 
@@ -369,3 +369,46 @@ expect module_keys("owl sql") == ["owl/kit/squeal", "owl/kit/session", "owl/kit/
 # S-66: the rank changes only the order for Relevance. Newest is by date, and the counts are the same.
 expect keys_of(Search.run(module_cat, { ..d, q: "sql", sort: Newest })).first() == Ok("ned/basic-cli")
 expect Search.run(module_cat, { ..d, q: "sql" }).counts == { all: 9, pkgs: 7, plats: 2, tools: 0 }
+
+# ---- slice 321: the rating in the orders (S-25, S-27, S-78) ----
+
+with_ratings : Catalog.Package, List({ provider : Str, count : U64 }) -> Catalog.Package
+with_ratings = |p, ratings| { ..p, meta: { ..p.meta, ratings } }
+
+stars : Catalog.Package, U64 -> Catalog.Package
+stars = |p, count| with_ratings(p, [{ provider: "github", count }])
+
+pk = |name, published_at| Fx.pkg_of({ name, kind: Package, published_at, modules: [] })
+
+keys_in = |entries, query| keys_of(Search.run({ entries: entries }, query))
+
+# S-25: inside one rank the rating is before the date: the most stars first, though it is the oldest. No rating is as 0: `t/none` and `t/zero` are then by date.
+expect keys_in([pk("t/none", 50), stars(pk("t/zero", 40), 0), stars(pk("t/few", 30), 2), stars(pk("t/many", 10), 128)], { ..d, q: "t/" }) == ["t/many", "t/few", "t/none", "t/zero"]
+
+# S-25: the same rating: the newest first, then the key.
+expect keys_in([stars(pk("t/b", 10), 7), stars(pk("t/a", 10), 7), stars(pk("t/c", 20), 7)], { ..d, q: "t/" }) == ["t/c", "t/a", "t/b"]
+
+# S-25: the rank of the text match is always first. An exact name with 0 stars is before a prefix with 5000 stars, and this is before a name that has the word inside with 9000.
+expect keys_in([stars(pk("a/x-http", 30), 9000), stars(pk("b/httpd", 20), 5000), pk("c/http", 10)], { ..d, q: "http" }) == ["c/http", "b/httpd", "a/x-http"]
+
+# S-25: the same rank (the repo is `kit`): the main package before a prefixed package, also when the prefixed one is of a repository with more stars. Inside each group the rating decides.
+expect keys_in([stars(pk("big/kit/engine", 40), 900), stars(pk("big/kit", 30), 900), stars(pk("sma/kit", 20), 1), stars(pk("mid/kit/engine", 50), 20)], { ..d, q: "kit" }) == ["big/kit", "sma/kit", "big/kit/engine", "mid/kit/engine"]
+
+# S-78, S-25: the number is the sum of the providers: 6 and 5 are more than 10 of one.
+expect keys_in([stars(pk("t/one", 20), 10), with_ratings(pk("t/two", 10), [{ provider: "github", count: 6 }, { provider: "other", count: 5 }])], { ..d, q: "t/" }) == ["t/two", "t/one"]
+
+# The decision of the user: the rating does not change Newest, with a text and with no text.
+expect keys_in([stars(pk("t/old", 10), 900), pk("t/new", 20)], { ..d, q: "t/", sort: Newest }) == ["t/new", "t/old"]
+expect keys_in([stars(pk("t/old", 10), 900), pk("t/new", 20)], { ..d, sort: Newest }) == ["t/new", "t/old"]
+
+# S-27, the decision of the user: Name: the same name of 3 owners is by rating, high to low. The owner does not count, and another name is never moved by its rating.
+expect keys_in([pk("amy/roc-json", 1), stars(pk("bob/roc-json", 2), 4), stars(pk("cat/roc-json", 3), 30), stars(pk("dan/roc-zip", 4), 999), pk("eve/roc-ansi", 5)], { ..d, sort: Name }) == ["eve/roc-ansi", "cat/roc-json", "bob/roc-json", "amy/roc-json", "dan/roc-zip"]
+
+# S-27: the same name and the same rating: the key. The name has no letter case.
+expect keys_in([stars(pk("bob/Roc-JSON", 2), 4), stars(pk("amy/roc-json", 1), 4)], { ..d, sort: Name }) == ["amy/roc-json", "bob/roc-json"]
+
+# S-27 (proposal Q-321-2): `json` and `roc-json` are not the same name: the rating does not decide between them. They are side by side.
+expect keys_in([stars(pk("amy/roc-json", 1), 999), pk("bob/json", 2), pk("cat/roc-jpeg", 3), pk("dan/kafka", 4)], { ..d, sort: Name }) == ["cat/roc-jpeg", "bob/json", "amy/roc-json", "dan/kafka"]
+
+# S-27: a prefixed package has the name repo and shown part. It comes after the main package, and before a longer repo name (the parts are compared one after the other, not as one text with a `/`).
+expect keys_in([pk("amy/kit-x", 1), stars(pk("bob/kit/web", 2), 3), stars(pk("cat/kit/web", 3), 8), pk("dan/kit", 4), stars(pk("bob/kit/app", 2), 3)], { ..d, sort: Name }) == ["dan/kit", "bob/kit/app", "cat/kit/web", "bob/kit/web", "amy/kit-x"]

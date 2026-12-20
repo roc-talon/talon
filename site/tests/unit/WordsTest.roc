@@ -136,3 +136,13 @@ expect Words.kind_label(App) == "Tool"
 expect Words.kind_label(Package) == "Package"
 expect Words.kind_label(Platform) == "Platform"
 expect Words.kind_label(Unknown) == "Unknown"
+
+# S-79 (slice 321): the rating with the name of its provider.
+expect Words.rating_text([{ provider: "github", count: 12 }]) == Ok("12 GitHub stars")
+expect Words.rating_text([{ provider: "github", count: 1 }]) == Ok("1 GitHub star")
+expect Words.rating_text([{ provider: "github", count: 0 }]) == Err(None)
+expect Words.rating_text([]) == Err(None)
+
+# S-79: a provider that the site has no words for is not shown (a newer registry can send it).
+expect Words.rating_text([{ provider: "other", count: 7 }]) == Err(None)
+expect Words.rating_text([{ provider: "github", count: 12 }, { provider: "other", count: 7 }]) == Ok("12 GitHub stars")

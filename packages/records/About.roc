@@ -2,13 +2,17 @@ import Nullable
 
 ## The answer of `GET /v1/repos` (Registry R-AP84, R-MD1, R-MD7, R-RE28; slice 312a, G8, G9, docs/slices/312-github-about.md). Pure. The website uses the same reader (G9).
 ## The tests are `packages/records/tests/AboutTest.roc`.
-## The writer writes the bytes of the answer: no white space, the members of an item in this order: `name`, `description`, `tags`, `license`; the members of the page: `repos`, `more`.
+## The writer writes the bytes of the answer: no white space, the members of an item in this order: `name`, `description`, `tags`, `license`, `ratings`; the members of the page: `repos`, `more`.
 ## `description` and `license` are required members that can be `null` (R-AP51): the writer writes `null` for none and never leaves them out. `tags` is a list, `[]` for none, never `null`.
 ## The reader follows R-AP51: all members are required, `null` is allowed only for `description` and `license`, a member with the wrong type is `BadJson`, an unknown member is ignored.
+## `ratings` (slice 321, A5, A6, docs/slices/321-ratings.md): the writer always writes it (`[]` for none). It is the one member that the reader takes as `[]` when it is missing: a registry of before slice 321 does not send it.
 About :: [].{
 
 	## One repository (R-AP84). `name` is the lower-case `owner/repo`. `description` is one line of up to 200 code points (G3). `tags` are the tags of G4. `license` is an SPDX id (G5).
-	Item : { name : Str, description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]) }
+	Item : { name : Str, description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]), ratings : List(About.Rating) }
+
+	## The count of likes that one provider has for the repository (slice 321, A5). `provider` is a lower-case name (`github`). A reader keeps a provider that it does not know.
+	Rating : { provider : Str, count : U64 }
 
 	## R-AP84: `{"repos":[..],"more":<bool>}`.
 	Page : { repos : List(About.Item), more : Bool }
@@ -19,6 +23,7 @@ About :: [].{
 	PageWire : { repos : List(About.ItemWire), more : Bool }
 
 	## The bytes of one item (G8, G9).
+	## STUB of the test agent: `ratings` is not written yet (slice 321, A5).
 	encode_item : About.Item -> Str
 	encode_item = |item| {
 		name = Json.to_str(item.name)
@@ -54,6 +59,7 @@ About :: [].{
 		}
 	}
 
+	## STUB of the test agent: `ratings` is not read yet (slice 321, A6).
 	item_of : About.ItemWire -> About.Item
-	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license) }
+	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), ratings: [] }
 }

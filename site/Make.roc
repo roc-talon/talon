@@ -35,6 +35,8 @@ Make :: [].{
 		age: Words.age({ now, then: p.published_at }),
 		description: p.meta.description,
 		module_text: Err(Missing),
+		# STUB of the test agent (slice 321, S-79).
+		rating: Err(Missing),
 	}
 
 	## The home page: the counts, and the 6 newest packages with at most one of each repository.
@@ -265,7 +267,7 @@ expect Make.runs_of("h", "{\"runs\":[{\"from\":\"a\",\"to\":\"b\",\"result\":\"o
 # (`Fx` is not in reach of this file, so the hand-made package is built here.)
 expect {
 	base : Catalog.Package
-	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) } }
+	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] } }
 	texts = |p, q| Make.found({ entries: [p] }, { ..Search.default_query, q }, 20).items.map(|c| c.module_text)
 	named = { ..base, key: "a/sql", name: "a/sql", repo: "sql" }
 	described = { ..base, meta: { ..base.meta, description: Ok("A database.") } }

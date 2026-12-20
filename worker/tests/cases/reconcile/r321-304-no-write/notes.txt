@@ -1,0 +1,1 @@
+Slice 321 A4, A8. 1: the repository read gives 304 (the stored repo_etag is sent). acme/lib keeps its row (12, T0). acme/two has no row and still gets none: this is why the migration and the re-scan set repo_etag to NULL one time (A8).

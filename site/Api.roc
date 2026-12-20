@@ -20,6 +20,9 @@ Api :: [].{
 
 		## S-58: only in a search result (`Make.found`), when a module matched the query.
 		module_text : Try(Str, [Missing]),
+
+		## S-79: the rating text (`12 GitHub stars`). `Err(Missing)` for no rating or 0.
+		rating : Try(Str, [Missing]),
 	}
 
 	## `GET /api/home`.
@@ -98,7 +101,7 @@ expect {
 }
 expect {
 	card : Api.Card
-	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: App, fact: "Tool", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A.") }
+	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: App, fact: "Tool", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A."), rating: Ok("12 GitHub stars") }
 	s : Api.Seed
 	s = { key: "", at: 5, part: HomePart({ pkgs: 1, plats: 2, tools: 3, recent: [card] }) }
 	Api.seed_of(Api.seed_text(s)) == Ok(s)

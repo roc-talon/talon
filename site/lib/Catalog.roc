@@ -35,6 +35,8 @@ import Paths
 ## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `readme` and `examples` do not change. `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
 ## | S-62 | `about_after(page)` is the `after` of the next request of `GET /v1/repos` (R-AP84): `Ok(name of the last item)` when `more` is true, else `Err(Done)`. A page with `more` and no item is `Err(Done)` (no endless loop). |
 ## | S-63 | An old catalogue text (schema 1, saved before `tags`) with no `tags` member: `from_json` gives `Ok` with `tags = []` for each package, or `Err(OtherSchema(_))` (the cron then builds it again). It is never a bad page and never `Err(BadJson(_))`. `from_json(to_json(c)) == Ok(c)` also for `tags`. |
+## | S-67 | (slice 321) `Meta.ratings` are the ratings of the repository (Registry `ratings` of `GET /v1/repos`): the count of likes for each provider, `[]` for none. `apply_about` fills it as the texts (S-61): `Ok(items)` is the truth (no item: `[]`), `Err(Failed)` changes nothing. A prefixed package has the ratings of its repository. The JSON form keeps it; an old catalogue text with no `ratings` is read with `[]` (as S-63). |
+## | S-78 | (slice 321) `rating_of(p)` is the one number that the orders use (S-25, S-27): the sum of the counts of all providers, also of one that the site does not know. No rating is 0. |
 ## | S-74 | `page_rows(page)` (slice 314c3, Design Q724, N9): the rows of one page of `GET /v1/releases?after=` are `releases` and `apps` together, each row once. A bare app (a row of `apps`) has a group with a derived file prefix (`.../{v}/joy-`) and the real URL (`.../<hash>.tar.zst`), so S-1 and S-2 give it the name `owner/repo/joy` with no new rule. The order of the rows is not part of the rule (the callers sort). An answer with no `apps` gives its `releases` as they are. |
 ## | S-75 | `page_after(page, after)` (N11): the `after` of the next request is the largest `log_index` of `releases` and `apps` together, and never less than the `after` of this request. A page whose last row is in `apps` moves the `after` too, so the loop does not stop early. |
 ## | S-76 | A repository with a platform (or package) and a bare app has 2 packages: `owner/repo` and `owner/repo/<shown>` (kind App, shown as a tool). They are siblings. A repository with a bare app only has the one package `owner/repo/<shown>`; `find` of `owner/repo` is `NotFound` (see question Q1 of `docs/slices/314c3-site.md`). A yanked row of `apps` is a yanked version (S-10), as for any row. |
@@ -58,7 +60,7 @@ Catalog :: [].{
 	Version : { version : Str, hash : Str, published_at : U64, state : Catalog.State, facts : Try(Catalog.Facts, [Missing]) }
 
 	## S-14: the text fields of the package page. All are `Err(Missing)` today.
-	Meta : { description : Try(Str, [Missing]), tags : List(Str), readme : Try(Str, [Missing]), examples : Try(Str, [Missing]), license : Try(Str, [Missing]) }
+	Meta : { description : Try(Str, [Missing]), tags : List(Str), readme : Try(Str, [Missing]), examples : Try(Str, [Missing]), license : Try(Str, [Missing]), ratings : List(About.Rating) }
 
 	Package : {
 		key : Str,
@@ -199,7 +201,7 @@ Catalog :: [].{
 	Context : { fetched : Dict(Str, Catalog.Facts), old : Dict(Str, Catalog.Facts), moved : Dict(Str, Str), metas : Dict(Str, Catalog.Meta) }
 
 	no_meta : Catalog.Meta
-	no_meta = { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) }
+	no_meta = { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] }
 
 	## S-16: the facts of a hash from `fetched` first, then from the old catalogue.
 	facts_for : Catalog.Context, Str -> Try(Catalog.Facts, [Missing])
@@ -351,6 +353,10 @@ Catalog :: [].{
 			}
 		}
 	}
+
+	## S-78. STUB of the test agent: the code agent writes it.
+	rating_of : Catalog.Package -> U64
+	rating_of = |_p| crash "todo"
 
 	to_missing : Try(Str, _) -> Try(Str, [Missing])
 	to_missing = |t| match t {
@@ -602,6 +608,8 @@ Catalog :: [].{
 				readme: Catalog.unopt(w.readme),
 				examples: Catalog.unopt(w.examples),
 				license: Catalog.unopt(w.license),
+				# STUB of the test agent (slice 321, S-67): the JSON form has no `ratings` yet.
+				ratings: [],
 			},
 		})
 	}

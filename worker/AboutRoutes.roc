@@ -78,6 +78,8 @@ AboutRoutes :: [].{
 			description: row.description.map_err(|_| None),
 			tags: tags ?? [],
 			license: row.license.map_err(|_| None),
+			# STUB of the test agent (slice 321, A7): the rows of `repo_ratings`.
+			ratings: [],
 		}
 	}
 

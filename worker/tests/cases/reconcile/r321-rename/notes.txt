@@ -1,0 +1,1 @@
+Slice 321 A4. 1: acme/lib (repository 500, 12 stars) has the name Acme/Lib2 now. The count is written for the name F of the answer (acme/lib2), as the texts. The row of the old name stays (as Q312-5 for repo_about): the route does not show it, and the withdraw deletes it.

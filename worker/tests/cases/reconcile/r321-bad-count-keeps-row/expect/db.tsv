@@ -1,0 +1,21 @@
+@ SELECT n.value, r.provider, r.count, r.time FROM repo_ratings r JOIN names n ON n.id = r.repo ORDER BY n.value, r.provider
+acme/lib	github	5	1767000000000
+acme/mid	github	5	1767000000000
+acme/new	github	5	1767000000000
+acme/priv	github	5	1767000000000
+acme/two	github	5	1767000000000
+acme/zed	github	5	1767000000000
+@ SELECT n.value, a.description, a.tags, a.license, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	same	["sql"]	MIT	1767225600000
+acme/mid	same	["sql"]	MIT	1767225600000
+acme/new	same	["sql"]	MIT	1767225600000
+acme/priv	same	["sql"]	MIT	1767225600000
+acme/two	same	["sql"]	MIT	1767225600000
+acme/zed	same	["sql"]	MIT	1767225600000
+@ SELECT n.value, c.checked_at, c.fail_count FROM repo_checks c JOIN names n ON n.id = c.repo WHERE c.repo IN (261373930947811203,-2711836427192366856,-2663271308760731422,4437289074814213627,-7533300609816713100,-4437870963071874154) ORDER BY n.value
+acme/lib	1767225600000	0
+acme/mid	1767225600000	0
+acme/new	1767225600000	0
+acme/priv	1767225600000	0
+acme/two	1767225600000	0
+acme/zed	1767225600000	0

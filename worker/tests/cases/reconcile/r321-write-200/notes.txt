@@ -1,0 +1,1 @@
+Slice 321 A2, A4. 1: 3 due repositories with no repo_ratings row. acme/lib has 12 stars, acme/two has 0: each gets a row of the provider github, time = the clock of the run (0 is a count). The answer of acme/new has no stargazers_count: no row. The number comes from the answer that the pass already reads: the calls are the same as before. The texts are written as before.

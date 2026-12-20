@@ -93,7 +93,7 @@ expect !Head.tags("https://x", { title: "\"><b>", description: "<i>", path: "/?q
 # S-58: the description of a page has no module text: `<name> <version>. <fact> for the Roc language.` A card with a `module_text` (a search result) does not change it.
 expect {
 	card : Api.Card
-	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: Package, fact: "Package, 2 modules", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A and 1 more.") }
+	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: Package, fact: "Package, 2 modules", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A and 1 more."), rating: Err(Missing) }
 	pkg : Api.Pkg
 	pkg = { card, gone: Bool.False, moved: Err(Missing), install: Err(Missing), header_line: Err(Missing), readme: Err(Missing), examples: Err(Missing), license: Err(Missing), tags: [], downloads: Err(Missing), repo_url: "", hash: "", size: "", runs_on: [], module_names: [], deps: [], users: [], siblings: [], versions: [], compat: NoAnswer }
 	Head.pkg_text(pkg) == "a/b 1.0.0. Package, 2 modules for the Roc language."

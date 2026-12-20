@@ -88,7 +88,7 @@ Fx :: [].{
 			size: 0,
 			siblings: [],
 			versions: [],
-			meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing) },
+			meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] },
 		}
 	}
 

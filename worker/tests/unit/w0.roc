@@ -31,6 +31,7 @@ import PrefixTest
 import ArchiveReadTest
 import ProblemTest
 import PublishTest
+import RatingTest
 import ReadsTest
 import ReconcileTest
 import ReleaseCronTest
