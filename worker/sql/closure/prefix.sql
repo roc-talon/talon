@@ -1,14 +1,25 @@
 -- The closure query (Registry R-AP16 to R-AP18, slice 110): the CTEs of the 12 statements. Each statement is this text, a newline, and its file.
--- ?1 the groups [{form, lo, hi}], ?2 the artifact ids, ?3 the windows [{from, to}]: compiler ids or null (slice 283, Design Q667, docs/slices/283-compilers-windows.md).
--- grp: the groups. hx: the ids of ?2 with their 0-based index. cl: the closure (R-RE19), UNION so that a cycle ends. art: the ids of cl with an artifacts row.
+-- ?1 the groups [{form, lo, hi}], a github.com group also with {repo, head, tail} (slice 319), ?2 the artifact ids, ?3 the windows [{from, to}]: compiler ids or null (slice 283, Design Q667, docs/slices/283-compilers-windows.md).
+-- g0: the groups of ?1. miss: those with a repo, no release of the form, and a name of the repo. rf: the forms of these repositories with their oldest release;
+-- the CROSS JOIN makes the scan of releases only when miss has a row. sp: for each form of miss, the oldest form that is equal without ASCII letter case in head (lower() changes only
+-- ASCII letters), and by exact text in tail (Design Q726, docs/slices/319-closure-spelling.md). MIN(rf.first) also selects the row of the bare column rf.form.
+-- grp: g0, and the forms of sp with the lo and the hi of the ask. hx: the ids of ?2 with their 0-based index. cl: the closure (R-RE19), UNION so that a cycle ends. art: the ids of cl with an artifacts row.
 -- d1: the line and the key of each compiler (R-IK9). d: the compilers in the order of R-MX16 (the line, the key, t, the id): ord is global with a gap
 -- between lines, prev is in the line (R-IK9, R-AP83). ep: the epoch number of each compiler on each target (R-MX12).
 -- wj: the windows of ?3, wk is the index. w: the places of the ends of each window (R-AP60, R-AP61), a missing end is the end of the domain.
 -- e0: each window made larger to the ends of each epoch that it touches (one row for each target and window). e1, e2: the gaps and islands of e0.
 -- e: the parts of e0 that overlap or touch are joined, so e has disjoint parts (Q283-2, Q283-9); a part never touches across a line (the gap in ord). r: the compat rows in e.
 WITH RECURSIVE
-grp AS (SELECT CAST(json_extract(g.value, '$.form') AS INTEGER) AS form, CAST(json_extract(g.value, '$.lo') AS INTEGER) AS lo,
-    CAST(json_extract(g.value, '$.hi') AS INTEGER) AS hi FROM json_each(?1) g),
+g0 AS (SELECT CAST(json_extract(g.value, '$.form') AS INTEGER) AS form, CAST(json_extract(g.value, '$.lo') AS INTEGER) AS lo,
+    CAST(json_extract(g.value, '$.hi') AS INTEGER) AS hi, json_extract(g.value, '$.repo') AS repo, json_extract(g.value, '$.head') AS head,
+    json_extract(g.value, '$.tail') AS tail FROM json_each(?1) g),
+miss AS MATERIALIZED (SELECT DISTINCT form, repo, head, tail FROM g0 WHERE repo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM releases x WHERE x.form = g0.form)
+    AND EXISTS (SELECT 1 FROM names n WHERE n.id = g0.repo)),
+rf AS MATERIALIZED (SELECT r.repo, r.form, MIN(r.log_index) AS first FROM (SELECT 1 FROM miss LIMIT 1) CROSS JOIN releases r
+    WHERE r.repo IN (SELECT repo FROM miss) GROUP BY r.repo, r.form),
+sp AS MATERIALIZED (SELECT m.form AS asked, rf.form AS form, MIN(rf.first) AS first FROM miss m JOIN rf ON rf.repo = m.repo JOIN names n ON n.id = rf.form
+    WHERE lower(substr(n.value, 1, length(m.head))) = m.head AND substr(n.value, length(m.head) + 1) = m.tail GROUP BY m.form),
+grp AS (SELECT form, lo, hi FROM g0 UNION ALL SELECT sp.form, g0.lo, g0.hi FROM sp JOIN g0 ON g0.form = sp.asked),
 hx AS (SELECT CAST(h.key AS INTEGER) AS idx, h.value AS id FROM json_each(?2) h),
 cl(id) AS (SELECT r.artifact FROM releases r JOIN grp g ON r.form = g.form AND r.version BETWEEN g.lo AND g.hi
     UNION SELECT id FROM hx

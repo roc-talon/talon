@@ -9,6 +9,7 @@ import records.Id
 import records.Release
 import semver.Semver
 import semver.VersionReq
+import Ingest
 import Problem
 import Reads
 import Version
@@ -42,6 +43,8 @@ ClosureQuery :: [].{
 	## `groups_json` (?1): `[{"form":<id>,"lo":<v>,"hi":<v>},...]`, one item for each group in the order of the request, no white space. `form` is `Reads.form_id(group)`.
 	##   `lo` and `hi` are the stored version bounds (`Version.to_stored`, as JSON integers): `Version.series_bounds(series)` for a `series`, `Version.range_bounds` of
 	##   the `range`, both: the larger `lo` and the smaller `hi` (as I64), neither: `I64.lowest` and `I64.highest`.
+	##   Slice 319 (R-AP16, Design Q726): a group `github.com/<owner>/<repo>/<rest>` has 3 more members after `hi`, from which `prefix.sql` finds the stored group in another letter case:
+	##   `repo` (`Reads.repo_id`), `head` (`github.com/<owner>/<repo>` in ASCII lower case) and `tail` (the rest, from the `/`, as sent).
 	## `hashes_json` (?2): `[<id>,...]`: `Reads.artifact_id` of each text of `hashes` that is a hash, in the order of the request, also a repeated one.
 	## `from` and `to`: `Id.nightly_id` of the tags of the first window of `compilers`, `Err(None)` for a missing end, a tag with no nightly id, or no `compilers` (R-AP60).
 	##   The batch does not bind them (slice 283): its ?3 is `windows_json`.
@@ -100,20 +103,26 @@ ClosureQuery :: [].{
 		Ok("[${Str.join_with(windows.map(window_item), ",")}]")
 	}
 
-	## Slice 319 (RC1, RC4; Design Q726), a stub of the test agent: `names_group(asked, stored)` is true when the group text `asked` of a request names the group `stored` of the index:
+	## Slice 319 (R-AP16, Design Q726): `names_group(asked, stored)` is true when the group text `asked` of a request names the group `stored` of the index:
 	## the same text, or both on the host `github.com` (exact text) and equal without ASCII letter case in the owner and the repository, and by exact text in all the rest (`Ingest.same_group`).
-	## See docs/slices/319-closure-spelling.md.
 	names_group : Str, Str -> Bool
-	names_group = |_asked, _stored| {
-		crash "todo"
-	}
+	names_group = |asked, stored_group|
+		asked == stored_group
+			or (asked.starts_with("github.com/") and asked.caseless_ascii_equals(stored_group) and Ingest.same_group(asked, stored_group))
 
-	## R-AP16, R-AP41 row 4, R-AP63: a release whose `group` is the `group` of a filter of the query stays only when it fits each such filter: its `series` is the `series`
-	## of the filter (when the filter has one), and `VersionReq.matches` of the `range` (when it has one). A release of a group that no filter names stays.
+	## R-AP16, R-AP41 row 4, R-AP63: the filters whose `group` names the group of the release (`names_group`) decide. No such filter: the release stays. Else it stays when, for at least one
+	## text of `group`, it fits each filter with that text: its `series` is the `series` of the filter (when the filter has one), and `VersionReq.matches` of the `range` (when it has one).
+	## So 2 spellings of one group are 2 asks, and one text two times is one ask with both filters.
 	## A release whose `hash` is a text of `hash_texts` always stays (a header value stays in its domain, Resolution R-C9).
 	keep_release : ClosureQuery.Query, Release.Row -> Bool
 	keep_release = |query, release|
-		query.hash_texts.contains(release.hash) or query.filters.keep_if(|f| f.group == release.group).all(|f| fits(f, release))
+		if query.hash_texts.contains(release.hash) {
+			Bool.True
+		} else {
+			named = query.filters.keep_if(|f| names_group(f.group, release.group))
+			refused = named.keep_if(|f| !fits(f, release)).map(|f| f.group)
+			named.is_empty() or named.any(|f| !refused.contains(f.group))
+		}
 
 	## R-AP17 `unknown`: the texts of `hash_texts` that are not a hash, and the texts whose position in `hashes_json` is in `idx` (the `idx` column of
 	## the statement `unknown`, a 0-based index into `hashes_json`), in the order of `hash_texts`, each text once.
@@ -264,6 +273,7 @@ ClosureQuery :: [].{
 	}
 
 	## Step 4 of `parse`: one item of `groups_json`. The bounds of the series and of the range meet: the larger `lo`, the smaller `hi`.
+	## A `github.com` group also has the members of `spelling`.
 	group_item : ClosureQuery.Filter -> Try(Str, ClosureQuery.Reject)
 	group_item = |g| {
 		all = { lo: I64.lowest, hi: I64.highest }
@@ -283,7 +293,18 @@ ClosureQuery :: [].{
 		}
 		lo = I64.max(series.lo, range.lo)
 		hi = I64.min(series.hi, range.hi)
-		Ok("{\"form\":${I64.to_str(Reads.form_id(g.group))},\"lo\":${I64.to_str(lo)},\"hi\":${I64.to_str(hi)}}")
+		Ok("{\"form\":${I64.to_str(Reads.form_id(g.group))},\"lo\":${I64.to_str(lo)},\"hi\":${I64.to_str(hi)}${spelling(g.group)}}")
+	}
+
+	## Slice 319: the members `repo`, `head` and `tail` of a group item, with a comma before each, or "" for a group that is found only by its exact text: another host (R-AP56),
+	## or no owner, no repository or no path. The text is from the request, so `Json.to_str` writes it.
+	spelling : Str -> Str
+	spelling = |group| match group.split_on("/") {
+		["github.com", owner, repo, _, ..] if owner != "" and repo != "" => {
+			name = "github.com/${owner}/${repo}"
+			",\"repo\":${I64.to_str(Reads.repo_id(owner, repo))},\"head\":${Json.to_str(name.with_ascii_lowercased())},\"tail\":${Json.to_str(group.drop_prefix(name))}"
+		}
+		_ => ""
 	}
 
 	## The bounds of `Version` are the decimal text of an `I64`, so the fallback is not used.
