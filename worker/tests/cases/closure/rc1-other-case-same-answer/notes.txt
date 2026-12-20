@@ -1,0 +1,8 @@
+The index has Acme/Json and old/lib. Each body is exact: the answer to another spelling has the same bytes as the answer to the stored one (RC2). One D1 call for each request (RC6).
+1: the stored spelling (guard: the answer of today)
+2: acme/json
+3: ACME/JSON
+4: aCME/json, the hash of json 1.0.0 and a hash that is not indexed: unknown has only that hash
+5: the same hashes with the stored spelling (guard)
+6: the index has lower case, the request has Old/Lib
+7: two repositories in another case, and one group that is not indexed

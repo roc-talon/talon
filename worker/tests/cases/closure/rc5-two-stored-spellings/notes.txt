@@ -1,0 +1,5 @@
+An index with two spellings of one repository (made before slice 316; the live index has none). An exact text gets only its own group, as today. Another text gets the group of the oldest release.
+1: Two/Dup: its release (guard)
+2: two/dup: its releases (guard)
+3: TWO/DUP: the group with the smallest log index
+4: both stored spellings (guard)

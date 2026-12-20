@@ -1,0 +1,7 @@
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Acme/Json/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/ACME/JSON/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/aCME/json/releases/download/{v}/"}],"hashes":["DGPUV5snZ6XXcSqXPQ1NCpFPAFkuXdbDhLTNjLNUhspN","3ifcrX7VEYaoXpYzoX15ZkB5Qcf6SLdQsMbFhrFXpkgg"]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Acme/Json/releases/download/{v}/"}],"hashes":["DGPUV5snZ6XXcSqXPQ1NCpFPAFkuXdbDhLTNjLNUhspN","3ifcrX7VEYaoXpYzoX15ZkB5Qcf6SLdQsMbFhrFXpkgg"]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Old/Lib/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/JSON/releases/download/{v}/"},{"group":"github.com/none/none/releases/download/{v}/"},{"group":"github.com/OLD/LIB/releases/download/{v}/"}],"hashes":[]}}

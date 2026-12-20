@@ -100,6 +100,14 @@ ClosureQuery :: [].{
 		Ok("[${Str.join_with(windows.map(window_item), ",")}]")
 	}
 
+	## Slice 319 (RC1, RC4; Design Q726), a stub of the test agent: `names_group(asked, stored)` is true when the group text `asked` of a request names the group `stored` of the index:
+	## the same text, or both on the host `github.com` (exact text) and equal without ASCII letter case in the owner and the repository, and by exact text in all the rest (`Ingest.same_group`).
+	## See docs/slices/319-closure-spelling.md.
+	names_group : Str, Str -> Bool
+	names_group = |_asked, _stored| {
+		crash "todo"
+	}
+
 	## R-AP16, R-AP41 row 4, R-AP63: a release whose `group` is the `group` of a filter of the query stays only when it fits each such filter: its `series` is the `series`
 	## of the filter (when the filter has one), and `VersionReq.matches` of the `range` (when it has one). A release of a group that no filter names stays.
 	## A release whose `hash` is a text of `hash_texts` always stays (a header value stays in its domain, Resolution R-C9).

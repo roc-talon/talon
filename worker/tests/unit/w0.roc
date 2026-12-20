@@ -8,6 +8,7 @@ import AppBesideTest
 import AppNameTest
 import ClientTest
 import ClosureQueryTest
+import ClosureSpellingTest
 import HintsTest
 import IdentityTest
 import IngestTest

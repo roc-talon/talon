@@ -1,0 +1,3 @@
+The limit of 300 groups counts the groups of the request. 255 other spellings of one group and 45 groups that are not indexed: one answer, each release one time, one D1 call.
+1: 300 groups
+2: 301 groups: 413 with no D1 call

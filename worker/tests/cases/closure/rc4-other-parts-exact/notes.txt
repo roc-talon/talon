@@ -1,0 +1,7 @@
+The tag form and the file prefix select one group of the repository. A derived app (Design Q724) is never in releases, and in apps only when the request has its hash (RC5).
+1: acme/json with the tag form v{v}
+2: acme/json with the prefix Engine-
+3: the group of the derived app, in the stored spelling (guard)
+4: the group of the derived app in another case: the artifact, no release, no apps
+5: the same with the hash of the app: apps has it
+6: the plain group in another case: the app is in no list

@@ -1,0 +1,8 @@
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/","series":"1"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":">=1.1.0, <2.0.0"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/","range":"^7.0.0"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/","series":"2"}],"hashes":["DGPUV5snZ6XXcSqXPQ1NCpFPAFkuXdbDhLTNjLNUhspN"]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Acme/Json/releases/download/{v}/","series":"1"},{"group":"github.com/acme/json/releases/download/{v}/","series":"2"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/","series":"1"},{"group":"github.com/ACME/JSON/releases/download/{v}/","series":"2"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Acme/Json/releases/download/{v}/","series":"1"},{"group":"github.com/Acme/Json/releases/download/{v}/","range":"^1.1.0"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/","series":"1"},{"group":"github.com/acme/json/releases/download/{v}/","range":"^1.1.0"}],"hashes":[]}}

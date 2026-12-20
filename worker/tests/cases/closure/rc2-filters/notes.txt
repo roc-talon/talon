@@ -1,0 +1,9 @@
+The filter of series and range works on the stored group. Two spellings of one group in one request are two asks: a release stays when it fits the filters of one of them (RC3). The bounds of a range with <2.0.0 have the key of 2.0.0 too (R-AP16): its artifact is in the answer, its release is not.
+1: acme/json, series 1
+2: acme/json, range >=1.1.0, <2.0.0
+3: acme/json, a range that no release fits: checked has the repository (R-AP64)
+4: acme/json, series 2, and the hash of 1.0.0: the hash stays (R-AP63)
+5: Acme/Json series 1 and acme/json series 2: the releases of both
+6: acme/json series 1 and ACME/JSON series 2: the releases of both, each one time
+7: one text two times, with series 1 and the range ^1.1.0: a release fits both (guard: as today)
+8: the same with acme/json

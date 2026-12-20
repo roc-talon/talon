@@ -1,0 +1,4 @@
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Two/Dup/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/two/dup/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/TWO/DUP/releases/download/{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Two/Dup/releases/download/{v}/"},{"group":"github.com/two/dup/releases/download/{v}/"}],"hashes":[]}}

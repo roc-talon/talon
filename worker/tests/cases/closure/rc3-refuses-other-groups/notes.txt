@@ -1,0 +1,23 @@
+Security: only the ASCII letter case of owner/repo can differ. Each request gets nothing. Green before the slice.
+1: another owner
+2: another repository
+3: a longer repository
+4: owner and repository swapped
+5: the tag form V{v} (the index has v{v})
+6: the prefix engine- (the index has Engine-)
+7: a longer prefix
+8: a tail of a stored prefix
+9: a tag form with slashes (the index has Deep/Json with the tag form x/releases/download/{v}): the text after owner/repo is compared, not only the end
+10: the path in upper case
+11: the host GitHub.com
+12: the host www.github.com
+13: another host keeps its case (the index has example.com/Acme/Json)
+14: LIKE and GLOB signs are text
+15: LIKE and GLOB signs are text
+16: LIKE and GLOB signs are text
+17: letters that are not ASCII: the Kelvin sign and the long s
+18: a quote in the group
+19: a quote and a JSON member in the group
+20: no repository
+21: no path
+22: empty

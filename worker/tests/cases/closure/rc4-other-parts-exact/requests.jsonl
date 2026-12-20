@@ -1,0 +1,6 @@
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/v{v}/"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/Engine-"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/Acme/Json/releases/download/{v}/json-"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/json-"}],"hashes":[]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/json-"}],"hashes":["4zxbUfHYD2nBJ2rwCGSNrCLxKRndJs17ub4ptysM9Rjy"]}}
+{"method":"POST","path":"/v1/closure","json":{"groups":[{"group":"github.com/acme/json/releases/download/{v}/"}],"hashes":[]}}
