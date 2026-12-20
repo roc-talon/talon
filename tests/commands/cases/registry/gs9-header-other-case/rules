@@ -1,3 +1,0 @@
-G1 Q726 Q159 R-UP1 R-PR2 R-AP16 R-LV1 (slice 316, guard, entry `commands`): the header of the project has acme/json, the index has the spelling of GitHub, Acme/Json. The world is registry/yf1-update-yanked.
-No command fails, no wrong bundle is chosen and no run has exit 16. json does not move and `outdated` has no line for it: the groups are compared by exact text (the open question on a header in another spelling, docs/slices/316-github-spelling.md 7).
-Green before the slice: tln v0.0.5 has the same code for the header, the closure and the log check.

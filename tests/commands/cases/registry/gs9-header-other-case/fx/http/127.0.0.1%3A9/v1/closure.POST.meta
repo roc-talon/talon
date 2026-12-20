@@ -1,5 +1,0 @@
-status 200
-header Content-Type: application/json
-header Cache-Control: no-store
-require content-type: application/json
-require-none authorization
