@@ -1,0 +1,9 @@
+== tool install acme/two
+installed two 1.0.0 (acme/two)
+exit 0
+== tool install acme/two2 env:TALON_INTERACTIVE=0
+installed two2 1.0.0 (acme/two2)
+exit 0
+== tool install acme/three env:TALON_INTERACTIVE=0
+installed three 1.0.0 (acme/three)
+exit 0

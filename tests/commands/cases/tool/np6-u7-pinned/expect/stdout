@@ -1,0 +1,2 @@
+== tool install acme/two --roc pinned
+exit 2

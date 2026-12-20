@@ -1,0 +1,44 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+clock
+platform
+read_files $HOME/.local/share/talon/tools.json
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/talon/x
+list_dirs $HOME/.cache/roc/talon/index/github/acme/dl
+read_files $HOME/.cache/roc/talon/index/github/acme/dl/1.meta $HOME/.cache/roc/talon/index/github/acme/dl/1.json
+list_dirs $HOME/.cache/roc/talon/x
+list_dirs $HOME/.local/bin
+sha256_file $HOME/.local/share/talon/bin/dl
+random
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/7MCdeb81pu5YTECX7CEShdmnjvuCLn3bASwre1G6tFpY/main.roc
+random
+list_dirs $HOME/.cache/roc/packages
+read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
+list_dirs $HOME/.cache/roc/toolchains
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=24
+list_dirs $HOME/.cache/roc/toolchains
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27/.last-use
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/.last-use
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-01-bbbbbbb/.last-use
+canonical $HOME/.cache $HOME/.cache/roc
+probes 4
+  probe $HOME/.cache/roc/packages/7MCdeb81pu5YTECX7CEShdmnjvuCLn3bASwre1G6tFpY nightly-2026-10-14-38a3029 $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc check main.roc timeout=20
+    env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+  probe $HOME/.cache/roc/packages/7MCdeb81pu5YTECX7CEShdmnjvuCLn3bASwre1G6tFpY nightly-2026-10-12-2664a27 $HOME/.cache/roc/toolchains/nightly-2026-10-12-2664a27/roc check main.roc timeout=20
+    env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+  probe $HOME/.cache/roc/packages/7MCdeb81pu5YTECX7CEShdmnjvuCLn3bASwre1G6tFpY nightly-2026-10-05-aaaaaaa $HOME/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/roc check main.roc timeout=20
+    env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+  probe $HOME/.cache/roc/packages/7MCdeb81pu5YTECX7CEShdmnjvuCLn3bASwre1G6tFpY nightly-2026-10-01-bbbbbbb $HOME/.cache/roc/toolchains/nightly-2026-10-01-bbbbbbb/roc check main.roc timeout=20
+    env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=4 existing=replace
+clock
+platform
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+list_dirs $HOME/.cache/roc/talon/index/github/roc-lang/nightlies

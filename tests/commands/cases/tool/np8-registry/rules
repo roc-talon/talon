@@ -1,0 +1,8 @@
+R-T30 R-T13 R-T21 R-AP4 R-NI8 R-AP80 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725): the apps have NO `roc:` pin. The world of `t30a-registry-pass`: the registry http://127.0.0.1:9, A = nightly-2026-10-14-38a3029 and C = nightly-2026-10-05-aaaaaaa installed, `default-roc = A`, a person, `TALON_NOW=2026-10-15T12:00:00Z`.
+The registry list of the compilers has a newer release, 91fa0c2 (log_index 12: the second page is `after=12`); the registry knows that acme/v passes with 2664a27 (a `bot` run on the host target), which is not installed.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x` | U2 with a registry pass: C passes for the app hash. One build with C, recorded. The line P1 | U2, U8, R-AP4 |
+| 2 | `tool install acme/y` | R-AP4: hints with 2 passes of A. A is built and fails (recorded). U3 does not try A again: the try has C only (`trying 1 installed compiler release`), C passes the check and the build | U2, U3, U9, Q698 |
+| 3 | `tool install acme/v` (answer `3`) | A and C fail the check (U3). U4: the candidate is the release that the registry knows to pass, 2664a27, and not the newest of the channel (91fa0c2). The prompt P2 says `The registry says that ... builds it.` `3`: exit 13 | U4, U7 |

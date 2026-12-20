@@ -1,0 +1,4 @@
+== install --frozen --file p5/main.roc
+the header satisfies talon.toml
+built tool q 1.0.0 (acme/qq)
+exit 0

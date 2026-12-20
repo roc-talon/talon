@@ -1,0 +1,2 @@
+== tool update foo env:TALON_INTERACTIVE=0
+exit 13

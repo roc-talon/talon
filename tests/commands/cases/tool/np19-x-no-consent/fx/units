@@ -1,0 +1,2 @@
+# <bundle hash> <TAB> code <TAB> stdout <TAB> stderr. A check with no row passes. acme/foo 1.1.0 fails its check with each compiler.
+AL3LZTP3UWR21xDHSrJudR7Cb5ofsXBNqdwip4kv6fVY	1	-	../fixtures/check/out/syntax.stderr

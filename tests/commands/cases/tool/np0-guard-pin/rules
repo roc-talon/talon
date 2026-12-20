@@ -1,0 +1,8 @@
+R-T30 R-T12 R-T13 R-T14 R-NI8 R-T20 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725): the apps have `roc:` pin (the entry `commands`). The world of `ti3-compiler`: 4 installed compilers (A = nightly-2026-10-14-38a3029, B = nightly-2026-10-12-2664a27, C = nightly-2026-10-05-aaaaaaa, D = nightly-2026-10-01-bbbbbbb), `default-roc = A`, `[probe] timeout = 20`, `TALON_REGISTRY=direct`, a fake tty (a person) unless a run has `env:TALON_INTERACTIVE=0`, `TALON_NOW=2026-10-19T00:00:00Z`. The newest release of the channel (R-SO23, `min-release-age` 2 days) is nightly-2026-10-16-1df370f (73.2 MB): it is not installed. The checks of an app are the rows of `fx/units`, the builds are the rows of `fx/probes` in order. The expected files were made from the pinned analog of the case with today's code (`research/slice-315-gen/`), then edited for the lines that the design changes, and read by hand.
+GUARD: each app HAS the pin nightly-2026-10-11-1a2b3c4 (not installed). This case was baked with the code of today and must stay as it is after slice 315: an app with a pin has exactly the calls of today. Answers `2` and `1`.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/ev` | the evidence of B: `built with B (pin: P)` | R-T13 |
+| 2 | `tool install acme/two` (answer `2`) | the question R-NI8 with the option 2, then the try (B fails, C passes) | R-T14, R-T30 |
+| 3 | `tool install acme/dl` (answer `1`) | the question, option 1: the pin is downloaded and built | R-NI8, R-DL1 |

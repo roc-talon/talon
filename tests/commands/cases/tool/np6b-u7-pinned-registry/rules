@@ -1,0 +1,5 @@
+R-T30 R-NM10 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N2): `--roc pinned` with a registry (the world of `t30a-registry-pass`, the apps have NO pin). The stop is at once: after the unpack of the bundle and of the platform, before U2. No compat request (no `GET /v1/artifacts/<hash>/compat`), no list request, no fact, no build.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x --roc pinned` | exit 2 (P4). The requests are the release list of the registry for acme/x and the GitHub repository of acme/x, as before the stop of R-T29 today | U7, N2 |

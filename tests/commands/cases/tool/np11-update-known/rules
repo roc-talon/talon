@@ -1,0 +1,5 @@
+R-T30 R-T24 R-T25 R-NI17 R-T13 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725): `tool update` with a new release whose app has NO `roc:` pin. The world of `tu3-evidence`: A = 38a3029 is installed and has a recorded pass for the closure of foo 1.2.0.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update foo env:TALON_INTERACTIVE=0` | U2 (the plan keeps step 2): the pass of A is known, so no download is counted, no stop with no person. The build with A. The line P1 in place of `built with A (pin: ...)`. The update of an app with no known release (U3 and U4 in `tool update`) is the open point N4 and has no case | U2, U8, R-T25, R-NI17 |

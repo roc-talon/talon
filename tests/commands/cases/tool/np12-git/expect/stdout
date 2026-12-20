@@ -1,0 +1,3 @@
+== tool install --git acme/gapp@main
+replaced gapp 1.0.0 with git main@aaaaaaaa (acme/gapp)
+exit 0

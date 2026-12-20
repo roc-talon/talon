@@ -1,0 +1,5 @@
+R-T30 R-FE4 R-SO23 R-SO15 R-DL1 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N3): the world of `tc2-nothing` and `np7-u6-nothing-installed`, but the app fails its check with each compiler. `TALON_AUTO_INSTALL=yes` is the consent for the unpack (and for a download of U4, which is not offered here).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x env:TALON_AUTO_INSTALL=yes` | the unpack installs the newest release of the channel (B). U3 tries B: the check fails. U5: B is the newest release and it failed: no candidate is left, so no second download. Exit 11, P8 with the one release | U6, U5, N3 |

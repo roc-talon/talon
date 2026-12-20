@@ -1,0 +1,79 @@
+args
+env_all
+tty
+read_files $HOME/.config/talon/config.toml
+env_all
+clock
+platform
+read_files $HOME/.local/share/talon/tools.json
+read_files $HOME/.config/talon/config.toml
+read_files $HOME/.cache/roc/talon/index/github/acme/v/repo.json
+http_get https://api.github.com/repos/acme/v
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/github/acme/v/repo.json
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/packages/acme/v/releases
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/27b250fa9f992dad2adcd5fe0e454b98.meta
+list_dirs $HOME/.cache/roc/talon/x
+list_dirs $HOME/.local/bin
+sha256_file $HOME/.local/share/talon/bin/v
+random
+list_dirs $HOME/.cache/roc/packages
+programs curl wget
+make_dirs $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.0123456789abcdef.tmp/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.tar.zst https://github.com/acme/v/releases/download/1.0.0/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.tar.zst
+list_dirs $HOME/.cache/roc/toolchains
+spawn_all limit=8
+  job $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc unbundle 4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.tar.zst
+rename $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.0123456789abcdef.tmp/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d
+delete $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d.0123456789abcdef.tmp
+read_files $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/main.roc
+random
+list_dirs $HOME/.cache/roc/packages
+programs curl wget
+make_dirs $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp
+spawn_all limit=8
+  job - curl --fail --location --silent --show-error --proto =https,http --proto-redir =https --retry 2 --connect-timeout 30 --output $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst
+list_dirs $HOME/.cache/roc/toolchains
+spawn_all limit=8
+  job $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc unbundle CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst
+rename $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA
+delete $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.0123456789abcdef.tmp
+read_files $HOME/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
+list_dirs $HOME/.cache/roc/toolchains
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=12
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/artifacts/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d/compat
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/af12e02f14693fa8b98fe177193f9944.meta
+list_dirs $HOME/.cache/roc/toolchains
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+write_atomic $HOME/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/.last-use
+canonical $HOME/.cache $HOME/.cache/roc
+probes 2
+  probe $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d nightly-2026-10-14-38a3029 $HOME/.cache/roc/toolchains/nightly-2026-10-14-38a3029/roc check main.roc timeout=20
+    env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+  probe $HOME/.cache/roc/packages/4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d nightly-2026-10-05-aaaaaaa $HOME/.cache/roc/toolchains/nightly-2026-10-05-aaaaaaa/roc check main.roc timeout=20
+    env XDG_CACHE_HOME=$HOME/.cache ROC_CACHE_DIR=$HOME/.cache/roc TALON_IN_PROXY=1
+db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=2 existing=replace
+clock
+platform
+read_files $HOME/.config/talon/config.toml
+list_dirs $HOME/.cache/roc/toolchains
+read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+http_get http://127.0.0.1:9/v1/toolchains?after=0
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/toolchains.json
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+db_write $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 pinned=3
+ask "acme/v 1.0.0 has no roc: pin. nightly-2026-10-13-91fa0c2 is the newest release. It is not installed.
+No installed compiler release built it:
+  nightly-2026-10-14-38a3029: check failed: expected list separator
+  nightly-2026-10-05-aaaaaaa: check failed: expected list separator
+
+  1) Download nightly-2026-10-13-91fa0c2 (73.8 MB)    [default]
+  3) Cancel
+
+Select an option [1-3, default 1] "

@@ -1,0 +1,3 @@
+tool install acme/two
+tool install acme/two2 env:TALON_INTERACTIVE=0
+tool install acme/three env:TALON_INTERACTIVE=0

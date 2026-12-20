@@ -2,7 +2,7 @@ tool install other/foo
 tool install acme/lib
 tool install acme/none env:TALON_GITHUB_API= env:GITHUB_TOKEN=ghp_fake
 tool install acme/fresh
-tool install acme/nopin
+tool install acme/nopin --roc pinned
 tool install acme/old
 tool install acme/old --roc pinned
 tool install acme/broken

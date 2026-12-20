@@ -1,0 +1,5 @@
+R-T30 R-PT6 R-T16 R-DL5 R-NM5 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N5): a project tool with an app that has NO pin. The world of `ptool/pt2-install`, project p5 (compilers 38a3029 and 9e9e9e9, no tty): acme/qq fails its check with both. The newest release of the channel is 2664a27.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `install --frozen --file p5/main.roc` | no person, no consent: exit 13. The end of the message is rewritten for the command, as `ToolsPlan.compiler_stop` does today: `pass --allow-downloads or set TALON_AUTO_INSTALL=yes.` (`--allow-downloads` answers the unpack and the pin download of a project tool, R-DL5, Q719) | U4, N5, R-PT6 |

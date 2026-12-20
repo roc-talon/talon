@@ -1,0 +1,3 @@
+== tool install acme/two --offline
+installed two 1.0.0 (acme/two)
+exit 0

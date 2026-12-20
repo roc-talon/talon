@@ -1,0 +1,5 @@
+R-T30 R-NI8 R-AP4 R-SO23 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answers N3 and N7): the world of `np8-registry` with `TALON_NOW=2026-10-16T12:00:00Z`. The registry knows a pass of acme/v for 2664a27 (not installed), but `compat.tsv` has a local fail of the check of the bundle with 2664a27 (U5). The newest release of the channel is 91fa0c2 (in the registry list, not failed).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/v` (answer `3`) | A and C fail the check (U3). The registry candidate failed here, so it is not offered: the candidate is 91fa0c2, `... is the newest release.` (the channel, not `The registry says ...`). `3`: exit 13 | U4, U5 |

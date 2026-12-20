@@ -241,6 +241,7 @@ package
 		ToolKind,
 		ToolManage,
 		ToolManageFlow,
+		ToolNoPin,
 		ToolTry,
 		ToolUpdate,
 		ToolUpdateFlow,

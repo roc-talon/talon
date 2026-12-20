@@ -1,0 +1,7 @@
+R-T30 R-T23 R-T18 R-T19 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725): `tool install --git` with an app that has NO `roc:` pin. The world of `tg1-git` (A = 38a3029 is the only compiler, no tty), run 1 only.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install --git acme/gapp@main` | nothing is known: U3 tries A: the check runs in the dir of the source (`<temp>/src`, the dir of the build) and passes, then the build with A. The line P1 | U1, U3, U8, R-T23 |
+
+FINDING: today the check of the try runs in `Package(<bundle>)` (`ToolTry.check!`). For a git source the bundle is the commit, and that dir does not exist: the check gives `not started: NotFound`. The code must use the dir of the source (`ToolBuild.Bundle.dir`).

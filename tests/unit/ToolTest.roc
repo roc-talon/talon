@@ -401,7 +401,6 @@ expect {
 		(ToolInstall.clash_failure({ key: "foo", taken: "acme/foo", name: "other/foo" }).line(), usage("foo is the binary name of acme/foo already. Use --as <name> to install other/foo under another binary name.")),
 		(ToolInstall.elsewhere_failure({ key: "q", name: "acme/qux" }).line(), usage("acme/qux is installed as q already. Remove it first: tln tool remove q")),
 		(ToolInstall.foreign_failure("/h/.local/bin/qux").line(), usage("/h/.local/bin/qux is not a file that tln wrote, so tln does not replace it. Use --as <name> to install under another binary name.")),
-		(ToolInstall.no_pin({ name: "acme/foo", version: "1.0.0" }).line(), usage("acme/foo 1.0.0 has no roc: pin in its app header, so tln cannot tell which compiler to build with")),
 		(ToolInstall.no_candidate({ name: "acme/foo", newest: Ok("1.1.0"), branch: Ok("main") }).line(), usage("acme/foo has no release with an app bundle. tln does not build from source by itself. Run: tln tool install --git acme/foo@1.1.0")),
 		(ToolInstall.no_candidate({ name: "acme/foo", newest: Err(None), branch: Ok("trunk") }).line(), usage("acme/foo has no release. tln does not build from source by itself. Run: tln tool install --git acme/foo@trunk")),
 		(ToolInstall.no_candidate({ name: "acme/foo", newest: Err(None), branch: Err(None) }).line(), usage("acme/foo has no release, and its default branch is not known. tln does not build from source by itself. Run: tln tool install --git acme/foo@<branch>")),

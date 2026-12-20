@@ -1,0 +1,2 @@
+# <bundle hash>:<compiler id> <TAB> code <TAB> stdout <TAB> stderr. A check with no row passes. foo 1.2.0 (AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc) fails its check with each compiler.
+AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc	1	-	../fixtures/check/out/syntax.stderr

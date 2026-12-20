@@ -1,0 +1,43 @@
+--- home/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
++++ home/.cache/roc/packages/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA/main.roc
+@@ -0,0 +1,13 @@
++platform ""
++	requires {
++		main! : List(Str) => Try({}, [Exit(I32), ..])
++	}
++	exposes []
++	packages {}
++	provides { "roc_main": main_for_host! }
++	targets: {
++		x64mac: { inputs: ["libhost.a", app] },
++		arm64mac: { inputs: ["libhost.a", app] },
++		x64musl: { inputs: ["libhost.a", app] },
++		arm64musl: { inputs: ["libhost.a", app] },
++	}
+--- home/.cache/roc/talon/compat.tsv
++++ home/.cache/roc/talon/compat.tsv
+@@ -0,0 +1,3 @@
++format	1
++fact	CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA	nightly-2026-10-14-38a3029	x64musl	pass		9b4d2a255e524bd632f85eb6bdaa690985bce237696d96df66b96caf851049b1
++fact	aaaaaaaa5e8a2f4b6c0d9e1a7f3b5c8d2e4f6a1b	nightly-2026-10-14-38a3029	any	pass		
+--- home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-14-38a3029/.last-use
+@@ -0,0 +1 @@
++2026-10-15T12:00:00Z
+--- home/.local/bin/gapp
++++ home/.local/bin/gapp
+@@ -1 +1 @@
+-old gapp
++fake
+\ No newline at end of file
+--- home/.local/share/talon/bin/gapp
++++ home/.local/share/talon/bin/gapp
+@@ -1 +1 @@
+-old gapp
++fake
+\ No newline at end of file
+--- home/.local/share/talon/tools.json
++++ home/.local/share/talon/tools.json
+@@ -1 +1 @@
+-{"format":1,"tools":{"gapp":{"name":"acme/gapp","source":{"kind":"release","version":"1.0.0","url":"https://github.com/acme/gapp/releases/download/1.0.0/4LxvDLjPJkjkxgEJQ77HK8PussvLVCBVDvyBoL3GU2YU.tar.zst"},"build":{"hashes":["6Ywuj3Uc8KmzUk3rRWjGKNpRqBsQRzAxvBz48YTew4qE"],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","libs":[],"installed_at":"2026-09-01T00:00:00Z"}}}
++{"format":1,"tools":{"gapp":{"name":"acme/gapp","source":{"kind":"git","commit":"aaaaaaaa5e8a2f4b6c0d9e1a7f3b5c8d2e4f6a1b","ref":"main"},"build":{"hashes":["CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA","3zDZDG7iHnTKLRPPd5KSrCj4pJq6CPjeT1HyqHAFp6Wm"],"nightly":"nightly-2026-10-14-38a3029","target":"x64musl"},"sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","libs":[],"installed_at":"2026-10-15T12:00:00Z","bin":{"gapp":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78"}}}}

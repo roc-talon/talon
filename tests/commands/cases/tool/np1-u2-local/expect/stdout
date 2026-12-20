@@ -1,0 +1,6 @@
+== tool install acme/ev
+installed ev 1.0.0 (acme/ev)
+exit 0
+== tool install acme/evp --json
+{"schema":1,"command":"tool install","ok":true,"data":{"tool":"evp","name":"acme/evp","version":"1.0.0","how":"installed","previous":null,"bin":"$HOME/.local/bin/evp","url":"https://github.com/acme/evp/releases/download/1.0.0/GjXR9Z7ndtZhvfygxTmXRAq31mq84eJDj9P7YcYYUvC2.tar.zst","nightly":"nightly-2026-10-01-bbbbbbb","target":"x64musl","sha256":"b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78","entry":"hard_link"},"error":null}
+exit 0

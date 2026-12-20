@@ -1,0 +1,2 @@
+# <bundle hash>:<compiler id> <TAB> code <TAB> stdout <TAB> stderr. A check with no row passes. acme/two (4twp...) fails the check with A only.
+4twpCGuT3exMfoM14WfkZEh7vP976csuzgq5cJiGuD6d:nightly-2026-10-14-38a3029	1	-	../fixtures/check/out/syntax.stderr

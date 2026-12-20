@@ -1,0 +1,3 @@
+tool install acme/x
+tool install acme/y
+tool install acme/v

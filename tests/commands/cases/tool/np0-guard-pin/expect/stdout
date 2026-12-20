@@ -1,0 +1,9 @@
+== tool install acme/ev
+installed ev 1.0.0 (acme/ev)
+exit 0
+== tool install acme/two
+installed two 1.0.0 (acme/two)
+exit 0
+== tool install acme/dl
+installed dl 1.0.0 (acme/dl)
+exit 0

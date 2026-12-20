@@ -1,5 +1,3 @@
-== tool update np
-exit 2
 == tool update gm --offline
 exit 15
 == tool update mo env:TALON_INTERACTIVE=1

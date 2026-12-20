@@ -1,0 +1,6 @@
+R-T30 R-FL3 R-NI8 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725): the apps have NO `roc:` pin (the entry `commands`). The world of `ti3-compiler`: 4 installed compilers (A = nightly-2026-10-14-38a3029, B = nightly-2026-10-12-2664a27, C = nightly-2026-10-05-aaaaaaa, D = nightly-2026-10-01-bbbbbbb), `default-roc = A`, `[probe] timeout = 20`, `TALON_REGISTRY=direct`, a fake tty (a person) unless a run has `env:TALON_INTERACTIVE=0`, `TALON_NOW=2026-10-19T00:00:00Z`. The newest release of the channel (R-SO23, `min-release-age` 2 days) is nightly-2026-10-16-1df370f (73.2 MB): it is not installed. The checks of an app are the rows of `fx/units`, the builds are the rows of `fx/probes` in order. The expected files were made from the pinned analog of the case with today's code (`research/slice-315-gen/`), then edited for the lines that the design changes, and read by hand.
+The release list of acme/dl and the bundles are in the cache. acme/dl fails its check with each installed compiler. There is no cached list of the compilers.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/dl --offline` (answer `3`, not read) | answer N6: the try fails, the download cannot be offered: the same stop as the pinned flow, exit 15 `no cached list of compilers and --offline is set`. No prompt | U4, N6 |

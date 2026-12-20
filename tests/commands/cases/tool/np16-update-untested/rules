@@ -1,0 +1,5 @@
+R-T30 R-T24 R-T25 R-NI17 R-T18 R-T19 R-T21 Slice 315 (docs/slices/315-tool-no-pin.md, Design Q725, answer N4): `tool update foo` where the new release foo 1.2.0 has NO `roc:` pin and no installed release is known to work for it. The world of `tu3-evidence` (A = nightly-2026-10-14-38a3029 is the only installed compiler, `TALON_NOW=2026-10-15T12:00:00Z`) without the recorded pass of A; the newest release of the channel (R-SO23, 2 days) is nightly-2026-10-12-2664a27 (73.6 MB, not installed). The plan counts no download (A has no local fail); U3 runs in the build. The calls of the try are inserted at the place that `tool install` has for them (a reading of the test agent).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update foo env:TALON_INTERACTIVE=0` | no fact: the plan counts no download. U3 in the build: `trying 1 installed compiler release`, the check and the build with A pass, and both are facts. foo is 1.2.0. No prompt, no stop with no person | U3, U8, U9, N4 |

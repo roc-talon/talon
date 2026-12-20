@@ -6,7 +6,7 @@ exit 2
 exit 2
 == tool install acme/fresh
 exit 2
-== tool install acme/nopin
+== tool install acme/nopin --roc pinned
 exit 2
 == tool install acme/old
 exit 13

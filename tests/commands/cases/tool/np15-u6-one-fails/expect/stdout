@@ -1,0 +1,2 @@
+== tool install acme/x env:TALON_AUTO_INSTALL=yes
+exit 11
