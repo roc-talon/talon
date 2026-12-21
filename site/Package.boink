@@ -22,12 +22,15 @@ Tab : { id : Str, text : Str, number : Str }
 
 tabs : Api.Pkg -> List(Tab)
 tabs = |p| {
-	mods = if (p.module_names.is_empty()) [] else [{ id: "modules", text: "Modules", number: p.module_names.len().to_str() }]
+	mods = if (p.modules.is_empty()) [] else [{ id: "modules", text: "Modules", number: p.modules.len().to_str() }]
 	[{ id: "overview", text: "Overview", number: "" }].concat(mods).concat([
 		{ id: "dependencies", text: "Dependencies", number: p.deps.len().to_str() },
 		{ id: "versions", text: "Versions", number: p.versions.len().to_str() },
 	])
 }
+
+shown_docs : Str -> Str
+shown_docs = |url| url.drop_prefix("https://")
 
 owner_search : Str -> Str
 owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
@@ -72,11 +75,6 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 					{:else}
 						<Stub title={if (p.card.description.is_ok()) "No README yet" else "No description yet"}>The registry does not hold READMEs yet. Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
 					{/if}
-					{#if p.examples.is_ok()}
-						<pre class="bg-sheet p-6 font-mono text-sm leading-6 break-words whitespace-pre-wrap sm:p-8">{p.examples ?? ""}</pre>
-					{:else}
-						<Stub title="No examples yet">Examples from the package author will be shown here.</Stub>
-					{/if}
 				</div>
 				{#if p.header_line.is_ok()}
 					<div>
@@ -86,8 +84,8 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 					</div>
 				{/if}
 			</Section>
-			{#if !p.module_names.is_empty()}
-				<Section id="modules" title="Modules"><ul class="grid grid-cols-2 gap-1 sm:grid-cols-3">{#each p.module_names as m (m)}<li class="bg-sheet px-4 py-3 font-mono text-[0.9375rem] break-words">{m}</li>{/each}</ul></Section>
+			{#if !p.modules.is_empty()}
+				<Section id="modules" title="Modules"><ul class="grid grid-cols-2 gap-1 sm:grid-cols-3">{#each p.modules as m (m.name)}<li class="bg-sheet font-mono text-[0.9375rem] break-words">{#if m.url.is_ok()}<a href={m.url ?? ""} rel="external" class="link focus-ring flex min-h-11 items-center px-4 py-3">{m.name}</a>{:else}<span class="block px-4 py-3">{m.name}</span>{/if}</li>{/each}</ul></Section>
 			{/if}
 			<Section id="dependencies" title="Dependencies">
 				{#if p.deps.is_empty()}<p class="text-muted">None.</p>{:else}<ul class="bg-sheet">{#each p.deps as d (d.name)}<MiniRow row={d} />{/each}</ul>{/if}
@@ -98,6 +96,7 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 		<aside aria-label="Facts" class="pt-12 lg:pt-14">
 			<dl>
 				<Fact term="Repository"><a href={p.repo_url} class="link">{p.card.owner}/{p.card.repo}</a></Fact>
+				{#if p.docs.is_ok()}<Fact term="Docs"><a href={p.docs ?? ""} rel="external" class="link break-all">{shown_docs(p.docs ?? "")}</a></Fact>{/if}
 				{#if p.card.rating.is_ok()}<Fact term="Rating">{p.card.rating ?? ""}</Fact>{/if}
 				{#if !p.runs_on.is_empty()}<Fact term="Runs on"><ul>{#each p.runs_on as t (t)}<li>{t}</li>{/each}</ul></Fact>{/if}
 				{#if p.size != ""}<Fact term="Size">{p.size}</Fact>{/if}

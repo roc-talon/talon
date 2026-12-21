@@ -1,4 +1,5 @@
 import lib.Catalog
+import lib.Docs
 import lib.CompatView
 import lib.Paths
 import lib.Search
@@ -6,6 +7,7 @@ import lib.Words
 import records.Artifact
 import records.Closure
 import records.Code
+import records.ModuleDocs
 import Api
 
 ## The answers of the routes, made from the catalogue. Pure. The Worker imports it, the browser does not.
@@ -112,6 +114,40 @@ Make :: [].{
 		Err(_) => Err(Missing)
 	}
 
+	## S-85: the `docs` of the file. Only an https URL with a host, and no space or control byte.
+	https_url : Try(Str, _) -> Try(Str, [Missing])
+	https_url = |t| match t {
+		Ok(u) => {
+			rest = u.drop_prefix("https://")
+			if (u.starts_with("https://") and !rest.is_empty() and !rest.starts_with("/") and !u.to_utf8().any(|b| b < 33 or b == 127)) Ok(u) else Err(Missing)
+		}
+		Err(_) => Err(Missing)
+	}
+
+	## S-85, S-89: the modules of the page, with the link of each when the template (the key of the file, else the derived one) gives one.
+	modules_of : Catalog.Package -> List(Api.Module)
+	modules_of = |p| {
+		file = Catalog.file_of(p)
+		version = Catalog.shown_version(p)
+		derived = match version {
+			Ok(v) => match v.facts {
+				Ok(f) => f.derived
+				Err(_) => Unchecked
+			}
+			Err(_) => Unchecked
+		}
+		template = Docs.template_of(file, derived)
+		p.modules.map(
+			|name| {
+				url = match (template, version) {
+					(Ok(t), Ok(v)) => ModuleDocs.link(t, { version: v.version, name }).map_err(|_| Missing)
+					_ => Err(Missing)
+				}
+				{ name, url }
+			},
+		)
+	}
+
 	## The key of a release in the list of URLs.
 	url_key : { name : Str, version : Str, hash : Str } -> Str
 	url_key = |r| "${r.name.with_ascii_lowercased()} ${r.version} ${r.hash}"
@@ -154,6 +190,7 @@ Make :: [].{
 			}
 			Err(_) => Err(Missing)
 		}
+		file = Catalog.file_of(p)
 		kind_of = |name| Catalog.find(data, name).map_ok(|q| q.kind) ?? Package
 		{
 			card: { ..Make.card(p, o.now), version },
@@ -162,9 +199,7 @@ Make :: [].{
 			install: Make.to_missing(Words.install_command(p.kind, p.name)),
 			header_line: Make.header_line(p, url),
 			readme: p.meta.readme,
-			# Slice 322 (S-85): not done yet, the code agent fills `example`, `docs` and the links of `modules`.
-			example: [],
-			docs: Err(Missing),
+			docs: Make.https_url(file.docs),
 			license: p.meta.license,
 			tags: p.meta.tags,
 			downloads: Err(Missing),
@@ -172,7 +207,7 @@ Make :: [].{
 			hash: shown_version.map_ok(|v| v.hash) ?? "",
 			size: if (p.size == 0) "" else Words.size(p.size),
 			runs_on: Make.runs_on(p.target_names),
-			modules: p.modules.map(|name| { name, url: Err(Missing) }),
+			modules: Make.modules_of(p),
 			deps: Catalog.dependencies(data, p).map(|d| { name: d.name, note: d.version, path: Make.to_missing(d.link), kind: kind_of(d.name) }),
 			users: Catalog.used_by(data, p).map(|q| Make.row(q, Make.version_of(q))),
 			siblings: p.siblings.keep_oks(|name| Catalog.find(data, name)).map(|q| { ..Make.row(q, q.name), name: q.shown ?? q.repo }),

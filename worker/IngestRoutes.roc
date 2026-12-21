@@ -632,8 +632,8 @@ IngestRoutes :: [].{
 		f = about.fields
 		abouts = if (PackageMeta.file_has_any(about)) [
 			Sql.stmt(
-				"INSERT INTO artifact_about (artifact, description, tags, license, docs, example, module_docs) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM artifact_about WHERE artifact = ?1)",
-				(a.id, Sql.or_null(f.description), Json.to_str(f.tags), Sql.or_null(f.license), Sql.or_null(f.docs), Sql.or_null(about.example), Sql.or_null(about.module_docs)),
+				"INSERT INTO artifact_about (artifact, description, tags, license, docs, module_docs) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE NOT EXISTS (SELECT 1 FROM artifact_about WHERE artifact = ?1)",
+				(a.id, Sql.or_null(f.description), Json.to_str(f.tags), Sql.or_null(f.license), Sql.or_null(f.docs), Sql.or_null(about.module_docs)),
 			),
 		] else []
 		names.concat(new_targets).append(artifact).concat(deps).concat(artifact_targets).concat([leaf, release, provenance]).concat(abouts)

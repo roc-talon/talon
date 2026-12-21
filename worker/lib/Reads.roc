@@ -434,8 +434,8 @@ Reads :: [].{
 		}
 	}
 
-	## Slice 322, F1, F2: R-AP2 with all keys of the file. The members of `about` in alphabetical order: `description`, `docs`, `example`, `license`, `module_docs`, `tags`.
-	## `example` and `module_docs` are left out when absent, so a file with neither gives the body of `artifact_body_about`, byte for byte. `Err(None)`: no row, the body of `artifact_body`.
+	## Slice 322, F1, F2: R-AP2 with all keys of the file. The members of `about` in alphabetical order: `description`, `docs`, `license`, `module_docs`, `tags` (no `example`, Design Q730 (7)).
+	## `module_docs` is left out when absent, so a file without it gives the body of `artifact_body_about`, byte for byte. `Err(None)`: no row, the body of `artifact_body`.
 	artifact_body_file : { artifact : Artifact.Row, releases : List(Release.Row), repos : List(Reads.RepoItem), about : Try(PackageMeta.File, [None]) } -> Str
 	artifact_body_file = |a| {
 		body = artifact_body({ artifact: a.artifact, releases: a.releases, repos: a.repos })
@@ -445,19 +445,15 @@ Reads :: [].{
 		}
 	}
 
-	## F1, F2: the object of the member `about` with all keys. `example` and `module_docs` are left out when absent: then it is `about_json` of the fields, byte for byte.
+	## F1, F2: the object of the member `about` with all keys. `module_docs` is left out when absent: then it is `about_json` of the fields, byte for byte.
 	about_file_json : PackageMeta.File -> Str
 	about_file_json = |file| {
 		f = file.fields
-		example = match file.example {
-			Ok(text) => "\"example\":${Json.to_str(text)},"
-			Err(None) => ""
-		}
 		module_docs = match file.module_docs {
 			Ok(text) => "\"module_docs\":${Json.to_str(text)},"
 			Err(None) => ""
 		}
-		"{\"description\":${text_or_null(f.description)},\"docs\":${text_or_null(f.docs)},${example}\"license\":${text_or_null(f.license)},${module_docs}\"tags\":${Json.to_str(f.tags)}}"
+		"{\"description\":${text_or_null(f.description)},\"docs\":${text_or_null(f.docs)},\"license\":${text_or_null(f.license)},${module_docs}\"tags\":${Json.to_str(f.tags)}}"
 	}
 
 	## The object of the member `about`, with the members in alphabetical order.
@@ -471,8 +467,8 @@ Reads :: [].{
 	}
 
 	## Slice 320, P1: one row of the table `artifact_about`. NULL is an absent text.
-	## Slice 322: and `example`, `module_docs` (6 fields, the limit is 10).
-	AboutRow : { description : Try(Str, [Missing]), tags : Str, license : Try(Str, [Missing]), docs : Try(Str, [Missing]), example : Try(Str, [Missing]), module_docs : Try(Str, [Missing]) }
+	## Slice 322: and `module_docs` (5 fields, the limit is 10).
+	AboutRow : { description : Try(Str, [Missing]), tags : Str, license : Try(Str, [Missing]), docs : Try(Str, [Missing]), module_docs : Try(Str, [Missing]) }
 
 	## The fields of the rows of one artifact: no row is `Err(None)`. A stored `tags` that is not a list of text (it cannot be, the Worker writes it) gives no tags.
 	about_of_rows : List(Reads.AboutRow) -> Try(PackageMeta.File, [None])
@@ -482,7 +478,7 @@ Reads :: [].{
 			tags : Try(List(Str), _)
 			tags = Json.parse(row.tags)
 			fields = { description: row.description.map_err(|_| None), tags: tags ?? [], license: row.license.map_err(|_| None), docs: row.docs.map_err(|_| None) }
-			Ok({ fields, example: row.example.map_err(|_| None), module_docs: row.module_docs.map_err(|_| None) })
+			Ok({ fields, module_docs: row.module_docs.map_err(|_| None) })
 		}
 	}
 

@@ -1,4 +1,5 @@
 import records.About
+import records.ModuleDocs
 import records.Release
 import records.Artifact
 import records.Closure
@@ -361,31 +362,147 @@ Catalog :: [].{
 
 	## Slice 322, S-82: no field of a `package.toml`.
 	no_file : About.File
-	no_file = { description: Err(None), tags: [], license: Err(None), docs: Err(None), example: Err(None), module_docs: Err(None) }
+	no_file = { description: Err(None), tags: [], license: Err(None), docs: Err(None), module_docs: Err(None) }
 
 	## Slice 322, S-83: keeps the `about` of the fetched hashes in their facts, then joins the file fields of the shown version of each package with the GitHub fields of `meta` (R-MD1).
 	## The cron calls it after `apply_about`.
 	apply_files : Catalog.Data, List({ hash : Str, about : About.File }) -> Catalog.Data
-	apply_files = |_data, _files| crash "todo"
+	apply_files = |data, files| {
+		var $by_hash = Dict.empty()
+		for f in files {
+			$by_hash = $by_hash.insert(f.hash, f.about)
+		}
+		by_hash = $by_hash
+		stored = data.entries.map(
+			|p| {
+				versions = p.versions.map(
+					|v| match (v.facts, by_hash.get(v.hash)) {
+						(Ok(facts), Ok(about)) => { ..v, facts: Ok({ ..facts, about }) }
+						_ => v
+					},
+				)
+				{ ..p, versions }
+			},
+		)
+		{
+			entries: stored.map(
+				|p| {
+					file = Catalog.file_of(p)
+					meta = p.meta
+					joined = {
+						..meta,
+						description: match file.description {
+							Ok(text) => Ok(text)
+							Err(_) => meta.description
+						},
+						tags: if (file.tags.is_empty()) meta.tags else file.tags,
+						license: match file.license {
+							Ok(text) => Ok(text)
+							Err(_) => meta.license
+						},
+					}
+					{ ..p, meta: joined }
+				},
+			),
+		}
+	}
 
 	## Slice 322, S-84: the file fields of the version that the page shows (`shown_version`). `no_file` when it has none.
 	file_of : Catalog.Package -> About.File
-	file_of = |_p| crash "todo"
+	file_of = |p| match Catalog.shown_version(p) {
+		Ok(v) => match v.facts {
+			Ok(f) => f.about
+			Err(_) => Catalog.no_file
+		}
+		Err(_) => Catalog.no_file
+	}
 
 	## Slice 322, S-88: the homepage of each repository of `GET /v1/repos`: the key is `owner/repo` in lower case (as `apply_about`), the value the homepage that `ModuleDocs.homepage` takes.
 	## An item with no homepage, or a homepage that H1 refuses, is not in the dict.
 	homes_of : List(About.Item) -> Dict(Str, Str)
-	homes_of = |_items| crash "todo"
+	homes_of = |items| {
+		var $homes = Dict.empty()
+		for item in items {
+			match ModuleDocs.homepage(item.homepage ?? "") {
+				Ok(home) => {
+					$homes = $homes.insert(item.name.with_ascii_lowercased(), home)
+				}
+				Err(_) => {}
+			}
+		}
+		$homes
+	}
 
 	## Slice 322, S-88: the checks of this run. For each package, in the order of `data`: the version that the page shows (`shown_version`), when it has facts, its file has no
 	## `module_docs` that `ModuleDocs.check` takes, its repository has a homepage in `homes`, `Docs.due` is true, and `Docs.probes` of its first exposed module is not empty.
 	## At most `Docs.run_limit` items. A hash is in the list at most once.
 	docs_due : Catalog.Data, Dict(Str, Str), U64 -> List({ hash : Str, homepage : Str, probes : List(Docs.Probe) })
-	docs_due = |_data, _homes, _now| crash "todo"
+	docs_due = |data, homes, now| {
+		var $out = []
+		for p in data.entries {
+			if $out.len() < Docs.run_limit {
+				match Catalog.docs_check(p, homes, now) {
+					Ok(item) => {
+						if !$out.any(|o| o.hash == item.hash) {
+							$out = $out.append(item)
+						}
+					}
+					Err(_) => {}
+				}
+			}
+		}
+		$out
+	}
+
+	## S-88: the result of the checks of one hash, `Unchecked` for none.
+	derived_of : Catalog.Data, Str -> Docs.Derived
+	derived_of = |data, hash| match data.entries.join_map(|p| p.versions).find_first(|v| v.hash == hash) {
+		Ok(v) => match v.facts {
+			Ok(f) => f.derived
+			Err(_) => Unchecked
+		}
+		Err(_) => Unchecked
+	}
+
+	## The check of one package, or `Err(None)` when it needs none (S-88).
+	docs_check : Catalog.Package, Dict(Str, Str), U64 -> Try({ hash : Str, homepage : Str, probes : List(Docs.Probe) }, [None])
+	docs_check = |p, homes, now| {
+		v = Catalog.shown_version(p)?
+		f = v.facts.map_err(|_| None)?
+		if ModuleDocs.check(f.about.module_docs ?? "").is_ok() {
+			return Err(None)
+		}
+		home = homes.get(Catalog.repo_key_of(p)).map_err(|_| None)?
+		if !Docs.due(f.derived, home, now) {
+			return Err(None)
+		}
+		first = f.exposed.first().map_err(|_| None)?
+		probes = Docs.probes(home, { version: v.version, name: first })
+		if (probes.is_empty()) Err(None) else Ok({ hash: v.hash, homepage: home, probes })
+	}
 
 	## Slice 322, S-88: keeps the result of the checks of each hash in its facts. A hash that no version has changes nothing; a version with no facts gets none.
 	apply_docs : Catalog.Data, List({ hash : Str, derived : Docs.Derived }) -> Catalog.Data
-	apply_docs = |_data, _results| crash "todo"
+	apply_docs = |data, results| {
+		var $by_hash = Dict.empty()
+		for r in results {
+			$by_hash = $by_hash.insert(r.hash, r.derived)
+		}
+		by_hash = $by_hash
+		{
+			entries: data.entries.map(
+				|p| {
+					versions = p.versions.map(
+						|v| match (v.facts, by_hash.get(v.hash)) {
+							(Ok(facts), Ok(derived)) => { ..v, facts: Ok({ ..facts, derived }) }
+							_ => v
+						},
+					)
+					{ ..p, versions }
+				},
+			),
+		}
+	}
 
 	## S-78.
 	rating_of : Catalog.Package -> U64
@@ -482,7 +599,43 @@ Catalog :: [].{
 	# ---- JSON (S-13, S-14) ----
 	# An optional text is a list of zero or one text, so that the form has no null.
 
-	FactsWire : { kind : Str, exposed : List(Str), target_names : List(Str), size : U64, deps : List(Catalog.Dep) }
+	## S-82: the member `about` of `package.toml`, each optional text as a list of 0 or 1 text.
+	AboutWire : { description : List(Str), tags : List(Str), license : List(Str), docs : List(Str), module_docs : List(Str) }
+
+	## S-88: `Docs.Derived` as `kind` (`found`, `absent`) with the members of `Found` and `Absent`; no item is `Unchecked`.
+	DerivedWire : { kind : Str, homepage : Str, template : Str, at : U64 }
+
+	## `about` and `derived` are lists of 0 or 1 item: a catalogue saved before slice 322 has none (S-82, S-88).
+	FactsWire := { kind : Str, exposed : List(Str), target_names : List(Str), size : U64, deps : List(Catalog.Dep), about : List(Catalog.AboutWire) ?? [], derived : List(Catalog.DerivedWire) ?? [] }.{
+		parser_for : _
+		encoder_for : _
+	}
+
+	about_to_wire : About.File -> Catalog.AboutWire
+	about_to_wire = |f| { description: Catalog.opt(f.description), tags: f.tags, license: Catalog.opt(f.license), docs: Catalog.opt(f.docs), module_docs: Catalog.opt(f.module_docs) }
+
+	about_from_wire : List(Catalog.AboutWire) -> About.File
+	about_from_wire = |l| match l.first() {
+		Ok(w) => { description: Catalog.unopt_none(w.description), tags: w.tags, license: Catalog.unopt_none(w.license), docs: Catalog.unopt_none(w.docs), module_docs: Catalog.unopt_none(w.module_docs) }
+		Err(_) => Catalog.no_file
+	}
+
+	derived_to_wire : Docs.Derived -> List(Catalog.DerivedWire)
+	derived_to_wire = |d| match d {
+		Unchecked => []
+		Found(f) => [{ kind: "found", homepage: f.homepage, template: f.template, at: f.at }]
+		Absent(a) => [{ kind: "absent", homepage: a.homepage, template: "", at: a.at }]
+	}
+
+	derived_from_wire : List(Catalog.DerivedWire) -> Docs.Derived
+	derived_from_wire = |l| match l.first() {
+		Ok(w) => match w.kind {
+			"found" => Found({ homepage: w.homepage, template: w.template, at: w.at })
+			"absent" => Absent({ homepage: w.homepage, at: w.at })
+			_ => Unchecked
+		}
+		Err(_) => Unchecked
+	}
 
 	VersionWire : { version : Str, hash : Str, published_at : U64, state : Str, reason : Str, facts : List(Catalog.FactsWire) }
 
@@ -563,7 +716,7 @@ Catalog :: [].{
 			Withdrawn(r) => ("withdrawn", r)
 		}
 		facts = match v.facts {
-			Ok(f) => [{ kind: Catalog.kind_text(Catalog.kind_of_code(f.kind)), exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps }]
+			Ok(f) => [Catalog.FactsWire.{ kind: Catalog.kind_text(Catalog.kind_of_code(f.kind)), exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps, about: [Catalog.about_to_wire(f.about)], derived: Catalog.derived_to_wire(f.derived) }]
 			Err(_) => []
 		}
 		{ version: v.version, hash: v.hash, published_at: v.published_at, state, reason, facts }
@@ -586,7 +739,7 @@ Catalog :: [].{
 					"platform" => Ok(Platform)
 					other => Err(BadJson("unknown artifact kind ${other}"))
 				}?
-				Ok(Ok({ kind, exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps, about: Catalog.no_file, derived: Unchecked }))
+				Ok(Ok({ kind, exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps, about: Catalog.about_from_wire(f.about), derived: Catalog.derived_from_wire(f.derived) }))
 			}
 		}?
 		Ok({ version: w.version, hash: w.hash, published_at: w.published_at, state, facts })

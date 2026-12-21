@@ -7,7 +7,9 @@ import pf.Log
 import pf.Memo
 import pf.Request
 import pf.Response
+import pf.Time
 import lib.Catalog
+import lib.Docs
 import lib.Facet
 import lib.Paths
 import records.About
@@ -128,10 +130,11 @@ Registry :: [].{
 
 	## The answers for these hashes. `gone` are the hashes with the answer 404: they are recorded with no facts (S-11).
 	## Another failure is in no list: the next run asks again (S-12).
-	artifacts! : Str, List(Str) => { rows : List(Artifact.Row), gone : List(Str) }
+	artifacts! : Str, List(Str) => { rows : List(Artifact.Row), gone : List(Str), files : List({ hash : Str, about : About.File }) }
 	artifacts! = |root, hashes| {
 		var $rows = []
 		var $gone = []
+		var $files = []
 		for chunk in hashes.chunks_of(Registry.at_once) {
 			answers = Io.all!(chunk.map(|h| Http.send_with(Request.get("${root}/v1/artifacts/${h}"), { timeout_ms: 15_000 })))
 			for (hash, answer) in chunk.map2(answers, |h, a| (h, a)) {
@@ -140,6 +143,13 @@ Registry :: [].{
 						Ok(body) => match Index.decode_detail(body) {
 							Ok(d) => {
 								$rows = $rows.append(d.artifact)
+								# S-82: the member `about` of the same body. No member, or a bad one: no file for this hash.
+								match About.decode_file(body) {
+									Ok(file) => {
+										$files = $files.append({ hash: d.artifact.hash, about: file })
+									}
+									Err(_) => {}
+								}
 							}
 							Err(_) => {}
 						}
@@ -152,7 +162,42 @@ Registry :: [].{
 				}
 			}
 		}
-		{ rows: $rows, gone: $gone }
+		{ rows: $rows, gone: $gone, files: $files }
+	}
+
+	## S-87: the verdict of one probe. The 2 HEAD requests go at the same time. The platform follows a redirect (it has no option to stop it).
+	probe! : Docs.Probe => Docs.Verdict
+	probe! = |probe| {
+		answers = Io.all!([probe.page, probe.control].map(|url| Http.send_with(Request.new(HEAD, url), { timeout_ms: 5_000 })))
+		statuses = answers.map(
+			|a| match a {
+				Ok(res) => Code(res.status())
+				Err(_) => Failed
+			},
+		)
+		match statuses {
+			[page, control] => Docs.verdict(page, control)
+			_ => Retry
+		}
+	}
+
+	## S-88: the checks of this run. For each item the probes go in order, and stop at the first `Yes`. `Docs.after` decides.
+	docs! : Catalog.Data, List({ hash : Str, homepage : Str, probes : List(Docs.Probe) }), U64 => List({ hash : Str, derived : Docs.Derived })
+	docs! = |data, due, now| {
+		var $results = []
+		for item in due {
+			none : List((Docs.Probe, Docs.Verdict))
+			none = []
+			var $checked = none
+			for probe in item.probes {
+				if !$checked.any(|c| c.1 == Yes) {
+					verdict = Registry.probe!(probe)
+					$checked = $checked.append((probe, verdict))
+				}
+			}
+			$results = $results.append({ hash: item.hash, derived: Docs.after(Catalog.derived_of(data, item.hash), item.homepage, $checked, now) })
+		}
+		$results
 	}
 
 	stamp_of : Str -> Str
@@ -188,7 +233,15 @@ Registry :: [].{
 			return Err(Problem("the registry gave no releases"))
 		}
 		built = Catalog.build({ old, releases: ready, repos: pages.repos, fetched: got.rows })
-		data = Catalog.apply_about(built, Registry.about!(root))
+		about = Registry.about!(root)
+		joined = Catalog.apply_files(Catalog.apply_about(built, about), got.files)
+		# S-88: no homepage, so no check, when `GET /v1/repos` failed.
+		homes = match about {
+			Ok(items) => Catalog.homes_of(items)
+			Err(_) => Dict.empty()
+		}
+		now = Time.now_ms!()
+		data = Catalog.apply_docs(joined, Registry.docs!(joined, Catalog.docs_due(joined, homes, now), now))
 		text = Catalog.to_json(data)
 		light = "${Registry.stamp_of(text)}\n${Catalog.to_json(Make.light(data))}"
 		changed = text != old_text

@@ -1,5 +1,4 @@
 import lib.Catalog
-import records.Example
 
 ## The data that the Worker and the browser share: the answers of the routes under `/api/`, and the seed of the first page.
 ## All times and sizes are texts that the Worker made, so the browser shows the same words as the server.
@@ -63,8 +62,6 @@ Api :: [].{
 		header_line : Try(Str, [Missing]),
 		readme : Try(Str, [Missing]),
 
-		## Slice 322, S-85: the parts of the example of the `package.toml` (`Example.parts`), `[]` for none.
-		example : List(Example.Part),
 		license : Try(Str, [Missing]),
 
 		## Slice 322, S-85: the `docs` of the `package.toml`, only an https URL with a host.

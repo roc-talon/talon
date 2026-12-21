@@ -11,7 +11,6 @@ package
 		Code,
 		Compat,
 		DerivedName,
-		Example,
 		Id,
 		Index,
 		ModuleDocs,

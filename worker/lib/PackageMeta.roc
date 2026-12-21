@@ -1,7 +1,6 @@
 import toml.Toml
 import toml.Value
 import About
-import records.Example
 import records.ModuleDocs
 
 ## The fields of `package.toml` in a release archive (Registry R-MD1 to R-MD3, R-MD5, R-MD7; slice 320, docs/slices/320-package-toml.md, rules P3 to P12). Pure: no effect, no platform import.
@@ -40,20 +39,20 @@ PackageMeta :: [].{
 		}
 	}
 
-	## Slice 322: all keys of one file. `fields` are the 4 fields of slice 320. `example` is the clean text of `Example.clean` (rules X1 to X9), `module_docs` the template of `ModuleDocs.check` (M1 to M3).
+	## Slice 322: all keys of one file. `fields` are the 4 fields of slice 320. `module_docs` is the template of `ModuleDocs.check` (M1 to M3). The key `example` is dropped (Design Q730 (7)): it is an unknown key, never read.
 	## Each one is absent (`Err(None)`) when the key is missing, has another type, or is not valid (R-MD5). A bad key never changes the other keys.
-	File : { fields : PackageMeta.Fields, example : Try(Str, [None]), module_docs : Try(Str, [None]) }
+	File : { fields : PackageMeta.Fields, module_docs : Try(Str, [None]) }
 
 	## Slice 322: the keys of the bytes of a `package.toml`, in one parse. `read(bytes).fields == of_bytes(bytes)`. Never fails.
 	read : List(U8) -> PackageMeta.File
 	read = |bytes| match root_of(bytes) {
-		Ok(root) => { fields: fields_of(root), example: text_at(root, "example", Example.clean), module_docs: text_at(root, "module_docs", ModuleDocs.check) }
-		Err(None) => { fields: absent, example: Err(None), module_docs: Err(None) }
+		Ok(root) => { fields: fields_of(root), module_docs: text_at(root, "module_docs", ModuleDocs.check) }
+		Err(None) => { fields: absent, module_docs: Err(None) }
 	}
 
 	## Slice 322, P1: true when at least one key of the file has a value. Only then the artifact gets a row.
 	file_has_any : PackageMeta.File -> Bool
-	file_has_any = |file| has_any(file.fields) or file.example.is_ok() or file.module_docs.is_ok()
+	file_has_any = |file| has_any(file.fields) or file.module_docs.is_ok()
 
 	## All 4 fields absent.
 	absent : PackageMeta.Fields

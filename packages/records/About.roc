@@ -70,36 +70,32 @@ About :: [].{
 	}
 
 	## Slice 322: the member `about` of `GET /v1/artifacts/{hash}` (Registry R-AP2, R-RE29): the fields of the `package.toml` of the archive (slice 320 P12, slice 322 rules F1 to F4).
-	## The website reads it (S-82). `example` is the clean text of `Example.clean`, `module_docs` the template of `ModuleDocs.check`.
-	File : { description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]), docs : Try(Str, [None]), example : Try(Str, [None]), module_docs : Try(Str, [None]) }
+	## The website reads it (S-82). `module_docs` is the template of `ModuleDocs.check`. The key `example` is dropped (Design Q730 (7)).
+	File : { description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]), docs : Try(Str, [None]), module_docs : Try(Str, [None]) }
 
-	## F1, F2: the object of the member `about`. The members in alphabetical order: `description`, `docs`, `example`, `license`, `module_docs`, `tags`.
-	## `description`, `docs` and `license` are `null` when absent (slice 320 P12). `example` and `module_docs` are left out when absent, so an object with neither is the object of slice 320, byte for byte.
+	## F1, F2: the object of the member `about`. The members in alphabetical order: `description`, `docs`, `license`, `module_docs`, `tags`.
+	## `description`, `docs` and `license` are `null` when absent (slice 320 P12). `module_docs` is left out when absent, so an object without it is the object of slice 320, byte for byte.
 	encode_file : About.File -> Str
 	encode_file = |file| {
-		example = match file.example {
-			Ok(text) => "\"example\":${Json.to_str(text)},"
-			Err(None) => ""
-		}
 		module_docs = match file.module_docs {
 			Ok(text) => "\"module_docs\":${Json.to_str(text)},"
 			Err(None) => ""
 		}
-		"{\"description\":${text_or_null(file.description)},\"docs\":${text_or_null(file.docs)},${example}\"license\":${text_or_null(file.license)},${module_docs}\"tags\":${Json.to_str(file.tags)}}"
+		"{\"description\":${text_or_null(file.description)},\"docs\":${text_or_null(file.docs)},\"license\":${text_or_null(file.license)},${module_docs}\"tags\":${Json.to_str(file.tags)}}"
 	}
 
-	## F3: the wire form of the member `about`. `example` and `module_docs` can be missing or `null`.
-	FileWire : { description : Nullable(Str), docs : Nullable(Str), example ?: Nullable(Str), license : Nullable(Str), module_docs ?: Nullable(Str), tags : List(Str) }
+	## F3: the wire form of the member `about`. `module_docs` can be missing or `null`. An unknown member (such as `example`, Q730 (7)) is ignored.
+	FileWire : { description : Nullable(Str), docs : Nullable(Str), license : Nullable(Str), module_docs ?: Nullable(Str), tags : List(Str) }
 
 	## F3, F4: the member `about` of a whole R-AP2 body. `Err(None)`: the body has no member `about` (no row, or a Worker of before slice 320).
-	## `Err(BadJson(_))`: the body is not JSON, or `about` has the wrong form (as R-AP51). `example` and `module_docs` can be missing or `null` (absent). An unknown member is ignored.
+	## `Err(BadJson(_))`: the body is not JSON, or `about` has the wrong form (as R-AP51). `module_docs` can be missing or `null` (absent). An unknown member (such as `example`) is ignored.
 	decode_file : Str -> Try(About.File, [None, BadJson(Str)])
 	decode_file = |body| {
 		parsed : Try({ about ?: About.FileWire }, _)
 		parsed = Json.parse(body)
 		match parsed {
 			Ok(whole) => match whole.?about {
-				Ok(w) => Ok({ description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), docs: Nullable.read(w.docs), example: Nullable.read(w.?example ?? Nullable.write(Err(None))), module_docs: Nullable.read(w.?module_docs ?? Nullable.write(Err(None))) })
+				Ok(w) => Ok({ description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), docs: Nullable.read(w.docs), module_docs: Nullable.read(w.?module_docs ?? Nullable.write(Err(None))) })
 				Err(_) => Err(None)
 			}
 			Err(e) => Err(BadJson(Str.inspect(e)))

@@ -40,21 +40,55 @@ Docs :: [].{
 
 	## S-87.
 	probes : Str, { version : Str, name : Str } -> List(Docs.Probe)
-	probes = |_homepage, _of| crash "todo"
+	probes = |homepage, of| ModuleDocs.derived(homepage).keep_oks(
+		|template| {
+			page = ModuleDocs.link(template, of)?
+			control = ModuleDocs.link(template, { version: of.version, name: Docs.control_name })?
+			Ok({ template, page, control })
+		},
+	)
+
+	## A status that says nothing about the page: no answer, 429 or 5xx.
+	is_retry : Docs.Status -> Bool
+	is_retry = |s| match s {
+		Failed => Bool.True
+		Code(c) => c == 429 or c >= 500
+	}
 
 	## S-87.
 	verdict : Docs.Status, Docs.Status -> Docs.Verdict
-	verdict = |_page, _control| crash "todo"
+	verdict = |page, control| if (Docs.is_retry(page) or Docs.is_retry(control)) Retry else if (page == Code(200) and (control == Code(404) or control == Code(410))) Yes else No
 
 	## S-87: `previous` is the result before this check. `checked` are the probes that the cron sent, in order, with their verdicts (it stops after the first `Yes`). `homepage` is the homepage that gave the probes.
 	after : Docs.Derived, Str, List((Docs.Probe, Docs.Verdict)), U64 -> Docs.Derived
-	after = |_previous, _homepage, _checked, _now| crash "todo"
+	after = |previous, homepage, checked, now| match checked.find_first(|c| c.1 == Yes) {
+		Ok((probe, _)) => Found({ homepage, template: probe.template, at: now })
+		Err(_) =>
+			if checked.any(|c| c.1 == Retry) {
+				match previous {
+					Found(_) => previous
+					_ => Unchecked
+				}
+			} else {
+				Absent({ homepage, at: now })
+			}
+	}
 
 	## S-87: the hash needs a check in this run. `homepage` is the current homepage of the repository (H1).
 	due : Docs.Derived, Str, U64 -> Bool
-	due = |_derived, _homepage, _now| crash "todo"
+	due = |derived, homepage, now| match derived {
+		Unchecked => Bool.True
+		Found(f) => f.homepage != homepage or now >= f.at + Docs.recheck_found_ms
+		Absent(a) => a.homepage != homepage or now >= a.at + Docs.retry_after_ms
+	}
 
 	## S-87, S-89: the template of the module links of the page.
 	template_of : About.File, Docs.Derived -> Try(Str, [None])
-	template_of = |_file, _derived| crash "todo"
+	template_of = |file, derived| match ModuleDocs.check(file.module_docs ?? "") {
+		Ok(t) => Ok(t)
+		Err(_) => match derived {
+			Found(f) => Ok(f.template)
+			_ => Err(None)
+		}
+	}
 }
