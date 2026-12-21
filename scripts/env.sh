@@ -4,7 +4,7 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # The pinned compilers (docs/slices/PLAN.md, TW28): ROC_TAG (the CLI, the packages; a release of roc-lang/roc such as 0.1.0, or a nightly-<date>-<sha> tag) and ROC_TAG_WORKER are the one place of each tag. A caller can set ROC_TAG or ROC.
 ROC_TAG=${ROC_TAG:-0.1.0}
-# The compiler of the registry Worker (worker/, its roc: pin): nightly-2026-12-16-0107675, the nightly of the website too, with the platform release cloudflare-workers 0.0.13 (TESTING.md TW28, Design Q59).
+# The compiler of the registry Worker (worker/, its roc: pin), the same nightly as the website, with the platform release cloudflare-workers 0.0.13 (TESTING.md TW28, Design Q59).
 ROC_TAG_WORKER=${ROC_TAG_WORKER:-nightly-2026-12-16-0107675}
 # A caller can set WORK (the self-test runs the scripts in its own dir).
 WORK=${WORK:-$ROOT/.work}
