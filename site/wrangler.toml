@@ -44,7 +44,7 @@ INDEXABLE = "yes"
 # A separate catalogue. `wrangler kv namespace create CATALOG --env production` gives the id.
 [[env.production.kv_namespaces]]
 binding = "CATALOG"
-id = "TODO-production-kv-id"
+id = "f97ae6478d7b4f42bb46e619fe1c3d78"
 
 [env.production.triggers]
 crons = ["*/5 * * * *"]

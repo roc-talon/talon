@@ -1,6 +1,6 @@
 # Site production: roc-talon.org
 
-Status: prepared 2026-12-21 (slice 326). Nothing is deployed by this file. Write text in ASD-STE100.
+Status: prepared 2026-12-21 (slice 326). Done on 2026-12-21: production KV `f97ae6478d7b4f42bb46e619fe1c3d78`; `talon-install` narrowed (version `0d638cfa-486b-4b6d-a9a4-c48b4aa5cc4f`); `talon-site` on `roc-talon.org/*` (version `4c09a506-57f0-4658-b5da-ce9d8e9ff468`). All checks of section 3 passed; e2e on production 205 ok, 2 expected failures (`404 /packages/%zz/x` and the staging robots check). Before the switch `/` gave 302 to GitHub. Write text in ASD-STE100.
 
 ## 1. Rules
 
