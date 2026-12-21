@@ -39,7 +39,11 @@ Api :: [].{
 
 	Bar : { x : U64, width : U64, tall : Bool }
 
-	CompatRow : { version : Str, bars : List(Api.Bar), lines : List(Str) }
+	## A stable compiler and its result (S-90).
+	Mark : { version : Str, pass : Bool }
+
+	## `lines`: the text of each run, now the tooltip of the row. `stable`: at most 2 marks, the older compiler first (S-90).
+	CompatRow : { version : Str, bars : List(Api.Bar), lines : List(Str), stable : List(Api.Mark) }
 
 	## `NoAnswer`: the registry did not answer, so the page leaves the part out and says so.
 	Compat : [NoAnswer, NothingTested, Tested({ from : Str, to : Str, verdict : Try(Str, [Missing]), rows : List(Api.CompatRow) })]

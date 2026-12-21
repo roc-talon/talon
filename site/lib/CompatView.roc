@@ -1,6 +1,7 @@
 import records.Closure
 import records.Artifact
 import Catalog
+import semver.Semver
 
 ## The compat table of a package page: one row for each version, on one shared time axis (the Roc nightlies).
 ## The input is the `runs` of `GET /v1/artifacts/{hash}/compat` (Registry R-AP4, R-AP17) of each version. Pure. Rules S-60 to S-65.
@@ -14,6 +15,7 @@ import Catalog
 ## | S-63 | `verdict`: `Err(None)` when the row of `newest` has a run. Else `<newest> is not tested yet. The newest tested release is <v>.` (`v`: the first row with a run; a table with no such row is `NothingTested`, S-64). |
 ## | S-64 | When no row has a run, the table is `NothingTested` (the page says "No test results yet"). |
 ## | S-65 | `from` and `to` of the table are `short_date` of the first and the last nightly of the axis ("" for an empty axis). |
+## | S-90 | (slice 323) `stable(runs)` gives the marks of the stable compilers for one version: at most 2, the older compiler first. A stable run has a `to` that is a semver and not a nightly tag; its compiler is `to`. G = the highest compiler with a pass. No stable run: no mark. No pass: one red mark, the highest compiler. Else, when a compiler above G has a result that is not a pass: G in green, then the highest such compiler in red. Else, when a compiler below G has a result that is not a pass: the highest such compiler in red, then G in green. Else: G in green only. |
 CompatView :: [].{
 
 	Entry : { version : Str, state : Catalog.State, runs : List(Closure.Run) }
@@ -24,6 +26,39 @@ CompatView :: [].{
 	Row : { version : Str, bars : List(CompatView.Bar), lines : List(Str) }
 
 	Table : [NothingTested, Tested({ from : Str, to : Str, verdict : Try(Str, [None]), rows : List(CompatView.Row) })]
+
+	## A stable compiler and its result (S-90).
+	Mark : { version : Str, pass : Bool }
+
+	## S-90.
+	stable : List(Closure.Run) -> List(CompatView.Mark)
+	stable = |runs| {
+		tested = runs.keep_oks(
+			|r| if (r.to.starts_with("nightly-")) Err(Skip) else Semver.parse(r.to).map_ok(|sv| { sv, version: r.to, pass: r.result == Pass }).map_err(|_| Skip),
+		)
+		above = |a, b| Semver.order_relative_to(a.sv, b.sv) == After
+		highest = |list| list.fold(
+			Err(Skip),
+			|best, t| match best {
+				Ok(b) if !above(t, b) => best
+				_ => Ok(t)
+			},
+		)
+		mark = |t| { version: t.version, pass: t.pass }
+		match highest(tested.keep_if(|t| t.pass)) {
+			Err(_) => match highest(tested) {
+				Ok(t) => [mark(t)]
+				Err(_) => []
+			}
+			Ok(g) => match highest(tested.keep_if(|t| !t.pass and above(t, g))) {
+				Ok(f) => [mark(g), mark(f)]
+				Err(_) => match highest(tested.keep_if(|t| !t.pass and above(g, t))) {
+					Ok(f) => [mark(f), mark(g)]
+					Err(_) => [mark(g)]
+				}
+			}
+		}
+	}
 
 	months : List(Str)
 	months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]

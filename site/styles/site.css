@@ -61,6 +61,10 @@
   --color-strong: light-dark(#2a1458, #f1edfb);
   --color-on-strong: light-dark(#ffffff, #2a1458);
 
+  /* A test result on a stable compiler: passed, failed */
+  --color-pass: light-dark(#17753a, #6ee79a);
+  --color-fail: light-dark(#b3261e, #ff8f85);
+
   /* The field behind the search: violet by day, ink by night */
   --color-field: light-dark(#7c38f5, #2a1458);
   --color-bird-wing: light-dark(#7037d2, #7c38f5);

@@ -212,7 +212,14 @@ Make :: [].{
 	compat : { newest : Str, axis : List(Str), entries : List(CompatView.Entry) } -> Api.Compat
 	compat = |o| match CompatView.table(o) {
 		NothingTested => NothingTested
-		Tested(t) => Tested({ from: t.from, to: t.to, verdict: Make.to_missing(t.verdict), rows: t.rows })
+		Tested(t) => {
+			# S-90: the rows are the entries with state Ok, so the first such entry of a version is its row.
+			marks = |version| match o.entries.find_first(|e| e.version == version and e.state == Ok) {
+				Ok(e) => CompatView.stable(e.runs)
+				Err(_) => []
+			}
+			Tested({ from: t.from, to: t.to, verdict: Make.to_missing(t.verdict), rows: t.rows.map(|r| { version: r.version, bars: r.bars, lines: r.lines, stable: marks(r.version) }) })
+		}
 	}
 
 	## The time axis: the tags `nightly-YYYY-MM-DD-<sha>` of the toolchains, oldest first, each once.

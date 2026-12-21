@@ -11,7 +11,7 @@ import Stub
 import MiniRow
 import Section
 import Fact
-import CompatTable
+import VersionList
 
 Props : { p : Api.Pkg }
 
@@ -26,7 +26,6 @@ tabs = |p| {
 	[{ id: "overview", text: "Overview", number: "" }].concat(mods).concat([
 		{ id: "dependencies", text: "Dependencies", number: p.deps.len().to_str() },
 		{ id: "versions", text: "Versions", number: p.versions.len().to_str() },
-		{ id: "compatibility", text: "Compatibility", number: "" },
 	])
 }
 
@@ -95,25 +94,6 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 				<h3 class="mt-10 mb-4 font-title text-xl font-bold">Used by</h3>
 				{#if p.users.is_empty()}<p class="text-muted">No package in the registry uses it yet.</p>{:else}<ul class="bg-sheet">{#each p.users as u (u.name)}<MiniRow row={u} />{/each}</ul>{/if}
 			</Section>
-			<Section id="versions" title="Versions">
-				<table class="w-full bg-sheet text-left">
-					<thead class="text-sm text-muted"><tr><th scope="col" class="px-5 pt-4 pb-2 font-normal">Version</th><th scope="col" class="px-3 pt-4 pb-2 font-normal sm:px-5">Published</th><th scope="col" class="px-5 pt-4 pb-2 text-right font-normal"><span class="sr-only">File</span></th></tr></thead>
-					<tbody>{#each p.versions as v (v.version.concat(v.url ?? v.date))}<tr class="border-t border-rule"><th scope="row" class="py-3 pl-5 font-semibold">{#if v.state == ""}<span>{v.version}</span>{:else}<span><span class="font-normal text-muted line-through">{v.version}</span> <span class="inline-block bg-hollow px-2 text-sm font-semibold">{v.state}</span>{#if v.why != ""}<span class="block text-sm font-normal text-muted">{v.why}</span>{/if}</span>{/if}</th><td class="px-3 py-3 whitespace-nowrap text-muted sm:px-5"><time datetime={v.date}>{v.date}</time></td><td class="px-2 text-right">{#if v.url.is_ok()}<a href={v.url ?? ""} rel="external" class="link inline-flex min-h-11 items-center px-3">Download<span class="sr-only">&nbsp;{v.version}</span></a>{/if}</td></tr>{/each}</tbody>
-				</table>
-			</Section>
-			<Section id="compatibility" title="Compatibility">
-				{#match p.compat}
-					{:case Tested(t)}
-						<div>
-							{#if t.verdict.is_ok()}<p class="mb-5 max-w-prose text-muted">{t.verdict ?? ""}</p>{/if}
-							<CompatTable start={t.from} end={t.to} rows={t.rows} />
-						</div>
-					{:case NothingTested}
-						<Stub title="No test results yet">A bot tests releases on the Roc nightly compilers. It has not tested this one.</Stub>
-					{:case NoAnswer}
-						<Stub title="No answer from the registry">The test results could not be read. Load the page again in a minute.</Stub>
-				{/match}
-			</Section>
 		</div>
 		<aside aria-label="Facts" class="pt-12 lg:pt-14">
 			<dl>
@@ -128,6 +108,7 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 				{/match}
 				<Fact term="License"><span class={if (p.license.is_ok()) "" else "text-muted"}>{p.license ?? "Not known yet"}</span></Fact>
 				<Fact term="Downloads"><span class={if (p.downloads.is_ok()) "" else "text-muted"}>{p.downloads ?? "Not counted yet"}</span></Fact>
+				<Fact term="Versions and compatibility"><VersionList versions={p.versions} compat={p.compat} /></Fact>
 				{#if !p.siblings.is_empty()}<Fact term="In the same repository"><ul class="grid sm:grid-cols-2 lg:grid-cols-1">{#each p.siblings as s (s.note)}<li><a href={s.path ?? ""} class="focus-ring flex min-h-11 items-center gap-2 hover:text-link hover:underline"><KindIcon kind={s.kind} /><span>{s.name}</span></a></li>{/each}</ul></Fact>{/if}
 			</dl>
 		</aside>

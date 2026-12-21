@@ -1,0 +1,71 @@
+<script lang="roc" component>
+# The versions of a package and their test results, for the narrow column (slice 323).
+# One row for each version. The nightlies go from left to right: passed is tall and violet, failed is low and grey.
+# The stable compilers are at most 2 numbers (S-90): green passed, red failed. The text of each run is the tooltip of the row.
+import Api
+
+Props : { versions : List(Api.Version), compat : Api.Compat }
+
+rows : Api.Compat -> List(Api.CompatRow)
+rows = |c| match c {
+	Tested(t) => t.rows
+	_ => []
+}
+
+# Only a version that is not yanked or withdrawn has a row of results.
+found : Api.Compat, Api.Version -> Try(Api.CompatRow, [Missing])
+found = |c, v| if (v.state == "") rows(c).find_first(|r| r.version == v.version).map_err(|_| Missing) else Err(Missing)
+
+tip : Api.Compat, Api.Version -> Str
+tip = |c, v| match found(c, v) {
+	Ok(r) => Str.join_with(r.lines, "\n")
+	Err(_) => ""
+}
+</script>
+
+<div id="versions" class="scroll-mt-24 mt-2">
+	{#match compat}
+		{:case Tested(t)}
+			<div id="compatibility" class="scroll-mt-24">
+				{#if t.verdict.is_ok()}<p class="mb-3 text-sm text-muted">{t.verdict ?? ""}</p>{/if}
+				<p class="flex items-end gap-x-3 pb-1 text-xs text-muted"><span class="flex min-w-0 grow justify-between"><span>{t.from}</span><span>Roc nightlies</span><span>{t.to}</span></span><span class="w-24 shrink-0 text-right">Roc stable</span></p>
+			</div>
+		{:case NothingTested}
+			<p id="compatibility" class="mb-2 scroll-mt-24 text-sm text-muted">No test results yet. A bot tests releases on the Roc compilers.</p>
+		{:case NoAnswer}
+			<p id="compatibility" class="mb-2 scroll-mt-24 text-sm text-muted">The test results could not be read. Load the page again in a minute.</p>
+	{/match}
+	<ul>
+		{#each versions as v (v.version.concat(v.url ?? v.date))}
+			<li class="border-t border-rule pb-3 hover:bg-hollow" title={tip(compat, v)}>
+				<div class="flex items-center gap-x-3">
+					{#if v.state == ""}<span class="font-semibold">{v.version}</span>{:else}<span><span class="text-muted line-through">{v.version}</span> <span class="inline-block bg-hollow px-2 text-sm font-semibold">{v.state}</span></span>{/if}
+					<time datetime={v.date} class="text-sm whitespace-nowrap text-muted">{v.date}</time>
+					{#if v.url.is_ok()}<a href={v.url ?? ""} rel="external" class="link ml-auto inline-flex min-h-11 items-center text-sm">Download<span class="sr-only">&nbsp;{v.version}</span></a>{:else}<span class="min-h-11"></span>{/if}
+				</div>
+				{#if v.why != ""}<p class="pb-1 text-sm text-muted">{v.why}</p>{/if}
+				{#match found(compat, v)}
+					{:case Ok(r)}
+						<div>
+							<div class="flex items-center gap-x-3">
+								<svg class="h-5 w-0 min-w-0 grow" viewBox="0 0 10000 10" preserveAspectRatio="none" aria-hidden="true"><rect class="fill-rule" x="0" y="9.4" width="10000" height="0.6" />{#each r.bars as b (b.x)}<rect class={if b.tall "fill-wing dark:fill-feather" else "fill-muted"} x={b.x.to_str()} width={b.width.to_str()} y={if b.tall "0" else "7"} height={if b.tall "10" else "3"} />{/each}</svg>
+								<span class="flex w-24 shrink-0 justify-end gap-x-2 text-sm font-semibold whitespace-nowrap">{#each r.stable as m (m.version)}<span class={if m.pass "text-pass" else "text-fail"}>{m.version}<span class="sr-only">{if m.pass " passed" else " failed"}</span></span>{/each}</span>
+							</div>
+							<ul class="sr-only">{#each r.lines as l (l)}<li>{l}</li>{/each}</ul>
+						</div>
+					{:case _}
+						<div class="hidden"></div>
+				{/match}
+			</li>
+		{/each}
+	</ul>
+	{#if rows(compat).is_empty()}
+		<div class="hidden"></div>
+	{:else}
+		<p class="flex flex-wrap gap-x-4 gap-y-1 border-t border-rule pt-3 text-xs text-muted">
+			<span class="inline-flex items-center gap-1.5"><svg class="h-3 w-4 fill-wing dark:fill-feather" viewBox="0 0 20 16" aria-hidden="true"><rect width="20" height="16" /></svg>Passed</span>
+			<span class="inline-flex items-center gap-1.5"><svg class="h-3 w-4 fill-muted" viewBox="0 0 20 16" aria-hidden="true"><rect y="11" width="20" height="5" /></svg>Failed</span>
+			<span class="inline-flex items-center gap-1.5"><svg class="h-3 w-4 fill-rule" viewBox="0 0 20 16" aria-hidden="true"><rect y="15" width="20" height="1" /></svg>Not tested</span>
+		</p>
+	{/if}
+</div>

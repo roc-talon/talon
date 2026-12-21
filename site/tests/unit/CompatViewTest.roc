@@ -143,3 +143,50 @@ expect (
 		NothingTested => ("wrong", "wrong")
 	} == ("", "")
 )
+
+# ---- S-90: the stable compilers of a version ----
+
+srun = |result, to| run(result, to, to)
+
+green = |v| { version: v, pass: Bool.True }
+
+red = |v| { version: v, pass: Bool.False }
+
+# S-90: no run, and only nightly runs: no mark.
+expect CompatView.stable([]) == []
+expect CompatView.stable([srun(Pass, n1), srun(Fail, n2)]) == []
+# S-90: a `to` that is not a semver is not a stable run.
+expect CompatView.stable([srun(Pass, "latest"), srun(Fail, "")]) == []
+# S-90: a nightly run does not change the marks of the stable runs.
+expect CompatView.stable([srun(Fail, n1), srun(Pass, "0.1.0"), srun(Pass, n3)]) == [green("0.1.0")]
+# S-90: one compiler only: green or red.
+expect CompatView.stable([srun(Pass, "0.1.0")]) == [green("0.1.0")]
+expect CompatView.stable([srun(Fail, "0.1.0")]) == [red("0.1.0")]
+# S-90: always passed: the highest compiler, green. The order is by semver, not by text.
+expect CompatView.stable([srun(Pass, "0.1.0"), srun(Pass, n1)]) == [green("0.1.0")]
+expect CompatView.stable([srun(Pass, "0.10.0"), srun(Pass, "0.9.0")]) == [green("0.10.0")]
+expect CompatView.stable([srun(Pass, "0.9.0"), srun(Pass, "0.10.0")]) == [green("0.10.0")]
+# S-90: never passed: the highest compiler, red. Hang and crash are failures.
+expect CompatView.stable([srun(Fail, "0.1.0"), srun(Hang, "0.2.0")]) == [red("0.2.0")]
+expect CompatView.stable([srun(Crash, "0.1.0")]) == [red("0.1.0")]
+expect CompatView.stable([srun(Fail, "0.9.0"), srun(Fail, "0.10.0")]) == [red("0.10.0")]
+# S-90: passes on the newest, failed before: red (the highest below G), then green.
+expect CompatView.stable([srun(Fail, "0.1.0"), srun(Fail, "0.2.0"), srun(Pass, "0.3.0"), srun(Pass, "0.4.0")]) == [red("0.2.0"), green("0.4.0")]
+expect CompatView.stable([srun(Fail, "0.9.0"), srun(Pass, "0.10.0")]) == [red("0.9.0"), green("0.10.0")]
+# S-90: a failure of crash or hang below G is red too.
+expect CompatView.stable([srun(Crash, "0.1.0"), srun(Hang, "0.2.0"), srun(Pass, "0.3.0")]) == [red("0.2.0"), green("0.3.0")]
+# S-90: fails on the newest, passed before: green, then red (the highest). An older failure is not shown.
+expect CompatView.stable([srun(Fail, "0.1.0"), srun(Pass, "0.2.0"), srun(Fail, "0.3.0"), srun(Fail, "0.10.0")]) == [green("0.2.0"), red("0.10.0")]
+expect CompatView.stable([srun(Pass, "0.9.0"), srun(Fail, "0.10.0")]) == [green("0.9.0"), red("0.10.0")]
+# S-90: failures on both sides of G: only the one above G is shown.
+expect CompatView.stable([srun(Fail, "0.1.0"), srun(Pass, "0.2.0"), srun(Crash, "0.3.0")]) == [green("0.2.0"), red("0.3.0")]
+# S-90: a pass and a failure on the same compiler (two targets) is a pass: green only.
+expect CompatView.stable([srun(Pass, "0.1.0"), srun(Fail, "0.1.0")]) == [green("0.1.0")]
+expect CompatView.stable([srun(Fail, "0.1.0"), srun(Pass, "0.1.0")]) == [green("0.1.0")]
+expect CompatView.stable([srun(Fail, "0.2.0"), srun(Pass, "0.2.0"), srun(Pass, "0.1.0")]) == [green("0.2.0")]
+# S-90: a pass below a mixed compiler: the mixed compiler is G, the failure below G is shown first.
+expect CompatView.stable([srun(Fail, "0.1.0"), srun(Pass, "0.2.0"), srun(Fail, "0.2.0")]) == [red("0.1.0"), green("0.2.0")]
+# S-90: the order of the input does not change the marks.
+expect CompatView.stable([srun(Pass, "0.3.0"), srun(Fail, "0.1.0"), srun(Fail, "0.2.0")]) == [red("0.2.0"), green("0.3.0")]
+# S-90: a run over a range of stable compilers counts for its `to`.
+expect CompatView.stable([run(Pass, "0.1.0", "0.2.0")]) == [green("0.2.0")]

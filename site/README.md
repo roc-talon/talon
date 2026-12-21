@@ -23,6 +23,20 @@ Data: only the public registry API (`REGISTRY_URL`). A cron reads it every 5 min
 
 The name order has no owner and no leading `roc-`. Rules: `lib/Search.roc` (S-20 to S-27, S-80, S-81). The card and the package page show the rating as `128 GitHub stars` (S-79).
 
+## Versions and compatibility (package page)
+
+One block in the right column, under Downloads (`VersionList.boink`). One row for each package version: the version, the date, the Download link, the nightly bars, and at most two stable Roc compilers (S-90, `lib/CompatView.roc`). G is the highest stable compiler with a pass (semver order).
+
+| Results on stable compilers | Shown (old on the left) |
+|---|---|
+| None | nothing |
+| No pass | the highest tested compiler, red |
+| A failure above G | G green, then the highest failing compiler, red |
+| A failure only below G | the highest failing compiler below G, red, then G green |
+| Only passes | G green |
+
+A pass and a failure on the same compiler count as a pass. The full Passed/Failed text is the `title` (tooltip) of the row. Preview with fake stable compilers: `node tests/e2e/fake-stable.mjs 8802`, then `wrangler dev` with `--var REGISTRY_URL:http://localhost:8802`.
+
 ## Build
 
 You need these, as environment variables:
