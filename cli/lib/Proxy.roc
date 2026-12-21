@@ -344,7 +344,7 @@ install_missing! = |fx, run| {
 	match Proxy.want({ id: run.id, auto, mode: known }) {
 		Install => offer_and_install!(asked, run, { mode: known, flag: Ok(Yes) })
 		Ask => offer_and_install!(asked, run, { mode: known, flag: Err(NoFlag) })
-		Refuse | NeedTty => if (run.mapped.is_ok()) Err(SafeRoc.missing({ id: run.id, rank: run.rank })) else Err(Proxy.missing({ id: run.id, rank: run.rank }))
+		Refuse | NeedTty => Err(Roots.stop!(fx, run.env, if (run.mapped.is_ok()) SafeRoc.missing({ id: run.id, rank: run.rank }) else Proxy.missing({ id: run.id, rank: run.rank })))
 	}
 }
 
@@ -371,7 +371,7 @@ offered_install! = |fx, run, how, offered| match offered {
 			done = RocInstall.install_offer!(seen.fx, { ..offer, ctx: { ..offer.ctx, for_run: Bool.True, look: seen.look } })?
 			Ok(done.id)
 		} else {
-			Err(Consent.roc_install_declined(offer.id))
+			Err(Roots.stop!(fx, run.env, Consent.roc_install_declined(offer.id)))
 		}
 	}
 }
@@ -392,7 +392,7 @@ ranged! : Fx, { loaded : Base.Loaded, roots : Roots, env : List((Str, Str)), now
 ranged! = |fx, run| {
 	loaded = run.loaded
 	if Consent.auto_refuses({ auto: Consent.auto_install(run.env), yes: Bool.False, flag: Err(NoFlag) }) {
-		return Err(Compiler.failure(NoneInRange(loaded.req_text)))
+		return Err(Roots.stop_at!(fx, run.roots, run.env, Compiler.failure(NoneInRange(loaded.req_text))))
 	}
 	req = match loaded.req {
 		Ok(found) => found

@@ -1,6 +1,7 @@
 tln: error[network]: no cached list of compilers and --offline is set
 tln: error[consent]: 1 compiler download (73.0 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
 tln: error[consent]: no installed compiler is in [toolchain] roc (>=nightly-2026-10-17-0000000). TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install <id> for an id in the range, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME/.cache/roc/toolchains
 tln: error[no_tuple]: no compiler release is in [toolchain] roc (*), and nightly is false (set by TALON_NIGHTLY)
 tln: error[no_tuple]: no compiler release is in [toolchain] roc (>=nightly-2026-10-25-0000000)
 tln: error[no_tuple]: no compiler release is in [toolchain] roc (>=nightly-2026-10-25-0000000)

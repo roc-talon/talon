@@ -60,6 +60,22 @@ Fail := {
 		Err(None) => fail
 	}
 
+	## Slice 337 (R-LY11, Design Q741): the failure with the line `searched` after the message, on a new line. An empty line changes nothing.
+	with_searched : Fail, Str -> Fail
+	with_searched = |fail, text| if (text.is_empty()) fail else { ..fail, message: "${fail.message}\n${text}" }
+
+	## Slice 337 (R-LY11): the message of a stop with its end `tail` rewritten to `new_tail`, and the line `searched` (if the message has it) kept as the last line. `Err(NoMatch)` when the text before that line does not end with `tail`.
+	swap_tail : Fail, Str, Str -> Try(Fail, [NoMatch])
+	swap_tail = |fail, tail, new_tail| {
+		parts = fail.message.split_on("\n  searched: ")
+		body = parts.first() ?? ""
+		kept = match parts {
+			[_, rest] => "\n  searched: ${rest}"
+			_ => ""
+		}
+		if (body.ends_with(tail)) Ok({ ..fail, message: "${body.drop_suffix(tail)}${new_tail}${kept}" }) else Err(NoMatch)
+	}
+
 	## Slice 209b: the failure of a tuple that carries the key of its smoke fail (`smoke`).
 	with_smoke : Fail, { id : Str, hash : Str, nightly : Str, target : Str } -> Fail
 	with_smoke = |fail, key| { ..fail, smoke: Ok(key) }

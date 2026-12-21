@@ -10,6 +10,7 @@ import IndexQuery
 import Intent
 import ResolveBase
 import RocInstall
+import Roots
 import Text
 import toml.Toml
 
@@ -147,7 +148,7 @@ ranged! : Fx, ResolveBase.Request, ResolveBase.Loaded, ResolveBase.Settings => T
 ranged! = |fx, request, loaded, settings| {
 	text = loaded.intent.toolchain.roc_text ?? ""
 	refused = Consent.auto_refuses({ auto: request.downloads.auto, yes: request.prompt.yes, flag: request.downloads.allow })
-	if (refused and !request.no_check) return Err(Consent.range_refused(text))
+	if (refused and !request.no_check) return Err(Roots.stop_at!(fx, request.roots, request.downloads.env, Consent.range_refused(text)))
 	# Slice 206d2 (R-CV1, R-AP19, R-DT3, R-RG1): with a registry (the setting of `update`, read as in `InstallFlow.with_setting`), the list is the registry list. `log:N` hides the toolchain rows above N; a time keeps the time filter of `range_pick`.
 	(snapshot, registry) = match registry_of(request, loaded)? {
 		Ok(r) => match r.snapshot {

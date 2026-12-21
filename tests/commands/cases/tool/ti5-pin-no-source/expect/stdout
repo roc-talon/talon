@@ -1,0 +1,4 @@
+== tool install acme/old
+exit 13
+== tool install acme/old --yes env:TALON_AUTO_INSTALL=yes
+exit 13

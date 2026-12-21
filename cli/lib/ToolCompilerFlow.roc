@@ -45,7 +45,11 @@ ToolCompilerFlow :: [].{
 
 	## Steps 1 to 5 of the doc table. `build` is the build attempt of the caller (`ToolFlow.attempt!`): it runs `roc build` with the release `req.id`, and gives its class, its errors and its paths. `first` is true for the first attempt of the command.
 	choose! : Fx, Args, ToolCompiler.Run, { build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try(Chosen, Fail)
-	choose! = |fx, args, run, hooks| {
+	choose! = |fx, args, run, hooks| Roots.stop_try_at!(fx, run.roots, run.env, ToolCompilerFlow.choose_steps!(fx, args, run, hooks))
+
+	## Slice 337 (R-LY11, Design Q741): the steps of `choose!`. A stop for a compiler that is not installed gets the line `searched` at the end of `choose!`, after the text of the try (kind 7 of the rule).
+	choose_steps! : Fx, Args, ToolCompiler.Run, { build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try(Chosen, Fail)
+	choose_steps! = |fx, args, run, hooks| {
 		# Slice 304 (R-CH6, Design Q709 (5), Q710): a fork tag (or a user id) is the installed build, or a stop. No try, no prompt, no download.
 		match ToolCompilerFlow.user_build!(fx, { roots: run.roots, env: run.env, pin: run.pin })? {
 			Build(id) => return Ok(own(id))
@@ -109,7 +113,7 @@ ToolCompilerFlow :: [].{
 			}
 			match ToolInstall.compiler_for({ pin: x.pin, installed, config, project }) {
 				Use(id) => Ok(Build(id))
-				Missing(id) => Err(ToolInstall.fork_missing(id))
+				Missing(id) => Err(Roots.stop_at!(fx, x.roots, x.env, ToolInstall.fork_missing(id)))
 				NoTable(prefix) => Err(Fail.new(Usage, Channel.unknown_id_text(text, prefix)))
 				NoPin => Ok(Official)
 			}
@@ -163,7 +167,11 @@ ToolCompilerFlow :: [].{
 	##
 	## The caller builds with the release that was downloaded and prints `Chosen.line` after a passed build.
 	unpinned_build! : Fx, Args, ToolCompiler.Run, { have : ToolCompilerFlow.Unpinned, build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try(ToolCompilerFlow.Chosen, Fail)
-	unpinned_build! = |fx, args, run, step| {
+	unpinned_build! = |fx, args, run, step| Roots.stop_try_at!(fx, run.roots, run.env, ToolCompilerFlow.unpinned_steps!(fx, args, run, step))
+
+	## Slice 337 (R-LY11): the steps of `unpinned_build!`. The line `searched` is added by `unpinned_build!`.
+	unpinned_steps! : Fx, Args, ToolCompiler.Run, { have : ToolCompilerFlow.Unpinned, build : { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail) } => Try(ToolCompilerFlow.Chosen, Fail)
+	unpinned_steps! = |fx, args, run, step| {
 		have = step.have
 		line = |id| ToolNoPin.built_line({ id: id })
 		step2 = match ToolTry.known!(fx, run, { known: have.known, line, build: step.build })? {

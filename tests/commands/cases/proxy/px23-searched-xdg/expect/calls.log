@@ -1,0 +1,20 @@
+args
+env_all
+clock
+cwd
+list_dirs $WORK/xdg/roc/toolchains
+path_roc
+read_files $WORK/xdg/roc/talon/path-roc.json
+spawn_all limit=1
+  job - $WORK/bin/roc version
+write_atomic $WORK/xdg/roc/talon/path-roc.json
+args
+env_all
+clock
+cwd
+list_dirs $HOME/.cache/roc/toolchains
+path_roc
+read_files $HOME/.cache/roc/talon/path-roc.json
+spawn_all limit=1
+  job - $WORK/bin/roc version
+write_atomic $HOME/.cache/roc/talon/path-roc.json

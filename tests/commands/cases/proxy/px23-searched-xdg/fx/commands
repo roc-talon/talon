@@ -1,0 +1,4 @@
+# R-DL8 R-DL10 R-LY5 R-LY11 (slice 337, Design Q741): the compiler N1 is installed in ~/.cache/roc/toolchains, but XDG_CACHE_HOME names another dir that has no toolchains/. The shim looks in the dir of R-LY5, so N1 is not installed for it: exit 13. The text names the dir that it searched and says that XDG_CACHE_HOME moves it. No request.
+@roc +nightly-2026-10-14-38a3029 version env:CI=true env:TALON_AUTO_INSTALL=no env:XDG_CACHE_HOME={w}/xdg
+# R-DL8 R-DL10 R-LY5 R-LY11: no XDG_CACHE_HOME: the line names the dir under HOME and has no note about XDG_CACHE_HOME.
+@roc +nightly-2026-10-12-2664a27 version env:CI=true env:TALON_AUTO_INSTALL=no

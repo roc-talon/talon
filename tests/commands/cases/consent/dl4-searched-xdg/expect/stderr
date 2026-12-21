@@ -1,0 +1,4 @@
+tln: error[consent]: the compiler nightly-2026-10-09-258ab27 is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install nightly-2026-10-09-258ab27, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+  searched: $WORK/xdg/roc/toolchains (the cache root follows XDG_CACHE_HOME)
+tln: error[consent]: the compiler nightly-2026-10-09-258ab27 is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install nightly-2026-10-09-258ab27, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME2/.cache/roc/toolchains

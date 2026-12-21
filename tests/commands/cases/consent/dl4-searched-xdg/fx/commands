@@ -1,0 +1,4 @@
+# R-DL5 R-DL10 R-LY5 R-LY11 R-NS2 (slice 337, Design Q741): the pin of lc (nightly-2026-10-09-258ab27) is installed under HOME, but XDG_CACHE_HOME names another dir that has no toolchains/. `tln verify` looks in the dir of R-LY5, so the compiler is not installed for it: with TALON_AUTO_INSTALL=no, exit 13. The text names the dir that it searched and says that XDG_CACHE_HOME moves it.
+env:TALON_AUTO_INSTALL=no env:XDG_CACHE_HOME={w}/xdg verify --file lc/main.roc
+# R-DL5 R-LY5: no XDG_CACHE_HOME, and the compiler is not installed in home2: the line names the dir under HOME and has no note.
+env:TALON_AUTO_INSTALL=no env:HOME={w}/home2 verify --file lc/main.roc

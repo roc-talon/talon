@@ -7,5 +7,8 @@ to stderr from nightly-2026-10-09-258ab27
 to stderr from nightly-2026-10-14-38a3029
 to stderr from nightly-2026-10-14-38a3029
 tln: error[consent]: the compiler nightly-2026-10-21-5349569 (the roc: entry of the header) is not installed. Run: tln roc install nightly-2026-10-21-5349569, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME/.cache/roc/toolchains (the cache root follows XDG_CACHE_HOME)
 tln: error[consent]: the compiler nightly-2026-10-15-38e6c42 (no compiler is selected) is not installed. Run: tln roc install nightly-2026-10-15-38e6c42, or set TALON_AUTO_INSTALL=yes.
+  searched: $WORK/nocache/roc/toolchains (the cache root follows XDG_CACHE_HOME)
 tln: error[consent]: the compiler nightly-2026-10-15-38e6c42 (no compiler is selected) is not installed. Run: tln roc install nightly-2026-10-15-38e6c42, or set TALON_AUTO_INSTALL=yes.
+  searched: $WORK/nocache/roc/toolchains (the cache root follows XDG_CACHE_HOME)

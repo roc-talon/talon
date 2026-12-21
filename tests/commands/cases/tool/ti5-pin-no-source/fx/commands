@@ -1,0 +1,4 @@
+# R-T16 R-DL1 R-LY11 (slice 337, Design Q741): the roc: pin of acme/old is nightly-reify-2026-11-30-dcc7c46. A user-channel build (the table is in config.toml) has no download source, so Talon never downloads it (R-DL1): exit 13 with `ToolInstall.fork_missing`, whatever the flags are. The text names the toolchains dir that was searched.
+tool install acme/old
+# The same with --yes and TALON_AUTO_INSTALL=yes: no flag changes it.
+tool install acme/old --yes env:TALON_AUTO_INSTALL=yes

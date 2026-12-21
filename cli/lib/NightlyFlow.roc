@@ -12,6 +12,7 @@ import Pin
 import Prompt
 import ResolveBase
 import RocInstall
+import Roots
 import Toolchain
 import Vars
 import WaitFlow
@@ -141,7 +142,7 @@ known! = |fx_in, request, ctx, run| {
 	missing = |id| Compiler.find({ id, installed: toolchains, path: request.compiler }).is_err()
 	baselines = if (missing(run.held) and !Pin.same_id(run.held, newest)) [run.held] else []
 	if !baselines.is_empty() and !Pin.has_source(run.held) {
-		_ = Compiler.require({ id: run.held, installed: toolchains, path: request.compiler })?
+		_ = Roots.stop_try_at!(fx_in, request.roots, request.downloads.env, Compiler.require({ id: run.held, installed: toolchains, path: request.compiler }))?
 	}
 	new_found = offers!(fx_in, request, if (missing(newest)) [newest] else [])?
 	base_found = offers!(fx_in, request, baselines)?
@@ -225,7 +226,7 @@ no_offers = []
 # Slice 294 (R-DA14): the result is the look (known after a yes with no question, `WaitFlow.drawn!`) and the `Fx` that goes on.
 asked! : Fx, ResolveBase.Request, { new : List(RocInstall.Offer), base : List(RocInstall.Offer), held : Str, picked : Bool, look : WaitFlow.Lazy } => Try({ look : WaitFlow.Lazy, fx : Fx }, Fail)
 asked! = |fx, request, run| {
-	ctx = { auto: request.downloads.auto, mode: request.prompt.mode, yes: request.prompt.yes, quiet: request.prompt.quiet, flag: request.downloads.allow }
+	ctx = { env: request.downloads.env, auto: request.downloads.auto, mode: request.prompt.mode, yes: request.prompt.yes, quiet: request.prompt.quiet, flag: request.downloads.allow }
 	if !run.base.is_empty() {
 		DownloadAsk.required!(fx, ctx, { all: if (run.picked) run.base.concat(run.new) else run.new.concat(run.base), first: run.held, look: run.look })
 	} else {
@@ -236,7 +237,7 @@ asked! = |fx, request, run| {
 				question = if (run.picked and Pin.same_id(id, run.held)) Consent.roc_install_default({ id, size }) else Consent.roc_install({ id, size })
 				seen = WaitFlow.drawn!(fx, run.look, question, { mode: ctx.mode, yes: ctx.yes, flag: Ok(Yes) })
 				asked = Prompt.ask!(seen.fx, seen.prompt, { mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: Ok(Yes) })?
-				if (asked.answer == Yes) Ok({ look: seen.look, fx: seen.fx }) else Err(Consent.roc_install_declined(id))
+				if (asked.answer == Yes) Ok({ look: seen.look, fx: seen.fx }) else Err(Roots.stop_at!(fx, request.roots, request.downloads.env, Consent.roc_install_declined(id)))
 			}
 			_ => Ok({ look: run.look, fx })
 		}

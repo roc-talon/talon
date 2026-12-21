@@ -1,2 +1,3 @@
 trying 1 installed compiler release
 tln: error[consent]: no installed compiler release built acme/foo/foo 1.2.0 (nightly-2026-10-14-38a3029: check failed: expected list separator). It has no roc: pin. To download nightly-2026-10-12-2664a27, pass --yes or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME/.cache/roc/toolchains

@@ -741,11 +741,11 @@ ops_of = |row| match row.op {
 # Slice 072e (R-U3, R-SO15): the pick (`run.picked`) is a baseline. It is first in the prompt and in the installs, and it becomes `default-roc` after its download.
 install_all! : Fx, Args, Context, { target : Offered, id : Str, rows : List(ManageUse.UseRow), picked : Try(Str, [None]) } => Try({ installed : U64, look : [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }, Fail)
 install_all! = |fx_in, args, ctx, run| {
-	baselines = missing_baselines(ctx, run)?
+	baselines = Roots.stop_try!(fx_in, ctx.env, missing_baselines(ctx, run))?
 	# Slice 269b3 (B10, R-DL5, us1-use p28): a missing release baseline would cost one GitHub request by its tag (RQ9 (a)). `TALON_AUTO_INSTALL=no` with no flag refuses it before that request.
 	match baselines.find_first(|id| PinOrder.is_stable(id)) {
 		Ok(id) => match Consent.required_want({ id, auto: ctx.auto, mode: ctx.mode, yes: ctx.yes, flag: ctx.flag }) {
-			AutoNo => return Err(Consent.download_refused(id))
+			AutoNo => return Err(Roots.stop!(fx_in, ctx.env, Consent.download_refused(id)))
 			_ => {}
 		}
 		Err(_) => {}
@@ -791,7 +791,7 @@ install_all! = |fx_in, args, ctx, run| {
 			_ => { look: lazy, fx: fx_in }
 		}
 	} else {
-		DownloadAsk.required!(fx_in, { auto: ctx.auto, mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: ctx.flag }, { all: given, first: DownloadAsk.totals(bases).ids.first() ?? "", look: lazy })?
+		DownloadAsk.required!(fx_in, { env: ctx.env, auto: ctx.auto, mode: ctx.mode, yes: ctx.yes, quiet: ctx.quiet, flag: ctx.flag }, { all: given, first: DownloadAsk.totals(bases).ids.first() ?? "", look: lazy })?
 	}
 	seen = WaitFlow.resolve!(said.fx, if (sum.ids.is_empty()) Off else said.look)
 	look = seen.look

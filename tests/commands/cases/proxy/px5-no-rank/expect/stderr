@@ -1,3 +1,5 @@
 tln: error[consent]: the compiler nightly-2026-10-19-0badf00 (no compiler is selected) is not installed. Run: tln roc install nightly-2026-10-19-0badf00, or set TALON_AUTO_INSTALL=yes.
+  searched: $WORK/h3/.cache/roc/toolchains
 tln: error[consent]: the compiler nightly-2026-10-19-0badf00 (no compiler is selected) is not installed. Run: tln roc install nightly-2026-10-19-0badf00, or set TALON_AUTO_INSTALL=yes.
+  searched: $WORK/h5/.cache/roc/toolchains
 note: default-roc is not set, so nightly-2026-10-16-1df370f, the newest installed compiler, is used. Run: tln setup, or tln roc default nightly-2026-10-16-1df370f

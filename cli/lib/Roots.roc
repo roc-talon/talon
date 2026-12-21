@@ -73,6 +73,75 @@ Roots := {
 	of_run! : Fx, List((Str, Str)) => Try(Roots, Fail)
 	of_run! = |fx, env| Roots.from_env_on(if (fx.windows!()) Windows else Linux, env)
 
+	## Slice 337 (R-LY11, R-LY5, R-LY10, Design Q741): the line that a stop for a compiler that is not installed adds: `  searched: <cache>/toolchains`, with a `/` before `toolchains` also on Windows. The note ` (the cache root follows XDG_CACHE_HOME)`
+	## (Windows: `LOCALAPPDATA` too) follows when that variable gave the cache root. A variable that is empty or not absolute is not set, so it gives no note. `ROC_CACHE_DIR` does not move `toolchains/` (R-CR1).
+	searched_line : [Linux, Macos, Windows, Other(Str)], List((Str, Str)) -> Try(Str, Fail)
+	searched_line = |os, env| Ok(Roots.searched_in(Roots.from_env_on(os, env)?, os, env))
+
+	## Slice 337 (R-LY11): `searched_line` for roots that the run has already (the cache is `roots.cache`). `env` gives the note only.
+	searched_in : Roots, [Linux, Macos, Windows, Other(Str)], List((Str, Str)) -> Str
+	searched_in = |roots, os, env| {
+		value_of = |name| match env.find_first(|(n, _)| n == name) {
+			Ok((_, value)) => value
+			Err(_) => ""
+		}
+		note = match os {
+			Windows => {
+				if windows_absolute(Text.plain(value_of("XDG_CACHE_HOME"))) {
+					" (the cache root follows XDG_CACHE_HOME)"
+				} else if windows_absolute(Text.plain(value_of("LOCALAPPDATA"))) {
+					" (the cache root follows LOCALAPPDATA)"
+				} else {
+					""
+				}
+			}
+			_ => if (value_of("XDG_CACHE_HOME").starts_with("/")) " (the cache root follows XDG_CACHE_HOME)" else ""
+		}
+		"  searched: ${roots.cache}/toolchains${note}"
+	}
+
+	## Slice 337 (R-LY11): the failure of a stop for a compiler that is not installed, with the line `searched`. The system is `Fx.windows!` (not in `calls.log`) and `env` is the environment that the run has read already: no new `Fx` call is made.
+	## When the roots do not come from `env` (no `HOME`), the failure stays as it is.
+	## It has the line only for a stop of R-LY11 (`Roots.missing_stop`), and only once. So a caller higher in a tool flow can use it for each failure that passes: any other failure stays as it is.
+	stop! : Fx, List((Str, Str)), Fail => Fail
+	stop! = |fx, env, fail| if Roots.missing_stop(fail) {
+		match Roots.searched_line(if (fx.windows!()) Windows else Linux, env) {
+			Ok(line) => fail.with_searched(line)
+			Err(_) => fail
+		}
+	} else {
+		fail
+	}
+
+	## Slice 337 (R-LY11): is the failure a stop of kind `consent` for a compiler that is not installed (the 7 kinds of the rule), with no line `searched` yet? A stop that does not name a compiler (`no compiler is selected`) is not one.
+	missing_stop : Fail -> Bool
+	missing_stop = |fail| {
+		text = fail.message
+		fail.kind == Consent and !text.contains("\n  searched: ") and !text.starts_with("no compiler is selected") and (text.contains(" is not installed") or text.contains("no installed compiler") or text.contains("no compiler release is installed"))
+	}
+
+	## `Roots.stop!` for a run that has its roots (`roots.cache` is the dir that the run searched). The environment gives the note only, so a run with no `HOME` in `env` still gets the line.
+	stop_at! : Fx, Roots, List((Str, Str)), Fail => Fail
+	stop_at! = |fx, roots, env, fail| if Roots.missing_stop(fail) {
+		fail.with_searched(Roots.searched_in(roots, if (fx.windows!()) Windows else Linux, env))
+	} else {
+		fail
+	}
+
+	## `Roots.stop_at!` for the failure of a `Try`.
+	stop_try_at! : Fx, Roots, List((Str, Str)), Try(a, Fail) => Try(a, Fail)
+	stop_try_at! = |fx, roots, env, result| match result {
+		Ok(value) => Ok(value)
+		Err(fail) => Err(Roots.stop_at!(fx, roots, env, fail))
+	}
+
+	## `Roots.stop!` for the failure of a `Try`: an `Ok` stays as it is.
+	stop_try! : Fx, List((Str, Str)), Try(a, Fail) => Try(a, Fail)
+	stop_try! = |fx, env, result| match result {
+		Ok(value) => Ok(value)
+		Err(fail) => Err(Roots.stop!(fx, env, fail))
+	}
+
 	## The path of an item (the tables of `Item`). There is no `/` at the end of a path.
 	item : Roots, Item -> Str
 	item = |roots, it| match it {

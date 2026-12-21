@@ -1,0 +1,1 @@
+R-T16 R-DL1 R-LY5 R-LY11 (slice 337, Design Q741): see fx/commands. The stop for a pin that has no download source (git-, link-) names the toolchains dir that it searched. The text is a proposal (TW24).

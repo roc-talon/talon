@@ -1,0 +1,3 @@
+R-DL8 R-DL10 R-LY5 R-LY11 (slice 337, Design Q741): the exit 13 of the `roc` shim for a compiler that is not in `<cache>/toolchains` names that dir (the line `  searched: ...`). With XDG_CACHE_HOME set, the line says that the variable moves the cache root.
+Run 1: XDG_CACHE_HOME={w}/xdg, N1 installed only under HOME. Run 2: no XDG_CACHE_HOME, N2 not installed.
+The text of the line is a proposal (TW24).

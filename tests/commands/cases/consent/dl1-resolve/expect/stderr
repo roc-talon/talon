@@ -1,8 +1,10 @@
 tln: error[network]: no cached list of compilers and --offline is set
 tln: error[consent]: 1 compiler download (73.7 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
 tln: error[consent]: the compiler nightly-2026-10-14-38a3029 is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install nightly-2026-10-14-38a3029, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME/.cache/roc/toolchains
 tln: error[consent]: 1 compiler download (73.9 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
 tln: error[consent]: the compiler 0.2.0 is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install 0.2.0, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME/.cache/roc/toolchains
 downloading nightly-2026-10-14-38a3029 (73.4 MB)
 check: passed
 build: passed

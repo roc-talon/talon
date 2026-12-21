@@ -81,10 +81,10 @@ download! = |fx, run, listed, picked| {
 	decided = want(mode)
 	match decided {
 		Refuse => {
-			id = Compiler.require({ id: run.held, installed: listed, path: run.path_roc })?
+			id = Roots.stop_try_at!(fx, run.roots, facts.env, Compiler.require({ id: run.held, installed: listed, path: run.path_roc }))?
 			Ok({ id, installed: listed, downloads: 0, look: Unknown })
 		}
-		AutoNo => Err(refused(run, picked))
+		AutoNo => Err(Roots.stop_at!(fx, run.roots, facts.env, refused(run, picked)))
 		_ => offered!(asked, run, listed, { decided, mode, picked })
 	}
 }
@@ -113,7 +113,7 @@ offered! = |fx, run, listed, how| {
 			}
 			seen = WaitFlow.drawn!(fx, lazy, prompt, { mode: how.mode, yes: facts.yes, flag })
 			asked = Prompt.ask!(seen.fx, seen.prompt, { mode: how.mode, yes: facts.yes, quiet: facts.quiet, flag })?
-			if (asked.answer != Yes) return Err(Consent.command_declined(offer.id))
+			if (asked.answer != Yes) return Err(Roots.stop_at!(fx, run.roots, facts.env, Consent.command_declined(offer.id)))
 			# Slice 277c (Q277-9 (a), Q277b-4 (a), R-SO24 case 4): the pick of R-SO14 is an install for a run: a mapped twin sets `default-roc` to its plain id when none is set.
 			# Slice 294 (R-DA11, R-HF1): the look is known before the download, and the result keeps it for the waits after the start.
 			known = WaitFlow.resolve!(seen.fx, seen.look)

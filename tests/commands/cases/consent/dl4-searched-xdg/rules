@@ -1,0 +1,1 @@
+R-DL5 R-DL10 R-LY5 R-LY11 R-NS2 (slice 337, Design Q741): see fx/commands. The exit 13 of a `tln` command for a compiler that is not in `<cache>/toolchains` names that dir (the line `  searched: ...`). With XDG_CACHE_HOME set, the line says that the variable moves the cache root. The text of the line is a proposal (TW24).

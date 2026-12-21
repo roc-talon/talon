@@ -796,7 +796,7 @@ RocInstall :: [].{
 		decide = { mode, yes: args.yes, flag: Ok(Yes) }
 		seen = WaitFlow.drawn!(fx, facts.look, Consent.roc_install({ id: facts.id, size: facts.size }), decide)
 		asked = Prompt.ask!(seen.fx, seen.prompt, { mode, yes: args.yes, quiet: args.quiet, flag: Ok(Yes) })?
-		if (asked.answer == Yes) Ok({ look: seen.look, fx: seen.fx }) else Err(Consent.roc_install_declined(facts.id))
+		if (asked.answer == Yes) Ok({ look: seen.look, fx: seen.fx }) else Err(Roots.stop!(fx, env, Consent.roc_install_declined(facts.id)))
 	}
 
 	run! : Fx, Args => I32

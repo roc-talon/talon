@@ -1,2 +1,3 @@
 trying 4 installed compiler releases
 tln: error[consent]: the compiler nightly-2026-10-16-1df370f is not installed. Nothing was downloaded and nothing was built. Run: tln roc install nightly-2026-10-16-1df370f, pass --yes, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME/.cache/roc/toolchains

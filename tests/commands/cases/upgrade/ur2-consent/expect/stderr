@@ -1,2 +1,3 @@
 tln: error[consent]: 2 compiler downloads (148.1 MB) needs consent. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.
 tln: error[consent]: the compiler nightly-2026-10-09-9d9d9d9 is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: tln roc install nightly-2026-10-09-9d9d9d9, pass --allow-downloads, or set TALON_AUTO_INSTALL=yes.
+  searched: $HOME5/.cache/roc/toolchains

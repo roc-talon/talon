@@ -182,8 +182,9 @@ ToolsPlan :: [].{
 	compiler_stop = |fail| {
 		tail = " is not installed. Pass --roc pinned or --yes, or set TALON_AUTO_INSTALL=yes. (--roc installed tries the installed compilers.)"
 		# Slice 079 (D5): the start stays. After a try it is `no installed compiler release built <name> <version> (<list>), and the compiler <id>`: only the end is rewritten.
-		if fail.kind == Consent and fail.message.ends_with(tail) {
-			{ ..fail, message: "${fail.message.drop_suffix(tail)} is not installed. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes." }
+		# Slice 337 (R-LY11): the line `searched` stays the last line.
+		if fail.kind == Consent {
+			fail.swap_tail(tail, " is not installed. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes.") ?? fail
 		} else {
 			fail
 		}

@@ -194,7 +194,7 @@ NoRank :: [].{
 				flag = if (mode.decided == Install) Ok(Yes) else Err(NoFlag)
 				seen = WaitFlow.drawn!(mode.fx, Ask(WaitFlow.facts(consent.?wait, download.ctx.progress, consent.env)), NoRank.prompt({ id: download.id, size: download.size }), { mode: mode.mode, yes: consent.yes, flag })
 				asked = Prompt.ask!(seen.fx, seen.prompt, { mode: mode.mode, yes: consent.yes, quiet: consent.quiet, flag })?
-				if (asked.answer != Yes) return Err(Consent.command_declined(download.id))
+				if (asked.answer != Yes) return Err(Roots.stop_at!(fx, facts.roots, consent.env, Consent.command_declined(download.id)))
 				done = RocInstall.install_offer!(seen.fx, { ..download, ctx: { ..download.ctx, look: seen.look } })?
 				Ok({ id: done.id, installed: facts.listed.append(done.id) })
 			}

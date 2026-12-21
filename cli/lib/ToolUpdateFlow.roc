@@ -13,6 +13,7 @@ import Mode
 import Out
 import Prompt
 import RocInstall
+import Roots
 import Selector
 import Text
 import ToolBuild
@@ -367,7 +368,11 @@ consent! = |fx, args, base, pins| {
 
 # Step 3 with the installed ids known. Slice 296 (Q698, R-NI17): also step 4 of a tool whose step 2 builds failed (no new list of the toolchains).
 consent_with! : Fx, Args, ToolBuild.Facts, { pins : List(Str), installed : List(Str) } => Try({}, Fail)
-consent_with! = |fx, args, base, have| {
+consent_with! = |fx, args, base, have| Roots.stop_try_at!(fx, base.roots, base.env, consent_steps!(fx, args, base, have))
+
+# Slice 337 (R-LY11, Design Q741): the steps of `consent_with!`. A stop for a compiler that is not installed gets the line `searched` there.
+consent_steps! : Fx, Args, ToolBuild.Facts, { pins : List(Str), installed : List(Str) } => Try({}, Fail)
+consent_steps! = |fx, args, base, have| {
 	installed = have.installed
 	# Slice 304 (R-CH6, R-NI17, R-DL1, Design Q709 (5)): a user-channel build is never downloaded for a tool. The plan maps each fork tag, so only a build that is gone since then is `missing`.
 	found = ToolUpdate.downloads_for({ pins: have.pins, installed, config: [], project: [] })

@@ -120,7 +120,7 @@ ZigInstall :: [].{
 		asked = Prompt.ask!(fx, Prompt.drawn(Consent.zig_install({ version: entry.version, size: entry.size }), look), { mode, yes: facts.yes, quiet: facts.quiet, flag: Ok(Yes) })?
 		match asked.answer {
 			Yes => {}
-			_ => return Err(Consent.zig_install_declined(entry.version))
+			_ => return Err(Roots.stop!(fx, facts.env, Consent.zig_install_declined(entry.version)))
 		}
 		item = Roots.item(run.roots, Item.Zig(entry.version))
 		how = fx.locked!(item, || install!(fx, { roots: run.roots, host: run.host, dir: run.dir, entry, now, env: facts.env, look }))?

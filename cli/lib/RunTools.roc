@@ -61,8 +61,12 @@ RunTools :: [].{
 	stop = |fail| {
 		tail = " is not installed. Pass --allow-downloads or set TALON_AUTO_INSTALL=yes."
 		# Slice 079 (D5): only the end of the message is checked: after a try the start has the list of the failed releases.
-		if fail.kind == Consent and fail.message.ends_with(tail) {
-			Fail.new(Consent, "${fail.message.drop_suffix(tail)} is not installed. Pass --yes or set TALON_AUTO_INSTALL=yes.")
+		# Slice 337 (R-LY11): the line `searched` stays the last line.
+		if fail.kind == Consent {
+			match fail.swap_tail(tail, " is not installed. Pass --yes or set TALON_AUTO_INSTALL=yes.") {
+				Ok(swapped) => Fail.new(Consent, swapped.message)
+				Err(NoMatch) => fail
+			}
 		} else {
 			fail
 		}

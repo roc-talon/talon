@@ -1,0 +1,4 @@
+== env:TALON_AUTO_INSTALL=no env:XDG_CACHE_HOME={w}/xdg verify --file lc/main.roc
+exit 13
+== env:TALON_AUTO_INSTALL=no env:HOME={w}/home2 verify --file lc/main.roc
+exit 13
