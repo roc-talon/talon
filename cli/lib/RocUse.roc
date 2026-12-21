@@ -1,7 +1,9 @@
+import Age
 import Answer
 import Args
 import Base
 import Channel
+import Clock
 import Common
 import Compiler
 import Consent
@@ -423,7 +425,12 @@ flow! = |fx, args, text| {
 		return Ok({ id: shown_id, written: [], toml: Err(None), probes: 0, downloads: 0, built: Bool.False, notes: [], toolchain, headers: [] })
 	}
 	# R-C16 (slice 084): `roc use` writes a pin, so a young compiler that only a pattern kept is a new choice, also when it is installed. A pin that equals it changes nothing (the return above): no note.
-	RocInstall.print_note!(fx, args.quiet, noted.note)
+	# Slice 328 (R-U1, R-C7, Design Q733): an exact id that is installed is a compiler that the user names. When it is younger than `min-release-age`, the compiler note of R-C7.
+	note = match target {
+		Present({ id: found }) if found == text and noted.note == Err(None) => exact_note!(fx, { roots: start.roots, now: start.now, settings: ResolveBase.settings_of(request, loaded), channels: loaded.config.channels, id: found })
+		_ => noted.note
+	}
+	RocInstall.print_note!(fx, args.quiet, note)
 	ctx = { env: start.env, mode, offline: args.offline, auto, flag, yes: args.yes, quiet: args.quiet, installed, path_roc: compiler, registry: if (listed) Later(args.registry) else First(args.registry) }
 	installs = install_all!(fx, args, ctx, { target, id, rows: changes, picked: fallback.picked })?
 	members = changes.map(|r| use_member(loaded, r))
@@ -445,6 +452,35 @@ flow! = |fx, args, text| {
 		# Slice 299 (R-PD19): the members that got the header `app [main!] {}`. A user-channel build in `talon.toml` writes no header entry, so it adds no header (R-CH14); a header pin does (slice 301).
 		headers: moved.keep_if(|file| changes.any(|r| r.file == file and Locked.adds_header({ text: ResolveBase.loaded_text(loaded, file), ops: ops_of(r) }))),
 	})
+}
+
+# Slice 328 (R-U1, R-C7, R-C15, Design Q733): the note of an installed compiler that the user names by its exact id, when `min-release-age` would hide it: `<id> was released <n> ago, less than min-release-age (<m>) ago. It is used because the version is named.`
+# The time is the `published_at` of its `.talon.json` (one `read_files!`). An id with a date part (a nightly, a build of a user channel such as `nightly-reify-<date>-<sha>` or `reify-<date>-<sha>`) whose date is older than `min-release-age` and 2 days is old enough with no read. `min-release-age` 0: no read.
+exact_note! : Fx, { roots : Roots, now : U64, settings : ResolveBase.Settings, channels : List(Channel.Entry), id : Str } => Try(Str, [None])
+exact_note! = |fx, run| {
+	min_age = run.settings.min_age
+	parts = run.id.split_on("-")
+	at = parts.find_first_index(|p| p.to_utf8().len() == 4 and p.to_utf8().all(|c| c >= '0' and c <= '9')) ?? parts.len()
+	day = Clock.parse_utc("${Str.join_with(parts.drop_first(at).take_first(3), "-")}T00:00:00Z")
+	maybe = match day {
+		Ok(start) => start + min_age + 172800 > run.now
+		Err(_) => Bool.True
+	}
+	if min_age == 0 or !maybe {
+		Err(None)
+	} else {
+		match Base.times!(fx, run.roots, [run.id]).first() {
+			Ok(t) => {
+				name = Age.compiler_name_in({ tables: run.channels, recorded: Err(None) }, run.id)
+				if Age.hides({ now: run.now, min_age, published_at: t.published_at, exclude: run.settings.exclude, name }) {
+					Ok(Age.named_text({ id: run.id, version: "", now: run.now, min_age, published_at: t.published_at }))
+				} else {
+					Err(None)
+				}
+			}
+			Err(_) => Err(None)
+		}
+	}
 }
 
 # Slice 243 (R-CH14, R-CH8, R-CH11, Design Q619 C4): the table of the channel of a user build. `Err(NotUser)` for any other id. A table of `config.toml` is the answer; a table of the project only is exit 19 (R-CH11); no table is exit 2.

@@ -224,11 +224,16 @@ FullName :: [].{
 
 	## Slice 260 (Design Q639): `read_via!` with `real`, the real clock, for the age of a cached GitHub release list page (R-DI2). `now` is for the registry cache.
 	read_real! : Fx, { net : Net.Settings, roots : Roots, origin : Str, version : Str, now : U64, real : U64, offline : Bool, name : Str, selector : FullName.Typed, snapshot : Try(U64, [None]), known : List(Str), source : Str, send : Bool } => Try([Found(WireIndex.Releases), NoMatch, SourceBuild], Fail)
-	read_real! = |fx, facts| {
+	read_real! = |fx, facts| FullName.read_told!(fx, facts).map_ok(|got| got.read)
+
+	## Slice 328 (R-DT5, Design Q733): `read_real!` with the releases that the registry accepted in step 6 (an ingest answer 200 or 201), as `owner/repo` and version, in the order of the ingests (`told`).
+	## A failure after the ingests has them in `Fail.ingested`.
+	read_told! : Fx, { net : Net.Settings, roots : Roots, origin : Str, version : Str, now : U64, real : U64, offline : Bool, name : Str, selector : FullName.Typed, snapshot : Try(U64, [None]), known : List(Str), source : Str, send : Bool } => Try({ read : [Found(WireIndex.Releases), NoMatch, SourceBuild], told : List({ id : Str, version : Str }) }, Fail)
+	read_told! = |fx, facts| {
 		chosen = facts.selector.map_ok(|t| t.selector)
 		match FullName.way(chosen) {
 			Compiler => return Err(FullName.compiler_only({ name: facts.name, text: facts.selector.map_ok(|t| t.text) ?? "" }))
-			Source => return Ok(SourceBuild)
+			Source => return Ok({ read: SourceBuild, told: [] })
 			Registry => {}
 		}
 		# Slice 279b (R-SC8, Q279-5): `owner/repo/<shown>` reads the repo `owner/repo`; `decoded` keeps the rows of its own name.
@@ -243,7 +248,10 @@ FullName :: [].{
 			NoCopy => return Err(Github.no_page_failure(facts.name))
 			Answer(answer) => {
 				if answer.status == 200 {
-					return decoded(facts, answer.body)
+					return match decoded(facts, answer.body) {
+						Ok(read) => Ok({ read, told: [] })
+						Err(fail) => Err(fail)
+					}
 				}
 				if answer.status != 404 {
 					return Err(refused(facts, answer))
@@ -267,7 +275,7 @@ FullName :: [].{
 		list = FullName.select({ list: if (own_only(facts.name)) found.list.keep_if(|c| c.ident.name == Ok(facts.name)) else found.list, selector: chosen })
 		if list.is_empty() {
 			return match facts.selector {
-				Ok(_) => Ok(NoMatch)
+				Ok(_) => Ok({ read: NoMatch, told: [] })
 				Err(None) => Err(FullName.no_candidate({ name: facts.name }))
 			}
 		}
@@ -275,6 +283,12 @@ FullName :: [].{
 			return Err(Fail.new(Environment, "curl is not on PATH. Talon needs curl to send the ingests at the same time."))
 		}
 		results = fx.http_all!({ requests: UnknownValues.ingest_requests({ origin: facts.origin, version: facts.version, urls: list.map(|c| c.url) }), limit: 4, tmp_dir: "${facts.roots.cache}/talon/tmp" })
+		told = list.map2(results, |c, r| (c, r)).keep_oks(
+			|(c, r)| match r {
+				Ok(reply) if UnknownValues.accepted(reply.status) => Ok({ id: c.ident.name ?? facts.name, version: c.ident.version })
+				_ => Err(NotTold)
+			},
+		)
 		var $indexed = 0.U64
 		var $skipped = 0.U64
 		var $other = 0.U64
@@ -294,7 +308,10 @@ FullName :: [].{
 					$skipped = $skipped + 1
 				}
 				Err(NotSkipped) => {
-					verdict = UnknownValues.ingest_verdict({ origin: facts.origin, version: facts.version, result })?
+					verdict = match UnknownValues.ingest_verdict({ origin: facts.origin, version: facts.version, result }) {
+						Ok(v) => v
+						Err(fail) => return Err({ ..fail, ingested: told })
+					}
 					match verdict {
 						Indexed({ bookmark }) => {
 							$indexed = $indexed + 1
@@ -316,12 +333,12 @@ FullName :: [].{
 				}
 			}
 		}
-		match FullName.after_ingests({ indexed: $indexed, skipped: $skipped, other: $other }) {
+		ended = match FullName.after_ingests({ indexed: $indexed, skipped: $skipped, other: $other }) {
 			NotIndexed => Err(FullName.not_indexed({ name: facts.name }))
 			NoCandidate => Err(FullName.no_candidate({ name: facts.name }))
-			Ask => {
-				again = RegistryCache.get_via!(fx, { roots: facts.roots, origin: facts.origin, version: facts.version, path, now: facts.now, offline: facts.offline, newest: Bool.True, bookmark: UnknownValues.largest($marks), source: facts.source })?
-				match again {
+			Ask => match RegistryCache.get_via!(fx, { roots: facts.roots, origin: facts.origin, version: facts.version, path, now: facts.now, offline: facts.offline, newest: Bool.True, bookmark: UnknownValues.largest($marks), source: facts.source }) {
+				Err(fail) => Err(fail)
+				Ok(again) => match again {
 					NoCopy => Err(Github.no_page_failure(facts.name))
 					Answer(answer) => if answer.status == 200 {
 						decoded(facts, answer.body)
@@ -332,6 +349,10 @@ FullName :: [].{
 					}
 				}
 			}
+		}
+		match ended {
+			Ok(read) => Ok({ read, told })
+			Err(fail) => Err({ ..fail, ingested: told })
 		}
 	}
 }

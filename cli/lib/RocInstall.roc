@@ -21,6 +21,7 @@ import LogCheck
 import Mode
 import Net
 import Nightlies
+import NoTupleAge
 import Out
 import Pin
 import PinOrder
@@ -352,7 +353,7 @@ RocInstall :: [].{
 	## R-C16 (slice 084): `note` is the note of `Toolchain.kept_note` for the pick (rank 4 selects by itself).
 	## Slice 206d2 (R-CV1, R-AP19, R-DT3): `registry` `Ok({ origin, version, log })` (a run with a registry): the list is `Nightlies.list_registry!` (the registry list, the rows above `log:N` hidden) in place of `Nightlies.list!`. `Err(None)`: as before.
 	## Slice 269c3 (B13, RQ1 (a), RQ2 (a)): `held` is the held compiler (`default-roc`, absent or `""`: none), for `Toolchain.range_pick`: the line of H first, else releases first. A `*` range in `direct` mode reads both lists (`Nightlies.list_lines!`).
-	range_id! : Fx, { roots : Roots, net : Net.Settings, now : U64, real ?: U64, offline : Bool, req : Pin.Req, req_text : Str, min_age : U64, exclude : List(Str), snapshot : Try(U64, [None]), switch : { nightly : Bool, source : Pin.Source }, registry : Try({ origin : Str, version : Str, log : Try(U64, [None]), source : Str }, [None]), config ?: Try({ text : Str, at : Str }, [Unset]), channels ?: List({ name : Str, source : Str, tag_prefix : Str }), held ?: Str } => Try({ id : Str, note : Try(Str, [None]) }, Fail)
+	range_id! : Fx, { roots : Roots, net : Net.Settings, now : U64, real ?: U64, offline : Bool, req : Pin.Req, req_text : Str, min_age : U64, exclude : List(Str), snapshot : Try(U64, [None]), switch : { nightly : Bool, source : Pin.Source }, registry : Try({ origin : Str, version : Str, log : Try(U64, [None]), source : Str }, [None]), config ?: Try({ text : Str, at : Str }, [Unset]), channels ?: List({ name : Str, source : Str, tag_prefix : Str }), held ?: Str, aged ?: Bool } => Try({ id : Str, note : Try(Str, [None]) }, Fail)
 	range_id! = |fx, run| {
 		held = run.?held ?? ""
 		system = Toolchain.host(fx.platform!())?
@@ -417,8 +418,22 @@ RocInstall :: [].{
 		if (found.source == Missing) return Err(Toolchain.offline_no_list({}))
 		match Toolchain.range_pick({ releases: found.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude, held }) {
 			Ok(id) => Ok({ id, note: Toolchain.kept_note({ id, releases: found.releases, now: run.now, min_age: run.min_age, exclude: run.exclude }) })
-			Err(_) => Err(Toolchain.range_failed({ req_text: run.req_text, switch: run.switch }))
+			Err(_) => {
+				failed = Toolchain.range_failed({ req_text: run.req_text, switch: run.switch })
+				if (run.?aged ?? Bool.False) Err(RocInstall.range_aged({ releases: found.releases, req: run.req, now: run.now, min_age: run.min_age, snapshot: run.snapshot, nightly: run.switch.nightly, exclude: run.exclude, held }, failed)) else Err(failed)
+			}
 		}
+	}
+
+	## Slice 328 (R-C17, R-C18, R-C20, Design Q733 (12), (14)): the failure of `range_id!` for a resolving command (`aged`), with the compilers in the range that `min-release-age` hid (after `min-release-age-exclude` and the snapshot,
+	## which stay). A compiler fits when the pick with the age off takes it (also with `--no-check`). The rerun reads nothing: it uses the list that `range_id!` read.
+	range_aged : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str), held : Str }, Fail -> Fail
+	range_aged = |facts, failed| {
+		visible = Toolchain.range_allowed({ releases: facts.releases, req: facts.req, now: facts.now, min_age: facts.min_age, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude }).map(|r| r.id)
+		hidden = Toolchain.range_allowed({ releases: facts.releases, req: facts.req, now: facts.now, min_age: 0, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude }).keep_if(|r| !visible.contains(r.id))
+		fit = Toolchain.range_pick({ releases: facts.releases, req: facts.req, now: facts.now, min_age: 0, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude, held: facts.held })
+		compilers = hidden.map(|r| { id: r.id, published_at: r.published_at, fits: fit == Ok(r.id) })
+		NoTupleAge.explain_compilers({ now: facts.now, min_age: facts.min_age, fail: failed, compilers })
 	}
 
 	## R-ST16, R-RU1 (slice 072a): the latest compiler in the channel, for `tln setup`. It downloads nothing and writes only the list cache (`Nightlies.list!`). The calls, in order: `clock!` (one call: `Clock.now` of `TALON_NOW` and the real

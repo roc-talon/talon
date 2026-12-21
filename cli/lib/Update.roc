@@ -130,12 +130,13 @@ Update :: [].{
 		outcome = done.outcome
 		# R-PD19 (Design Q707): `init` (`hatch`) writes a new file and never adds a header, so its `data` has no `header_added`.
 		base = if (args.command == ["init"]) Report.data(outcome) else Report.install_data(outcome, done.header_added)
-		Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base, rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell)
+		Out.with_told_note(Out.with_fell_note(ShareHook.with_index_notes(AuditResolve.with_owners(AuditResolve.with_warnings(ToolsStep.with_tools({ base, rows: done.tools }), done.ran), AuditResolve.owners_of(done.ran)), done.ran), done.fell), done.?told ?? [])
 	}
 
 	## The lines after the flow: the line R-DT5 when the run planned a change, then `dry run: nothing was written`. Slice 308: `Upgrade.run!` prints them after a compiler part.
-	lines! : Fx, Opts, InstallFlow.Done => {}
-	lines! = |shown, opts, done| {
+	## Slice 328 (R-DT5, Design Q733): `json` is `--json`: the line of the accepted ingests is then in `data.notes` only.
+	lines! : Fx, Opts, InstallFlow.Done, Bool => {}
+	lines! = |shown, opts, done, json| {
 		outcome = done.outcome
 		planned = !outcome.added.is_empty() or !outcome.moved.is_empty() or outcome.pinned.is_ok() or !outcome.toml.is_empty() or !outcome.renamed.is_empty()
 		if planned {
@@ -143,6 +144,11 @@ Update :: [].{
 		}
 		if opts.dry_run {
 			shown.out!("dry run: nothing was written\n")
+			# Slice 328 (R-DT5, Design Q733): the ingests that the registry accepted.
+			match Fail.told_text(if (json) [] else done.?told ?? []) {
+				Ok(text) => shown.out!("${text}\n")
+				Err(None) => {}
+			}
 		}
 	}
 
@@ -150,7 +156,7 @@ Update :: [].{
 	print! : Fx, Fx, Args, Opts, InstallFlow.Done => {}
 	print! = |fx, shown, args, opts, done| {
 		outcome = done.outcome
-		Update.lines!(shown, opts, done)
+		Update.lines!(shown, opts, done, args.json)
 		if args.json {
 			fx.out!(Out.json_ok({ command: args.typed, data: Update.data(args, done) }))
 		}

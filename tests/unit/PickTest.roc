@@ -149,7 +149,7 @@ expect {
 	no_fit_pf = slot("pf", Bool.True, ["0.25.*"], Err(None), Bool.True, [pc("0.25.2", 30)])
 	fails = [
 		("no release in the ranges (R-C1)", fail_line([outside], facts_of([outside])), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies ^5 (4 releases, 4 outside the ranges, 0 too new)"),
-		("all releases are too new (R-C7)", fail_line([too_new], facts_of([too_new])), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies ^2 (2 releases, 0 outside the ranges, 2 too new)"),
+		("all releases are too new (R-C7, R-C19)", fail_line([too_new], facts_of([too_new])), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies ^2 (2 releases, 0 outside the ranges, 2 too new (2 hidden by min-release-age, 0 after the snapshot))"),
 		("2 ranges in the text", fail_line([{ ..outside, ranges: ["^5", ">=1.0.0, <2.0.0"] }], facts_of([outside])), "10 tln: error[no_tuple]: no tuple works: json has no release that satisfies ^5 and >=1.0.0, <2.0.0 (4 releases, 4 outside the ranges, 0 too new)"),
 		("a package entry and only platform releases (R-C4)", fail_line([{ ..too_new, candidates: [jc("2.3.0", 30), jc("2.2.0", 30)] }], only_platforms), "10 tln: error[no_tuple]: no tuple works: json has no release of the kind package in ^2 (R-C4)"),
 		("one release each, and they do not fit (R-C3, R-PH13)", fail_line([no_fit_json, no_fit_pf], [json_names_pf, pf_fact("0.25.2")]), "10 tln: error[no_tuple]: no tuple works: the releases of json, pf do not fit together (R-C2, R-C3)"),

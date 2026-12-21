@@ -54,7 +54,8 @@ InstallFlow :: [].{
 
 	## Slice 073: what `install_with!` gives. `tools` are the rows of the tools step (`[]` for no step or no entry): `--json` puts them in `data.tools` (`ToolsPlan.with_tools`). `Report.Outcome` does not hold them.
 	## Slice 206e4 (R-SH4, R-AP30): `ran` is the run that sent a closure query (`ShareHook.ran_of`): the index notes and the send of the share queue at the end of the command. `Err(None)`: no request.
-	Done : { outcome : Report.Outcome, tools : List(ToolsStep.JsonRow), ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]), header_added : Bool }
+	## Slice 328 (R-DT5, Design Q733): `told` are the ingests that the registry accepted in a `--dry-run` (`ResolveBase.Request.told`), for the line after `dry run: nothing was written`. Not set: none.
+	Done : { outcome : Report.Outcome, tools : List(ToolsStep.JsonRow), ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]), header_added : Bool, told ?: List({ id : Str, version : Str }) }
 
 	## Slice 056 (R-PT5 to R-PT7, D2, D16): `install!` with the tools step. `tools` is `Ok(args)` for the commands that run it (`Resolve.install_with!`: `tln install`, `tln update`, `tln upgrade`), `Err(None)` for the other callers. The step runs after the header flow and has
 	## the phase `Install` (no names), `Frozen` (`--frozen`: after the line `the header satisfies talon.toml`). The line `nothing to change` is printed once, at the end, and only when neither the header nor the tools change (D16): while the tools step runs, the header flow gets an `Fx` that drops it.
@@ -169,12 +170,12 @@ run! = |fx, asked, tools, fresh| {
 			Ok(_) => { ..fx, out!: |text| if (text == "nothing to change\n") {} else fx.out!(text) }
 			Err(None) => fx
 		}
-		outcome = if (plan.header) resolve!(header, plan.request, loaded, built, { decision, fresh, range_note: start.range_note }).map_err(|fail| AuditResolve.explain(fail, { project: plan.request.project, loaded }))? else { outcome: InstallPlan.idle(plan.request, request.now), ran: Err(None), fell: Err(None), header_added: Bool.False }
+		outcome = if (plan.header) resolve!(header, plan.request, loaded, built, { decision, fresh, range_note: start.range_note }).map_err(|fail| AuditResolve.explain(fail, { project: plan.request.project, loaded }))? else { outcome: InstallPlan.idle(plan.request, request.now), ran: Err(None), fell: Err(None), header_added: Bool.False, told: [] }
 		step = tools_after!(fx, tools, { request, loaded, phase: plan.phase, keys: plan.keys })?
 		if plan.phase.is_ok() and !step.changed and !header_changed(outcome.outcome) {
 			fx.out!("nothing to change\n")
 		}
-		Ok({ outcome: outcome.outcome, tools: step.rows, ran: outcome.ran, fell: outcome.fell, header_added: outcome.header_added })
+		Ok({ outcome: outcome.outcome, tools: step.rows, ran: outcome.ran, fell: outcome.fell, header_added: outcome.header_added, told: outcome.told })
 	}
 }
 
@@ -241,7 +242,7 @@ frozen! = |fx, request, loaded, built, decision, with_tools| {
 }
 
 # `install`, `update` and `add`: the steps of the flow in the slice file.
-resolve! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, { decision : Pin.Decision, fresh : Bool, range_note : Try(Str, [None]) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]), header_added : Bool }, Fail)
+resolve! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, { decision : Pin.Decision, fresh : Bool, range_note : Try(Str, [None]) } => Try({ outcome : Report.Outcome, ran : Try(Fail.Ran, [None]), fell : Try({ registry : Str, cause : Str }, [None]), header_added : Bool, told : List({ id : Str, version : Str }) }, Fail)
 resolve! = |fx, asked, loaded, built, start| {
 	decision = start.decision
 	settings = ResolveBase.settings_of(asked, loaded)
@@ -304,12 +305,16 @@ resolve! = |fx, asked, loaded, built, start| {
 		}
 		_ => after_plan
 	}
-	ready = PickFlow.prepare!(fx, queried, loaded, built, settings, snapshot, held, plan.free, plan.newest, plan.optional)?
+	# Slice 328 (R-DT5, Design Q733): a `--dry-run` says which ingests the registry accepted, also after a failure (`Fail.told`).
+	dry = request.dry_run
+	ready = PickFlow.prepare!(fx, queried, loaded, built, settings, snapshot, held, plan.free, plan.newest, plan.optional).map_err(|fail| if (dry) { ..fail, told: fail.ingested } else fail)?
+	told = if (dry) ready.request.?told ?? [] else []
+	with_told = |fail| if (told.is_empty()) fail else { ..fail, told }
 	# Slice 206b: `ready.request` has the index of the query.
 	# Slice 206e4 (R-SH4, Design Q533, Q541): a failure after the closure answer carries the run, so the command prints the index notes after the error text and sends the queue.
 	ran = ShareHook.ran_of(ready.request, { notes: request.command != Install, second: Err(NotRead) })
-	first = PickFlow.search!(fx, ready.request, ready, listed_start(PickLoop.start(ready.setup, ready.prepared.facts), plan.releases)).map_err(|fail| Fail.with_fell(ShareHook.attach(fail, ran, Bool.False), ResolveBase.fell_of(ready.request)))?
-	ended = attempts!(fx, ready.request, loaded, ready, { picked: first, first: Err(None), seen: [], downloads: plan.downloads, fresh: start.fresh })?
+	first = PickFlow.search!(fx, ready.request, ready, listed_start(PickLoop.start(ready.setup, ready.prepared.facts), plan.releases)).map_err(|fail| with_told(Fail.with_fell(ShareHook.attach(fail, ran, Bool.False), ResolveBase.fell_of(ready.request))))?
+	ended = attempts!(fx, ready.request, loaded, ready, { picked: first, first: Err(None), seen: [], downloads: plan.downloads, fresh: start.fresh }).map_err(with_told)?
 	outcome = ended.outcome
 	# R-SO20: the note of the pin is the first of `data.notes`.
 	Ok({
@@ -317,6 +322,7 @@ resolve! = |fx, asked, loaded, built, start| {
 		ran: ended.ran,
 		fell: ResolveBase.fell_of(ready.request),
 		header_added: ended.header_added,
+		told,
 	})
 }
 

@@ -27,6 +27,20 @@ Out :: [].{
 		_ => data
 	}
 
+	## Slice 328 (R-DT5, Design Q733): the line of a `--dry-run` that sent ingests (`Fail.told_text`) is the last of `data.notes`, as a text.
+	with_told_note : JsonDoc, List({ id : Str, version : Str }) -> JsonDoc
+	with_told_note = |data, told| match (data, Fail.told_text(told)) {
+		(Obj(members), Ok(text)) => Obj(
+			members.map(
+				|(key, value)| match (key, value) {
+					("notes", Arr(notes)) => (key, Arr(notes.append(Text(text))))
+					_ => (key, value)
+				},
+			),
+		)
+		_ => data
+	}
+
 	## R-RG9 (Design Q604): `tln outdated --json` has the note `registry-direct` in a new member `notes`, after `members` (the table has no `notes` of its own).
 	with_fell_member : JsonDoc, Try({ registry : Str, cause : Str }, [None]) -> JsonDoc
 	with_fell_member = |data, fell| match (data, fell) {
@@ -53,7 +67,11 @@ Out :: [].{
 	fail : { command : Str, json : Bool, fail : Fail } -> { stdout : Str, stderr : Str }
 	fail = |run| {
 		stdout: if (run.json) json_fail({ command: run.command, fail: run.fail }) else "",
-		stderr: "${run.fail.line()}\n",
+		stderr: match Fail.told_text(run.fail.told) {
+			# Slice 328 (R-DT5, Design Q733): a failed `--dry-run` that sent ingests says so after the error.
+			Ok(told) => "${run.fail.line()}\n${told}\n"
+			Err(None) => "${run.fail.line()}\n"
+		},
 	}
 
 	## Does `--quiet` hide a line? Errors and answer lines stay, other lines go (R-FL4).
@@ -84,14 +102,21 @@ error_doc = |fail| {
 		("message", Text(fail.message)),
 	]
 	# R-RG9: the note of a run that fell back to `direct` is the first of `details.notes`.
-	note = match fail.fell {
+	fell = match fail.fell {
 		Ok(f) => [Obj([("kind", Text("registry-direct")), ("registry", Text(f.registry)), ("cause", Text(f.cause))])]
 		Err(None) => []
 	}
+	# Slice 328 (R-DT5, Design Q733): the line of a failed `--dry-run` that sent ingests, as a text note after it.
+	told = match Fail.told_text(fail.told) {
+		Ok(text) => [JsonDoc.Text(text)]
+		Err(None) => []
+	}
+	note = fell.concat(told)
 	match (fail.details, note) {
-		(Ok(Obj(members)), [_]) => Obj(base.append(("details", Obj(members.append(("notes", Arr(note)))))))
+		(Ok(details), []) => Obj(base.append(("details", details)))
+		(Ok(Obj(members)), _) => Obj(base.append(("details", Obj(members.append(("notes", Arr(note)))))))
 		(Ok(details), _) => Obj(base.append(("details", details)))
-		(Err(NoDetails), [_]) => Obj(base.append(("details", Obj([("notes", Arr(note))]))))
-		(Err(NoDetails), _) => Obj(base)
+		(Err(NoDetails), []) => Obj(base)
+		(Err(NoDetails), _) => Obj(base.append(("details", Obj([("notes", Arr(note))]))))
 	}
 }

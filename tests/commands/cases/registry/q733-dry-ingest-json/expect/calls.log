@@ -1,0 +1,54 @@
+args
+env_all
+env_all
+clock
+cwd
+canonical $PROJECT/p1/main.roc
+list_dirs $PROJECT/p1
+list_dirs $PROJECT
+read_files $PROJECT/p1/main.roc
+canonical $PROJECT/p1/main.roc
+lock $HOME/.cache/roc/talon/projects.json nowait: held
+list_dirs $HOME/.cache/roc/talon
+read_files $HOME/.cache/roc/talon/projects.json
+write_atomic $HOME/.cache/roc/talon/projects.json
+unlock $HOME/.cache/roc/talon/projects.json
+path_roc
+read_files $HOME/.cache/roc/talon/path-roc.json
+spawn_all limit=1
+  job - /fake/bin/roc version
+write_atomic $HOME/.cache/roc/talon/path-roc.json
+read_files $PROJECT/p1/main.roc $PROJECT/p1/talon.toml $HOME/.config/talon/config.toml
+read_files $HOME/.cache/roc/talon/index/github/acme/limit/repo.json
+http_get https://api.github.com/repos/acme/limit
+  User-Agent: tln/<tln-version>
+  Authorization: Bearer tok1
+write_atomic $HOME/.cache/roc/talon/index/github/acme/limit/repo.json
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/packages/acme/limit/releases
+  User-Agent: tln/<tln-version>
+list_dirs $HOME/.cache/roc/talon/index/github/acme/limit
+http_get https://api.github.com/repos/acme/limit/releases?per_page=100
+  User-Agent: tln/<tln-version>
+  Authorization: Bearer tok1
+write_atomic $HOME/.cache/roc/talon/index/github/acme/limit/1.json $HOME/.cache/roc/talon/index/github/acme/limit/1.meta
+programs curl
+http_all limit=4 tmp=$HOME/.cache/roc/talon/tmp
+http_send POST http://127.0.0.1:9/v1/releases timeout=20
+  User-Agent: tln/<tln-version>
+  Content-Type: application/json
+  <body> {"url":"https://github.com/acme/limit/releases/download/2.0.0/ESKq5tgXvjj19JXNCuzqMEjfBBTLJh6GKMaTFHS9LePy.tar.zst"}
+http_send POST http://127.0.0.1:9/v1/releases timeout=20
+  User-Agent: tln/<tln-version>
+  Content-Type: application/json
+  <body> {"url":"https://github.com/acme/limit/releases/download/1.0.0/67baTTzDg7wuHDFZirzKsJVPsraRry2XTA3VLUGcncyg.tar.zst"}
+http_get http://127.0.0.1:9/v1/packages/acme/limit/releases
+  User-Agent: tln/<tln-version>
+  Cache-Control: no-cache
+  Talon-Bookmark: 0000000a-00000010-00004c60-8e61
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e6f4e0659e97752bdade8a423b6ef7e1.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e6f4e0659e97752bdade8a423b6ef7e1.meta
+read_files $HOME/.cache/roc/talon/index/github/acme/limit/repo.json $HOME/.cache/roc/talon/index/github/acme/pfx/repo.json
+http_send POST http://127.0.0.1:9/v1/closure timeout=20
+  User-Agent: tln/<tln-version>
+  Content-Type: application/json
+  <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/acme/limit/releases/download/{v}/"}],"hashes":["6ELEWECd4np7xs4pF1M2Acyy9ZXcKsJN36LKrNFDuoBL"]}

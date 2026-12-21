@@ -174,7 +174,7 @@ Upgrade :: [].{
 									Err(fail) => return ShareHook.failed!(fx, args, fail)
 								}
 							}
-							Update.lines!(shown, opts, after)
+							Update.lines!(shown, opts, after, args.json)
 							if args.json {
 								compiler = if (opts.dry_run) user_data(no_files(done)) else user_data(done)
 								fx.out!(Out.json_ok({ command: args.typed, data: JsonDoc.Obj([("compiler", compiler), ("packages", Update.data(args, after))]) }))

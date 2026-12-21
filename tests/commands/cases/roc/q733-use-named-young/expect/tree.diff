@@ -1,0 +1,23 @@
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p5/main.roc","last_use":1792422000}]}
+--- home/.cache/roc/toolchains/nightly-2026-10-16-1df370f/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-16-1df370f/.last-use
+@@ -0,0 +1 @@
++2026-10-19T15:00:00Z
+--- home/.cache/roc/toolchains/nightly-2026-10-18-5349569/.last-use
++++ home/.cache/roc/toolchains/nightly-2026-10-18-5349569/.last-use
+@@ -0,0 +1 @@
++2026-10-19T15:00:00Z
+--- project/p5/main.roc
++++ project/p5/main.roc
+@@ -1,7 +1,7 @@
+ app [main!] {
+ 	pf: platform "https://github.com/acme/pf/releases/download/0.1.0/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst",
+ 	json: "https://github.com/acme/json/releases/download/2.0.0/7vqcxRy8v7AeYcCSstUq6Pjx8PuvoVvxdmhXvUYjTa21.tar.zst",
+-	roc: "nightly-2026-10-16-1df370f",
++	roc: "nightly-2026-10-18-5349569",
+ }
+ 
+ main! = |_args| Ok({})

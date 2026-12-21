@@ -50,19 +50,14 @@ Pick :: [].{
 		if facts.yanked == 0 {
 			facts.message
 		} else {
-			parts = facts.message.split_on("(")
-			match parts.last() {
+			match facts.message.split_last(" releases, ") {
 				Err(_) => facts.message
-				Ok(tail) => match tail.split_on(" releases, ") {
-					[count, rest] => match (U64.from_str(count), rest.ends_with(" too new)")) {
-						(Ok(n), Bool.True) => {
-							head = facts.message.drop_suffix(tail)
-							body = rest.drop_suffix(")")
-							"${head}${(n + facts.yanked).to_str()} releases, ${body}, ${facts.yanked.to_str()} yanked)"
-						}
+				Ok({ before, after }) => match before.split_last("(") {
+					Ok({ before: head, after: count }) => match (U64.from_str(count), after.ends_with(" too new)") or after.ends_with(" after the snapshot))")) {
+						(Ok(n), Bool.True) => "${head}(${(n + facts.yanked).to_str()} releases, ${after.drop_suffix(")")}, ${facts.yanked.to_str()} yanked)"
 						_ => facts.message
 					}
-					_ => facts.message
+					Err(_) => facts.message
 				}
 			}
 		}
@@ -143,7 +138,7 @@ Pick :: [].{
 			members: if (facts.unmanaged.is_empty()) [{ file: "", entries: [] }] else facts.unmanaged,
 		}
 		domains = facts.slots.map(|slot| domain_of(slot, facts, ctx.known))
-		match first_failure(facts.slots, domains) {
+		match first_failure(facts.slots, domains, facts) {
 			Ok(fail) => Fail(fail)
 			Err(NoFailure) => match search(search_order(facts, domains), [], ctx) {
 				Err(NoFit) => Fail(Fail.new(NoTuple, "no tuple works: the releases of ${Str.join_with(facts.slots.map(|slot| slot.id), ", ")} do not fit together (R-C2, R-C3)"))
@@ -187,7 +182,35 @@ Pick :: [].{
 	} -> Try(Fail, [NoFailure])
 	empty_domain = |facts| {
 		known = Dict.from_list(facts.facts.map(|f| (f.url, f.release)))
-		first_failure(facts.slots, facts.slots.map(|slot| domain_of(slot, facts, known)))
+		first_failure(facts.slots, facts.slots.map(|slot| domain_of(slot, facts, known)), facts)
+	}
+
+	## Slice 328 (R-C17, R-C19, Design Q733): the releases that `min-release-age` hides in the domain of each slot, in the order of the slots: the candidates in the ranges (rule 2) of a slot that is open in this search
+	## (`Free`, or `Movable` in the second search), that `Age.hides` (after `min-release-age-exclude`, R-C15), that the snapshot does not hide (a release that both hide counts for the snapshot, R-C19), and that are not
+	## exempt (the header value, the named version: R-C7, R-C9). Newest first. A slot with no such release has no row. `at` is the index of the slot.
+	hidden : {
+		slots : List(Slot),
+		strategy : [Highest, Lowest],
+		now : U64,
+		min_age : U64,
+		exclude : List(Str),
+		snapshot : Try(U64, [None]),
+		facts : List({ url : Str, release : Release }),
+		unmanaged : List({ file : Str, entries : List(Closure.Entry) }),
+		paths : List(Closure.Node),
+		second : Bool,
+	} -> List({ at : U64, slot : Slot, releases : List(Index.Candidate) })
+	hidden = |facts| {
+		known = Dict.from_list(facts.facts.map(|f| (f.url, f.release)))
+		rows = facts.slots.map_with_index(|slot, i| (i, slot))
+		rows.keep_oks(
+			|(i, slot)| {
+				open = slot.hold == Free or (slot.hold == Movable and facts.second)
+				d = domain_of(slot, facts, known)
+				found = if (open) d.in_range.keep_if(|c| by_age(slot, facts, c)) else []
+				if (found.is_empty()) Err(NoRow) else Ok({ at: i, slot, releases: Index.order(found, Highest) })
+			},
+		)
 	}
 
 	## Slice 036 (N1): the closure of a tuple (R-AL9, the rule 4 of the table of the closure above). `picked` are the chosen URLs in the order of the slots. `Problem`: a member has a problem of the closure.
@@ -351,8 +374,7 @@ is_current = |slot, url| match slot.current {
 # R-C7, R-C9, R-C15: hidden by the age (a pattern of `exclude` lifts it) or by the snapshot. The header value and the version that the user named are never hidden.
 is_hidden : Pick.Slot, Step, Cand -> Bool
 is_hidden = |slot, facts, c| {
-	exempt = is_current(slot, c.url) or slot.named == Ok(c.ident.version)
-	!exempt and (Age.hides({ now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: c.ident.name }) or after_snapshot(facts, c))
+	!is_exempt(slot, c) and (Age.hides({ now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: c.ident.name }) or after_snapshot(facts, c))
 }
 
 too_young : U64, U64, U64 -> Bool
@@ -364,9 +386,21 @@ after_snapshot = |facts, c| match facts.snapshot {
 	Err(None) => Bool.False
 }
 
+is_exempt : Pick.Slot, Cand -> Bool
+is_exempt = |slot, c| is_current(slot, c.url) or slot.named == Ok(c.ident.version)
+
+# Slice 328 (R-C19): hidden by the snapshot (also when the age hides it too).
+by_snapshot : Pick.Slot, Step, Cand -> Bool
+by_snapshot = |slot, facts, c| !is_exempt(slot, c) and after_snapshot(facts, c)
+
+# Slice 328 (R-C17, R-C19): hidden by the age only: a release that the snapshot hides too counts for the snapshot.
+by_age : Pick.Slot, Step, Cand -> Bool
+by_age = |slot, facts, c| !is_exempt(slot, c) and !after_snapshot(facts, c) and Age.hides({ now: facts.now, min_age: facts.min_age, published_at: c.published_at, exclude: facts.exclude, name: c.ident.name })
+
 # The first slot with no release left: the failure of rules 2 and 3, then of rule 4.
-first_failure : List(Pick.Slot), List(Domain) -> Try(Fail, [NoFailure])
-first_failure = |slots, domains| {
+# Slice 328 (R-C19): a `<young>` count above 0 splits the 2 causes: `<young> too new (<a> hidden by min-release-age, <k> after the snapshot)`.
+first_failure : List(Pick.Slot), List(Domain), Step -> Try(Fail, [NoFailure])
+first_failure = |slots, domains, facts| {
 	rows = slots.map2(domains, |slot, d| (slot, d))
 	ranges_text = |slot| if (slot.ranges.is_empty()) "any range" else Str.join_with(slot.ranges, " and ")
 	match rows.find_first(|(_, d)| d.visible.is_empty()) {
@@ -374,7 +408,13 @@ first_failure = |slots, domains| {
 			total = d.all.len()
 			outside = total - d.in_range.len()
 			young = d.in_range.len() - d.visible.len()
-			Ok(Fail.new(NoTuple, "no tuple works: ${slot.id} has no release that satisfies ${ranges_text(slot)} (${total.to_str()} releases, ${outside.to_str()} outside the ranges, ${young.to_str()} too new)"))
+			split = if young == 0 {
+				""
+			} else {
+				snapped = d.in_range.keep_if(|c| by_snapshot(slot, facts, c)).len()
+				" (${(young - snapped).to_str()} hidden by min-release-age, ${snapped.to_str()} after the snapshot)"
+			}
+			Ok(Fail.new(NoTuple, "no tuple works: ${slot.id} has no release that satisfies ${ranges_text(slot)} (${total.to_str()} releases, ${outside.to_str()} outside the ranges, ${young.to_str()} too new${split})"))
 		}
 		Err(_) => match rows.find_first(|(_, d)| d.ordered.is_empty()) {
 			Ok((slot, _)) => Ok(Fail.new(NoTuple, "no tuple works: ${slot.id} has no release of the kind ${if (slot.is_platform) "platform" else "package"} in ${Str.join_with(slot.ranges, " and ")} (R-C4)"))

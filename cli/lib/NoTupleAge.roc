@@ -1,0 +1,161 @@
+import Age
+import Clock
+import Fail
+import Index
+import JsonDoc
+import Oracle
+import OracleBase
+import Pick
+
+## Slice 328 (Design Q733, Resolution R-C17 to R-C21): the releases that `min-release-age` hid, in a `no_tuple` failure. Pure functions only.
+##
+## | # | Step | Rule |
+## | --- | --- | --- |
+## | 1 | The hidden packages: `Pick.hidden` of the step (in the ranges, hidden by the age only, not exempt, open slots only) | R-C17, R-C19 |
+## | 2 | No hidden package and no hidden compiler: the failure as it is | R-C17 |
+## | 3 | Hidden packages: `Oracle.step` again with `min_age` 0 (the same facts, ranges, snapshot and held values; no read). `Done`: the hidden releases of that tuple fit (case 1). `Need` or `Fail`: all hidden releases are not checked (case 2) | R-C17, R-C18 |
+## | 4 | The compilers: the caller gives them, with `fits` (its own search with the age off). When one fits, only the compilers that fit; else all | R-C17, R-C18 |
+## | 5 | The lines (the 3 newest of each slot in case 2, then `and <N> more`), the fix block, and `error.details` | R-C18, R-C20, R-C21 |
+NoTupleAge :: [].{
+
+	## The failure `fail` of a search with the input `step`, for the command `command`, with the hidden compilers of the caller (`fits`: the compiler is in the tuple that the caller found with the age off).
+	## The kind of the failure stays. The message gets the lines of R-C18 and the fix block of R-C20, and `details` gets the fields of R-C21 (after the fields that it had).
+	explain : { step : OracleBase.Input, command : [Add, Install, Update, Upgrade], fail : Fail, compilers : List({ id : Str, published_at : U64, fits : Bool }) } -> Fail
+	explain = |input| {
+		step = input.step
+		rows = Pick.hidden(step)
+		found = if rows.is_empty() {
+			[]
+		} else {
+			match Oracle.step({ ..step, min_age: 0 }) {
+				Done(chosen) => rows.keep_oks(|row| fitting(row, chosen))
+				_ => rows.map(|row| row.releases.map(|c| entry_of(row.slot, c, Bool.False)))
+			}
+		}
+		groups = found.concat(compiler_group(input.compilers)).keep_if(|g| !g.is_empty())
+		entries = groups.join_map(|g| g)
+		if entries.is_empty() {
+			input.fail
+		} else {
+			texts = groups.join_map(|g| lines_of(g, step))
+			fixes = fix_texts(input.command, entries)
+			block = fixes.map_with_index(|text, i| if (i == 0) "  fix: ${text}" else "       or ${text}")
+			fields = [
+				("hidden_by_age", JsonDoc.Arr(entries.map(|e| json_of(e, step.min_age)))),
+				("min_release_age", JsonDoc.Text(Age.setting_text(step.min_age))),
+				("fix", JsonDoc.Arr(fixes.map(|t| JsonDoc.Text(t)))),
+			]
+			details = match input.fail.details {
+				Ok(Obj(pairs)) => JsonDoc.Obj(pairs.concat(fields))
+				_ => JsonDoc.Obj(fields)
+			}
+			fail = input.fail
+			{ ..fail, message: Str.join_with([fail.message].concat(texts).concat(block), "\n"), details: Ok(details) }
+		}
+	}
+
+	## Slice 328 (R-C17, Design Q733 (12)): `explain` for a failure of the compiler slot alone (no package slot): the hidden compilers of the caller, with `now` and `min-release-age`.
+	explain_compilers : { now : U64, min_age : U64, fail : Fail, compilers : List({ id : Str, published_at : U64, fits : Bool }) } -> Fail
+	explain_compilers = |input| {
+		step = { slots: [], strategy: Highest, now: input.now, min_age: input.min_age, exclude: [], snapshot: Err(None), facts: [], unmanaged: [], paths: [], second: Bool.False }
+		NoTupleAge.explain({ step, command: Update, fail: input.fail, compilers: input.compilers })
+	}
+}
+
+## One hidden release. `id` is the alias of a package (R-C7) or the compiler id. `version` is `Err(None)` for a compiler. `fix_name` names it in the version line (R-C20: `owner/repo` for a new entry, else the alias).
+## `repo` is the `owner/repo` of the exclude line (the pattern of R-C15 for a compiler). `compiler` marks the compiler form of the lines and of the fix line.
+Entry : { id : Str, version : Try(Str, [None]), fix_name : Str, repo : Str, published_at : U64, fits : Bool, compiler : Bool }
+
+entry_of : Pick.Slot, Index.Candidate, Bool -> Entry
+entry_of = |slot, c, fits| {
+	repo = match c.ident.name {
+		Ok(name) => name
+		Err(_) => slot.id
+	}
+	fix_name = match slot.current {
+		Ok(_) => slot.id
+		Err(None) => repo
+	}
+	{ id: slot.id, version: Ok(c.ident.version), fix_name, repo, published_at: c.published_at, fits, compiler: Bool.False }
+}
+
+## Case 1: the hidden release of the slot that is in the tuple of the rerun, or no row (the tuple took a visible release).
+fitting : { at : U64, slot : Pick.Slot, releases : List(Index.Candidate) }, List(Pick.Chosen) -> Try(List(Entry), [NoRow])
+fitting = |row, chosen| match chosen.get(row.at) {
+	Ok(c) => match row.releases.find_first(|r| r.url == c.url) {
+		Ok(r) => Ok([entry_of(row.slot, r, Bool.True)])
+		Err(_) => Err(NoRow)
+	}
+	Err(_) => Err(NoRow)
+}
+
+## Step 4: one group of the compilers, newest first. When one fits, only the compilers that fit.
+compiler_group : List({ id : Str, published_at : U64, fits : Bool }) -> List(List(Entry))
+compiler_group = |all| {
+	fit = all.keep_if(|c| c.fits)
+	kept = if (fit.is_empty()) all else fit
+	sorted = kept.sort_with(|a, b| if (a.published_at > b.published_at) Before else if (a.published_at < b.published_at) After else Same)
+	[sorted.map(|c| { id: c.id, version: Err(None), fix_name: c.id, repo: Age.compiler_name(c.id), published_at: c.published_at, fits: c.fits, compiler: Bool.True })]
+}
+
+## R-C18: the lines of one slot. Case 2 shows the 3 newest, then `and <N> more hidden by min-release-age`.
+lines_of : List(Entry), OracleBase.Input -> List(Str)
+lines_of = |group, step| {
+	shown = group.take_first(3).map(|e| line_of(e, step))
+	more = group.len() - group.take_first(3).len()
+	if (more == 0) shown else shown.append("  and ${more.to_str()} more hidden by min-release-age")
+}
+
+line_of : Entry, OracleBase.Input -> Str
+line_of = |e, step| {
+	name = match e.version {
+		Ok(version) => "${e.id} ${version}"
+		Err(None) => e.id
+	}
+	age = Age.age_text(if (step.now > e.published_at) step.now - e.published_at else 0)
+	setting = Age.setting_text(step.min_age)
+	if e.fits {
+		"  ${name} fits, but it was released ${age} ago, less than min-release-age (${setting}) ago. It is old enough at ${minute_text(e.published_at + step.min_age)} UTC."
+	} else {
+		"  ${name} was released ${age} ago, less than min-release-age (${setting}) ago. It is not checked."
+	}
+}
+
+## `YYYY-MM-DD HH:MM` in UTC.
+minute_text : U64 -> Str
+minute_text = |seconds| Str.from_utf8_lossy(Clock.format_utc(seconds).to_utf8().take_first(16)).replace_each("T", " ")
+
+## R-C20: the texts of the fix block, with no `fix: ` or `or ` prefix.
+fix_texts : [Add, Install, Update, Upgrade], List(Entry) -> List(Str)
+fix_texts = |command, entries| {
+	verb = match command {
+		Add => "add"
+		Install => "install"
+		Update => "update"
+		Upgrade => "upgrade"
+	}
+	names = entries.keep_if(|e| e.fits and !e.compiler).keep_oks(|e| e.version.map_ok(|v| "${e.fix_name}@${v}"))
+	version_line = if (names.is_empty()) [] else ["tln ${verb} ${Str.join_with(names, " ")}"]
+	compiler_lines = entries.keep_if(|e| e.fits and e.compiler).map(|e| "tln roc use ${e.id}, then run the command again")
+	repos = entries.fold([], |seen, e| if (seen.contains(e.repo)) seen else seen.append(e.repo))
+	version_line
+		.concat(compiler_lines)
+		.append("set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)")
+		.concat(repos.map(|repo| "add ${repo} to min-release-age-exclude (R-C11)"))
+}
+
+## R-C21: one row of `hidden_by_age`.
+json_of : Entry, U64 -> JsonDoc
+json_of = |e, min_age| JsonDoc.Obj([
+	("id", JsonDoc.Text(e.id)),
+	(
+		"version",
+		match e.version {
+			Ok(v) => JsonDoc.Text(v)
+			Err(None) => JsonDoc.Null
+		},
+	),
+	("published_at", JsonDoc.Text(Clock.format_utc(e.published_at))),
+	("old_enough_at", JsonDoc.Text(Clock.format_utc(e.published_at + min_age))),
+	("fits", if (e.fits) JsonDoc.Flag(Bool.True) else JsonDoc.Text("not checked")),
+])

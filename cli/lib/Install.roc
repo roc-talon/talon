@@ -230,6 +230,8 @@ flow! = |fx, args, opts| {
 			wait: WaitFlow.wait_of(args),
 			downloads: { auto: Consent.auto_install(env), allow: opts.allow_downloads, probe: opts.probe_downloads, env },
 			probe: { no_probe: opts.no_probe, slots: opts.slots },
+			# Slice 328 (R-C20): `add` or `install`, for the fix line of a `no_tuple` failure.
+			typed: args.typed,
 		},
 		Ok(args),
 	)
@@ -243,11 +245,17 @@ print! = |fx, shown, args, opts, done| {
 	if planned {
 		shown.out!("${Report.resolved_line({ at: outcome.at, log: outcome.log, probes: outcome.probes })}\n")
 	}
+	told = done.?told ?? []
 	if opts.dry_run {
 		shown.out!("dry run: nothing was written\n")
+		# Slice 328 (R-DT5, Design Q733): the ingests that the registry accepted. With `--json` the text is in `data.notes` only.
+		match Fail.told_text(if (args.json) [] else told) {
+			Ok(text) => shown.out!("${text}\n")
+			Err(None) => {}
+		}
 	}
 	if args.json {
-		fx.out!(Out.json_ok({ command: args.typed, data: Out.with_fell_note(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.install_data(outcome, done.header_added), rows: done.tools }), done.ran), done.fell) }))
+		fx.out!(Out.json_ok({ command: args.typed, data: Out.with_told_note(Out.with_fell_note(AuditResolve.with_warnings(ToolsStep.with_tools({ base: Report.install_data(outcome, done.header_added), rows: done.tools }), done.ran), done.fell), told) }))
 	}
 	# Slice 289 (R-SY1, R-SY29, R-SY30): `snatch` names each new or moved entry by its alias, as the last lines.
 	if Bird.themed(args) {

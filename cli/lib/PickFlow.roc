@@ -16,6 +16,9 @@ import LogSnapshot
 import Lookup
 import NightlyFlow
 import NightlyPlan
+import NoTupleAge
+import Oracle
+import OracleBase
 import Pick
 import PickAsk
 import PickIndex
@@ -121,27 +124,30 @@ PickFlow :: [].{
 		# Slice 206f (R-AD35, R-AD36, R-AD37, Design Q545): a new full name is read from the registry (R-AP1) before the first closure query: the group of the query is known only after that read.
 		fresh = fresh_items!(fx, request, asked.fresh, known, !asked.answered)?
 		# R-RG9: after a fall back the run is `direct`.
-		routed = ResolveBase.routed(request, fresh.fell)
-		queried = query!(fx, routed, loaded, IndexQuery.groups(scoped).concat(fresh.items), !asked.answered and !fresh.answered)?
+		routed = { ..ResolveBase.routed(request, fresh.fell), told: fresh.told }
+		# Slice 328 (R-DT5): a failure keeps the ingests that the registry accepted before it.
+		kept = |fail| Fail.with_ingested(fail, routed.?told ?? [])
+		queried = query!(fx, routed, loaded, IndexQuery.groups(scoped).concat(fresh.items), !asked.answered and !fresh.answered).map_err(kept)?
+		told_all = |fail| Fail.with_ingested(fail, queried.request.?told ?? [])
 		# Slice 206d2 (R-SP23, R-DI11): a fixed anchor of the closure answer is never movable.
 		held_anchors = IndexQuery.held_anchors({ scoped, anchors: queried.anchors })
 		free_names = scoped.keep_if(|s| s.free).keep_oks(|s| s.variable.name.map_err(|_| None))
 		want_names = stale.live.keep_oks(|w| w.name.map_err(|_| None))
 		repos = free_names.concat(want_names).concat(asked.fresh.map(|f| f.name)).fold(ResolveBase.no_names, |found, name| if (found.contains(name)) found else found.append(name))
-		counted = PickIndex.counted!(fx, queried.request, repos, known)?
+		counted = PickIndex.counted!(fx, queried.request, repos, known).map_err(told_all)?
 		# Slice 252 (R-PU28, Design Q632): a named entry whose repository has a successor follows it (`SuccessorFlow.follow!`): the variable gets the name and the URL form of the successor, and the index of the run gets its releases.
 		(keep, user) = match queried.second {
 			Ok(q) => (q.keep, q.user)
 			Err(None) => ([], Err(None))
 		}
-		followed = SuccessorFlow.follow!(fx, queried.request, { scoped: held_anchors, asked, found: counted.found, known, entries: loaded.members.join_map(|m| m.locked.rows.map(|r| r.value)), kept: counted.repos, keep, user })?
+		followed = SuccessorFlow.follow!(fx, queried.request, { scoped: held_anchors, asked, found: counted.found, known, entries: loaded.members.join_map(|m| m.locked.rows.map(|r| r.value)), kept: counted.repos, keep, user }).map_err(told_all)?
 		# R-DI12: the line of the kept copies, after the follow (a failure of the follow is the only text, Q252-8).
 		PickIndex.cached_line!(fx, counted.oldest)
 		indexed = followed.request
 		held_scope = followed.scoped
 		found = anchored(followed.found, queried.anchors)
 		offline_notes!(fx, indexed, held_scope, found)
-		prepared = PickIndex.prepare!(fx, indexed, loaded, asked.fresh, found)?
+		prepared = PickIndex.prepare!(fx, indexed, loaded, asked.fresh, found).map_err(told_all)?
 		input = PickIndex.slots_of(held_scope, stale.live, found, asked, prepared.rows, settings, snapshot, PickAsk.unmanaged_of(loaded, asked, request.project.file ?? ""), request.project.file ?? "")
 		setup = { held, free, newest, movable: Err(None), optional, probes: if (request.probe.no_probe) Off else Allowed, settings: ResolveBase.probe_settings(request, loaded), members: loaded.members.map(|m| { file: m.file, kind: m.locked.kind, text: ResolveBase.loaded_text(loaded, m.file), target: ResolveBase.member_target(m) }) }
 		Ok({ request: indexed, loaded, settings, snapshot, scoped: held_scope, asked, stale, found, known, prepared, input, setup, second: queried.second, yanked: counted.yanked, follows: followed.follows })
@@ -159,7 +165,9 @@ PickFlow :: [].{
 		searched = match PickLoop.run!(fx, request, ready.input, ready.setup, state) {
 			Ok(c) => { looped: c, moves: [], found: ready.found }
 			Err(stuck) => {
-				if (!PickMoves.second_wanted(stuck.fail, ready.scoped)) return Err(failed(stuck.fail))
+				# Slice 328 (R-C17 to R-C21, Design Q733): the releases that `min-release-age` hid, for the search that failed last.
+				aged! = |fail, input, setup, last| age_hidden!(fx, request, fail, PickLoop.step_of(request.now, input, setup, { facts: last.facts, paths: last.paths, probed: last.probed }))
+				if (!PickMoves.second_wanted(stuck.fail, ready.scoped)) return Err(aged!(failed(stuck.fail), ready.input, ready.setup, stuck))
 				# R-SP16, R-DI1: the second search of a held move. The index of the movable groups is read once, in the order of the slots. The facts of the first search stay (R-AL8).
 				moved = second_index!(fx, request, ready, stuck.probed.second)?
 				again = {
@@ -169,7 +177,7 @@ PickFlow :: [].{
 				held = held_nightly!(fx, request, ready, stuck)
 				match PickLoop.run!(fx, moved.request, again, held.setup, { facts: stuck.facts, paths: stuck.paths, probed: { ..held.probed, second: moved.second, domain: wider(moved.request.index, held.probed.domain) } }) {
 					Ok(c) => { looped: c, found: moved.found, moves: PickMoves.moves_of({ scoped: ready.scoped, slots: again.slots, chosen: c.chosen, facts: c.facts }).concat(roc_moves(ready, { slots: again.slots, setup: held.setup }, c)) }
-					Err(second) => if (second.fail.kind == NoTuple) return Err(failed(stuck.fail)) else return Err(second.fail)
+					Err(second) => if (second.fail.kind == NoTuple) return Err(aged!(failed(stuck.fail), again, held.setup, second)) else return Err(second.fail)
 				}
 			}
 		}
@@ -206,7 +214,8 @@ PickFlow :: [].{
 # Slice 206f (R-AD35 steps 1 to 5, R-AD36, R-AD37, Design Q430, Q545): the registry read of each new full name of `add` and `install <names>` (`FullName.read!`, the guard included), in the order of the names, and the one item of the closure query for each (`FullName.closure_item`).
 # A run with no registry (`direct`) makes no call and gives no item. `--offline` has the copies only (`Offline`: `read!` sends no request). A selector that keeps no release is `Add.no_release` (the text of `add`, with the close versions of the answer).
 # `SourceBuild` and the compiler selectors do not reach here: `Ref.parse` stops them for `add` (`Scope.Install`).
-fresh_items! : Fx, ResolveBase.Request, List(ResolveBase.Fresh), List(Str), Bool => Try({ items : List(ClosureRequest.Group), fell : Try(Fallback.Fell, [None]), answered : Bool }, Fail)
+# Slice 328 (R-DT5, Design Q733): `told` are the ingests that the registry accepted (`FullName.read_told!`), in the order of the names. A failure has them in `Fail.ingested`.
+fresh_items! : Fx, ResolveBase.Request, List(ResolveBase.Fresh), List(Str), Bool => Try({ items : List(ClosureRequest.Group), fell : Try(Fallback.Fell, [None]), answered : Bool, told : List({ id : Str, version : Str }) }, Fail)
 fresh_items! = |fx, request, fresh, known, first| {
 	source = match (request.registry, request.index) {
 		(Read(query), _) => Ok({
@@ -221,44 +230,86 @@ fresh_items! = |fx, request, fresh, known, first| {
 		_ => Err(Direct)
 	}
 	match source {
-		Err(Direct) => Ok({ items: [], fell: Err(None), answered: Bool.False })
+		Err(Direct) => Ok({ items: [], fell: Err(None), answered: Bool.False, told: [] })
 		Ok(registry) => {
 			var $items = no_items
+			var $told = no_told
 			for f in fresh {
 				typed = match f.selector {
 					Ok(selector) => Ok({ selector, text: f.text })
 					Err(None) => Err(None)
 				}
-				read = match FullName.read_real!(fx, { net: request.net, roots: request.roots, origin: registry.origin, version: Help.version, now: request.now, real: request.?real ?? request.now, offline: request.offline, name: f.name, selector: typed, snapshot: registry.snapshot, known, source: registry.source, send: Bool.False }) {
-					Ok(got) => got
+				read = match FullName.read_told!(fx, { net: request.net, roots: request.roots, origin: registry.origin, version: Help.version, now: request.now, real: request.?real ?? request.now, offline: request.offline, name: f.name, selector: typed, snapshot: registry.snapshot, known, source: registry.source, send: Bool.False }) {
+					Ok(got) => {
+						$told = $told.concat(got.told)
+						got.read
+					}
 					# R-RG9 (Design Q601): the full-name read is the first registry request of the run: no answer from the built-in default, the run goes on in `direct`.
 					Err(fail) => {
 						# R-RG9 row 2: only the first registry request of the run falls back. A later one (`$items` has an answer, or the short names had one) is exit 15.
-						if (!first or !$items.is_empty()) return Err(fail)
-						return Ok({ items: [], fell: Ok(Fallback.decide!(fx, fail, registry.origin)?), answered: Bool.False })
+						if (!first or !$items.is_empty()) return Err(Fail.with_ingested(fail, $told))
+						return Ok({ items: [], fell: Ok(Fallback.decide!(fx, fail, registry.origin).map_err(|e| Fail.with_ingested(e, $told))?), answered: Bool.False, told: [] })
 					}
 				}
 				match read {
 					Found(releases) => match each_yanked_check(f, releases) {
-						Err(fail) => return Err(fail)
+						Err(fail) => return Err(Fail.with_ingested(fail, $told))
 						Ok(_) => match FullName.closure_item({ releases, selector: f.selector, text: f.text, range: f.range }) {
 							Ok(item) => {
 								$items = $items.append(item)
 							}
-							Err(NoMatch) => return Err(no_match(f, FullName.successor_of(releases.repos, f.name), releases.releases.keep_if(|r| !r.yanked).map(|r| r.version)))
+							Err(NoMatch) => return Err(Fail.with_ingested(no_match(f, FullName.successor_of(releases.repos, f.name), releases.releases.keep_if(|r| !r.yanked).map(|r| r.version)), $told))
 						}
 					}
-					NoMatch => return Err(no_match(f, Err(None), []))
+					NoMatch => return Err(Fail.with_ingested(no_match(f, Err(None), []), $told))
 					SourceBuild => return Err(Fail.new(Internal, "${f.name}: a source build is not read from the registry"))
 				}
 			}
-			Ok({ items: $items, fell: Err(None), answered: !$items.is_empty() })
+			Ok({ items: $items, fell: Err(None), answered: !$items.is_empty(), told: $told })
 		}
 	}
 }
 
 no_items : List(ClosureRequest.Group)
 no_items = []
+
+no_told : List({ id : Str, version : Str })
+no_told = []
+
+# Slice 328 (R-C17, Design Q733): only a failure of the solver (`Pick.step`: `no tuple works: ...`) names the releases that the age hid. A failure of the ladder (a probe, R-AL15) is not a failure of the facts that the rerun has.
+# Before `NoTupleAge.explain`, a rerun with the age off that needs facts gets the facts that Talon has with no download and no network read (`PickLoop.known_facts!`), at most 8 rounds. A fact that Talon does not have stays unknown (case 2 of R-C18).
+# The compiler slot of a free nightly is not in the rerun (an open point of slice 328): `compilers` is empty here.
+age_hidden! : Fx, ResolveBase.Request, Fail, OracleBase.Input => Fail
+age_hidden! = |fx, request, fail, step| {
+	command = match request.command {
+		Install => if ((request.?typed ?? "install") == "add") Add else Install
+		Update => Update
+		Upgrade => Upgrade
+	}
+	if fail.kind == NoTuple and fail.message.starts_with("no tuple works: ") and !Pick.hidden(step).is_empty() {
+		var $step = step
+		var $round = 0.U64
+		while $round < 8 {
+			$round = $round + 1
+			match Oracle.step({ ..$step, min_age: 0 }) {
+				Need(ids) => {
+					got = PickLoop.known_facts!(fx, request, ids)
+					if got.facts.is_empty() and got.paths.is_empty() {
+						$round = 8
+					} else {
+						$step = { ..$step, facts: $step.facts.concat(got.facts), paths: $step.paths.concat(got.paths) }
+					}
+				}
+				_ => {
+					$round = 8
+				}
+			}
+		}
+		NoTupleAge.explain({ step: $step, command, fail, compilers: [] })
+	} else {
+		fail
+	}
+}
 
 # Slice 250 (Design Q630-3, R-AD35 step 2): a name with releases, no selector, and each release yanked or withdrawn: exit 2, before the closure query.
 # Slice 254 (R-PU29, T1): with a successor in the `repos` item of the answer, the text names it.
@@ -504,6 +555,7 @@ query! = |fx, request, loaded, groups, is_first| match request.registry {
 			_ => Bool.False
 		}
 		settled = UnknownValues.settle!(fx, { origin: query.origin, version: Help.version, roots: request.roots, facts, first, urls: entries, snapshot: log, source: query.source })?
+		told = (request.?told ?? []).concat(settled.told)
 		rows = loaded.members.join_map(|m| m.locked.rows)
 		var $anchors = []
 		for v in settled.values {
@@ -521,7 +573,7 @@ query! = |fx, request, loaded, groups, is_first| match request.registry {
 			_ => (settled.answer, Err(None))
 		}
 		second = { origin: query.origin, first: settled.answer, compilers, keep, user, anchors: $anchors, source: query.source }
-		Ok({ request: { ..request, index: Answer({ origin: query.origin, answer: shown }) }, anchors: $anchors, second: Ok(second) })
+		Ok({ request: { ..request, index: Answer({ origin: query.origin, answer: shown }), told }, anchors: $anchors, second: Ok(second) })
 	}
 	_ => Ok({ request, anchors: [], second: Err(None) })
 }

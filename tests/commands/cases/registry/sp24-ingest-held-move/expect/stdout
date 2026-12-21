@@ -8,4 +8,5 @@ $PROJECT/u1/talon.toml: yaml = "=1.1.0"
 note: yaml is pinned to =1.1.0: tln update keeps it there, and tln upgrade yaml moves it. To start at 1.1.0 with no pin, add --no-pin.
 resolved at log:52, 0 probes
 dry run: nothing was written
+dry run: the registry was told about acme/json 2.0.0 (a public release; nothing local changed)
 exit 0

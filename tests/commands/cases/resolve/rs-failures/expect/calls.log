@@ -34,6 +34,7 @@ read_files $PROJECT/ok/main.roc $PROJECT/ok/talon.toml $HOME/.config/talon/confi
 list_dirs $HOME/.cache/roc/toolchains
 list_dirs $HOME/.cache/roc/talon/index/github/acme/json
 read_files $HOME/.cache/roc/talon/index/github/acme/json/1.meta $HOME/.cache/roc/talon/index/github/acme/json/1.json
+read_files $HOME/.cache/roc/packages/3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA/main.roc
 canonical $PROJECT/short/main.roc
 list_dirs $PROJECT/short
 list_dirs $PROJECT

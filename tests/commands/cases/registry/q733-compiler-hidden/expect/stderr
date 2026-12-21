@@ -1,0 +1,5 @@
+tln: error[no_tuple]: no compiler release is in [toolchain] roc (>=nightly-2026-10-14-0000000)
+  nightly-2026-10-14-9b8a7c6 fits, but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC.
+  fix: tln roc use nightly-2026-10-14-9b8a7c6, then run the command again
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)

@@ -1,0 +1,5 @@
+check: skipped
+$PROJECT/p1/main.roc
+  + limit: acme/limit 2.0.0
+resolved at log:50, 0 probes
+dry run: nothing was written

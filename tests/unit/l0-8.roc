@@ -9,6 +9,7 @@ import ClosuregapsTest
 import ClosureindexTest
 import ClosurerequestTest
 import DbTest
+import NotupleageTest
 import OracleprobeTest
 import PickTest
 import QueuesendTest

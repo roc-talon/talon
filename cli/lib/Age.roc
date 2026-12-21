@@ -58,6 +58,14 @@ Age :: [].{
 	named_text : { id : Str, version : Str, now : U64, min_age : U64, published_at : U64 } -> Str
 	named_text = |input| "${young_text(input)}. It is used because the version is named."
 
+	## Slice 328 (R-C7, R-C18, Design Q733): `<n>` of the notes: the age in whole hours under one day (`15h`), else in whole days, rounded down.
+	age_text : U64 -> Str
+	age_text = |seconds| age_unit(seconds)
+
+	## Slice 328 (R-C7, R-C18, R-C21): `<m>` of the notes: the setting in whole days when it is a whole number of days (`2d`), else in whole hours (`36h`).
+	setting_text : U64 -> Str
+	setting_text = |seconds| setting_unit(seconds)
+
 	## R-C15: the name that a pattern compares for a compiler: `roc-lang/nightlies` for a nightly, `roc-lang/roc` for a release.
 	compiler_name : Str -> Str
 	compiler_name = |id| if (Pin.is_nightly(id)) "roc-lang/nightlies" else "roc-lang/roc"

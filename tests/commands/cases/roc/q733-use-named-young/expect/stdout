@@ -1,0 +1,7 @@
+== roc use nightly-2026-10-18-5349569 --file p5/main.roc
+check: passed
+build: passed
+$PROJECT/p5/main.roc
+  ~ roc: nightly-2026-10-16-1df370f -> nightly-2026-10-18-5349569
+the roc pin is now nightly-2026-10-18-5349569
+exit 0

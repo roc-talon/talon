@@ -89,6 +89,45 @@ PickLoop :: [].{
 	first_releases! : Fx, ResolveBase.Request => { releases : List(Nightlies.Release), fell : Try(Fallback.Fell, [None]) }
 	first_releases! = |fx, request| listed_via!(fx, request, ResolveBase.list_first(request)) ?? { releases: [], fell: Err(None) }
 
+	## Slice 328 (R-C17, Design Q733): the input of the step that a search with `input`, `setup` and the state `state` gives to the solver (the facts after the gate of the build target, R-C10). `NoTupleAge.explain` runs it again with the age off.
+	step_of : U64, PickLoop.Input, PickLoop.Setup, PickLoop.State -> OracleBase.Input
+	step_of = |now, input, setup, state| {
+		wants = BuildTarget.wanted({ slots: input.slots.map(|s| { is_platform: s.is_platform, urls: slot_urls(s), files: s.files }), members: setup.members.map(|m| { file: m.file, target: m.target }) })
+		gated = BuildTarget.gate({ facts: state.facts, seen: state.probed.seen, wanted: wants })
+		{ slots: input.slots, strategy: input.strategy, now, min_age: input.min_age, exclude: input.exclude, snapshot: input.snapshot, facts: gated, unmanaged: input.unmanaged, paths: state.paths, second: input.second }
+	}
+
+	## Slice 328 (R-C17, Design Q733): the facts of `ids` that Talon has with no download and no network read: the artifact record of the closure answer (`ClosureIndex.header`, no call), else the header file of a release
+	## in the package cache, or the path file of an id that is no release URL (as `read_all!`: a node only). One `read_files!` for all of them. A file that is not there or does not read gives nothing.
+	known_facts! : Fx, ResolveBase.Request, List(Str) => { facts : List(ResolveBase.Fact), paths : List(Closure.Node) }
+	known_facts! = |fx, request, ids| {
+		in_answer = |id| match (request.index, Ident.of_url(id)) {
+			(Answer(a), Ok(_)) => ClosureIndex.header(a.answer, id).map_err(|_| NotKnown)
+			_ => Err(NotKnown)
+		}
+		recorded = ids.keep_oks(|id| in_answer(id).map_ok(|h| (id, h)))
+		rest = ids.keep_if(|id| in_answer(id).is_err())
+		files = rest.map(|id| Gather.file_of(request.roots, id))
+		texts = if (rest.is_empty()) [] else fx.read_files!(files)
+		read = rest.map2(files.map2(texts, |p, t| (p, t)), |id, (path, text)| (id, path, text)).keep_oks(
+			|(id, path, text)| match (text, Ident.of_url(id)) {
+				(Ok(body), Ok(_)) => match (Release.read({ path, text: body }), Release.entries_of({ path, text: body })) {
+					(Ok(release), Ok(entries)) => Ok({ fact: Ok({ url: id, release }), node: { id, entries } })
+					_ => Err(NotKnown)
+				}
+				(Ok(body), Err(Foreign)) => match Release.entries_of({ path, text: body }) {
+					Ok(entries) => Ok({ fact: Err(None), node: { id, entries } })
+					Err(_) => Err(NotKnown)
+				}
+				(Err(_), _) => Err(NotKnown)
+			},
+		)
+		{
+			facts: recorded.map(|(id, h)| { url: id, release: h.release }).concat(read.keep_oks(|r| r.fact)),
+			paths: recorded.map(|(id, h)| { id, entries: h.entries }).concat(read.map(|r| r.node)),
+		}
+	}
+
 	run! : Fx, ResolveBase.Request, PickLoop.Input, PickLoop.Setup, PickLoop.State => Try(PickLoop.Looped, PickLoop.Stuck)
 	run! = |fx, request, input, setup, state| run_skipping!(fx, request, input, setup, state, [])
 

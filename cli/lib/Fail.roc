@@ -29,6 +29,12 @@ Fail := {
 
 	## Slice 226: true for the one failure of the project search that found nothing (no `--file`, no member file, no workspace: `Project.find`). A bundle operand then takes the no-project path. Never in `--json`.
 	no_project : Bool ?? Bool.False,
+
+	## Slice 328 (Design Q733, R-DT5): the releases that the registry accepted (an ingest answer 200 or 201) before the failure, as `owner/repo` and version, in the order of the ingests. The read sets it. Never in `--json`.
+	ingested : List({ id : Str, version : Str }) ?? [],
+
+	## Slice 328 (Design Q733, R-DT5): `ingested` of a `--dry-run`, which the command sets. `Out.fail` prints the line `dry run: the registry was told about ...` after the error, and `--json` has it in `error.details.notes`.
+	told : List({ id : Str, version : Str }) ?? [],
 }.{
 	is_eq : _
 
@@ -63,6 +69,23 @@ Fail := {
 	with_fell = |fail, fell| match fell {
 		Ok(f) => { ..fail, fell: Ok(f) }
 		Err(None) => fail
+	}
+
+	## Slice 328: the failure with more accepted ingests before the ones that it has (`ingested`).
+	with_ingested : Fail, List({ id : Str, version : Str }) -> Fail
+	with_ingested = |fail, before| if (before.is_empty()) fail else { ..fail, ingested: before.concat(fail.ingested) }
+
+	## Slice 328 (R-DT5): the text after a `--dry-run` that sent ingests: `dry run: the registry was told about <owner/repo> <version> (a public release; nothing local changed)`. More releases: the versions of one name
+	## after the name, `, ` between them (`acme/limit 2.0.0, 1.0.0 (public releases; nothing local changed)`), in the order of the ingests. A proposal (TW24). No release: `Err(None)`.
+	told_text : List({ id : Str, version : Str }) -> Try(Str, [None])
+	told_text = |rows| {
+		ids = rows.fold([], |seen, r| if (seen.contains(r.id)) seen else seen.append(r.id))
+		parts = ids.map(|id| "${id} ${Str.join_with(rows.keep_if(|r| r.id == id).map(|r| r.version), ", ")}")
+		match rows {
+			[] => Err(None)
+			[_] => Ok("dry run: the registry was told about ${Str.join_with(parts, ", ")} (a public release; nothing local changed)")
+			_ => Ok("dry run: the registry was told about ${Str.join_with(parts, ", ")} (public releases; nothing local changed)")
+		}
 	}
 
 	## Slice 231 (R-TF8, Design Q607, Q609): the hint for a value of a known key that a newer tln may know.

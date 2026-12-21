@@ -1,5 +1,6 @@
 # R-PD19 R-PD18 R-CS1 R-CH14 R-U3 R-H1 R-H6 R-RP1 (slice 299, Design Q707): `tln roc use` on a default app (no header, a top-level `main!`), with the real Fx. HOME has 3 compilers in the
 # store: O (nightly-2026-10-09-258ab27, the default of config.toml), N (nightly-2026-10-14-38a3029) and R (nightly-reify-2026-11-03-1708298, a build of the user channel reify, whose table is in config.toml).
+# Slice 328 (CLI R-U1, Resolution R-C7, Design Q733 (14)): R is an exact id, so `tln roc use` names it and min-release-age does not hide it. Its published_at (2026-11-03T10:00:00Z in its .talon.json) is after the fixed clock TALON_NOW (2026-10-22T12:00:00Z), so its age is 0 (a saturated value) and it is younger than min-release-age: the run prints the R-C7 compiler note on stderr (`0h ago`). The clock is fixed, so the result is the same every day.
 # Each fake compiler passes check and build. No download and no list request (no given/http). The projects have no pin, so the baseline runs on the default O.
 st() { echo "== $*"; if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 show() {

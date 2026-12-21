@@ -1,0 +1,1 @@
+R-LF4 R-AD35 R-J1 Q733 (slice 328, Design Q733 (10)): the world of registry/q733-dry-ingest-ok with `--json`. The line is an entry of `data.notes` of the envelope (with the whole text of the line, `dry run: the registry was told about ...`), and no other field (a proposal, TW24). stderr is as before (the human lines of a --json run).

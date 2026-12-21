@@ -113,6 +113,10 @@ UnknownValues :: [].{
 		}
 	}
 
+	## Slice 328 (R-DT5, Design Q733): the registry accepted the ingest: the answer is 200 or 201. 409, 422 and the other answers do not count.
+	accepted : U16 -> Bool
+	accepted = |status| status == 200 or status == 201
+
 	## Design Q421 (proposal, TW24): the one warning of an `Unindexed` ingest: `warning: <url>: the registry did not index this release (<what>). Talon reads the archive.`
 	unindexed_warning : { url : Str, what : Str } -> Str
 	unindexed_warning = |facts| "warning: ${facts.url}: the registry did not index this release (${facts.what}). Talon reads the archive."
@@ -169,7 +173,8 @@ UnknownValues :: [].{
 	## | 7 | After the second query, an `Indexed` value whose hash is still in `unknown` of that answer ends as `Archive`. No third query (Q423). |
 	##
 	## The result: `answer` is the answer of the second query, or `first`. `values` are the values in the order of `classify` with their end.
-	settle! : Fx, { origin : Str, version : Str, roots : Roots, facts : ClosureRequest.Facts, first : Wire.Answer, urls : List(Str), snapshot : Bool, source ?: Str } => Try({ answer : Wire.Answer, values : List({ hash : Str, url : Str, end : UnknownValues.End }) }, Fail)
+	## Slice 328 (R-DT5, Design Q733): `told` are the ingests that the registry accepted (`accepted`), as `owner/repo` and version, in the order of the ingests. A failure after the ingests has them in `Fail.ingested`.
+	settle! : Fx, { origin : Str, version : Str, roots : Roots, facts : ClosureRequest.Facts, first : Wire.Answer, urls : List(Str), snapshot : Bool, source ?: Str } => Try({ answer : Wire.Answer, values : List({ hash : Str, url : Str, end : UnknownValues.End }), told : List({ id : Str, version : Str }) }, Fail)
 	settle! = |fx, facts| {
 		values = UnknownValues.classify({ unknown: facts.first.unknown, urls: facts.urls, releases: facts.first.releases, snapshot: facts.snapshot })
 		for v in values {
@@ -180,17 +185,26 @@ UnknownValues :: [].{
 		}
 		ingests = values.keep_if(|v| v.case == Ingest)
 		if ingests.is_empty() {
-			return Ok({ answer: facts.first, values: values.map(|v| { hash: v.hash, url: v.url, end: end_of_case(v.case) }) })
+			return Ok({ answer: facts.first, values: values.map(|v| { hash: v.hash, url: v.url, end: end_of_case(v.case) }), told: [] })
 		}
 		present = fx.programs!(["curl"])
 		if present != [Bool.True] {
 			return Err(Fail.new(Environment, "curl is not on PATH. Talon needs curl to send the ingests at the same time."))
 		}
 		results = fx.http_all!({ requests: UnknownValues.ingest_requests({ origin: facts.origin, version: facts.version, urls: ingests.map(|v| v.url) }), limit: 4, tmp_dir: "${facts.roots.cache}/talon/tmp" })
+		told = ingests.map2(results, |v, r| (v, r)).keep_oks(
+			|(v, r)| match (r, Ident.of_url(v.url)) {
+				(Ok(reply), Ok(ident)) if UnknownValues.accepted(reply.status) => Ok({ id: ident.name ?? v.url, version: ident.version })
+				_ => Err(NotTold)
+			},
+		)
 		var $verdicts = no_verdicts
 		var $marks = no_hashes
 		for (v, result) in ingests.map2(results, |v, r| (v, r)) {
-			verdict = UnknownValues.ingest_verdict({ origin: facts.origin, version: facts.version, result })?
+			verdict = match UnknownValues.ingest_verdict({ origin: facts.origin, version: facts.version, result }) {
+				Ok(found) => found
+				Err(fail) => return Err({ ..fail, ingested: told })
+			}
 			end = match verdict {
 				Indexed({ bookmark }) => {
 					match bookmark {
@@ -226,15 +240,18 @@ UnknownValues :: [].{
 			},
 		)
 		if !ends.any(|e| e.end == Indexed) {
-			return Ok({ answer: facts.first, values: ends })
+			return Ok({ answer: facts.first, values: ends, told })
 		}
 		request = match ClosureRequest.request(facts.facts) {
 			Ok(r) => r
-			Err(NoCompiler) => return Err(Fail.new(NoTuple, "no compiler is left"))
+			Err(NoCompiler) => return Err({ ..Fail.new(NoTuple, "no compiler is left"), ingested: told })
 		}
-		answer = ClosureIndex.send!(fx, { origin: facts.origin, version: facts.version, request, headers: UnknownValues.again_headers({ version: facts.version, bookmark: UnknownValues.largest($marks) }), source: facts.?source ?? "" })?
+		answer = match ClosureIndex.send!(fx, { origin: facts.origin, version: facts.version, request, headers: UnknownValues.again_headers({ version: facts.version, bookmark: UnknownValues.largest($marks) }), source: facts.?source ?? "" }) {
+			Ok(a) => a
+			Err(fail) => return Err({ ..fail, ingested: told })
+		}
 		final = ends.map(|e| if (e.end == Indexed and answer.unknown.contains(e.hash)) { ..e, end: Archive } else e)
-		Ok({ answer, values: final })
+		Ok({ answer, values: final, told })
 	}
 }
 

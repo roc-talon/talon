@@ -111,6 +111,12 @@ ResolveBase :: [].{
 
 		## Slice 308 (Design Q718, R-CH15): true when the compiler part of `tln upgrade` (the user-channel way of `upgrade roc`) ran first. The package part then holds the build that it selected, also when the names free the nightly. Not set: false.
 		roc_held ?: Bool,
+
+		## Slice 328 (R-DT5, Design Q733): the ingests that the registry accepted in this run (an answer 200 or 201), as `owner/repo` and version, in the order of the ingests. `PickFlow.prepare!` sets it. Not set: none.
+		told ?: List({ id : Str, version : Str }),
+
+		## Slice 328 (R-C20, Design Q733): the word that the user typed for `install` (`add` or `install`), for the fix line of R-C20. Not set: `install`.
+		typed ?: Str,
 	}
 
 	## R-UP6, R-UP12, R-SP9: is the nightly free in this run? `upgrade` with no names, or with the name `roc` (`NightlyPlan.scope`), and not held by the compiler part of slice 308 (`roc_held`).
