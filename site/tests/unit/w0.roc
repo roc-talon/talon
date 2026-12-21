@@ -10,5 +10,7 @@ import WordsTest
 import FacetTest
 import CompatViewTest
 import FileTest
+import DocsTest
+import DocsCatalogTest
 
 main! = |_args| Ok({})

@@ -1,4 +1,5 @@
-Slice 322, case s14-artifact-about-example (migration 0011 on a database that has data; W1 on node:sqlite and on local D1). R-RE29 R-MD3
+Slice 322, case s14-artifact-about-example (migration 0011 on a database that has data; W1 on node:sqlite and on local D1). R-RE29 R-MD3 R-RE28 H2
   S1: migration 0011 adds the columns example and module_docs (TEXT, NULL allowed) to artifact_about. A row of before keeps its 5 values, and its 2 new values are NULL.
-  S2: the table stays STRICT: an integer in example is an error. The write of the Worker (INSERT ... WHERE NOT EXISTS, slice 320 P14) has the 2 new columns.
+  S2: the table stays STRICT: a BLOB in example is an error. The write of the Worker (INSERT ... WHERE NOT EXISTS, slice 320 P14) has the 2 new columns.
   The case runs 0001 to 0010, writes the rows of setup.sql, then runs the file sql/0011_artifact_about_example.sql (test.mjs).
+  S3 (H2, Design Q730 (1)): 0011 also adds the column homepage (TEXT, NULL allowed) to repo_about, and sets each repo_checks.repo_etag to NULL (a 304 carries no homepage). A repo_about row of before keeps its values. The upsert of the reconcile compares homepage too.

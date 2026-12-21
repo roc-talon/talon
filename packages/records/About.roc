@@ -6,10 +6,12 @@ import Nullable
 ## `description` and `license` are required members that can be `null` (R-AP51): the writer writes `null` for none and never leaves them out. `tags` is a list, `[]` for none, never `null`.
 ## The reader follows R-AP51: all members are required, `null` is allowed only for `description` and `license`, a member with the wrong type is `BadJson`, an unknown member is ignored.
 ## `ratings` (slice 321, A5, A6, docs/slices/321-ratings.md): the writer always writes it (`[]` for none). It is the one member that the reader takes as `[]` when it is missing: a registry of before slice 321 does not send it.
+## `homepage` (slice 322, H3): the writer writes it after `ratings`, and only when present, so the bytes of an item with no homepage do not change. The reader takes a missing member as `Err(None)`; `null` or a wrong type is `BadJson`.
 About :: [].{
 
 	## One repository (R-AP84). `name` is the lower-case `owner/repo`. `description` is one line of up to 200 code points (G3). `tags` are the tags of G4. `license` is an SPDX id (G5).
-	Item : { name : Str, description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]), ratings : List(About.Rating) }
+	## `homepage` (slice 322, H3, Design Q730 (1)): the GitHub homepage, as `ModuleDocs.homepage` cleans it. The website uses it only for the derived module links (S-87), never as a link of its own (Q730 (2)).
+	Item : { name : Str, description : Try(Str, [None]), tags : List(Str), license : Try(Str, [None]), ratings : List(About.Rating), homepage : Try(Str, [None]) }
 
 	## The count of likes that one provider has for the repository (slice 321, A5). `provider` is a lower-case name (`github`). A reader keeps a provider that it does not know.
 	Rating : { provider : Str, count : U64 }
@@ -18,7 +20,7 @@ About :: [].{
 	Page : { repos : List(About.Item), more : Bool }
 
 	## The wire form of an item: the nullable members as `Nullable(Str)`. `ratings` is optional (A6): a missing member is `[]`, but `null` or a wrong value is `BadJson`.
-	ItemWire : { name : Str, description : Nullable(Str), tags : List(Str), license : Nullable(Str), ratings ?: List(About.Rating) }
+	ItemWire : { name : Str, description : Nullable(Str), tags : List(Str), license : Nullable(Str), ratings ?: List(About.Rating), homepage ?: Str }
 
 	PageWire : { repos : List(About.ItemWire), more : Bool }
 
@@ -79,5 +81,5 @@ About :: [].{
 
 	## A6: a missing `ratings` is `[]`.
 	item_of : About.ItemWire -> About.Item
-	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), ratings: w.?ratings ?? [] }
+	item_of = |w| { name: w.name, description: Nullable.read(w.description), tags: w.tags, license: Nullable.read(w.license), ratings: w.?ratings ?? [], homepage: Err(None) }
 }

@@ -1,0 +1,2 @@
+{"status":200,"headers":{"content-type":"application/json","cache-control":"max-age=300","etag":"\"a5a06f35be400104870df75d9091e7ec\""},"body":"{\"repos\":[{\"name\":\"acme/lib\",\"description\":\"same\",\"tags\":[\"sql\"],\"license\":\"MIT\",\"ratings\":[],\"homepage\":\"https://acme.github.io/lib/\"},{\"name\":\"acme/two\",\"description\":\"same\",\"tags\":[\"sql\"],\"license\":\"MIT\",\"ratings\":[]}],\"more\":false}"}
+{"status":304,"headers":{"etag":"\"a5a06f35be400104870df75d9091e7ec\"","cache-control":"max-age=300","content-type":null},"body":""}

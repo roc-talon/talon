@@ -29,5 +29,19 @@ export default async function (b) {
   let strict = false;
   try { await b.run("INSERT INTO artifact_about (artifact, tags, example) VALUES (5, '[]', x'00')", []); } catch (e) { strict = /cannot store BLOB value in TEXT column/.test(String(e.message ?? e)); }
   if (!strict) fails.push('example = x\'00\' was not refused with "cannot store BLOB value in TEXT column" (STRICT)');
+  // S3 (H2, Design Q730 (1)): repo_about gets the column homepage (TEXT, NULL allowed); a row of before keeps its values, homepage NULL.
+  const about = await b.all('SELECT CAST(repo AS TEXT) AS repo, description, tags, license, time, homepage FROM repo_about ORDER BY repo');
+  const wantAbout = [{ repo: '261373930947811203', description: 'same', tags: '["sql"]', license: 'MIT', time: 1767000000000, homepage: null }];
+  if (JSON.stringify(about) !== JSON.stringify(wantAbout)) fails.push(`repo_about after 0011\n      expected ${JSON.stringify(wantAbout)}\n      got      ${JSON.stringify(about)}`);
+  // S3: each repo_etag is NULL, so that the next pass of each repository reads the answer in full (a 304 carries no homepage). The other columns stay.
+  const checks = await b.all('SELECT CAST(repo AS TEXT) AS repo, etag, repo_etag, fail_count FROM repo_checks ORDER BY repo');
+  const wantChecks = [{ repo: '261373930947811203', etag: 'W/"rel"', repo_etag: null, fail_count: 2 }];
+  if (JSON.stringify(checks) !== JSON.stringify(wantChecks)) fails.push(`repo_checks after 0011\n      expected ${JSON.stringify(wantChecks)}\n      got      ${JSON.stringify(checks)}`);
+  // S3: the upsert of the reconcile with the homepage: a change of the homepage alone is a change.
+  const upsert = 'INSERT INTO repo_about (repo, description, tags, license, homepage, time) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (repo) DO UPDATE SET description = excluded.description, tags = excluded.tags, license = excluded.license, homepage = excluded.homepage, time = excluded.time WHERE repo_about.description IS NOT excluded.description OR repo_about.tags IS NOT excluded.tags OR repo_about.license IS NOT excluded.license OR repo_about.homepage IS NOT excluded.homepage';
+  await b.run(upsert, ['261373930947811203', 'same', '["sql"]', 'MIT', 'https://acme.github.io/lib/', 1767225600000]);
+  const up = await b.all('SELECT homepage, time FROM repo_about');
+  const wantUp = [{ homepage: 'https://acme.github.io/lib/', time: 1767225600000 }];
+  if (JSON.stringify(up) !== JSON.stringify(wantUp)) fails.push(`the upsert with a homepage\n      expected ${JSON.stringify(wantUp)}\n      got      ${JSON.stringify(up)}`);
   return fails;
 }

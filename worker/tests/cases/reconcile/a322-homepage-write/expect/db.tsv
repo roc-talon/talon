@@ -1,0 +1,4 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	same	["sql"]	MIT	https://acme.github.io/lib/	1767225600000
+acme/new	same	["sql"]	MIT	\N	1767000000000
+acme/two	same	["sql"]	MIT	\N	1767225600000

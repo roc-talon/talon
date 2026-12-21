@@ -3,7 +3,7 @@ import records.Example
 ExampleTest :: [].{}
 
 # W0 tests of slice 322 (docs/slices/322-example-and-module-docs.md, rules X2 to X9): the key `example` of `package.toml`. All of X2 to X9 are proposals of the slice file (TW24).
-# Not tested (a question): an example with text and no code block (Q-322-3).
+# X8 (Design Q730 (3)): an example with text and no code block is valid.
 # Red now: `Example.parts` and `Example.clean` are `crash "todo"`.
 
 lines : List(Str) -> Str
@@ -110,3 +110,21 @@ expect {
 # X9: an input that is not valid has no clean text.
 expect Example.clean(lines(["${fence}roc", "x"])) == Err(None)
 expect Example.clean("") == Err(None)
+
+# ---- X8 (Design Q730 (3), Q-322-3 answered): text with no code block is a valid example ----
+
+expect Example.parts("Use it with any platform.") == Ok([Text("Use it with any platform.")])
+expect Example.parts(lines(["First", "paragraph.", "", "Second."])) == Ok([Text("First paragraph."), Text("Second.")])
+
+# X5, X8: a fence of another language is text, so a file with only a ```sh block is a text example.
+expect Example.parts(lines(["${fence}sh", "tln add x", fence])) == Ok([Text("${fence}sh tln add x ${fence}")])
+
+# X8, X9: the clean text of a text-only example, and the round trip.
+expect Example.clean(lines(["  First", "paragraph.  ", "", "", "Second."])) == Ok("First paragraph.\n\nSecond.")
+expect Example.clean("Only text.").map_ok(Example.parts) == Ok(Ok([Text("Only text.")]))
+
+# X8: the limits are the same for text: 4096 bytes and 24 parts.
+expect Example.parts(Str.join_with(List.repeat("p", 24), "\n\n")).map_ok(List.len) == Ok(24)
+expect Example.parts(Str.join_with(List.repeat("p", 25), "\n\n")) == Err(None)
+expect Example.parts(Str.repeat("a", 4096)).map_ok(List.len) == Ok(1)
+expect Example.parts(Str.repeat("a", 4097)) == Err(None)

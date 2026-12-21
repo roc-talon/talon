@@ -7,6 +7,7 @@ import records.Code
 import records.DerivedName
 import semver.Semver
 import Paths
+import Docs
 
 ## The catalogue of the website: a list of packages built from the releases of the registry (Registry R-AP13, R-AP14, R-AP1, R-AP2, R-AP49, R-AP32).
 ## Pure. A cron builds it and keeps its JSON form in KV. These are the site rules S-1 to S-16.
@@ -50,7 +51,8 @@ Catalog :: [].{
 
 	## The facts of an artifact that the site uses (`Artifact.Row` without the deps).
 	## Slice 322, S-82: `about` is the member `about` of R-AP2 for the hash (the fields of its `package.toml`), `no_file` for none.
-	Facts : { kind : Code.Kind, exposed : List(Str), target_names : List(Str), size : U64, deps : List(Catalog.Dep), about : About.File }
+	## Slice 322, S-88: `derived` is the result of the checks of the derived module links for the hash (`Docs.Derived`), `Unchecked` for none.
+	Facts : { kind : Code.Kind, exposed : List(Str), target_names : List(Str), size : U64, deps : List(Catalog.Dep), about : About.File, derived : Docs.Derived }
 
 	## S-17.
 	Dep : { name : Str, version : Str }
@@ -137,6 +139,7 @@ Catalog :: [].{
 		size: a.size,
 		deps: a.deps.map(|d| { name: Catalog.dep_name(d.group), version: d.version ?? "" }),
 		about: Catalog.no_file,
+		derived: Unchecked,
 	}
 
 	state_of : Release.Row -> Catalog.State
@@ -369,6 +372,21 @@ Catalog :: [].{
 	file_of : Catalog.Package -> About.File
 	file_of = |_p| crash "todo"
 
+	## Slice 322, S-88: the homepage of each repository of `GET /v1/repos`: the key is `owner/repo` in lower case (as `apply_about`), the value the homepage that `ModuleDocs.homepage` takes.
+	## An item with no homepage, or a homepage that H1 refuses, is not in the dict.
+	homes_of : List(About.Item) -> Dict(Str, Str)
+	homes_of = |_items| crash "todo"
+
+	## Slice 322, S-88: the checks of this run. For each package, in the order of `data`: the version that the page shows (`shown_version`), when it has facts, its file has no
+	## `module_docs` that `ModuleDocs.check` takes, its repository has a homepage in `homes`, `Docs.due` is true, and `Docs.probes` of its first exposed module is not empty.
+	## At most `Docs.run_limit` items. A hash is in the list at most once.
+	docs_due : Catalog.Data, Dict(Str, Str), U64 -> List({ hash : Str, homepage : Str, probes : List(Docs.Probe) })
+	docs_due = |_data, _homes, _now| crash "todo"
+
+	## Slice 322, S-88: keeps the result of the checks of each hash in its facts. A hash that no version has changes nothing; a version with no facts gets none.
+	apply_docs : Catalog.Data, List({ hash : Str, derived : Docs.Derived }) -> Catalog.Data
+	apply_docs = |_data, _results| crash "todo"
+
 	## S-78.
 	rating_of : Catalog.Package -> U64
 	rating_of = |p| p.meta.ratings.fold(0, |sum, r| sum + r.count)
@@ -568,7 +586,7 @@ Catalog :: [].{
 					"platform" => Ok(Platform)
 					other => Err(BadJson("unknown artifact kind ${other}"))
 				}?
-				Ok(Ok({ kind, exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps, about: Catalog.no_file }))
+				Ok(Ok({ kind, exposed: f.exposed, target_names: f.target_names, size: f.size, deps: f.deps, about: Catalog.no_file, derived: Unchecked }))
 			}
 		}?
 		Ok({ version: w.version, hash: w.hash, published_at: w.published_at, state, facts })

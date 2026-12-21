@@ -63,3 +63,40 @@ expect ModuleDocs.link(squealbee, { version: "", name: "Ast" }) == Ok("https://k
 
 # M4: a template that `check` refuses gives no link.
 expect ModuleDocs.link("http://a.org/{module}/", { version: "1.0.0", name: "Json" }) == Err(None)
+
+# ---- H1 (Design Q730 (1)): the GitHub homepage as the base of a derived template ----
+
+expect ModuleDocs.homepage("https://roc-lang.github.io/basic-cli/") == Ok("https://roc-lang.github.io/basic-cli/")
+# H1: a `/` is added; the ends are cut; the letter case of the path stays.
+expect ModuleDocs.homepage("https://imclerran.github.io/roc-isodate") == Ok("https://imclerran.github.io/roc-isodate/")
+expect ModuleDocs.homepage("  https://a.org/Docs\t") == Ok("https://a.org/Docs/")
+expect ModuleDocs.homepage("https://a.org") == Ok("https://a.org/")
+
+# H1: not https, no scheme, upper-case scheme, no host: absent.
+expect ModuleDocs.homepage("http://a.org/") == Err(None)
+expect ModuleDocs.homepage("a.org/docs") == Err(None)
+expect ModuleDocs.homepage("HTTPS://a.org/") == Err(None)
+expect ModuleDocs.homepage("https://") == Err(None)
+expect ModuleDocs.homepage("https:///x") == Err(None)
+expect ModuleDocs.homepage("") == Err(None)
+
+# H1: a byte that could break the link or the template: absent.
+expect ModuleDocs.homepage("https://a.org/x?y=1") == Err(None)
+expect ModuleDocs.homepage("https://a.org/#top") == Err(None)
+expect ModuleDocs.homepage("https://a.org/{module}/") == Err(None)
+expect ModuleDocs.homepage("https://a.org/a b/") == Err(None)
+expect ModuleDocs.homepage("https://a.org/\u(0007)/") == Err(None)
+expect ModuleDocs.homepage("https://a.org/\"x") == Err(None)
+expect ModuleDocs.homepage("https://a.org/<x>") == Err(None)
+
+# H1: at most 400 bytes, the added `/` counted.
+expect {
+	at = |n| "https://a.org/${Str.repeat("a", n)}/"
+	ModuleDocs.homepage(at(385)) == Ok(at(385)) and ModuleDocs.homepage(at(386)) == Err(None)
+}
+expect ModuleDocs.homepage("https://a.org/${Str.repeat("a", 385)}") == Ok("https://a.org/${Str.repeat("a", 385)}/")
+
+# S-87: the derived templates, layout A first. Each one passes M1 to M3.
+expect ModuleDocs.derived("https://roc-lang.github.io/basic-cli") == ["https://roc-lang.github.io/basic-cli/{version}/{module}/", "https://roc-lang.github.io/basic-cli/{module}/"]
+expect ModuleDocs.derived("https://a.org").map(ModuleDocs.check) == [Ok("https://a.org/{version}/{module}/"), Ok("https://a.org/{module}/")]
+expect ModuleDocs.derived("http://a.org/") == []

@@ -11,7 +11,7 @@ FileTest :: [].{}
 # Red now: `Catalog.apply_files` and `Catalog.file_of` are `crash "todo"`, and the JSON form does not keep `about`.
 
 facts : Catalog.Facts
-facts = { kind: Package, exposed: ["Sqlite"], target_names: [], size: 0, deps: [], about: Catalog.no_file }
+facts = { kind: Package, exposed: ["Sqlite"], target_names: [], size: 0, deps: [], about: Catalog.no_file, derived: Unchecked }
 
 ver : Str, Str, Catalog.State -> Catalog.Version
 ver = |version, hash, state| { version, hash, published_at: 10, state, facts: Ok(facts) }
@@ -134,7 +134,7 @@ expect Catalog.apply_files(two(), []) == two()
 
 # S-83, S-61: the order of the cron. `apply_about` gives the GitHub texts again, then `apply_files` joins. A failed `GET /v1/repos` keeps the joined texts.
 expect {
-	item = { name: "acme/sql", description: Ok("New repo text"), tags: ["db"], license: Ok("MIT"), ratings: [] }
+	item = { name: "acme/sql", description: Ok("New repo text"), tags: ["db"], license: Ok("MIT"), ratings: [], homepage: Err(None) }
 	after = Catalog.apply_files(Catalog.apply_about(two(), Ok([item])), [])
 	failed = Catalog.apply_files(Catalog.apply_about(two(), Err(Failed)), [])
 	get(after, "acme/sql").meta.tags == ["postgresql", "sqlite"]

@@ -3,6 +3,7 @@ app [main!] { base58: "https://github.com/Karakatiza666/roc-base58/releases/down
 # W0 driver: `roc test` runs the `expect`s of the unit modules that it imports. Each unit module of this dir is imported by exactly one driver.
 
 import AboutTest
+import AboutHomepageTest
 import AlertTest
 import AppBesideTest
 import AppNameTest

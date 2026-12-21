@@ -57,6 +57,11 @@ About :: [].{
 		}
 	}
 
+	## H1 (slice 322, Design Q730 (1)): the member `homepage` of the repository answer, cleaned by `ModuleDocs.homepage` (a `/` at the end). A missing member, `null`, another type,
+	## an empty text, or a text that H1 refuses: absent. It is not one of `Fields` (the 3 fields of the reader, R-MD1): the reconcile stores it in `repo_about.homepage` (H2).
+	homepage_of : Str -> Try(Str, [None])
+	homepage_of = |_body| crash "todo"
+
 	## G2, G5: `license.spdx_id`.
 	license_of : Str -> Try(Str, [None])
 	license_of = |body| {

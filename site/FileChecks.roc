@@ -2,6 +2,7 @@ import records.About
 import lib.Catalog
 import Api
 import Make
+import lib.Docs
 
 ## Checks of slice 322b (docs/slices/322-example-and-module-docs.md, rule S-85): the example, the docs link and the module links of the package page (`Make.pkg`), and the card.
 ## They run with `roc test checks.roc`. The catalogue part (S-82 to S-84) is in `tests/unit/FileTest.roc`. Not tested: the derived links (Q-322-1) and the template (e2e).
@@ -9,7 +10,7 @@ import Make
 FileChecks :: [].{}
 
 facts : Catalog.Facts
-facts = { kind: Package, exposed: ["Random", "Bad Name"], target_names: [], size: 0, deps: [], about: Catalog.no_file }
+facts = { kind: Package, exposed: ["Random", "Bad Name"], target_names: [], size: 0, deps: [], about: Catalog.no_file, derived: Unchecked }
 
 base : Catalog.Package
 base = { key: "roc-lang/basic-cli", name: "roc-lang/basic-cli", owner: "roc-lang", repo: "basic-cli", shown: Err(None), prefix: "", kind: Package, newest: Ok("0.29.0"), moved: Err(None), published_at: 10, modules: ["Random", "Bad Name"], target_names: [], size: 0, siblings: [], versions: [{ version: "0.30.0", hash: "h3", published_at: 12, state: Yanked("bad"), facts: Ok(facts) }, { version: "0.29.0", hash: "h2", published_at: 10, state: Ok, facts: Ok(facts) }], meta: { description: Ok("Repo text"), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] } }
@@ -69,3 +70,29 @@ expect {
 	seed = { key: "k", at: 5, part: PkgPart(pkg) }
 	Api.seed_of(Api.seed_text(seed)) == Ok(seed)
 }
+
+# ---- S-89 (Design Q730 (1), (3)) ----
+
+# S-89: the version that the page shows has a derived template (`Found`) and no key: the modules link to it.
+derived_page : About.File, Docs.Derived -> Api.Pkg
+derived_page = |file, derived| {
+	data = Catalog.apply_docs(Catalog.apply_files({ entries: [base] }, [{ hash: "h2", about: file }]), [{ hash: "h2", derived }])
+	p = Catalog.find(data, "roc-lang/basic-cli") ?? base
+	Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested })
+}
+
+cli_found = Found({ homepage: "https://roc-lang.github.io/basic-cli/", template: "https://roc-lang.github.io/basic-cli/{version}/{module}/", at: 1 })
+
+expect derived_page(no_file, cli_found).modules == [{ name: "Random", url: Ok("https://roc-lang.github.io/basic-cli/0.29.0/Random/") }, { name: "Bad Name", url: Err(Missing) }]
+
+# S-89: the key `module_docs` wins over the derived template.
+expect derived_page({ ..no_file, module_docs: Ok("https://a.org/{module}/") }, cli_found).modules.map(|m| m.url) == [Ok("https://a.org/Random/"), Err(Missing)]
+
+# S-89: an absent or unchecked result: no link.
+expect derived_page(no_file, Absent({ homepage: "https://roc-lang.github.io/basic-cli/", at: 1 })).modules.map(|m| m.url) == [Err(Missing), Err(Missing)]
+
+# S-89, Q730 (2): the homepage is never the docs link of the page.
+expect derived_page(no_file, cli_found).docs == Err(Missing)
+
+# S-89, X8 (Q730 (3)): an example with text and no code block is shown.
+expect page({ ..no_file, example: Ok("Use it with any platform.") }).example == [Text("Use it with any platform.")]

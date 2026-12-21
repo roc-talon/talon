@@ -1,5 +1,5 @@
 // The W2 cases of slice 322a (docs/slices/322-example-and-module-docs.md): the keys `example` and `module_docs` of `package.toml` (rules K1 to K5, P1, F1, F2, S1).
-//   node worker/tests/tools/mk-example.mjs     writes the case dirs `a322-*` of `ingest` (it removes and writes only those dirs)
+//   node worker/tests/tools/mk-example.mjs     writes the case dirs `a322-*` of `ingest`, `reconcile` and `about` (it removes and writes only those dirs)
 // The helpers (the Case class, the bundles) are a copy of mk-package-meta.mjs of slice 320: that file writes its cases when it is imported, so it cannot be imported.
 // The expected values come from the rules of the slice file, computed here with no Roc code. Never run the other generators for these cases.
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -156,4 +156,75 @@ const FILE_A = ['description = "Read and print"', 'tags = ["cli"]', "example = '
   });
   c.db = Q + rows.map(row).join('\n') + '\n';
   c.write();
+}
+
+// ---- H2, H3 (Design Q730 (1)): the GitHub homepage in `repo_about` and in `GET /v1/repos` ----
+// Plain cases (no bundle): the files are written as they are. Only the dirs `reconcile/a322-*` and `about/a322-*` are removed and written.
+import { createHash } from 'node:crypto';
+const plain = (group, name, files) => {
+  const dir = join(casesDir, group, name);
+  rmSync(dir, { recursive: true, force: true });
+  for (const [p, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, p)), { recursive: true });
+    writeFileSync(join(dir, p), text);
+  }
+  console.log(`wrote ${group}/${name}`);
+};
+const etag = (body) => `"${createHash('sha256').update(body).digest('hex').slice(0, 32)}"`;
+const repoRows = (rows) => rows.map(([id, rid, oid, name]) => [
+  `INSERT INTO names (id, kind, value) VALUES (${id}, 3, '${name}');`,
+  `INSERT INTO repos (repo, repository_id, repository_owner_id, state, successor, state_at, time) VALUES (${id}, ${rid}, ${oid}, 0, NULL, 1767000000000, 1767000000000);`,
+  `INSERT INTO repo_checks (repo, etag, checked_at, next_check_at, fail_count, app_installed, repo_etag) VALUES (${id}, NULL, NULL, 1767225420000, 0, 0, NULL);`,
+].join('\n')).join('\n');
+// the ids as text: a JS number cannot hold a 64-bit id
+const LIB = '261373930947811203', TWO = '-2711836427192366856', NEW = '-2663271308760731422';
+const repo = (id, name, extra) => JSON.stringify({ id, node_id: 'R_x', name: name.split('/')[1], full_name: name, private: false, owner: { login: 'acme', id: id / 10, type: 'Organization' }, description: 'same', topics: ['sql'], license: { spdx_id: 'MIT' }, watchers_count: 99, visibility: 'public', default_branch: 'main', ...extra });
+{
+  // acme/lib: a homepage with no end `/` (H1 adds it). acme/two: `http://` (H1 refuses it), and the row had a homepage: the update writes NULL and a new time.
+  // acme/new: no member, and the row already has the same texts and NULL: no write (the time stays).
+  const seed = repoRows([[LIB, 500, 50, 'acme/lib'], [TWO, 600, 60, 'acme/two'], [NEW, 700, 70, 'acme/new']]) + '\n' +
+    `INSERT INTO repo_about (repo, description, tags, license, time, homepage) VALUES (${TWO}, 'same', '["sql"]', 'MIT', 1767000000000, 'https://old.org/');\n` +
+    `INSERT INTO repo_about (repo, description, tags, license, time, homepage) VALUES (${NEW}, 'same', '["sql"]', 'MIT', 1767000000000, NULL);\n`;
+  const rel = '[]';
+  plain('reconcile', 'a322-homepage-write', {
+    'notes.txt': 'Slice 322 H1, H2 (Design Q730 (1)). 1: 3 due repositories. acme/lib: the homepage https://acme.github.io/lib is stored as https://acme.github.io/lib/ (H1 adds the end /), a new row. acme/two: the homepage http://two.org is refused (H1), the old row had https://old.org/: the update writes NULL and the time of the run (a homepage change alone is a change). acme/new: no member homepage, the row has the same texts and NULL: no write, the time stays. The calls to GitHub are the same as before.\n',
+    'rules': 'R-MD7 R-RE28 H1 H2\n',
+    'requests.jsonl': '{"cron": "*/5 * * * *", "time": 1767225600000, "now": 1767225600000}\n',
+    'settings.json': '{}\n',
+    'seed.sql': seed,
+    'github/api.github.com/repositories/500': repo(500, 'acme/lib', { homepage: 'https://acme.github.io/lib' }),
+    'github/api.github.com/repositories/600': repo(600, 'acme/two', { homepage: 'http://two.org' }),
+    'github/api.github.com/repositories/700': repo(700, 'acme/new', {}),
+    'github/api.github.com/repos/acme/lib/releases%3Fper_page=100': rel,
+    'github/api.github.com/repos/acme/two/releases%3Fper_page=100': rel,
+    'github/api.github.com/repos/acme/new/releases%3Fper_page=100': rel,
+    'expect/responses.jsonl': '{"status":200,"json":{"outcome":"ok"},"queue_sent":[]}\n',
+    // the order of the passes of g6-write-200 (the same repositories and clocks)
+    'expect/github.log': ['repositories/600', 'repos/acme/two/releases?per_page=100', 'repositories/700', 'repos/acme/new/releases?per_page=100', 'repositories/500', 'repos/acme/lib/releases?per_page=100'].map((u) => `GET https://api.github.com/${u}`).join('\n') + '\n',
+    'expect/db.tsv': '@ SELECT n.value, a.description, a.tags, a.license, a.homepage, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value\n' +
+      'acme/lib\tsame\t["sql"]\tMIT\thttps://acme.github.io/lib/\t1767225600000\n' +
+      'acme/new\tsame\t["sql"]\tMIT\t\\N\t1767000000000\n' +
+      'acme/two\tsame\t["sql"]\tMIT\t\\N\t1767225600000\n',
+  });
+}
+{
+  // H3: the member homepage of an item, last, only when present. The body of an item with no homepage is the body of slice 321.
+  const seed = repoRows([[LIB, 500, 50, 'acme/lib'], [TWO, 600, 60, 'acme/two']]) + '\n' +
+    `INSERT INTO repo_about (repo, description, tags, license, time, homepage) VALUES (${LIB}, 'same', '["sql"]', 'MIT', 1767000000000, 'https://acme.github.io/lib/');\n` +
+    `INSERT INTO repo_about (repo, description, tags, license, time, homepage) VALUES (${TWO}, 'same', '["sql"]', 'MIT', 1767000000000, NULL);\n`;
+  const body = JSON.stringify({ repos: [
+    { name: 'acme/lib', description: 'same', tags: ['sql'], license: 'MIT', ratings: [], homepage: 'https://acme.github.io/lib/' },
+    { name: 'acme/two', description: 'same', tags: ['sql'], license: 'MIT', ratings: [] },
+  ], more: false });
+  const e = etag(body);
+  plain('about', 'a322-homepage', {
+    'notes.txt': 'Slice 322 H3 (Design Q730 (1)). 1: acme/lib has a homepage: the member homepage is last, after ratings. acme/two has NULL: no member (the bytes of slice 321). One D1 call. 2: the ETag covers the homepage: 304.\n',
+    'rules': 'R-AP84 R-AP54 H3\n',
+    'requests.jsonl': '{"method":"GET","path":"/v1/repos"}\n' + JSON.stringify({ method: 'GET', path: '/v1/repos', headers: { 'if-none-match': e } }) + '\n',
+    'settings.json': '{}\n',
+    'seed.sql': seed,
+    'expect/d1-calls': '1\n-\n',
+    'expect/responses.jsonl': JSON.stringify({ status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300', etag: e }, body }) + '\n' +
+      JSON.stringify({ status: 304, headers: { etag: e, 'cache-control': 'max-age=300', 'content-type': null }, body: '' }) + '\n',
+  });
 }

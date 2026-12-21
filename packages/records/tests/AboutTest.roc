@@ -7,11 +7,11 @@ AboutTest :: [].{}
 js : Str -> Str
 js = |text| text.replace_each("'", "\"")
 
-lib = { name: "acme/lib", description: Ok("A SQL toolkit"), tags: ["sql", "database"], license: Ok("MIT"), ratings: [{ provider: "github", count: 12 }] }
+lib = { name: "acme/lib", description: Ok("A SQL toolkit"), tags: ["sql", "database"], license: Ok("MIT"), ratings: [{ provider: "github", count: 12 }], homepage: Err(None) }
 
 lib_text = js("{'name':'acme/lib','description':'A SQL toolkit','tags':['sql','database'],'license':'MIT','ratings':[{'provider':'github','count':12}]}")
 
-bare = { name: "acme/bare", description: Err(None), tags: [], license: Err(None), ratings: [] }
+bare = { name: "acme/bare", description: Err(None), tags: [], license: Err(None), ratings: [], homepage: Err(None) }
 
 bare_text = js("{'name':'acme/bare','description':null,'tags':[],'license':null,'ratings':[]}")
 
@@ -34,7 +34,7 @@ expect About.encode_page({ repos: [bare, lib], more: Bool.False }) == js("{'repo
 
 # The text has a quote, a back slash and an emoji: the bytes are valid JSON, and a decode gives the same value.
 expect {
-	odd = { name: "acme/odd", description: Ok("say \"hi\" \\ 🚀"), tags: ["a-b"], license: Ok("Apache-2.0"), ratings: [] }
+	odd = { name: "acme/odd", description: Ok("say \"hi\" \\ 🚀"), tags: ["a-b"], license: Ok("Apache-2.0"), ratings: [], homepage: Err(None) }
 	text = About.encode_page({ repos: [odd], more: Bool.False })
 	text.contains("\\\"hi\\\"") and About.decode_page(text) == Ok({ repos: [odd], more: Bool.False })
 }

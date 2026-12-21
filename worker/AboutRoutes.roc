@@ -86,6 +86,8 @@ AboutRoutes :: [].{
 			tags: tags ?? [],
 			license: row.license.map_err(|_| None),
 			ratings: ratings ?? [],
+			# Slice 322 (H3): not done yet, the code agent reads `a.homepage`.
+			homepage: Err(None),
 		}
 	}
 

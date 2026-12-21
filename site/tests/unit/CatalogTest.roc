@@ -338,7 +338,7 @@ expect (
 
 # ---- S-60 to S-63: description, tags and licence of the repository (slice 312b) ----
 
-about_item = |name, description, tags, license| { name, description, tags, license, ratings: [] }
+about_item = |name, description, tags, license| { name, description, tags, license, ratings: [], homepage: Err(None) }
 
 # A hand-made catalogue: a repository with 2 packages (one with a file prefix), one with a main package only, one that has no item.
 about_data = {
