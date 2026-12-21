@@ -149,6 +149,10 @@ parts_of = |lines| {
 			$in_code = Bool.True
 		} else {
 			trimmed = cut_both(line)
+			# X8 (Design Q730 (5)): a text line that is exactly the opener after the trim makes the example absent (X9: `clean` would write it as an opener).
+			if trimmed == "```roc" {
+				return Err(None)
+			}
 			if trimmed == "" {
 				$found = flush_text($found, $para)
 				$para = []

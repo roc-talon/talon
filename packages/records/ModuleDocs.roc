@@ -12,7 +12,7 @@ ModuleDocs :: [].{
 	check = |template| {
 		bytes = template.to_utf8()
 		rest = template.drop_prefix("https://").to_utf8()
-		ok_bytes = template.starts_with("https://") and bytes.len() <= max_bytes and !bytes.any(|b| b < 33 or b == 127)
+		ok_bytes = template.starts_with("https://") and bytes.len() <= max_bytes and !bytes.any(|b| b < 33 or b == 127) and !has_c1(bytes)
 		modules = template.split_on("{module}").len() - 1
 		versions = template.split_on("{version}").len() - 1
 		other = template.replace_each("{module}", "").replace_each("{version}", "").to_utf8().any(|b| b == '{' or b == '}')
@@ -48,7 +48,7 @@ ModuleDocs :: [].{
 		trimmed = Str.from_utf8($bytes) ?? ""
 		ended = if (trimmed.ends_with("/")) trimmed else "${trimmed}/"
 		rest = trimmed.drop_prefix("https://").to_utf8()
-		ok_bytes = !$bytes.any(|b| b < 33 or b == 127 or refused.contains(b))
+		ok_bytes = !$bytes.any(|b| b < 33 or b == 127 or refused.contains(b)) and !has_c1($bytes)
 		if (trimmed.starts_with("https://") and has_host(rest) and ok_bytes and ended.count_utf8_bytes() <= max_homepage_bytes) Ok(ended) else Err(None)
 	}
 
@@ -63,6 +63,13 @@ ModuleDocs :: [].{
 # H1: the bytes that could break a link or a template: `? # { } \\ " < > '`.
 refused : List(U8)
 refused = ['?', '#', '{', '}', '\\', '"', '<', '>', '\'']
+
+# M1, H1 (Design Q730 (6)): a C1 control character U+0080 to U+009F, in UTF-8 the byte 0xC2 and then 0x80 to 0x9F. In UTF-8 the byte 0xC2 is always the first byte of a code point.
+has_c1 : List(U8) -> Bool
+has_c1 = |bytes| bytes.fold(
+	{ found: Bool.False, held: Bool.False },
+	|acc, b| { found: acc.found or (acc.held and b >= 0x80 and b <= 0x9F), held: b == 0xC2 },
+).found
 
 is_blank : U8 -> Bool
 is_blank = |b| b == 32 or b == 9
