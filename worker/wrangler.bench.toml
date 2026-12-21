@@ -7,6 +7,11 @@ compatibility_date = "2026-10-01"
 compatibility_flags = ["enable_request_signal", "global_fetch_strictly_public"]
 workers_dev = true
 
+# The CPU limit of one invocation (Registry R-PU38, Design Q737, slice 332): 60 s, not the default 30 s. An index queue invocation reads the archives of a batch,
+# and an archive read of 512 MiB decoded takes up to about 7 s. Billing is for the CPU used, not for the limit.
+[limits]
+cpu_ms = 60000
+
 [[d1_databases]]
 binding = "DB"
 database_name = "talon-registry-bench-2"

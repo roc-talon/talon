@@ -1,11 +1,11 @@
-// The case archive/pu38-zero-run (slice 123, Registry R-PU38 rows 3, 5, 10; docs/slices/123-platform-003.md part 123c).
+// The case archive/pu38-zero-run (slice 123, Registry R-PU38 rows 3, 5, 10, 20, Design Q737; docs/slices/123-platform-003.md part 123c).
 //   node worker/tests/tools/mk-zero-run.mjs        writes worker/tests/cases/archive/pu38-zero-run/ only (the other cases of mk-bundle.mjs stay as they are)
 // A zstd frame with a long run of zero bytes has a high ratio: 32 MiB of zeros are about 1 KB packed. Platform 0.0.2 `ZstdStream.push!` stops one push at 16 MiB of output
 // (`OutputLimit`, 422 "a block gives too many bytes"). Platform 0.0.3 `ZstdStream.feed!` gives the output in parts, so these assets are good candidates (200).
-//   1. a package with a member `data/zeros.bin` of 32 MiB of zeros (inside the 256 MiB limit of row 5)
+//   1. a package with a member `data/zeros.bin` of 32 MiB of zeros (inside the 512 MiB limit of row 5)
 //   2. a package, then 32 MiB of zeros after the end blocks of the tar (row 4/6: zero bytes after the end are accepted)
-//   3. Q441 (row 5): all decoded bytes count, the limit is 285,212,672 bytes (256 MiB + 16 MiB). A package then zeros so that the decoded total is the limit: 200.
-//   4. The same with the limit + 1: 422 `the unpacked archive has more than 285212672 bytes`. (W0 `ArchiveReadTest` has the 422 with the hash order.)
+//   3. Q441 (row 5): all decoded bytes count, the limit is 536,870,912 bytes (512 MiB, the limit of roc, Q737). A package then zeros so that the decoded total is the limit: 200.
+//   4. The same with the limit + 1: 422 `the unpacked archive has more than 536870912 bytes`. (W0 `ArchiveReadTest` has the 422 with the hash order.)
 //   5. Q441: a zstd frame of 1 raw block (the package tar) and 65,536 blocks of 128 KiB of zeros (8 GiB unpacked, 262 KB packed). The Worker must stop the decoding at the limit:
 //      with no limit the case runs into its timeout. Same 422.
 import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
@@ -29,7 +29,7 @@ const MiB32 = 32 * 1048576;
 
 const inMember = z(tar([...members, { path: 'data/zeros.bin', data: Buffer.alloc(MiB32) }]));
 const afterEnd = z(tar(members, { after: Buffer.alloc(MiB32) }));
-const LIMIT = 285212672; // Q441: 256 MiB + 16 MiB
+const LIMIT = 536870912; // Q441, Q737: 512 MiB (the limit of roc)
 const L = tar(members).length;
 const atLimit = z(tar(members, { after: Buffer.alloc(LIMIT - L) }));
 const overOne = z(tar(members, { after: Buffer.alloc(LIMIT - L + 1) }));
@@ -68,4 +68,4 @@ writeFileSync(join(dir, 'expect', 'responses.jsonl'), `${exps.join('\n')}\n`);
 writeFileSync(join(dir, 'expect', 'github.log'), `${log.join('\n')}\n`);
 writeFileSync(join(dir, 'rules'), 'R-PU38 R-PU6 R-AP21\n');
 writeFileSync(join(dir, 'app'), 'archive\n');
-writeFileSync(join(dir, 'timeout'), '60\n'); // the zeros past the limit are decoded up to the limit (about 285 MB each)
+writeFileSync(join(dir, 'timeout'), '60\n'); // the zeros past the limit are decoded up to the limit (about 537 MB each)

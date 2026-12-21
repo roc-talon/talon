@@ -36,14 +36,16 @@ import PackageMeta
 ##
 ## After a refusal of `push` or `unzip_failed`, `reading` is false: the effect code gives no more bytes to the zstd decoder and the tar reader, but it still reads the
 ## body to its end and gives each chunk to BLAKE3 and to `count` (row 4: "the header read can end early, but the hash reads to the end").
-## The tar can also end (two zero blocks) before the body ends: `reading` stays true, and `push` takes the zero bytes after the end (roc-tar accepts them).
+## The tar can also end (two zero blocks) before the body ends: `reading` stays true. `push` counts the bytes after the end (row 5) and checks that each of them is zero
+## (row 6), but it does not give them to the tar reader (row 20, Design Q737: the bench measured 29 s of CPU for 1 GiB of them in the tar reader). The hash reads them (row 4).
 ##
 ## The order of the refusals that `finish` gives (row 9): a hash that is not the hash of the URL first, then the first refusal of the read, then the end
 ## check of the tar (`Tar.finish`), then no header file, then the header. `TooLarge` of `count` never reaches `finish`.
 ArchiveRead :: {
 	# The backing fields are private: the code agent can change them. The functions below are fixed.
 	packed : U64,
-	# Q441: the count of all decoded bytes given to `push` (members, headers, padding, the zeros after the tar end), kept between chunks.
+	# Q441: the count of all decoded bytes given to `push` (members, headers, padding, the bytes after the tar end), kept between chunks.
+	# Q737: it is also the offset in the decoded stream, because the tar reader gets each byte up to its end.
 	decoded : U64,
 	tar : Tar,
 	header : Try(List(U8), [None]),
@@ -71,9 +73,10 @@ ArchiveRead :: {
 	max_window_bytes : U64
 	max_window_bytes = 8388608
 
-	## Row 5: the unpacked total (256 MiB), the members, the bytes of one path (as `roc unbundle`), and the header file (1 MiB).
+	## Row 5: the sum of the member sizes (512 MiB, Design Q737: equal to `max_decoded_bytes`, because the members are a part of the decoded bytes), the members,
+	## the bytes of one path (as `roc unbundle`), and the header file (1 MiB).
 	max_unpacked_bytes : U64
-	max_unpacked_bytes = 268435456
+	max_unpacked_bytes = 536870912
 
 	max_members : U64
 	max_members = 10000
@@ -84,10 +87,10 @@ ArchiveRead :: {
 	max_header_bytes : U64
 	max_header_bytes = 1048576
 
-	## Q441, row 5: the most decoded bytes of one read, all of them (members, headers, padding and the zeros after the tar end): `max_unpacked_bytes` + 16 MiB for the headers and the padding.
-	## Over it: `TooLargeUnpacked(max_decoded_bytes)`. Equal to it passes.
+	## Q441, Q737, row 5: the most decoded bytes of one read, all of them (members, headers, padding and the bytes after the tar end): 512 MiB, the limit of roc for a bundle
+	## that it downloads or unbundles (`base.max_bundle_expanded_bytes`), which counts the same bytes. Over it: `TooLargeUnpacked(max_decoded_bytes)`. Equal to it passes.
 	max_decoded_bytes : U64
-	max_decoded_bytes = 285212672
+	max_decoded_bytes = 536870912
 
 	## Slice 123 (platform 0.0.3): the most output bytes of one `Native.ZstdStream.feed!` call, so a chunk with a high ratio (a long run of zeros) never makes a list of more than this.
 	## 64 KiB, the size of a `Body.chunk!` chunk.
@@ -180,7 +183,7 @@ ArchiveRead :: {
 	## Slice 314a: `max_collect_bytes` is the sum of the sizes of all collected files, not the memory (the reader drops each file before the next). Its default (16 MiB) would refuse a bundle with
 	## more `.roc` text than that before `main.roc`, so it is `max_unpacked_bytes` too.
 	tar_limits : Tar.Limits
-	tar_limits = Tar.Limits.{ max_members: 10000, max_path_bytes: 255, max_total_size: 268435456, max_collect_bytes: 268435456 }
+	tar_limits = Tar.Limits.{ max_members: 10000, max_path_bytes: 255, max_total_size: max_unpacked_bytes, max_collect_bytes: max_unpacked_bytes }
 
 	## The choice of the tar reader for each member: `Collect(max_header_bytes)` for a file whose path key with no case fold is `main.roc` (row 17:
 	## `main.roc`, `main.roc/` is a dir, `MAIN.ROC` is not the header), and for each other file that `collect_choice` collects (slice 314a). `Skip` for each other member.
@@ -320,6 +323,8 @@ ArchiveRead :: {
 	## The first refusal is kept, and the state reads no more bytes. The `Content` of `main.roc` is the header file. The `Content` of another file is a nested header (`on_nested`, slice 314a).
 	## Q441: the bytes are counted first, all of them, with the count kept in the state between calls. A total over `max_decoded_bytes` is `TooLargeUnpacked`:
 	## the tar reader never gets the chunk that crosses the limit, and the state reads no more.
+	## Q737, row 20: after the end of the tar (two zero blocks), the tar reader gets no more bytes. A byte that is not zero is `BadTar(DataAfterEnd)`, with its offset
+	## in the decoded stream, as roc-tar gives it. A chunk with the end blocks and bytes after them goes to the tar reader whole.
 	push : ArchiveRead, List(U8) -> ArchiveRead
 	push = |state, bytes| {
 		if !reading(state) {
@@ -329,7 +334,19 @@ ArchiveRead :: {
 		if total > max_decoded_bytes {
 			return { ..state, decoded: total, refused: Ok(TooLargeUnpacked(max_decoded_bytes)) }
 		}
-		tar_push({ ..state, decoded: total }, bytes)
+		ended = match state.tar.finish() {
+			Ok(summary) => summary.end == TwoZeroBlocks
+			Err(_) => Bool.False
+		}
+		if !ended {
+			return tar_push({ ..state, decoded: total }, bytes)
+		}
+		# Q737: `find_first_index` was the fastest check that was measured (the W0 run 10 s, against 31 s for a list compare with a constant list of 64 KiB zeros;
+		# W2 `pu38-zero-run` 0.8 s, against 1.0 s).
+		match bytes.find_first_index(|b| b != 0) {
+			Err(NotFound) => { ..state, decoded: total }
+			Ok(k) => { ..state, decoded: total, refused: Ok(BadTar(DataAfterEnd({ offset: state.decoded + k }))) }
+		}
 	}
 
 	# The tar reader part of `push`. The bytes are counted already.

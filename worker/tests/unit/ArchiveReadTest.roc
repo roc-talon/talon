@@ -114,8 +114,12 @@ with_extra = |extra| pkg_members.concat(extra).concat(end2)
 
 # ---- constants (R-PU38 rows 2, 3, 5, 7) ----
 
-# R-PU38 rows 2 and 15 (100 MB = 10^8 bytes), row 3 (8 MiB, the hard limit of Native.ZstdStream), row 5 (256 MiB, 10,000 members, 255 bytes, 1 MiB), row 7 (main.roc)
-expect [ArchiveRead.max_packed_bytes, ArchiveRead.max_window_bytes, ArchiveRead.max_unpacked_bytes, ArchiveRead.max_members, ArchiveRead.max_path_bytes, ArchiveRead.max_header_bytes] == [100000000, 8388608, 268435456, 10000, 255, 1048576]
+# R-PU38 rows 2 and 15 (100 MB = 10^8 bytes), row 3 (8 MiB, the hard limit of Native.ZstdStream), row 5 (512 MiB, 10,000 members, 255 bytes, 1 MiB), row 7 (main.roc)
+# Q737: the member sum limit and the decoded limit are both 512 MiB = 536,870,912 bytes, the limit of roc (`base.max_bundle_expanded_bytes`).
+expect [ArchiveRead.max_packed_bytes, ArchiveRead.max_window_bytes, ArchiveRead.max_unpacked_bytes, ArchiveRead.max_members, ArchiveRead.max_path_bytes, ArchiveRead.max_header_bytes] == [100000000, 8388608, 536870912, 10000, 255, 1048576]
+
+# R-PU38 rows 5, 15, Q441, Q737: the decoded limit is 512 MiB (no "+ 16 MiB"), equal to the limit of the members.
+expect ArchiveRead.max_decoded_bytes == 536870912
 expect ArchiveRead.header_path == "main.roc"
 
 # Slice 123: `feed!` gives its output in parts of at most 64 KiB (the size of a `Body.chunk!` chunk, platform 0.0.3)
@@ -435,16 +439,16 @@ expect {
 	(read(ok), read(bad)) == (pkg_row(ok), Err(BadTar(PathTooLong({ offset: pkg_members.len(), bytes: 256, limit: 255 }))))
 }
 
-# R-PU38 row 5: the header file is collected to 1 MiB (a header that claims 1 MiB + 1 is refused at its header block), the unpacked total is 256 MiB
-# (a member that claims 256 MiB + 1 is refused at its header; a member of exactly 256 MiB passes the limit, so its missing data is `Truncated`)
+# R-PU38 row 5, Q737: the header file is collected to 1 MiB (a header that claims 1 MiB + 1 is refused at its header block), the unpacked total is 512 MiB
+# (a member that claims 512 MiB + 1 is refused at its header; a member of exactly 512 MiB passes the limit, so its missing data is `Truncated`)
 expect {
 	big_main = header_block("main.roc", "", '0', 1048577, "")
-	over = header_block("big.bin", "", '0', 268435457, "")
-	at = header_block("big.bin", "", '0', 268435456, "")
+	over = header_block("big.bin", "", '0', 536870913, "")
+	at = header_block("big.bin", "", '0', 536870912, "")
 	[read(big_main), read(over), read(at)]
 		== [
 			Err(BadTar(ContentTooLarge({ offset: 0, size: 1048577, limit: 1048576 }))),
-			Err(BadTar(TotalSizeTooLarge({ offset: 0, limit: 268435456 }))),
+			Err(BadTar(TotalSizeTooLarge({ offset: 0, limit: 536870912 }))),
 			Err(BadTar(Truncated({ offset: 512, inside: Data }))),
 		]
 }
@@ -459,17 +463,33 @@ expect {
 	read(pkg_members.concat(many).concat(end2)) == Err(BadTar(TooManyMembers({ offset: pkg_members.len() + 512 * 9996, limit: 10000 })))
 }
 
-# Q441, R-PU38 row 5: the read counts all decoded bytes (members, headers, padding and the zeros after the tar end). The limit is 256 MiB + 16 MiB = 285,212,672 bytes.
-# One byte over it is `the unpacked archive has more than 285212672 bytes` (422): the read stops (`reading` is false) before the tar reader gets the chunk, the hash check
-# comes first (row 8), and an earlier refusal stays. A total equal to the limit passes: W2 `archive/pu38-zero-run` (W0 would run 285 MB through the tar reader, 15 s).
-# The chunk that crosses the limit is one list, so the tar reader never gets it.
+# One shared list of 64 KiB zeros (the size of a decoded chunk, `feed_bytes`), so that a test never builds a list of 512 MiB.
+zeros64k : List(U8)
+zeros64k = List.repeat(0, 65536)
+
+# Push `n` zero bytes in chunks of at most 64 KiB, all taken from the one shared list.
+push_zeros : ArchiveRead, U64 -> ArchiveRead
+push_zeros = |from, n| {
+	var $cur = from
+	var $left = n
+	while $left > 0 {
+		step = if ($left < 65536) $left else 65536
+		$cur = $cur.push(if (step == 65536) zeros64k else zeros64k.sublist({ start: 0, len: step }))
+		$left = $left - step
+	}
+	$cur
+}
+
+# Q441, Q737, R-PU38 row 5: the read counts all decoded bytes (members, headers, padding and the bytes after the tar end). The limit is 512 MiB = 536,870,912 bytes.
+# One byte over it is `the unpacked archive has more than 536870912 bytes` (422): the read stops (`reading` is false) before the tar reader gets the chunk, the hash check
+# comes first (row 8), and an earlier refusal stays. The tar end is pushed first, then 64 KiB chunks of one shared zero list (no list of 512 MiB).
+# A total equal to the limit passes: the next test, and W2 `archive/pu38-zero-run`.
 expect {
-	limit = 285212672
+	limit = 536870912
 	digest = Crypto.BLAKE3.hash([]).to_bytes()
 	hash = Base58.encode(digest)
-	zeros = List.repeat(0, limit + 1)
-	over = ArchiveRead.empty().push(pkg_tar).push(zeros.sublist({ start: 0, len: limit - pkg_tar.len() + 1 }))
-	link = ArchiveRead.empty().push(with_extra(link_member("evil", '2', "x"))).push(zeros)
+	over = push_zeros(ArchiveRead.empty().push(pkg_tar), limit - pkg_tar.len() + 1)
+	link = push_zeros(ArchiveRead.empty().push(with_extra(link_member("evil", '2', "x"))), limit + 1)
 	(
 		over.reading(),
 		over.finish(digest, hash).map_err(ArchiveRead.problem),
@@ -478,9 +498,33 @@ expect {
 	)
 		== (
 			Bool.False,
-			Err(nac("the unpacked archive has more than 285212672 bytes")),
+			Err(nac("the unpacked archive has more than 536870912 bytes")),
 			Err(nac("the BLAKE3 hash of the asset is ${hash}, not the hash ${wrong} of the URL")),
 			Err(NotAFile({ path: "evil", kind: Symlink })),
+		)
+}
+
+# R-PU38 rows 5, 20 (Q737): after the tar end the bytes are counted and the result does not depend on the chunk sizes. Zero chunks of 0, 1, 511, 512, 65,536 bytes and one
+# list of 300,000 give the same `Ok` row as no zeros. A total of exactly the limit passes (`reading` stays true), the limit + 1 is refused.
+expect {
+	digest = Crypto.BLAKE3.hash([]).to_bytes()
+	hash = Base58.encode(digest)
+	limit = 536870912
+	fin = |st| (st.count(1234) ?? crash "count").finish(digest, hash).map_ok(|row| (row.kind, row.exposed, row.size))
+	sized = |n| ArchiveRead.empty().push(pkg_tar).push(List.repeat(0, n))
+	sizes = [0, 1, 511, 512, 65536, 300000].map(|n| fin(sized(n)))
+	piecewise = fin([1, 511, 512, 65536, 300000].fold(ArchiveRead.empty().push(pkg_tar), |st, n| st.push(List.repeat(0, n))))
+	at = push_zeros(ArchiveRead.empty().push(pkg_tar), limit - pkg_tar.len())
+	over = push_zeros(ArchiveRead.empty().push(pkg_tar), limit - pkg_tar.len() + 1)
+	want = Ok((Package, ["Zeta", "Alpha"], 1234))
+	(sizes, piecewise, at.reading(), at.finish(digest, hash).map_ok(|row| row.kind), over.reading(), over.finish(digest, hash))
+		== (
+			[want, want, want, want, want, want],
+			want,
+			Bool.True,
+			Ok(Package),
+			Bool.False,
+			Err(TooLargeUnpacked(536870912)),
 		)
 }
 
@@ -505,6 +549,25 @@ expect {
 			Err(BadTar(DataAfterEnd({ offset: pkg_tar.len() }))),
 			Err(BadTar(Truncated({ offset: cut.len(), inside: Data }))),
 		]
+}
+
+# R-PU38 rows 6, 9, 20 (Q737-2 (a)): after the end, zeros and then a byte that is not zero: `DataAfterEnd` with the offset of that byte in the decoded stream, for each chunk size
+# (1, 512, 4096, one list, and the end blocks with the zeros and the byte in one chunk). The zeros in 3 chunks of one shared list give the same offset. The hash refusal comes first.
+expect {
+	tail = List.repeat(0, 7).append('x').concat(List.repeat(0, 5))
+	full = pkg_tar.concat(List.repeat(0, 3000)).concat(tail)
+	want = Err(BadTar(DataAfterEnd({ offset: pkg_tar.len() + 3000 + 7 })))
+	by_size = [1, 512, 4096, full.len()].map(|n| read_with(full, n, b58(full)))
+	three = push_zeros(ArchiveRead.empty().push(pkg_tar), 140000).push(tail)
+	three_want = Err(BadTar(DataAfterEnd({ offset: pkg_tar.len() + 140000 + 7 })))
+	digest = Crypto.BLAKE3.hash([]).to_bytes()
+	(by_size, three.finish(digest, Base58.encode(digest)), three.reading(), read_with(full, 512, wrong))
+		== (
+			[want, want, want, want],
+			three_want,
+			Bool.False,
+			Err(HashMismatch({ expected: wrong, actual: b58(full) })),
+		)
 }
 
 # R-PU38 rows 7, 17: no main.roc, a main.roc that is only in a subdir, and only `MAIN.ROC` (the header key keeps the case)
