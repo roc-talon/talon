@@ -1,5 +1,5 @@
 @ SELECT description, tags, license, docs FROM artifact_about ORDER BY description, tags
 Runs squealbee queries in basic-cli apps: PostgreSQL and SQLite drivers, and a database migration tool. Needs the reify fork of Roc	["squealbee","basic-cli","database-driver","postgresql","sqlite","migrations"]	UPL-1.0	https://karakatiza666.github.io/roc-reify-squealbee/
 Typed SQL query builder and migrations for PostgreSQL, SQLite, DuckDB, MySQL and SQL Server, written as plain Roc lambdas. Needs the reify fork of Roc	["sql","query-builder","postgresql","sqlite","duckdb","mysql","sql-server","migrations"]	UPL-1.0	https://karakatiza666.github.io/roc-reify-squealbee/
-@ SELECT count(*) FROM repo_about
-0
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/joy	\N	[]	\N	\N

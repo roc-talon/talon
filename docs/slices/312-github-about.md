@@ -6,7 +6,7 @@ Design Q721, Registry 7.4 (R-MD1, R-MD4, R-MD5, R-MD7, R-MD8), R-AP84, R-RE28. R
 
 | Part | In | Out |
 | --- | --- | --- |
-| 312a | Migration 0008, the pure read of the fields, the write in the reconcile, the delete of a withdrawn repository, the route `GET /v1/repos` | `package.toml`, icons, a write in ingest, publish or webhook, `tln` |
+| 312a | Migration 0008, the pure read of the fields, the write in the reconcile, the delete of a withdrawn repository, the route `GET /v1/repos` | `package.toml`, icons, a change of a row in ingest, publish or webhook (the first row of a new repository: slice 336), `tln` |
 | 312b | The catalogue reads `GET /v1/repos`; cards, package page and page description show the text and the tags; search ranks them (R-MD8) | Filter by tag, README |
 
 ## 2. Data flow
@@ -34,7 +34,7 @@ flowchart LR
 | G9 | The wire types and the JSON decode and encode are in `packages/records/About.roc`, so the website uses the same reader. An unknown member is ignored. |
 | G10 | `GET /v1/releases` and `POST /v1/closure` do not change: `tln` reads them, and needs no texts. |
 
-A new repository gets its texts with its first reconcile pass, not with the ingest. The read of the ingest has them too, but the ingest batch is guarded by label rules, and a wait of one pass is no loss.
+A new repository gets its texts with its first index (slice 336, Design Q740): the ingest and the index job add the `repo_about` row from the repository read that they make already, in the batch that adds the `repos` row, with `ON CONFLICT (repo) DO NOTHING`. Each later change comes from the reconcile only (G6). Reason: the first pass is due 1 h after the first index (R-PU26), and the website showed no text for that time. A first publish has no repository answer: its new `repo_checks` row is due at once (R-PU26), so the first pass, at most 5 min later (R-PU23), writes the texts.
 
 ## 4. Deploy order
 

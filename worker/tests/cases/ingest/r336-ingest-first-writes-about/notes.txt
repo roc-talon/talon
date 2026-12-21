@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), B1, B2, B5: the first ingest of a new repository adds its repo_about row (cleaned description, tags, licence, homepage, time = the clock of the request) from the repository answer that the ingest reads already. GET /v1/repos gives the item. d1-calls and github.log are those of an ingest with no such row.

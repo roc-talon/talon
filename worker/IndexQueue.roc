@@ -1,5 +1,6 @@
 ## The index queue (Registry R-PU11, R-PU13, R-PU35, R-PU45, R-WH14 `INDEX` and `INDEX_DLQ`; slice 118). The decisions are in `lib/Webhook.roc` (pure, W0). The tests are W2: `worker/tests/cases/webhook/`.
 ## `main.roc` declares `IndexQueue.index` in `Worker.new({ bindings })` and its `queue!` calls `IndexQueue.consume!`. Every body here is a stub until the code agent writes it (TW18).
+## Slice 336 (Design Q740, R-PU13): the `Index` of a name with no `repos` row also adds its `repo_about` row from the answer of `GET /repositories/{id}` (`IngestRoutes.first_about`).
 import pf.Queue
 import pf.Cbor
 import pf.D1
@@ -142,7 +143,7 @@ IndexQueue :: [].{
 			Withdraw => withdraw!(job.repository_id)
 			Stale => {
 				found = public_repo(answer.body)?
-				done = release_work!(job, attempts, via, found)
+				done = release_work!(job, attempts, via, found, answer.body)
 				match done {
 					Err(text) => {
 						# The job is retried: the flag is set again then, a fault of this write is not the cause.
@@ -180,9 +181,9 @@ IndexQueue :: [].{
 		Ok({ repo, full_name })
 	}
 
-	## Steps 2 to 5 for a repository that is public.
-	release_work! : IndexQueue.ReleaseJob, U32, U8, { repo : Ingest.Repo, full_name : Str } => Try(IndexQueue.Outcome, Str)
-	release_work! = |job, attempts, via, found| {
+	## Steps 2 to 5 for a repository that is public. `body` is the text of the repository answer, for `IngestRoutes.first_about` (slice 336).
+	release_work! : IndexQueue.ReleaseJob, U32, U8, { repo : Ingest.Repo, full_name : Str }, Str => Try(IndexQueue.Outcome, Str)
+	release_work! = |job, attempts, via, found, body| {
 		if job.action == "deleted" {
 			publicized!(job.repository_id)?
 			return Ok(Nothing)
@@ -205,7 +206,7 @@ IndexQueue :: [].{
 			warn_many!(job, found.full_name, read, step, kinds)
 		}
 		match step {
-			Index(url) => if (job.asset.is_empty() or url.ends_with("/${job.asset}")) index_label!(session, job, via, found, url) else Ok(Nothing)
+			Index(url) => if (job.asset.is_empty() or url.ends_with("/${job.asset}")) index_label!(session, job, via, found, url, body) else Ok(Nothing)
 			IndexMany(urls) => match job.asset.is_empty() {
 				# The job of the release gives one job for each package, each with its own failures and retries.
 				Bool.True => {
@@ -215,7 +216,7 @@ IndexQueue :: [].{
 					Ok(Nothing)
 				}
 				Bool.False => match urls.find_first(|u| u.ends_with("/${job.asset}")) {
-					Ok(url) => index_label!(session, job, via, found, url)
+					Ok(url) => index_label!(session, job, via, found, url, body)
 					Err(_) => Ok(Nothing)
 				}
 			}
@@ -337,8 +338,9 @@ IndexQueue :: [].{
 	}
 
 	## Step 4: the label of the asset URL, and the shared ingest flow with `via` 1 or 2 (R-PU14, R-PU15, R-PU19, R-PU21, Q333, Q361).
-	index_label! : D1.Session, IndexQueue.ReleaseJob, U8, { repo : Ingest.Repo, full_name : Str }, Str => Try(IndexQueue.Outcome, Str)
-	index_label! = |session, job, via, found, url| {
+	## Slice 336 (Design Q740, R-PU13): an `Index` of a name with no `repos` row also adds its `repo_about` row from `body` (`IngestRoutes.first_about`). `AddProvenance` has no identity statements, so no row.
+	index_label! : D1.Session, IndexQueue.ReleaseJob, U8, { repo : Ingest.Repo, full_name : Str }, Str, Str => Try(IndexQueue.Outcome, Str)
+	index_label! = |session, job, via, found, url, body| {
 		sent = match Ingest.parse_url(url) {
 			Ok(t) => t
 			Err(problem) => return refused!(job, problem)
@@ -363,12 +365,12 @@ IndexQueue :: [].{
 			}
 			Index => {
 				now = Time.now_ms!()
-				identity = match IngestRoutes.identity!(target, repo_id, found, old, now, Err(None)).map_err(failed)? {
+				identity = match IngestRoutes.identity!(target, repo_id, found, old, now, Err(None), now + Reads.interval_ms(Bool.False)).map_err(failed)? {
 					Stop(_) => {
 						Log.warn!("index job repository changed", { repository_id: job.repository_id, release_id: job.release_id })
 						return Ok(Nothing)
 					}
-					Go(done) => done.stmts
+					Go(done) => done.stmts.concat(IngestRoutes.first_about(old, repo_id, body, now))
 				}
 				flow = { repo: found.repo, rows, identity, now, via, claims: Err(None), extra: |_| [], candidate: no_other, no_release: Ingest.no_release }
 				match IngestRoutes.index!(session, target, flow) {

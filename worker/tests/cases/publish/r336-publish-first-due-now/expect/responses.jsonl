@@ -1,0 +1,4 @@
+{"status":201,"json":{"release":{"log_index":1,"provenance":["oidc"],"hash":"GLyHBnYgGrmVrD9rz5w1EHbRhyWCbsLjrV5QDRDqsQQA","group":"github.com/fresh/repo/releases/download/{v}/","version":"1.0.0","tag":"1.0.0","repo":"fresh/repo"}}}
+{"status":200,"body":"{\"repos\":[],\"more\":false}"}
+{"status":200,"json":{"outcome":"ok"},"queue_sent":[]}
+{"status":200,"body":"{\"repos\":[{\"name\":\"fresh/repo\",\"description\":\"Fresh text\",\"tags\":[\"json\"],\"license\":\"MIT\",\"ratings\":[]}],\"more\":false}"}

@@ -1,0 +1,2 @@
+{"outcome":"ok","acked":["m1"],"retried":[]}
+{"status":200,"headers":{"content-type":"application/json","cache-control":"max-age=300"},"body":"{\"repos\":[{\"name\":\"acme/lib\",\"description\":\"A SQL toolkit\",\"tags\":[\"sql\",\"database\"],\"license\":\"MIT\",\"ratings\":[],\"homepage\":\"https://acme.github.io/lib/\"}],\"more\":false}"}

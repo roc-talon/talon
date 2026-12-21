@@ -1,0 +1,4 @@
+GET https://api.github.com/repos/acme/lib
+GET https://api.github.com/repos/acme/lib/releases/tags/1.0.0
+GET https://github.com/acme/lib/releases/download/1.0.0/BzoDvMAdvNZzvXhfgjsGskvrnGS1fBH1TZTCnu3nGbup.tar.zst
+GET https://raw.githubusercontent.com/acme/lib/1.0.0/.roc-version

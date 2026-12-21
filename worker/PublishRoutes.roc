@@ -69,7 +69,7 @@ PublishRoutes :: [].{
 		old = IngestRoutes.old_row(first, 1, repo_id)?
 		now = Time.now_ms!()
 		github_repo = { repo: { id: ids.repository_id, owner_id: ids.owner_id, public: Bool.True }, full_name: claims.repository ?? target.name }
-		done = match IngestRoutes.identity!(target, repo_id, github_repo, old, now, Ok(claims_text))? {
+		done = match IngestRoutes.identity!(target, repo_id, github_repo, old, now, Ok(claims_text), now)? {
 			Stop(response) => return Ok(response)
 			Go(found) => found
 		}

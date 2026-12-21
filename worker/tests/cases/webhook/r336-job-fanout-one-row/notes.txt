@@ -1,0 +1,1 @@
+Slice 336 (Design Q740-1), B4: frame of r273b-fanout (a release with 2 packages of a new repository: the release job, then 2 package jobs). The first package job adds the repos and repo_about rows; the second finds the repos row and adds no repo_about statement: one row.

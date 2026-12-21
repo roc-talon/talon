@@ -1,0 +1,1 @@
+Slice 336 (Design Q740, Q336-1 P-B): a publish of an indexed name (a repos row and a repo_checks row exist) does not change next_check_at (1767003600000), and adds no repo_about row. Only a first publish makes the row due at once.

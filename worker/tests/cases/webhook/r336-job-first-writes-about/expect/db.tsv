@@ -1,0 +1,2 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	A SQL toolkit	["sql","database"]	MIT	https://acme.github.io/lib/	1767225600000

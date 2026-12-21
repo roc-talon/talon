@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), B1: the first ingest writes the row; the test deletes it; the same URL again finds its label at D1 call 1 (200, no GitHub read, no batch), so the row is not written again.

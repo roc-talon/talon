@@ -5,5 +5,5 @@ d2	[]	\N	\N
 d3	["a","b"]	\N	\N
 d4	[]	\N	\N
 d5	[]	\N	\N
-@ SELECT count(*) FROM repo_about
-0
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/joy	\N	[]	\N	\N

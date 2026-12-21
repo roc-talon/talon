@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), F1, F2: an answer with description 5, topics a text and licence a text (as reconcile/g2-wrong-types) is a JSON object, so About.of_repo gives all fields absent: the row is (NULL, [], NULL, NULL, NULL). A body that the read refuses cannot pass Ingest.parse_repo, so no W2 case reaches B3 in the ingest (W0 AboutTest covers it).

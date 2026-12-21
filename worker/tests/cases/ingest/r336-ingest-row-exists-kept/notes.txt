@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), B2, B4: a repo_about row exists for the name, with no repos row (a race with another request). The first ingest adds the repos row and its statement is ON CONFLICT DO NOTHING: the row stays as it was (text and time).

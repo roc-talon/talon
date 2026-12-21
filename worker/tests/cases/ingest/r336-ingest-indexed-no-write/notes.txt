@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), A4, B1, B4: a repository that has a repos row gets no repo_about row from an ingest. acme/lib has a row with the text old text: it stays as it is (same time). acme/two has no row: it still has none (the reconcile covers it). Both ingests are of a new release (201).

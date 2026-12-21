@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), F5: the URL has the old name acme/old, GitHub answers 301 to the repository with the full name acme/new, and neither name has a row. The batch adds the repos row of the name of the URL (acme/old) and so its repo_about row, with the values of the answer. No row for acme/new (the reconcile writes it later).

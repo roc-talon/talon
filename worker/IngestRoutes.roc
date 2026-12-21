@@ -22,6 +22,7 @@
 ##    GitHub `GET Ingest.roc_version_url(target)` with the header `user-agent: talon-registry`: 200 is `Ok(Ingest.roc_version_of(text))`, 404 is `Err(None)`,
 ##    another status `github_status(".roc-version", s)`, no answer `github_no_answer(".roc-version")`.
 ## 6. `Ingest.plan` with `Time.now_ms!()` (once for the request). D1 call 2: one batch with the statements of the slice file section 3.2, in that order, and last the read of the settled label.
+##    When D1 call 1 found no `repos` row for the name, the identity statements are followed by the `repo_about` row of the answer of step 3 (`first_about`, slice 336, Design Q740; also in the batch of step 4).
 ##    `Err(Constraint(c))`: `Ingest.batch_failure(c)`. `LabelConflict`: `Refuse(Ingest.label_conflict(target, Err(None)))`. `IdCollision`: D1 call 3, the read of
 ##    `Ingest.NameRow` for the ids of `plan.names`, then `Refuse(Ingest.collision(plan.names, rows))`. `Fault`: `Fault`.
 ## 7. The answer: the status `Ingest.status_of(<changes of the releases statement>)` (200 for steps 2 and 4), `content-type: application/json`,
@@ -37,6 +38,7 @@ import pf.Env
 import pf.Log
 import pf.RateLimit
 import records.Release
+import lib.About
 import lib.ArchiveRead
 import lib.Client
 import lib.Ingest
@@ -83,11 +85,12 @@ IngestRoutes :: [].{
 			Conflict(problem) => Err(Refuse(problem))
 			Answer(release) => answer!(session, 200, with_reason(reasons, release))
 			AddProvenance(log_index) => {
-				github_repo = read_repo!(target)?
+				read = read_repo!(target)?
+				github_repo = read.found
 				now = Time.now_ms!()
-				identity = match identity!(target, repo_id, github_repo, old, now, Err(None))? {
+				identity = match identity!(target, repo_id, github_repo, old, now, Err(None), now + Reads.interval_ms(Bool.False))? {
 					Stop(response) => return Ok(response)
-					Go(done) => done.stmts
+					Go(done) => done.stmts.concat(first_about(old, repo_id, read.body, now))
 				}
 				provenance = Sql.stmt("INSERT INTO provenance (release, via, claims, time) SELECT ?1, 3, NULL, ?2 WHERE NOT EXISTS (SELECT 1 FROM provenance WHERE release = ?1 AND via = 3)", (log_index, now))
 				labelled = Ingest.at_row(target, rows, log_index)
@@ -100,11 +103,12 @@ IngestRoutes :: [].{
 					Err((problem, seconds)) => return Ok(limited_response(problem, seconds))
 					Ok({}) => {}
 				}
-				github_repo = read_repo!(target)?
+				read = read_repo!(target)?
+				github_repo = read.found
 				now = Time.now_ms!()
-				identity = match identity!(target, repo_id, github_repo, old, now, Err(None))? {
+				identity = match identity!(target, repo_id, github_repo, old, now, Err(None), now + Reads.interval_ms(Bool.False))? {
 					Stop(response) => return Ok(response)
-					Go(done) => done.stmts
+					Go(done) => done.stmts.concat(first_about(old, repo_id, read.body, now))
 				}
 				flow = {
 					repo: github_repo.repo,
@@ -279,12 +283,13 @@ IngestRoutes :: [].{
 
 	## Step 3: the visibility read (R-PU31, R-PU32).
 	## `full_name` is `F` of R-TP18: the name of the answer, after the 301 of an old name.
-	read_repo! : Ingest.Target => Try({ repo : Ingest.Repo, full_name : Str }, IngestRoutes.Error)
+	## `body` is the text of the answer, for `first_about` (slice 336).
+	read_repo! : Ingest.Target => Try({ found : { repo : Ingest.Repo, full_name : Str }, body : Str }, IngestRoutes.Error)
 	read_repo! = |target| match github!(Ingest.repo_url(target), "repository")? {
 		Missing => Err(Refuse(Ingest.not_public))
 		Found(text) => match Ingest.parse_repo(text) {
 			Ok(repo) if repo.public => match Identity.full_name_of(text) {
-				Ok(full_name) => Ok({ repo, full_name })
+				Ok(full_name) => Ok({ found: { repo, full_name }, body: text })
 				Err(BadRepo) => Err(Refuse(Ingest.github_bad(what_repo)))
 			}
 			Ok(_) => Err(Refuse(Ingest.not_public))
@@ -441,13 +446,14 @@ IngestRoutes :: [].{
 	## R-TP9 (C1), R-TP12: the ids of the GitHub answer against the row of D1 call 1. No D1 call. `Stop` is the answer 403 `repository-changed`
 	## (no `talon-bookmark`, Q165). `Go` has the statements of the write batch, and `has_events`: true when the batch writes an event of the identity (R-TP13).
 	## `claims` is the claims text of a publish (R-TP13), or `Err(None)` for an ingest: it is the column `repo_events.claims`.
-	identity! : Ingest.Target, I64, { repo : Ingest.Repo, full_name : Str }, Try(Identity.Row, [None]), U64, Try(Str, [None]) => Try([Go({ stmts : List(Sql.Stmt), has_events : Bool }), Stop(Response)], IngestRoutes.Error)
-	identity! = |target, repo_id, github_repo, old, now, claims| {
+	## `due` is `next_check_at` of a new `repo_checks` row (R-PU26): now plus the interval, or now for a publish (slice 336, Q336-1 P-B: the publish has no repository answer, so the first reconcile pass writes the texts).
+	identity! : Ingest.Target, I64, { repo : Ingest.Repo, full_name : Str }, Try(Identity.Row, [None]), U64, Try(Str, [None]), U64 => Try([Go({ stmts : List(Sql.Stmt), has_events : Bool }), Stop(Response)], IngestRoutes.Error)
+	identity! = |target, repo_id, github_repo, old, now, claims, due| {
 		seen = { repository_id: github_repo.repo.id, owner_id: github_repo.repo.owner_id }
 		match Identity.decide({ repo: repo_id, row: old, seen, now }) {
 			Ok(change) => {
 				same = Identity.renamed(target.name, github_repo.full_name) == Err(Same)
-				input = { u: repo_id, same, old, change, now, claims }
+				input = { u: repo_id, same, old, change, now, claims, due }
 				Ok(Go({ stmts: identity_stmts(input), has_events: !change.events.is_empty() or rename_back_applies(input) }))
 			}
 			Err(Changed) => {
@@ -462,7 +468,28 @@ IngestRoutes :: [].{
 		}
 	}
 
-	IdentityInput : { u : I64, same : Bool, old : Try(Identity.Row, [None]), change : Identity.Change, now : U64, claims : Try(Str, [None]) }
+	IdentityInput : { u : I64, same : Bool, old : Try(Identity.Row, [None]), change : Identity.Change, now : U64, claims : Try(Str, [None]), due : U64 }
+
+	## Slice 336 (Design Q740, B1 to B4; R-MD7, R-RE28): the first index of a name (no `repos` row, `old` is `Err(None)`) adds the `repo_about` row of the name `repo_id` from the repository answer
+	## `body` that the path read already, after the identity statements. `DO NOTHING`: a row that is there stays (only the reconcile changes a row, slice 312 G6). A body that `About.of_repo` refuses: no statement.
+	first_about : Try(Identity.Row, [None]), I64, Str, U64 -> List(Sql.Stmt)
+	first_about = |old, repo_id, body, now| match old {
+		Ok(_) => []
+		Err(None) => about_stmts_with("DO NOTHING", body, repo_id, now)
+	}
+
+	## The `repo_about` statement of a repository answer for the name `repo`, with the conflict clause `on_conflict` (the reconcile and `first_about`): the fields of `About.of_repo`, the tags as
+	## JSON, `About.homepage_of`, and `time` = `now`. A body that `About.of_repo` refuses gives no statement. The texts are bound.
+	about_stmts_with : Str, Str, I64, U64 -> List(Sql.Stmt)
+	about_stmts_with = |on_conflict, body, repo, now| match About.of_repo(body) {
+		Err(BadRepo) => []
+		Ok(fields) => [
+			Sql.stmt(
+				"INSERT INTO repo_about (repo, description, tags, license, homepage, time) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (repo) ${on_conflict}",
+				(repo, Sql.or_null(fields.description), Json.to_str(fields.tags), Sql.or_null(fields.license), Sql.or_null(About.homepage_of(body)), now),
+			),
+		]
+	}
 
 	## R-TP18 row 3: the row is `moved` and the request name is the current name, so the batch has the rename-back statements.
 	rename_back_applies : IngestRoutes.IdentityInput -> Bool
@@ -498,7 +525,7 @@ IngestRoutes :: [].{
 		)
 		checks = Sql.stmt(
 			"INSERT INTO repo_checks (repo, etag, checked_at, next_check_at, fail_count, app_installed) SELECT ?1, NULL, NULL, ?2, 0, 0 WHERE NOT EXISTS (SELECT 1 FROM repo_checks WHERE repo = ?1)",
-			(input.u, input.now + Reads.interval_ms(Bool.False)),
+			(input.u, input.due),
 		)
 		first_event = input.change.events.map(|e| event_stmt(e, input.now, input.claims))
 		if input.same {

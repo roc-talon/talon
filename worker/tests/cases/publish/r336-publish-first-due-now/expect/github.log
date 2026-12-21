@@ -1,0 +1,6 @@
+GET https://token.actions.githubusercontent.com/.well-known/jwks
+GET https://api.github.com/repos/fresh/repo/releases/tags/1.0.0
+GET https://github.com/fresh/repo/releases/download/1.0.0/GLyHBnYgGrmVrD9rz5w1EHbRhyWCbsLjrV5QDRDqsQQA.tar.zst
+GET https://raw.githubusercontent.com/fresh/repo/1.0.0/.roc-version
+GET https://api.github.com/repositories/5001
+GET https://api.github.com/repos/fresh/repo/releases?per_page=100

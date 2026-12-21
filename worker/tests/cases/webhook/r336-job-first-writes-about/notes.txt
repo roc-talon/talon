@@ -1,0 +1,1 @@
+Slice 336 (Design Q740-1): a Release job of a new repository (frame of pu13-index-new, 500, full name Acme/Lib) adds the repo_about row of acme/lib from the answer of GET /repositories/500 (the clock of the job, 1767225600000), and GET /v1/repos gives it. github.log is that of pu13-index-new: no new request.

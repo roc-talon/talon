@@ -1,3 +1,3 @@
 @ SELECT description, tags, license, docs FROM artifact_about ORDER BY description, tags
-@ SELECT count(*) FROM repo_about
-0
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/joy	\N	[]	\N	\N

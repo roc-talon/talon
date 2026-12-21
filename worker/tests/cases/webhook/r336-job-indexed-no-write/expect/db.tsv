@@ -1,0 +1,3 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+@ SELECT r.log_index, n.value, r.tag FROM releases r JOIN names n ON n.id = r.repo ORDER BY r.log_index
+1	acme/lib	1.0.0

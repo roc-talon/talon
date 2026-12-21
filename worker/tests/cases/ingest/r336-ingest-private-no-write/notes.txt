@@ -1,0 +1,1 @@
+Slice 336 (Design Q740), B6: the repository answer is private: 422 before any batch, no repos row and no repo_about row.

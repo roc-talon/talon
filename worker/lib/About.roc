@@ -1,7 +1,7 @@
 import records.ModuleDocs
 
 ## The pure read of the repository answer of GitHub (Registry R-MD1, R-MD5, R-MD7, R-RE28; slice 312a, G2 to G5, docs/slices/312-github-about.md). No effect, no platform import.
-## The effects are in the reconcile (`worker/ReconcileCron.roc`) and in the route (`worker/AboutRoutes.roc`). The tests are `worker/tests/unit/AboutTest.roc` (W0) and `worker/tests/cases/about/`, `worker/tests/cases/reconcile/` (W2).
+## The effects are in the reconcile (`worker/ReconcileCron.roc`), in the first index of a name (`IngestRoutes.first_about`: the ingest and the index job, slice 336) and in the route (`worker/AboutRoutes.roc`). The tests are `worker/tests/unit/AboutTest.roc` (W0) and `worker/tests/cases/about/`, `worker/tests/cases/reconcile/` (W2).
 About :: [].{
 
 	## The most code points of a description (G3).

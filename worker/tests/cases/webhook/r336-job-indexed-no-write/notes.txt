@@ -1,0 +1,1 @@
+Slice 336 (Design Q740-1), A4: the repository has a repos row and no repo_about row. A Release job of a new release indexes it (release 1) and adds no repo_about row: the reconcile covers it.

@@ -1,0 +1,5 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/lib	old text	["sql"]	MIT	\N	1767000000000
+@ SELECT n.value, r.log_index FROM releases r JOIN names n ON n.id = r.repo ORDER BY r.log_index
+acme/lib	1
+acme/two	2

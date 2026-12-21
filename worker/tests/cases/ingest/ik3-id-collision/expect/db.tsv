@@ -8,3 +8,5 @@
 @ SELECT release, via, claims, time FROM provenance ORDER BY release, via
 @ SELECT CAST(repo AS TEXT), repository_id, repository_owner_id, state, successor, state_at, time FROM repos ORDER BY repository_id
 @ SELECT CAST(repo AS TEXT), etag, checked_at, next_check_at, fail_count, app_installed FROM repo_checks ORDER BY 1
+@ SELECT count(*) FROM repo_about
+0

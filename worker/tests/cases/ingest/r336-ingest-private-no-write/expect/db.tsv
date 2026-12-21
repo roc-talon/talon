@@ -1,0 +1,2 @@
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage, a.time FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+@ SELECT n.value, r.repository_id, r.repository_owner_id, r.state FROM repos r JOIN names n ON n.id = r.repo ORDER BY n.value

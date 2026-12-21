@@ -2,5 +2,5 @@
 after main	["sql"]	UPL-1.0	https://a.org/x
 before main	["sql"]	UPL-1.0	https://a.org/x
 between	["sql"]	UPL-1.0	https://a.org/x
-@ SELECT count(*) FROM repo_about
-0
+@ SELECT n.value, a.description, a.tags, a.license, a.homepage FROM repo_about a JOIN names n ON n.id = a.repo ORDER BY n.value
+acme/joy	\N	[]	\N	\N
