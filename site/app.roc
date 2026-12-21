@@ -3,7 +3,7 @@ app [Model, main] {
 	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-html-2GnUHY4F6u7S8DHn1ezwwzo6ec2WE9SKMk9SmGNFtkU2.tar.zst",
 	lib: "lib/main.roc",
 	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-web-DyozR6SwEz32TkZkLuc3KbpQC6DtBkQb1ddNP9eHdNFu.tar.zst",
-	roc: "nightly-2026-12-18-7727458",
+	roc: "nightly-2026-12-16-0107675",
 }
 
 ## The browser half. The Worker (server.roc) renders the same Routes.view from the same flags.

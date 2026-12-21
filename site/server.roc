@@ -4,7 +4,7 @@ app [event!] {
 	lib: "lib/main.roc",
 	pf: platform "https://github.com/Karakatiza666/roc-cloudflare-workers/releases/download/0.0.13/Azj1xPoWJ9diRSuaPwhchcx1M1sHxtnbaH8M1CYam3NV.tar.zst",
 	records: "../packages/records/main.roc",
-	roc: "nightly-2026-12-18-7727458",
+	roc: "nightly-2026-12-16-0107675",
 }
 
 ## The Worker half: one server render for each page request, the JSON routes of the browser, robots.txt and sitemap.xml, and the cron.

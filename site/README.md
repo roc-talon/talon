@@ -43,7 +43,7 @@ You need these, as environment variables:
 
 | Variable | Value |
 |---|---|
-| `ROC` | the compiler nightly-2026-12-18-7727458 |
+| `ROC` | the compiler nightly-2026-12-16-0107675 |
 | `BOINK` | the `boink` program 0.0.6 |
 | `CFW` | the unpacked bundle of roc-cloudflare-workers 0.0.13 |
 | `OPT` | `size` (default) or `dev` (faster build) |
@@ -56,7 +56,7 @@ npm run build
 
 Set the variables also for `npm run check`.
 
-`app.roc` and `server.roc` pin the compiler in their headers (`roc:`). Use the same nightly as `ROC`. Else `roc` gives a warning, and the Worker build stops. The client build gives one warning, and `build.sh` accepts it (`roc` exits with 2): the boink 0.0.6 platform pins nightly-2026-12-16-0107675. The Worker build gives no warnings.
+`app.roc` and `server.roc` pin the compiler in their headers (`roc:`). Use the same nightly as `ROC`. Else `roc` gives a warning, and the Worker build stops. The boink 0.0.6 platform pins the same nightly, so the client build gives no version warning. Check the exit code of `roc` for other warnings (see `build.sh`).
 
 ## Test
 

@@ -19,7 +19,7 @@ none : PackageMeta.Fields
 none = { description: Err(None), tags: [], license: Err(None), docs: Err(None) }
 
 lines : List(Str) -> Str
-lines = |parts| Str.join_with(parts, "\n")
+lines = |part_list| Str.join_with(part_list, "\n")
 
 of_text : Str -> PackageMeta.Fields
 of_text = |text| PackageMeta.of_bytes(text.to_utf8())

@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 here=$PWD
 OPT=${OPT:-size}
 part=${1:-all}
-# The `[ $? -eq 2 ]` of the client: roc exits with 2 when there are only warnings. The one warning: the boink 0.0.6 platform
-# pins the 12-16 nightly, and ROC is the 12-18 nightly. The Worker gives no warning.
+# The `[ $? -eq 2 ]` of the client: roc exits with 2 when there are only warnings. The boink 0.0.6 platform pins the 12-16
+# nightly, and ROC is the same nightly, so no version warning is expected.
 
 # 1 The CSS and the shell. The names have the hash of the content, so they are served as immutable.
 if [ "$part" = all ] || [ "$part" = css ] || [ "$part" = client ]; then

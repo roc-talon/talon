@@ -23,7 +23,7 @@ n1 = "nightly-2026-10-31-f7bef6b"
 
 n2 = "nightly-2026-10-14-38a3029"
 
-fact = |nightly, target, result, digest| "{\"nightly\":\"${nightly}\",\"target\":\"${target}\",\"result\":\"${result}\",\"error_digest\":${digest}}"
+fact = |nightly, tgt, result, digest| "{\"nightly\":\"${nightly}\",\"target\":\"${tgt}\",\"result\":\"${result}\",\"error_digest\":${digest}}"
 
 with_compat = |compat| "{\"url\":\"${url}\",\"compat\":${compat}}"
 
