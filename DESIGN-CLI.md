@@ -1655,7 +1655,7 @@ The commands that select a compiler differ in where they store the choice:
 
 | # | Rule |
 | --- | --- |
-| R-U1 | The ref must be a nightly or a release. `git-*`, `link-*` and `copy-*` ids are an error (R-R4, R-LK3). Talon says to use `tln roc default` or `ROC_TOOLCHAIN`. A user-channel id or `<name>@<selector>` is allowed (R-CH14, Design Q612). |
+| R-U1 | The ref must be a nightly or a release. `git-*`, `link-*` and `copy-*` ids are an error (R-R4, R-LK3). Talon says to use `tln roc default` or `ROC_TOOLCHAIN`. A user-channel id or `<name>@<selector>` is allowed (R-CH14, Design Q612). An exact id (a nightly tag, a release, a user-channel id) is a compiler that the user names: `min-release-age` does not hide it, and when it is younger than `min-release-age`, Talon prints the compiler note of Resolution R-C7 (Design Q733). `@latest`, `@+N` and `@-N` select a compiler, so the age applies to them (Resolution R-C16). |
 | R-U2 | A missing nightly follows the consent rules R-DL1 to R-DL6 (6.2). It is a required download (R-DL2). |
 | R-U3 | Talon runs the baseline check and the final ladder (Resolution 4) on the current header with that nightly. The baseline runs with the current pin. When that compiler is not installed, it is a required download (R-DL2, prompt R-NI5), in the same prompt as the new nightly (R-DL1). With no pin and no compiler selected, the baseline compiler is the pick of R-SO14 (R-SO23): it is in the same one prompt, it downloads first and becomes the default (R-SO15), and the new compiler downloads second. It writes `roc:` only if there are no new errors (R-H6). It uses a span-based edit (R-H1). |
 | R-U4 | `--no-check` is an error for this command: R-H6 allows no pin move without the check. |
