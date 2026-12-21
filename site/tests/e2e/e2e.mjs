@@ -202,10 +202,10 @@ const tests = {
     ok('a new page starts at the top', (await p.ev('scrollY')) === 0);
     await p.ev('history.back()');
     ok('back restores the scroll', await p.until(`${cards} === 24 && Math.abs(scrollY - ${y}) < 3`), `${y} ${await p.ev('scrollY')}`);
-    // The router restores the scroll a second time in the next frame. A scroll before that frame is undone (a person cannot scroll that fast).
-    await frames(p);
+    // A scroll directly after Back stays (Boink 0.0.6: the router restores the scroll one time only, finding B8).
     await p.ev("document.querySelector('a[rel=next]').scrollIntoView(); 1"); const low = await p.ev('scrollY');
     await frames(p);
+    ok('a scroll directly after back stays', Math.abs((await p.ev('scrollY')) - low) < 3, `${low} ${await p.ev('scrollY')}`);
     await p.ev("document.querySelector('a[rel=next]').click()");
     ok('page 2: the heading has the focus and is in view', await p.until("location.search.includes('page=2') && document.activeElement.id === 'results-title' && scrollY < 200"), await p.ev('scrollY'));
     ok('page 2 has other cards', await p.until("document.querySelector('a[rel=prev]')"));
