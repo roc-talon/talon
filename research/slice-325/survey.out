@@ -1,0 +1,21 @@
+files: 53
+size bytes: min 957, median 4482, p90 15827, max 74458 (karakatiza666__roc-cloudflare-workers.md)
+largest: 23817 niclas-ahden__roc-pg.md, 25556 roc-lang__unicode.md, 27464 karakatiza666__roc-boink.md, 44228 thebrandonlucas__kai.md, 74458 karakatiza666__roc-cloudflare-workers.md
+files with raw HTML: 9
+raw HTML tags (files using it / uses):
+  br: 7 / 81
+  img: 6 / 39
+  td: 3 / 16
+  tr: 3 / 6
+  a: 3 / 20
+  table: 3 / 3
+  p: 2 / 7
+  strong: 2 / 13
+  div: 1 / 1
+  em: 1 / 1
+  h1: 1 / 1
+files with align= attribute: 4
+image hosts (absolute): {'img.shields.io': 5, 'www.bestpractices.dev': 2, 'api.scorecard.dev': 1}
+relative images: 67; relative links: 290; files with a relative URL: 34
+files with a GFM table: 23; with a task list: 0
+fence info words: {'roc': 110, 'sh': 46, '(none)': 12, 'bash': 10, 'shell': 5, 'js': 2, 'powershell': 2, 'sql': 2, 'xml': 2, 'text': 1, 'json': 1, 'yaml': 1}
