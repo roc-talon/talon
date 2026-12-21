@@ -36,7 +36,7 @@ Index :: [].{
 	## | # | Test | Rule |
 	## | --- | --- | --- |
 	## | 1 | It is not a draft and not a prerelease | R-DI3 |
-	## | 2 | A package asset is named `<prefix><hash>.tar.zst`: `<hash>` is the trailing base58 run of the name before `.tar.zst` and the roc text of a hash (`Ident.hash_text`), `<prefix>` the text before it (slice 279b, U7). Other names do not count (`docs.tar.gz`, `<hash>.tar.zst.intoto.jsonl`, a name with a bad hash). A name with a byte that a URL must percent-encode is not a package asset, with a warning (Q279-9). Each prefix (and the bare name) with exactly one asset gives one candidate, in its own group. With 2 or more assets of one prefix: no candidate of that prefix, and a warning (below). With none: no candidate and no warning. | R-DI4 |
+	## | 2 | A package asset is named `<prefix><hash>.tar.zst`: `<hash>` is the trailing base58 run of the name before `.tar.zst` and the roc text of a hash (`Ident.hash_text`), `<prefix>` the stable prefix of the text before it (slice 279b, U7; slice 329b, Design Q735 V2, V6: a version segment of the release is not in the prefix). Other names do not count (`docs.tar.gz`, `<hash>.tar.zst.intoto.jsonl`, a name with a bad hash). A name with a byte that a URL must percent-encode is not a package asset, with a warning (Q279-9). Each prefix (and the bare name) with exactly one asset gives one candidate, in its own group. With 2 or more assets of one prefix: no candidate of that prefix, and a warning (below). With none: no candidate and no warning. | R-DI4 |
 	## | 3 | `Ident.tag_kind(<tag>)` is not `Refused` (nothing or a semver pre-release after the run, slice 281a), and `Ident.of_url(<the asset URL>)` is `Ok`: one `X.Y.Z` run, not `0.0.0`. The tag text before the run is part of the group. | R-DI5 |
 	## | 4 | It is not a re-release (R-DI15): no URL of `known` has the same group and the same version with another hash | R-DI15 |
 	##
@@ -218,7 +218,8 @@ read_assets : Ctx, Found, List((Str, JsonDoc)), Str -> Try(Found, [Bad])
 read_assets = |ctx, found, pairs, tag| {
 	name = "${ctx.owner}/${ctx.repo} ${tag}"
 	base = "https://github.com/${ctx.owner}/${ctx.repo}/releases/download/${tag}"
-	assets = package_assets(pairs)
+	# Slice 329b (Design Q735 V3, V6, R-DI4): the prefix of an asset is its stable prefix (`Ident.of_url`, `VersionPrefix.strip` with the version of the release). An asset whose URL is no release URL keeps its raw prefix (it gives no candidate).
+	assets = package_assets(pairs).map(|a| { ..a, prefix: Ident.of_url("${base}/${a.name}").map_ok(|i| i.prefix) ?? a.prefix })
 	# Q279-9 (P7): a name that a URL must percent-encode.
 	encoded = asset_names(pairs).keep_if(|n| asset_kind(n) == Encode).map(|n| "${name}: the asset ${n} has a character that a URL must percent-encode. It is not a package asset.")
 	start = { ..found, warnings: found.warnings.concat(encoded) }

@@ -1,0 +1,12 @@
+# R-LV1 R-LV2 (V9) R-AP1 R-AP9 R-DI4 R-DI5 R-DI6 R-AD35 (slice 329b, Design Q735, the contract run, tag worker): `tln add acme/roc-thing/thing` against the real Worker, with the log check on.
+# The release 1.2.0 of acme/roc-thing has one package asset `thing-1_2_0-<h>.tar.zst`: its file prefix holds the version. tln names it acme/roc-thing/thing (the stable prefix `thing-`, R-ID3).
+# Order: the guard (GitHub of tln, given/http), R-AP1 (404), the GitHub release list, one ingest POST /v1/releases (the Worker of slice 329a stores the stable group `.../{v}/thing-` and the real url,
+# and writes the log after the answer: worker/settings.json has a throwaway TEST LOG_KEY for 127.0.0.1:8787/log, research/slice-329b-gen/l3-key.mjs), R-AP1 again, the closure query, then the log check
+# (given/env TALON_LOG_KEY is the verifier of that key): the leaf has the stable group and the url has the raw prefix, and V9 accepts it. Red before 329b: tln names the asset acme/roc-thing/thing-1_2_0, so the name has no candidate.
+# The near L2 twin is tests/commands/cases/add/q735-add-version-prefix (fake log). The kept copies (GitHub, registry, log tiles) are removed after the command: their bytes come from the Worker; the
+# checkpoint head (origin and size) is printed in place of them.
+st() { echo "== $*"; if tln "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
+st add acme/roc-thing/thing --no-check
+D=${XDG_DATA_HOME:-$HOME/.local/share}/talon/log/http_127.0.0.1_8787
+head -n 2 "$D/checkpoint"
+rm -rf "$HOME/.cache/roc/talon/index" "$D"

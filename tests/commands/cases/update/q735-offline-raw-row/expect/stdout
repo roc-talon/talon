@@ -1,0 +1,5 @@
+== outdated --offline --file u1/main.roc
+$PROJECT/u1/main.roc
+  package  current  wanted  latest  compiler range
+  pf       0.1.0    0.1.2   0.1.2   -
+exit 0

@@ -1,0 +1,43 @@
+args
+env_all
+tty
+env_all
+clock
+cwd
+canonical $PROJECT/p1/main.roc
+list_dirs $PROJECT/p1
+list_dirs $PROJECT
+read_files $PROJECT/p1/main.roc
+canonical $PROJECT/p1/main.roc
+lock $HOME/.cache/roc/talon/projects.json nowait: held
+list_dirs $HOME/.cache/roc/talon
+read_files $HOME/.cache/roc/talon/projects.json
+write_atomic $HOME/.cache/roc/talon/projects.json
+unlock $HOME/.cache/roc/talon/projects.json
+path_roc
+read_files $HOME/.cache/roc/talon/path-roc.json
+spawn_all limit=1
+  job - /fake/bin/roc version
+write_atomic $HOME/.cache/roc/talon/path-roc.json
+read_files $PROJECT/p1/main.roc $PROJECT/p1/talon.toml $HOME/.config/talon/config.toml
+read_files $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-native-windows/repo.json
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/packages/lukewilliamboswell/roc-native-windows/releases
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/a944890003f49ae035fe3458bc2d1923.json $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/a944890003f49ae035fe3458bc2d1923.meta
+read_files $HOME/.cache/roc/talon/index/github/lukewilliamboswell/roc-native-windows/repo.json
+http_send POST http://127.0.0.1:9/v1/closure timeout=20
+  User-Agent: tln/<tln-version>
+  Content-Type: application/json
+  <body> {"compilers":{"from":"nightly-2026-10-14-38a3029","to":"nightly-2026-10-14-38a3029"},"groups":[{"group":"github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows-"}],"hashes":["3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA"]}
+read_files $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+http_get http://127.0.0.1:9/log/checkpoint
+  User-Agent: tln/<tln-version>
+read_files $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/9 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/9
+http_get_bytes http://127.0.0.1:9/log/tile/entries/000.p/9
+  User-Agent: tln/<tln-version>
+http_get_bytes http://127.0.0.1:9/log/tile/0/000.p/9
+  User-Agent: tln/<tln-version>
+write_atomic $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/9 $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/9 $HOME/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+read_files $PROJECT/p1/main.roc
+write_atomic $PROJECT/p1/main.roc

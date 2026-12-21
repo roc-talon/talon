@@ -1,0 +1,6 @@
+Slice 329b (docs/slices/329-version-in-prefix.md, Design Q735). R-DI5 R-DI6 R-DI14 R-UP1 V2 V3 Q735-9 (B7): ONLINE in `direct`, the world of add/q735-add-version-prefix-direct.
+The header has the platform 0.1.0 with its real file name `roc-native-windows-0_1_0-<P>.tar.zst`. All releases are in ONE index group `.../{v}/roc-native-windows-` (V2), so:
+run 1 `outdated`: current 0.1.0, wanted 0.1.2, latest 0.2.0 (new series); run 2 `upgrade pf --dry-run`: 0.1.0 -> 0.2.0 new series; run 3 `update`: 0.1.0 -> 0.1.2, and the header gets the
+REAL URL `.../0.1.2/roc-native-windows-0_1_2-<P>.tar.zst` (V3; the move across spellings is accepted, Q735-9). Exit 0 each.
+Expected files: baked with today's code in an analog world with the stable file names, then the raw names put back (research/slice-329b-gen/gen.py).
+Red before 329b: each release is its own group (`.../{v}/roc-native-windows-0_1_0-`), so nothing is newer than the header value.

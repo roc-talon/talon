@@ -229,8 +229,8 @@ Old `tln` (0.0.6 and before) after step 2: for the new rows, the log check R-LV2
 
 | Case | Text |
 | --- | --- |
-| R-DI4 warning for a collision (V6) | The existing text, with the stable prefix: `<tag>: 2 package assets have the file prefix 'windows-' after the version is removed from the name (windows-0_5_0-<a>.tar.zst, windows-<b>.tar.zst); neither is a candidate` |
-| Ingest 422 `detail` for the same | The same sentence |
+| R-DI4 warning for a collision (V6) | The existing text of `tln` (slice 279b), with the stable prefix (decided by the user, 2026-12-21): `<owner>/<repo> <tag>: the release has <n> package assets with the prefix <stable prefix> (<hash>, <hash>). They are not candidates.` Example: `lukewilliamboswell/roc-native-windows 0.5.0: the release has 2 package assets with the prefix windows- (<a>, <b>). They are not candidates.` For an empty stable prefix: `... with no prefix (...)` |
+| Ingest 422 `detail` for the same | The existing Worker text, with the stable prefix (user answer T2 of the 329a test review, 2026-12-21): `the release <tag> of <owner>/<repo> has <n> package assets with the prefix <stable prefix> (...). A release has one for each prefix.` |
 | Operator yank reason | Section 6, step 5 |
 | `--json` | No new field |
 

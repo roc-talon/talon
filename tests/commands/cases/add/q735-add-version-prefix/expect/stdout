@@ -1,0 +1,7 @@
+== add --platform lukewilliamboswell/roc-native-windows/native-windows --no-check --file p1/main.roc
+note: platform changes: lukewilliamboswell/roc-native-windows/native-windows 0.1.0 -> lukewilliamboswell/roc-native-windows/native-windows 0.2.0
+check: skipped
+$PROJECT/p1/main.roc
+  ~ pf: lukewilliamboswell/roc-native-windows/native-windows 0.1.0 -> 0.2.0
+resolved at log:50, 0 probes
+exit 0

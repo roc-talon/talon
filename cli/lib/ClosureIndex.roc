@@ -69,6 +69,11 @@ ClosureIndex :: [].{
 		)
 	}
 
+	## Slice 329b (CLI R-DI6, R-IX6, Design Q735 V10): a row of a kept copy is of the group form `form` when its group, after `Ident.stable_form` with the version of the row, is the same form (`Ident.same_form`).
+	## So `--offline` keeps an old row of a raw form (log 883, 884) as the online match does.
+	of_form : WireRelease.Row, Str -> Bool
+	of_form = |row, form| Ident.same_form(Ident.stable_form(row.group, row.version), form)
+
 	## Slice 250 (R-C6, R-C9, R-YK5, Design Q630): STUB. The release rows that a pick may use: each row with `yanked` true is dropped, unless it is the value of a header entry. `held` are the header values (URLs, Design 4.2): a row is held when `Ident.of_url(<held>)` has the hash of the row and the same URL form and version
 	## (the label of `drop_labels`). A `held` text that is no release URL holds nothing. The rows that are not yanked stay, in the order of the rows. `withdrawn` is not read here (`candidates` drops it).
 	live : { releases : List(WireRelease.Row), held : List(Str) } -> List(WireRelease.Row)
@@ -264,7 +269,7 @@ ClosureIndex :: [].{
 			path = Registry.releases_url({ origin: "", group: form, series: Err(None) })
 			match kept!(fx, facts, path)? {
 				Ok(copy) => {
-					form_rows = copy.rows.keep_if(|row| row.group == form)
+					form_rows = copy.rows.keep_if(|row| ClosureIndex.of_form(row, form))
 					$repos = $repos.concat(copy.repos)
 					$kept_rows = $kept_rows.concat(form_rows)
 					$yanked = $yanked + if (facts.filter) ClosureIndex.dropped({ releases: form_rows, artifacts: [], name: facts.name, held: facts.held }) else 0
@@ -289,7 +294,7 @@ ClosureIndex :: [].{
 			path = Registry.releases_of_repo_url({ origin: "", owner, repo })
 			match kept!(fx, facts, path)? {
 				Ok(copy) => {
-					rows = if (facts.forms.is_empty()) copy.rows else copy.rows.keep_if(|row| $no_copy.contains(row.group))
+					rows = if (facts.forms.is_empty()) copy.rows else copy.rows.keep_if(|row| $no_copy.any(|form| ClosureIndex.of_form(row, form)))
 					$repos = $repos.concat(copy.repos)
 					$kept_rows = $kept_rows.concat(rows)
 					$yanked = $yanked + if (facts.filter) ClosureIndex.dropped({ releases: rows, artifacts: [], name: facts.name, held: facts.held }) else 0

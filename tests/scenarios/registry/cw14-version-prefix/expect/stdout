@@ -1,0 +1,8 @@
+== add acme/roc-thing/thing --no-check
+check: skipped
+$PROJECT/main.roc
+  + thing: acme/roc-thing/thing 1.2.0
+resolved at log:3, 0 probes
+exit 0
+127.0.0.1:8787/log
+3

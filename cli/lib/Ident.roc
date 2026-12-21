@@ -1,5 +1,6 @@
 import header.PackageUrl
 import records.DerivedName
+import records.VersionPrefix
 import semver.Semver
 import base58.Base58
 
@@ -13,10 +14,10 @@ import base58.Base58
 ## | `name` | `owner/repo` for `https://github.com/<owner>/<repo>/releases/download/<tag>/<hash>.tar.zst`. A prefixed asset (`<prefix><hash>.tar.zst`): `owner/repo/<shown>` (`shown`, slice 279b, Q664). Other URLs: `Err(NoName)` until question Q6 of the slice file is answered. | R-ID3 |
 ## | `version` | The `X.Y.Z` run of the URL, as `X.Y.Z`. With a semver pre-release after the run (`0.26.0-rc1`): `X.Y.Z-<pre>` (slice 281a, Q662) | R-ID4 |
 ## | `series` | The major, or `0.minor` below 1.0 | R-ID1 |
-## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash; it ends with the file prefix, slice 279b) and the series. A semver pre-release after the run is not in the form (slice 281a, Q662). The closure walk keeps the roc rule (`PackageUrl.group`, Q281-1 (a)) | R-ID2 |
+## | `group` | The URL form (the URL with no scheme, `{v}` in place of the version, no hash; it ends with the stable file prefix, slice 279b, slice 329b) and the series. A semver pre-release after the run is not in the form (slice 281a, Q662). A version segment at the end of the file prefix is not in the form (`stable_form`, Design Q735 V2). The closure walk keeps the roc rule (`PackageUrl.group`, Q281-1 (a), R-DI16) | R-ID2 |
 ## | `label` | `<name>@<version>`: `roc-lang/unicode@4.2.0`. `Err(NoName)` when `name` is. | R-ID4 |
 ## | `hash` | The hash of the URL: the content id, the trailing base58 run of the file name (never with the prefix). It must be the roc text of the hash (`hash_text`), else the URL is foreign | R-ID5 |
-## | `prefix` | The text of the file name before the hash (`engine-`), as written. Empty for a bare asset (slice 279b, Q658 part 2, U7) | R-ID2, R-DI4 |
+## | `prefix` | The stable prefix (Design Q735 V2, `VersionPrefix.strip`) of the text of the file name before the hash (`engine-`; `windows-0_5_0-` of release 0.5.0 gives `windows-`). Empty for a bare asset and for a file whose stable prefix is empty (slice 279b, Q658 part 2, U7, Q735 V5). The `url` and the `hash` keep the real file name (V3) | R-ID2, R-DI4 |
 Ident := {
 	url : Str,
 	name : Try(Str, [NoName]),
@@ -37,12 +38,14 @@ Ident := {
 		Ok(parsed) => if (!Ident.safe_part(parsed.hash()) or Ident.hash_text(parsed.hash()).is_err()) Err(Foreign) else {
 			v = parsed.version()
 			final = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
-			name = Ident.form_name(parsed.url_form())
 			# Slice 281a (R-DI5, R-ID2, R-ID4, Q662): a semver pre-release after the run is part of the version, not of the group. Other text stays in the group (roc rule, Q281-7 (a)).
-			(version, form) = match form_kind(parsed.url_form()) {
+			(version, roc_form) = match form_kind(parsed.url_form()) {
 				Ok({ kind: PreRelease(pre), before, suffix, after }) => ("${final}-${pre}", "${before}{v}${after.drop_prefix(suffix)}")
 				_ => (final, parsed.url_form())
 			}
+			# Slice 329b (Design Q735 V2, V3, R-DI5): the index group has the stable prefix. The version is only the dotted run (V4).
+			form = Ident.stable_form(roc_form, version)
+			name = Ident.form_name(form)
 			Ok({
 				url,
 				name,
@@ -51,9 +54,18 @@ Ident := {
 				group: { form, series: parsed.series() },
 				label: name.map_ok(|n| "${n}@${version}"),
 				hash: parsed.hash(),
-				prefix: parsed.prefix(),
+				prefix: VersionPrefix.strip({ prefix: parsed.prefix(), version }),
 			})
 		}
+	}
+
+	## Slice 329b (Design Q735 V2, V10, R-DI6): the group form `form` of a release of version `version` with `VersionPrefix.strip` applied to its file prefix (the text after the last `/`).
+	## `.../{v}/windows-0_5_0-` with `0.5.0` gives `.../{v}/windows-`; with `0.4.0` the form stays as it is. A caller that compares the group of a registry row compares
+	## `same_form(stable_form(row.group, row.version), form)`: an old row of a raw form (log 883, 884) is then in the group of its stable form.
+	stable_form : Str, Str -> Str
+	stable_form = |form, version| match form.split_last("/") {
+		Ok({ before, after }) => "${before}/${VersionPrefix.strip({ prefix: after, version })}"
+		Err(NotFound) => VersionPrefix.strip({ prefix: form, version })
 	}
 
 	## R-ID3: the full name of a URL form `github.com/<owner>/<repo>/releases/download/<tag>/<prefix>`: `owner/repo` with no file prefix, else `owner/repo/<shown prefix>` (slice 279b). The `group` of a registry row (Registry R-AP15) has this form too. `NoName`: another form.

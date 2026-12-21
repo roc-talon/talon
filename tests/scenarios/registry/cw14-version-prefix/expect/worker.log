@@ -1,0 +1,7 @@
+GET /v1/packages/acme/roc-thing/releases 404
+POST /v1/releases 201
+GET /v1/packages/acme/roc-thing/releases 200
+POST /v1/closure 200
+GET /log/checkpoint 200
+GET /log/tile/entries/000.p/3 200
+GET /log/tile/0/000.p/3 200

@@ -1,0 +1,19 @@
+{
+ "host": "127.0.0.1:9",
+ "leaves": {
+  "1": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.1.0 3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA 1785578400000",
+  "2": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.1.0 8FNd42oEnQP2CUSB4YWEqcsHBwCq8z26bL1Xk3PwDQ8f 1785578400000",
+  "3": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.1.1 CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2 1788256800000",
+  "4": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.1.1 EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc 1788256800000",
+  "5": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.1.2 895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw 1790848800000",
+  "6": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.1.2 AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU 1790848800000",
+  "7": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.2.0 G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA 1791194400000",
+  "8": "github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.2.0 7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y 1791194400000"
+ },
+ "serve": [
+  {
+   "file": "checkpoint",
+   "size": 9
+  }
+ ]
+}

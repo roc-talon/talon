@@ -1,0 +1,20 @@
+== outdated --file u1/main.roc
+$PROJECT/u1/main.roc
+  package  current  wanted  latest              compiler range
+  pf       0.1.0    0.1.2   0.2.0 (new series)  -
+exit 0
+== upgrade pf --no-check --dry-run --file u1/main.roc
+note: platform changes: lukewilliamboswell/roc-native-windows/native-windows 0.1.0 -> lukewilliamboswell/roc-native-windows/native-windows 0.2.0
+check: skipped
+$PROJECT/u1/main.roc
+  ~ pf: lukewilliamboswell/roc-native-windows/native-windows 0.1.0 -> 0.2.0 new series
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== update --no-check --file u1/main.roc
+note: platform changes: lukewilliamboswell/roc-native-windows/native-windows 0.1.0 -> lukewilliamboswell/roc-native-windows/native-windows 0.1.2
+check: skipped
+$PROJECT/u1/main.roc
+  ~ pf: lukewilliamboswell/roc-native-windows/native-windows 0.1.0 -> 0.1.2
+resolved at 2026-10-15T12:00:00Z, 0 probes
+exit 0

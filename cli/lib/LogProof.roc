@@ -1,6 +1,7 @@
 import records.Tlog
 import records.Release
 import records.Toolchain
+import records.VersionPrefix
 import Fail
 import Ident
 import JsonDoc
@@ -34,14 +35,16 @@ LogProof :: [].{
 
 	## R-LV2: the leaf of a release row. The leaf must have `grp == group`, `version == version` and `hash == hash`, else `Err(EntryDiffers)` (T1).
 	## Then the row `url` must be `https://` + `grp` with `{v}` changed to `version`, + `hash` + `.tar.zst` (R-ID2, Registry R-AP15), else `Err(UrlDiffers)` (T2b).
+	## Slice 329b (Design Q735 V9): the one exception. In place of the file prefix `F` of `grp` (the text after its last `/`), the url can have a raw prefix `P` (no `/`) with
+	## `VersionPrefix.strip({ prefix: P, version })` equal to `F` and `P` not `F`. Nothing else may differ (host, owner, repo, tag, hash).
 	check_release : { group : Str, version : Str, hash : Str, url : Str }, Tlog.Leaf -> Try({}, [EntryDiffers, UrlDiffers])
 	check_release = |row, leaf| {
 		if [leaf.grp == row.group, leaf.version == row.version, leaf.hash == row.hash].any(|same| !same) {
 			Err(EntryDiffers)
-		} else if row.url != "https://${leaf.grp.replace_each("{v}", leaf.version)}${leaf.hash}.tar.zst" {
-			Err(UrlDiffers)
-		} else {
+		} else if row.url == "https://${leaf.grp.replace_each("{v}", leaf.version)}${leaf.hash}.tar.zst" or version_spelling(row.url, leaf) {
 			Ok({})
+		} else {
+			Err(UrlDiffers)
 		}
 	}
 
@@ -273,4 +276,20 @@ hex_bytes = |text, digits| {
 	} else {
 		Err(BadCopy)
 	}
+}
+
+# Slice 329b (Design Q735 V9, R-LV2): the url is the url of the leaf with a raw file prefix `P` in place of the file prefix `F` of the leaf group, and `P` strips to `F` with the leaf version.
+version_spelling : Str, Tlog.Leaf -> Bool
+version_spelling = |url, leaf| match leaf.grp.split_last("/") {
+	Ok({ before, after }) => {
+		start = "https://${before.replace_each("{v}", leaf.version)}/"
+		end = "${leaf.hash}.tar.zst"
+		if url.starts_with(start) and url.ends_with(end) and url.count_utf8_bytes() >= start.count_utf8_bytes() + end.count_utf8_bytes() {
+			raw = url.drop_prefix(start).drop_suffix(end)
+			!raw.contains("/") and raw != after and VersionPrefix.strip({ prefix: raw, version: leaf.version }) == after
+		} else {
+			Bool.False
+		}
+	}
+	Err(NotFound) => Bool.False
 }

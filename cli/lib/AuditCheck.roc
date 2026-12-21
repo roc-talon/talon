@@ -148,16 +148,17 @@ AuditCheck :: [].{
 		with_series(facts, $tooled)
 	}
 
-	## R-AU1, R-AP17, R-AP32: the release row of an entry is the row with its hash, its group (the URL form) and its version. Its `repos` item is the item whose `name` is the `repo` of the row (any case).
+	## R-AU1, R-AP17, R-AP32: the release row of an entry is the row with its hash, its group (the URL form) and its version.
+	## Slice 329b (Design Q735 V10, R-DI6): a row whose group is the stable form wins. A row of an old raw form (`stable_form` of its group with its version is the form) is used only when no row of the stable form matches. Its `repos` item is the item whose `name` is the `repo` of the row (any case).
 	state_of : { answer : Wire.Answer, entry : AuditTypes.Entry } -> Try({ row : WireRelease.Row, repo : Try(Wire.Repo, [None]) }, [NotIndexed])
 	state_of = |facts| {
 		e = facts.entry
-		in_releases = facts.answer.releases.find_first(|r| r.hash == e.hash and Ident.same_form(r.group, e.group) and r.version == e.version)
+		in_releases = row_of(facts.answer.releases, { hash: e.hash, form: e.group, version: e.version })
 		# N9: only the entry of a project tool reads `apps` (a security rule: a package never does). The row has the derived group of the repository of the URL.
 		found = match in_releases {
 			Ok(row) => Ok(row)
 			Err(_) => match (e.tool, AppName.ident_of(e.url)) {
-				(Ok(_), Ok(ident)) => facts.answer.apps.find_first(|r| r.hash == e.hash and Ident.same_form(r.group, ident.group.form) and r.version == e.version).map_err(|_| NotIndexed)
+				(Ok(_), Ok(ident)) => row_of(facts.answer.apps, { hash: e.hash, form: ident.group.form, version: e.version }).map_err(|_| NotIndexed)
 				_ => Err(NotIndexed)
 			}
 		}
@@ -395,4 +396,14 @@ with_series = |facts, list| {
 			if (many) { ..e, why: "${e.name}@${series_of(e)}" } else e
 		},
 	)
+}
+
+# Slice 329b (Design Q735 V10, R-DI6): the row with the hash, the group form and the version. First a row whose group is the form (`Ident.same_form`), then a row whose group is the form after `Ident.stable_form` with the version of the row (an old raw row, log 883, 884).
+row_of : List(WireRelease.Row), { hash : Str, form : Str, version : Str } -> Try(WireRelease.Row, [NotFound])
+row_of = |rows, x| {
+	same = rows.keep_if(|r| r.hash == x.hash and r.version == x.version)
+	match same.find_first(|r| Ident.same_form(r.group, x.form)) {
+		Ok(row) => Ok(row)
+		Err(_) => same.find_first(|r| Ident.same_form(Ident.stable_form(r.group, r.version), x.form))
+	}
 }

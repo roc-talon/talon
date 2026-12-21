@@ -1,0 +1,7 @@
+version	0	Roc compiler version nightly-2026-10-14-38a3029	-	-
+unbundle CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2.tar.zst	0	-	-	dir:{cwd}/CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2;copy:{cwd}/CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2/main.roc={w}/fx/pkgs/platform.roc
+CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2.0123456789abcdef.tmp/CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2.tar.zst	0	-	-	file:{out}
+unbundle 895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst	0	-	-	dir:{cwd}/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw;copy:{cwd}/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc={w}/fx/pkgs/platform.roc
+895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.0123456789abcdef.tmp/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst	0	-	-	file:{out}
+unbundle G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst	0	-	-	dir:{cwd}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA;copy:{cwd}/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA/main.roc={w}/fx/pkgs/platform.roc
+G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.0123456789abcdef.tmp/G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA.tar.zst	0	-	-	file:{out}

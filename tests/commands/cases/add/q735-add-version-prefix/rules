@@ -1,0 +1,7 @@
+Slice 329b (docs/slices/329-version-in-prefix.md, Design Q735). R-DI6 R-AD31 R-AD35 R-AP1 R-AP17 R-LV1 R-LV2 V3 V9 (B6, B8): `tln add --platform lukewilliamboswell/roc-native-windows/native-windows` with a registry (config.toml).
+The registry rows are the rows after the re-scan of slice 329 section 6: the stable groups `.../{v}/roc-native-windows-` and `.../{v}/windows-`, and the REAL urls (`.../0.2.0/roc-native-windows-0_2_0-<P>.tar.zst`).
+The log (tests/tools/mk-log.mjs, mk-log.json, size 9) has one leaf for each row, with the stable `grp`. The header (platform 0.1.0, raw file name) moves to 0.2.0, the newest release of the name.
+Before the header write the log check of R-LV2 runs: the url of the row is not `https://` + grp + hash, but its file prefix `roc-native-windows-0_2_0-` strips to the prefix of the leaf group with the leaf version (V9): the check passes.
+The header gets the real URL of the row (V3). Exit 0.
+Expected files: baked with today's code in an analog world with the stable file names, then the raw names put back (research/slice-329b-gen/gen.py).
+Red before 329b: the R-LV2 check refuses the url (exit 16, url-differs; old tln does the same, Q735-6), or the name finds no row.

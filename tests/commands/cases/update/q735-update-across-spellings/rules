@@ -1,0 +1,6 @@
+Slice 329b (docs/slices/329-version-in-prefix.md section 7, Design Q735). R-DI6 R-UP1 R-AP17 R-LV1 R-LV2 V3 V9 Q735-9 (B6, B8): the registry world of add/q735-add-version-prefix.
+The header has the platform 0.1.0 (`roc-native-windows-0_1_0-<P>`). The rows of 0.1.0, 0.1.1, 0.1.2 and 0.2.0 are in the stable group `.../{v}/roc-native-windows-` with the real urls.
+Run 1 `outdated`: current 0.1.0, wanted 0.1.2, latest 0.2.0 (new series). Run 2 `upgrade pf --dry-run`: 0.1.0 -> 0.2.0 new series. Run 3 `update`: 0.1.0 -> 0.1.2; the log check
+passes by V9 (raw url, stable leaf), and the header gets the REAL URL `.../0.1.2/roc-native-windows-0_1_2-<P>.tar.zst` of the row (never a URL made from group + version + hash). Exit 0 each.
+Expected files: baked with today's code in an analog world with the stable file names, then the raw names put back (research/slice-329b-gen/gen.py).
+Red before 329b: the group of the header value is the raw group `.../{v}/roc-native-windows-0_1_0-`, so no row is in its group, and the log check of a raw url fails (url-differs).

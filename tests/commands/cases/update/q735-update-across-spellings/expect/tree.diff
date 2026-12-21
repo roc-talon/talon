@@ -1,0 +1,45 @@
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/9
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/0/000.p/9
+@@ -0,0 +1,9 @@
++03310fa5de8b03a099147b13acb7fd24c46db5e26108bf911b07522d0dcfc961
++43aef6a9d0a31daeb22838cd67f0a3cbde38e6136d43ce25336cacb9f30c43c7
++8d50ed4fa377ea26eb6efc36e41ef118eaa3751f2a0762a843100467e61dca73
++150de84a632c9a0624331470c58a934c2c95e224f361b1fe9ecc5206dee2ce93
++46c209c00c2a136d92c7391a975a692073aa535ea7a0486602e10eda9f04cb62
++db2f35bedf4432f26da75b082573ef157f455db06af25fff80395160e6647bf8
++26da55ec92fd297289ca328260258b8eee38302f69a0db56cb8ed2b061e19d45
++4dfbd351f185a51cfc6efc42bc49da6991d900f84ea8768b7abfecbb0ca4f5b1
++0af2aa117d5434d8c0350f88e90e9cfc4897550ef3cb15891bf132f7b321657d
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/9
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/log/tile/entries/000.p/9
+@@ -0,0 +1,9 @@
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.1.0 3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA 1785578400000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.1.0 8FNd42oEnQP2CUSB4YWEqcsHBwCq8z26bL1Xk3PwDQ8f 1785578400000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.1.1 CPn9GfheMVLVbuEhuXk81TvvfeswKFFB4cAYUuvg57p2 1788256800000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.1.1 EUQ59oYxaBxvFpFSYhbkNUcMgDyiuG8TvXSTXttvA9jc 1788256800000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.1.2 895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw 1790848800000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.1.2 AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU 1790848800000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/roc-native-windows- 0.2.0 G8My2GBMcF4b2bfFPXxuUgM1bCPYKD6GrmLxtxJNjZWA 1791194400000
++github.com/lukewilliamboswell/roc-native-windows/releases/download/{v}/windows- 0.2.0 7uUrkh3qdYmQ6V7HzzjaaGaHyetu4VKMRCQHmVJHum1Y 1791194400000
++github.com/acme/filler/releases/download/{v}/ 0.8.0 11111111111111111111111111111111 1790000000000
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/u1/main.roc","last_use":1792065600}]}
+--- home/.local/share/talon/log/http_127.0.0.1_9/checkpoint
++++ home/.local/share/talon/log/http_127.0.0.1_9/checkpoint
+@@ -0,0 +1,5 @@
++127.0.0.1:9/log
++9
++0kRw2X2TGWEDIhKRe101s1tGCUPfri3DKIuViQWdV9c=
++
++— 127.0.0.1:9/log Vs57bgwaDyGJtV1MuexKwOiTb8IzITGIWgSvQdgTQ0gEfuTqz3UIly4cqqywE/44rC1O7LfCPqxa4OjDNh5WoQ1TPQk=
+--- project/u1/main.roc
++++ project/u1/main.roc
+@@ -1,5 +1,5 @@
+ app [main!] {
+-	pf: platform "https://github.com/lukewilliamboswell/roc-native-windows/releases/download/0.1.0/roc-native-windows-0_1_0-3CjxCHLyKRMyh9nKodyVQYJcsttYAyPLjYTpoH2fnZtA.tar.zst",
++	pf: platform "https://github.com/lukewilliamboswell/roc-native-windows/releases/download/0.1.2/roc-native-windows-0_1_2-895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst",
+ 	roc: "nightly-2026-10-14-38a3029",
+ }
+ 

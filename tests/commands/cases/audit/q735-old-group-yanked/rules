@@ -1,0 +1,7 @@
+Slice 329b (docs/slices/329-version-in-prefix.md section 6 and 7, Design Q735). R-AU2 R-AU3 R-DI6 R-YK7 V10 (B6): `tln audit` with a registry. The header has the platform 0.1.2 with its real file name
+`roc-native-windows-0_1_2-<P>.tar.zst`. The closure answer has 2 rows of that release, with the same hash and url: first the OLD row (log 883 style, log_index 5) in the raw group
+`.../{v}/roc-native-windows-0_1_2-`, yanked by the operator with the reason of slice 329 section 6 step 5; then the NEW row (log_index 15) in the stable group `.../{v}/roc-native-windows-`, live.
+The new tln reads the header value in the stable group, so it matches the live stable row: no finding, exit 0 (and `--json`: no finding). The old raw row is the same group by V10, but the live row
+of the stable group is the one that the audit takes (slice 329 section 7: "the new tln matches the stable row").
+Expected files: baked with today's code in an analog world (the stable file name, only the stable rows), then the raw names and the old row put back (research/slice-329b-gen/gen.py).
+Red before 329b: the header group is the raw group, so the audit matches the old yanked row: a `yanked` finding with the operator reason, exit 21.

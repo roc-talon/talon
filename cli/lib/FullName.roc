@@ -127,7 +127,8 @@ FullName :: [].{
 		}
 		pool = if (live.is_empty() and !named) kept else live
 		# Slice 279b (R-DI6, Q279-4): in a tie of `published_at`, the bare package (a group that ends with `/`) wins over a prefixed one, before the `log_index`.
-		bare = |row| row.group.ends_with("/")
+		# Slice 329b (Design Q735 V5, V10): a row of an old raw form whose stable prefix is empty is bare too.
+		bare = |row| Ident.stable_form(row.group, row.version).ends_with("/")
 		newest = pool.fold(
 			Err(NoMatch),
 			|best, r| match best {

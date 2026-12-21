@@ -156,7 +156,8 @@ UnknownValues :: [].{
 		Indexed => Err(None)
 		Archive | Label(_) => match Ident.of_url(facts.url) {
 			Err(Foreign) => Err(None)
-			Ok(ident) => if (facts.releases.any(|r| Ident.same_form(r.group, ident.group.form))) Err(None) else Ok("fixed: not in the registry index")
+			# Slice 329b (Design Q735 V10): a row of an old raw form is in the group of its stable form.
+			Ok(ident) => if (facts.releases.any(|r| Ident.same_form(Ident.stable_form(r.group, r.version), ident.group.form))) Err(None) else Ok("fixed: not in the registry index")
 		}
 	}
 
@@ -287,7 +288,8 @@ entry_of = |urls, hash| {
 
 case_of : { unknown : List(Str), urls : List(Str), releases : List(WireRelease.Row), snapshot : Bool }, { url : Str, ident : Ident } -> UnknownValues.Case
 case_of = |facts, entry| {
-	other = facts.releases.find_first(|r| Ident.same_form(r.group, entry.ident.group.form) and r.version == entry.ident.version and r.hash != entry.ident.hash)
+	# Slice 329b (Design Q735 V10): a row of an old raw form is in the group of its stable form.
+	other = facts.releases.find_first(|r| Ident.same_form(Ident.stable_form(r.group, r.version), entry.ident.group.form) and r.version == entry.ident.version and r.hash != entry.ident.hash)
 	match other {
 		Ok(r) => Label({ other: Ok(r.hash) })
 		Err(_) => if (!facts.snapshot and is_checked_repo(entry.url)) Ingest else Archive
