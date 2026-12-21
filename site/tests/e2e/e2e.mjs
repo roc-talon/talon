@@ -64,6 +64,17 @@ const tests = {
     r = await get('/about', { method: 'HEAD' }); ok('/about HEAD is 200 with no body', r.status === 200 && (await r.text()) === '');
     ok('/about/ goes to /about, /about.html is 404', (await get('/about/')).status === 301 && (await get('/about.html')).status === 404);
     ok('sitemap has /about', map.includes('/about</loc>'));
+    // S-105 to S-107, S-109: the files for search engines and for language models.
+    let rr = await get('/robots.txt');
+    ok('S-105 robots.txt: 200, text/plain, a User-agent line', rr.status === 200 && rr.headers.get('content-type').startsWith('text/plain') && robots.startsWith('User-agent: *\n'), rr.headers.get('content-type'));
+    rr = await get('/sitemap.xml');
+    ok('S-106 sitemap.xml: 200, application/xml, urlset, absolute https loc, lastmod date', rr.status === 200 && rr.headers.get('content-type').startsWith('application/xml') && map.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') && map.includes('<loc>https://roc-talon.org/</loc>') && /<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/.test(map) && !map.includes('<loc>/'), rr.headers.get('content-type'));
+    rr = await get('/llms.txt');
+    const llms = await rr.text();
+    ok('S-107 llms.txt: 200, text/plain, H1, blockquote, install links', rr.status === 200 && rr.headers.get('content-type').startsWith('text/plain') && llms.startsWith('# Talon\n\n> ') && llms.includes('https://roc-talon.org/install.sh') && llms.includes('https://roc-talon.org/install.ps1') && llms.includes('/v1/'), rr.headers.get('content-type'));
+    rr = await get('/favicon.ico');
+    ok('S-109 favicon.ico: 200 image', rr.status === 200 && rr.headers.get('content-type').includes('image'), rr.headers.get('content-type'));
+    ok('S-105 llms.txt and sitemap.xml HEAD: 200', (await get('/llms.txt', { method: 'HEAD' })).status === 200 && (await get('/sitemap.xml', { method: 'HEAD' })).status === 200);
     const home = await (await get('/api/home')).json();
     ok('/api/home has only what the page needs', Object.keys(home).sort().join() === 'pkgs,plats,recent,tools' && home.recent.length === 6);
   },

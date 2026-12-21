@@ -1,4 +1,4 @@
-# The staging Worker. No routes and no custom domain: roc-talon.org belongs to the Worker talon-install for now.
+# The staging Worker (top level, `npm run deploy`). No routes: it lives on workers.dev. Production is [env.production] below (`npm run deploy:production`, docs/site-production.md).
 name = "talon-site-staging"
 main = "worker.js"
 workers_dev = true
@@ -25,6 +25,34 @@ enabled = true
 
 # The Worker answers every page. Only these paths go straight to the files of `boink build`.
 [assets]
+directory = "dist"
+binding = "ASSETS"
+html_handling = "none"
+run_worker_first = ["/*", "!/_boink/*", "!/site.*", "!/fonts/*", "!/favicon*", "!/icon-*", "!/apple-touch-icon.png", "!/app.webmanifest", "!/social-preview.png"]
+
+# Production. Wrangler copies only some keys of the top level into an environment (the date, the flags, the assets and the triggers). It does not copy vars or bindings, so each is written again here.
+[env.production]
+name = "talon-site"
+workers_dev = false
+routes = [{ pattern = "roc-talon.org/*", zone_name = "roc-talon.org" }]
+
+[env.production.vars]
+REGISTRY_URL = "https://registry.roc-talon.org"
+SITE_URL = "https://roc-talon.org"
+INDEXABLE = "yes"
+
+# A separate catalogue. `wrangler kv namespace create CATALOG --env production` gives the id.
+[[env.production.kv_namespaces]]
+binding = "CATALOG"
+id = "TODO-production-kv-id"
+
+[env.production.triggers]
+crons = ["*/5 * * * *"]
+
+[env.production.observability]
+enabled = true
+
+[env.production.assets]
 directory = "dist"
 binding = "ASSETS"
 html_handling = "none"

@@ -48,7 +48,10 @@ fetch! : Request => Try(Response, _)
 fetch! = |req| {
 	site = site!()
 	res = match req.method() {
-		GET | HEAD => answer!(req, site)
+		GET | HEAD => match Head.secure(site.url, req.url()) {
+			Ok(to) => Response.redirect(301, to).with_header("cache-control", "no-store")
+			Err(_) => answer!(req, site)
+		}
 		_ => Response.from_text(405, "Only GET and HEAD.\n").with_header("allow", "GET, HEAD")
 	}
 	safe = res
@@ -69,6 +72,7 @@ answer! = |req, site| {
 	}
 	match path {
 		"/robots.txt" => Response.from_text(200, Head.robots({ site: site.url, index: site.index })).with_header("cache-control", short_cache)
+		"/llms.txt" => Response.from_text(200, Head.llms({ site: site.url, registry: Registry.base!() })).with_headers([]).with_header("content-type", "text/plain; charset=utf-8").with_header("cache-control", short_cache)
 		"/sitemap.xml" => match Registry.light!() {
 			Ok(l) => Response.from_text(200, Head.sitemap(site.url, l.data, Words.date)).with_headers([]).with_header("content-type", "application/xml; charset=utf-8").with_header("cache-control", short_cache)
 			Err(_) => Response.from_text(503, "The catalogue is not ready.\n").with_header("retry-after", "60")

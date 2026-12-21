@@ -75,4 +75,4 @@ TMPDIR=$PWD/.tmp npm run shots
 2. `npm run build`, then the tests.
 3. `npm run deploy`. The Worker is `talon-site-staging` on workers.dev. It has no route and no custom domain.
 
-For production, set `INDEXABLE` to `"yes"` and give the Worker its domain. Now `roc-talon.org` belongs to the Worker `talon-install`, which serves `install.sh` and `install.ps1`: the home page shows these URLs, so they must continue to work.
+For production, see `docs/site-production.md`: the block `[env.production]` of `wrangler.toml` (`INDEXABLE = "yes"`, its own KV namespace, the route `roc-talon.org/*`) and `npm run deploy:production`. `roc-talon.org/install.sh*` and `install.ps1*` stay with the Worker `talon-install`.

@@ -197,15 +197,15 @@ for (const host of ["roc-talon.org", "localhost:8787", "127.0.0.1", "evil.exampl
   check(`R-IS9: all ${reqs.length} answers: status 301/302/404/405, no runnable body, cache-control no-store, no set-cookie`, badAns === "", badAns);
 }
 
-// R-IS9 Q674 part 2: wrangler.toml has exactly the two routes, zone_name roc-talon.org, workers_dev = false.
+// R-IS9 Q674 part 2 (changed 2026-12-21, slice 326: the site Worker takes roc-talon.org/*, so talon-install keeps the two scripts and www): wrangler.toml has exactly the three routes, zone_name roc-talon.org, workers_dev = false.
 {
   const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8").split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
   const pats = [...toml.matchAll(/pattern\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
   const zones = [...toml.matchAll(/zone_name\s*=\s*"([^"]*)"/g)].map((m) => m[1]);
-  check("R-IS9 Q674: wrangler.toml routes are exactly roc-talon.org/* and www.roc-talon.org/*",
-    pats.length === 2 && pats.includes("roc-talon.org/*") && pats.includes("www.roc-talon.org/*"), JSON.stringify(pats));
+  check("R-IS9 slice 326: wrangler.toml routes are exactly roc-talon.org/install.sh*, roc-talon.org/install.ps1* and www.roc-talon.org/*",
+    pats.length === 3 && pats.includes("roc-talon.org/install.sh*") && pats.includes("roc-talon.org/install.ps1*") && pats.includes("www.roc-talon.org/*"), JSON.stringify(pats));
   check("R-IS9 Q674: wrangler.toml has no wildcard host route (*.roc-talon.org)", !pats.some((p) => p.startsWith("*")), JSON.stringify(pats));
-  check("R-IS9 Q674: wrangler.toml zone_name is roc-talon.org for both routes", zones.length === 2 && zones.every((z) => z === "roc-talon.org"), JSON.stringify(zones));
+  check("R-IS9 Q674: wrangler.toml zone_name is roc-talon.org for each route", zones.length === 3 && zones.every((z) => z === "roc-talon.org"), JSON.stringify(zones));
   check("R-IS9 Q674: wrangler.toml has workers_dev = false", /^\s*workers_dev\s*=\s*false\s*$/m.test(toml));
 }
 

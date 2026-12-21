@@ -46,6 +46,8 @@ Goal: one short line in the README that installs `tln` on Linux and macOS, with 
 
 Change 2026-12-03 (Q674): the user chose the column `roc-talon.org/*`, with a second route `www.roc-talon.org/*`. Reason: the parked origin has no TLS, so every https path other than the two scripts gave 525. The future website is not blocked in a way that matters: there is none, and the Worker can serve it later. The pattern `*.roc-talon.org/*` is never used: `registry.roc-talon.org` is a custom domain of `talon-registry`. The rows above about the exact paths are the state before Q674.
 
+Change 2026-12-21 (slice 326): the website is the Worker `talon-site` and it takes `roc-talon.org/*`. `talon-install` keeps `roc-talon.org/install.sh*`, `roc-talon.org/install.ps1*` and `www.roc-talon.org/*`. Cloudflare uses the most specific route, so the two scripts stay with `talon-install` and every other path of the apex goes to `talon-site`. The 301 from http to https (not 308) for the other paths is now in `talon-site` (`Head.secure`, rule S-108). The order of the steps is in `docs/site-production.md`. The text above is the state before this change.
+
 No `*.roc-talon.org` pattern, no custom domain (`registry.roc-talon.org` stays a custom domain of `talon-registry`).
 
 Cases that do not match any pattern (`/`, `/install`, `/Install.sh` because paths are case-sensitive) go to the 525 or parked origin. That is how they are today and no script can come from them.

@@ -8,7 +8,8 @@
     "dev": "wrangler dev --local --test-scheduled --port 8799",
     "test": "node tests/e2e/e2e.mjs http://localhost:8799",
     "shots": "node tests/e2e/shots.mjs http://localhost:8799 .tmp/shots",
-    "deploy": "if grep -q '^id = \"0*\"' wrangler.toml; then echo 'put the id of the KV namespace in wrangler.toml first' >&2; exit 1; fi; wrangler deploy"
+    "deploy": "if grep -q '^id = \"0*\"' wrangler.toml; then echo 'put the id of the KV namespace in wrangler.toml first' >&2; exit 1; fi; wrangler deploy",
+    "deploy:production": "if grep -q 'TODO-production-kv-id' wrangler.toml; then echo 'put the id of the production KV namespace in wrangler.toml first' >&2; exit 1; fi; wrangler deploy --env production"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
