@@ -1156,6 +1156,36 @@ R-LY10: The variables of the Windows column (Design Q211). A variable that is em
 | 2 | Config and data (R-LY6, R-LY7) | `APPDATA` (config) or `LOCALAPPDATA` (data), else `HOME` with the path of the Linux column (`<HOME>\.config\talon`, `<HOME>\.local\share\talon`). Talon does not read `XDG_CONFIG_HOME` or `XDG_DATA_HOME` on Windows. Reasons: the order is the order of the cache root (a Windows variable, then `HOME`), so one environment gives one rule for the 3 roots. Windows sets `APPDATA` and `LOCALAPPDATA` in each session, also in git bash and MSYS, so `HOME` is used only where they are missing (a service, a test env), and the dirs of one person do not move between shells. The XDG variables are read for the cache only because roc reads `XDG_CACHE_HOME` (row 1). No other program must find the config and the data dirs. |
 | 3 | No variable of the item is set | Kind `Environment`, exit code 18, as R-LY8 for `USERPROFILE`. The message names the Windows variable: `APPDATA is not set` (config), `LOCALAPPDATA is not set` (data and cache). There is no fallback to `%USERPROFILE%\AppData\...`: that is a guess of a dir that Windows names with the variable. |
 
+R-LY11: The text of a stop with exit code 13 for a compiler that is not in `<cache>/toolchains` (Design Q741, slice 337). A project can set `XDG_CACHE_HOME` before it runs `roc`. Then the cache root is a new dir (R-LY5, no fallback and no new variable), and a compiler in `~/.cache/roc/toolchains` is not installed for that run. The stop shows the dir that it searched, so the user sees why. Every stop of kind `consent` whose message says that a compiler is not installed, or that no installed compiler is in a range or built a tool, has the new line. It is the last line of the message, after any text that the message holds:
+
+| # | Stop | Rows |
+| --- | --- | --- |
+| 1 | The refusal of the proxy for a selected compiler that is not installed (`the compiler <id> (<source>) is not installed. Run: tln roc install <id>, or set TALON_AUTO_INSTALL=yes.`), also for a twin that `safe-roc` maps | R-DL8, R-DL10 |
+| 2 | The refusal of a command for a compiler that it names (`... is not installed. TALON_AUTO_INSTALL=no refuses the download. Run: ...`), also the `mapped by safe-roc` form, and the same stop of `tool update` | R-DL5, R-DL10, R-NS2 |
+| 3 | The stop for a compiler that has no download source (a user-channel build, `git-`, `link-`): `the compiler <id> is not installed. Run: tln roc install <id>.` (`tool install`, `x`, `tool update`) | R-T16, R-DL1 |
+| 4 | The stop of a tool command that has no answer (`... is not installed. Pass --roc pinned or --yes, or set TALON_AUTO_INSTALL=yes. ...`, and the forms `Pass --allow-downloads or ...` and `Pass --yes or ...` of `run`) | R-T16, R-NM5 |
+| 5 | The stop after a declined prompt (`... is not installed. Nothing was downloaded ...`, with or without `and nothing was built`), for `roc install`, the commands that download, and the tool flows. Also `zig <version> is not installed. Nothing was downloaded.` (Zig is in `<cache>/toolchains/zig-<version>`, so the dir of the line is the same) | R-NI8, R-DL3, R-NI6 |
+| 6 | The stop for a range with no installed compiler (`no installed compiler is in [toolchain] roc (<range>). ...`) | R-DL5, R-NS2 |
+| 7 | The stop of a tool build that no installed release built (`no installed compiler release built <name> <version> (...) ...`, `no compiler release is installed to try for ...`, and the form for a tool with no `roc:` pin). The line follows the whole message, also the part that came from another stop. | R-T14 to R-T16, R-NM5 |
+
+Not in this rule: a note or a warning (`note: no API check: ...`, `warning: the default compiler <id> is not installed`), a question of a prompt, exit code 15 (`--offline`), and the failures of kind `budget` of `probe` (`no installed compiler gave a real pass`).
+
+The first line does not change. The new line follows it. A proposal for the review (TW24, CLI 3 R-OUT1 to R-OUT5):
+
+| # | Item | Rule |
+| --- | --- | --- |
+| 1 | The line | `  searched: <cache>/toolchains` (2 spaces). `<cache>` is the cache root of the run (R-LY5), as an absolute path and as the `Fx` calls name it (`Roots.searched_line`). `<cache>/toolchains` has a `/` before `toolchains` also on Windows. |
+| 2 | The note | The note follows the path when a variable moved the cache root: ` (the cache root follows XDG_CACHE_HOME)` when `XDG_CACHE_HOME` applied, and ` (the cache root follows LOCALAPPDATA)` when `LOCALAPPDATA` applied (Windows only, R-LY10 item 1). Nothing follows when the root is the default under `HOME`. `XDG_CACHE_HOME` that is empty or not absolute is not set (R-LY5, R-LY10), so it gives no note. `ROC_CACHE_DIR` does not move `toolchains/` (R-CR1), so it gives no note. |
+| 3 | The failure | The kind (`consent`), the exit code (13) and the `--json` `error.code` do not change. The line is part of `message` after a `\n`. |
+
+Example (the pin is installed in `~/.cache/roc/toolchains`, and the run has `XDG_CACHE_HOME=/work/xdg`):
+
+```text
+tln: error[consent]: the compiler 0.1.0 (the roc: entry of the header) is not installed. Run: tln roc install 0.1.0, or set TALON_AUTO_INSTALL=yes.
+  searched: /work/xdg/roc/toolchains (the cache root follows XDG_CACHE_HOME)
+```
+
+Q741-1 (answered, see Design Q741): every stop of the table above has the line.
 #### Talon files: formats and errors
 
 | # | Rule |
@@ -1251,7 +1281,7 @@ The proxy runs inside build scripts, and `roc` flags go to the compiler. So the 
 
 | # | Value | Missing compiler, interactive | Missing compiler, non-interactive (section 4) |
 | --- | --- | --- | --- |
-| R-DL8 | `ask` (default) | No prompt (R-NI5, Design Q694): install with progress on stderr, then run | Error that names `TALON_AUTO_INSTALL=yes` and `tln roc install <id>`. Exit code 13 before the compiler runs. |
+| R-DL8 | `ask` (default) | No prompt (R-NI5, Design Q694): install with progress on stderr, then run | Error that names `TALON_AUTO_INSTALL=yes` and `tln roc install <id>`. Exit code 13 before the compiler runs. The text has the line `  searched: ...` (R-LY11, Design Q741). |
 | R-DL9 | `yes` | Install and run, no prompt. For CI. | Same |
 | R-DL10 | `no` | Error, no prompt | Same |
 
