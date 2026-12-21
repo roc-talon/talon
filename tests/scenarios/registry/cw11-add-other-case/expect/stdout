@@ -4,6 +4,7 @@ $PROJECT/main.roc
   + thing: acme/roc-thing 1.2.0
 resolved at log:3, 0 probes
 dry run: nothing was written
+dry run: the registry was told about acme/roc-thing 1.2.0 (a public release; nothing local changed)
 exit 0
 == add ACME/ROC-THING --as thing --no-check
 check: skipped
