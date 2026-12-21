@@ -24,15 +24,15 @@ Out of scope: code highlighting, the homepage as a "Docs" link (Q730 (2): never)
 | X5 | In text, only ```` ```roc ```` opens a block. Other fences (```` ```sh ````, a bare ```` ``` ````) are text |
 | X6 | In code, only ```` ``` ```` closes. Other lines are code, trailing spaces cut. A block that is not closed: absent |
 | X7 | Text paragraphs are separated by blank lines. Each line is trimmed, the lines of a paragraph are joined with one space |
-| X8 | Blank lines at the start and end of a block are dropped; an empty block is dropped. Limits: clean text at most 4096 bytes, at most 8 blocks, at most 24 parts. No part: absent. No line-length limit. Text with no code block is a valid example (Design Q730 (3)): the page shows the text |
-| X9 | The clean text is the parts joined with `\n\n`, each block written as ```` ```roc\n…\n``` ````. `parts(clean(t)) == parts(t)` |
+| X8 | Blank lines at the start and end of a block are dropped; an empty block is dropped. Limits: clean text at most 4096 bytes, at most 8 blocks, at most 24 parts. No part: absent. No line-length limit. Text with no code block is a valid example (Design Q730 (3)): the page shows the text. A text line that is exactly ```` ```roc ```` after trimming (it had a space or a tab before it, so X4 makes it text) makes the example absent, in any paragraph (Design Q730 (5)) |
+| X9 | The clean text is the parts joined with `\n\n`, each block written as ```` ```roc\n…\n``` ````. `parts(clean(t)) == parts(t)`. Q730 (5): without the X8 rule, a lone ```` ```roc ```` text paragraph would become an opener in the clean text. A lone bare ```` ``` ```` text line has no such problem: in the clean text it always comes in text mode (after a closed block or between text parts), and X5 keeps it text, so it stays valid |
 | X10 | Never HTML. The page escapes all text |
 
 ## 3. Rules of the module docs template (records `ModuleDocs`, proposals)
 
 | Id | Rule |
 | --- | --- |
-| M1 | Starts with `https://` (lower case), has a host, at most 500 bytes, no space or control character |
+| M1 | Starts with `https://` (lower case), has a host, at most 500 bytes, no space or control character. Also no C1 control character U+0080 to U+009F (UTF-8 `C2 80` to `C2 9F`, Design Q730 (6)) |
 | M2 | `{module}` exactly once, `{version}` at most once, no other brace |
 | M3 | A `/` after the host comes before the first placeholder (the host is fixed) |
 | M4 | The link is the template with the placeholders replaced |
@@ -55,7 +55,7 @@ Example: `module_docs = "https://roc-lang.github.io/basic-cli/{version}/{module}
 | F3 | `About.decode_file(body)`: `Err(None)` when no `about`; `BadJson` for a wrong form | — |
 | F4 | A slice 320 body is decoded with both new keys absent | — |
 
-| H1 | The GitHub homepage: the member `homepage` of the repository answer (R-PU31), cleaned by `ModuleDocs.homepage`: spaces and tabs at the ends cut; `https://` (lower case), a host; no byte below 0x21, no DEL, none of `? # { } \\ " < > '`; a `/` added at the end when missing; at most 400 bytes. Missing, `null`, `""`, another type, or a refused text: absent (NULL). `About.homepage_of` (Worker) | R-MD7, R-RE28 |
+| H1 | The GitHub homepage: the member `homepage` of the repository answer (R-PU31), cleaned by `ModuleDocs.homepage`: spaces and tabs at the ends cut; `https://` (lower case), a host; no byte below 0x21, no DEL, no C1 control character U+0080 to U+009F (as M1, Q730 (6), for consistency), none of `? # { } \\ " < > '`; a `/` added at the end when missing; at most 400 bytes. Missing, `null`, `""`, another type, or a refused text: absent (NULL). `About.homepage_of` (Worker) | R-MD7, R-RE28 |
 | H2 | The reconcile writes it in `repo_about.homepage` in the upsert of R-RE28 (a 200 answer). A change of the homepage alone is a change (`time` changes). A 304 writes nothing. Migration 0011 adds the column and sets each `repo_checks.repo_etag` to NULL one time, so the next pass reads each repository in full (as 0008 did) | R-RE28, R-MD7 |
 | H3 | R-AP84: the member `homepage` of an item, after `ratings`, only when present (an item with no homepage has the bytes of slice 321). The reader (`About.decode_page`) takes a missing member as absent; `null` or another type is `BadJson` | R-AP84 |
 
@@ -107,8 +107,8 @@ Known edge: the site fetches a hash only once (S-12). A hash fetched before step
 
 | File | Level | Rules | Count |
 | --- | --- | --- | --- |
-| `packages/records/tests/ExampleTest.roc` | W0 (records) | X1 to X9, X8 text-only | 43 |
-| `packages/records/tests/ModuleDocsTest.roc` | W0 (records) | M1 to M5, H1, S-87 (`derived`) | 55 |
+| `packages/records/tests/ExampleTest.roc` | W0 (records) | X1 to X9, X8 text-only, Q730 (5) | 52 |
+| `packages/records/tests/ModuleDocsTest.roc` | W0 (records) | M1 to M5, H1, S-87 (`derived`), Q730 (6) | 64 |
 | `packages/records/tests/AboutHomepageTest.roc` | W0 (records) | H3 | 7 |
 | `worker/tests/unit/AboutHomepageTest.roc` | W0 | H1 | 12 |
 | `packages/records/tests/AboutFileTest.roc` | W0 (records) | F1 to F4 | 17 |
@@ -123,6 +123,6 @@ Known edge: the site fetches a hash only once (S-12). A hash fetched before step
 
 Stubs (`crash "todo"`): `Example.parts/clean`, `ModuleDocs.check/link`, `About.decode_file`, `PackageMeta.read/file_has_any`, `ArchiveRead.file_of`, `Reads.artifact_body_file`, `Catalog.apply_files/file_of`, `ModuleDocs.homepage/derived`, `About.homepage_of` (Worker), `Docs.*`, `Catalog.homes_of/docs_due/apply_docs`. Type-only changes: `Catalog.Facts.about`, `Catalog.Facts.derived`, `About.Item.homepage` (with `homepage ?: Str` in the wire form, and `homepage: Err(None)` in `AboutRoutes.item_of` until the code is done), `Api.Pkg` (`example`, `docs`, `modules`), `Api.Module`, and the literals in `Head.roc`, `Make.roc`, `Catalog.roc`.
 
-Old tests whose expectation changes: `sql/tests/cases/schema/s1-tables/expect.tsv` (artifact_about gets 2 columns, repo_about gets `homepage`). Type-only: the `About.Item` literals get `homepage: Err(None)` in `packages/records/tests/AboutTest.roc` (3), `site/tests/unit/CatalogTest.roc` (`about_item`) and `site/tests/unit/FileTest.roc` (1); the `Facts` literals of `FileTest.roc` and `FileChecks.roc` get `derived: Unchecked`. No byte expectation of an old test changes.
+Old tests whose expectation changes: Q730 (5) changes one: `ExampleTest.roc` line `[" ```roc", "x", "```", block("y")]` gave `[Text("```roc x ```"), Code("y")]`, now `Err(None)` (the old intent, "a fence after a space is text", is kept with a ```` ```sh ```` line). Before: `sql/tests/cases/schema/s1-tables/expect.tsv` (artifact_about gets 2 columns, repo_about gets `homepage`). Type-only: the `About.Item` literals get `homepage: Err(None)` in `packages/records/tests/AboutTest.roc` (3), `site/tests/unit/CatalogTest.roc` (`about_item`) and `site/tests/unit/FileTest.roc` (1); the `Facts` literals of `FileTest.roc` and `FileChecks.roc` get `derived: Unchecked`. No byte expectation of an old test changes.
 
 S-86 (the page template) has no unit test: e2e of the code agent.

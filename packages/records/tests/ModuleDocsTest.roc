@@ -100,3 +100,19 @@ expect ModuleDocs.homepage("https://a.org/${Str.repeat("a", 385)}") == Ok("https
 expect ModuleDocs.derived("https://roc-lang.github.io/basic-cli") == ["https://roc-lang.github.io/basic-cli/{version}/{module}/", "https://roc-lang.github.io/basic-cli/{module}/"]
 expect ModuleDocs.derived("https://a.org").map(ModuleDocs.check) == [Ok("https://a.org/{version}/{module}/"), Ok("https://a.org/{module}/")]
 expect ModuleDocs.derived("http://a.org/") == []
+
+# ---- M1, H1 (Design Q730 (6)): the C1 control characters U+0080 to U+009F are refused, as the C0 ones ----
+
+expect ModuleDocs.check("https://a.org/\u(0085)/{module}/") == Err(None)
+expect ModuleDocs.check("https://a.org/{module}/\u(0080)") == Err(None)
+expect ModuleDocs.check("https://a.org/\u(009F){module}/") == Err(None)
+
+# M1: other letters stay allowed (U+00A0 is the first code point after C1, and `ü` is C3 BC).
+expect ModuleDocs.check("https://a.org/\u(00A0)/{module}/") == Ok("https://a.org/\u(00A0)/{module}/")
+expect ModuleDocs.check("https://a.org/über/{module}/") == Ok("https://a.org/über/{module}/")
+
+# H1 (Q730 (6), the same rule for consistency): a homepage with a C1 control character is absent; other letters stay.
+expect ModuleDocs.homepage("https://a.org/\u(0085)") == Err(None)
+expect ModuleDocs.homepage("https://a.org/x\u(009F)/") == Err(None)
+expect ModuleDocs.homepage("https://a.org/über") == Ok("https://a.org/über/")
+expect ModuleDocs.derived("https://a.org/\u(0080)/") == []

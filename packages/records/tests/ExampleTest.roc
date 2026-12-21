@@ -33,7 +33,44 @@ expect Example.parts(lines(["${fence}sh", "npm i", fence, "", block("x")])) == O
 
 # X4: spaces and tabs after a fence are allowed. A fence with a space before it is not a fence.
 expect Example.parts(lines(["${fence}roc  ", "x", "${fence}\t"])) == Ok([Code("x")])
-expect Example.parts(lines([" ${fence}roc", "x", fence, block("y")])) == Ok([Text("${fence}roc x ${fence}"), Code("y")])
+expect Example.parts(lines([" ${fence}sh", "x", fence, block("y")])) == Ok([Text("${fence}sh x ${fence}"), Code("y")])
+
+# X8 (Design Q730 (5)): a text line that is exactly the opener after trimming (it had a space or a tab before it, so X4 makes it text) makes the example absent.
+# Reason (X9): alone in a paragraph, `clean` would write it as a real opener. The rule holds for the line in any paragraph, so that it is simple.
+# Slice 322 before Q730 (5): this input gave `[Text("```roc x ```"), Code("y")]`.
+expect Example.parts(lines([" ${fence}roc", "x", fence, block("y")])) == Err(None)
+expect Example.parts(lines(["Text", "", " ${fence}roc", "", block("y")])) == Err(None)
+expect Example.parts(lines(["Text", "\t${fence}roc  ", "more"])) == Err(None)
+expect Example.clean(lines(["Text", "", "  ${fence}roc"])) == Err(None)
+
+# X8, X9 (Q730 (5)): a lone bare fence in text does not have this problem: in the clean text it is in text again, and X5 keeps it text. It stays valid.
+expect Example.parts(lines(["Text", "", " ${fence}", "", block("y")])) == Ok([Text("Text"), Text(fence), Code("y")])
+expect Example.parts(lines([block("x"), "", fence])) == Ok([Code("x"), Text(fence)])
+
+# X8: a line that only starts with the opener is text, also after trimming.
+expect Example.parts(lines([" ${fence}roc x", "", block("y")])) == Ok([Text("${fence}roc x"), Code("y")])
+
+# X9 (Q730 (5)): the round trip on the edge inputs: when `clean` gives a text, its parts are the parts of the input.
+round_trip : Str -> Bool
+round_trip = |t| match Example.clean(t) {
+	Ok(c) => Example.parts(c) == Example.parts(t)
+	Err(None) => Example.parts(t) == Err(None)
+}
+
+expect
+	[
+		lines(["Text", "", " ${fence}roc", "", block("y")]),
+		lines([" ${fence}roc"]),
+		lines(["Text", "", " ${fence}", "", block("y")]),
+		lines([block("x"), "", fence]),
+		lines([block("x"), "", " ${fence}", "", "after"]),
+		lines(["${fence}sh", "", "x", "", fence]),
+		lines([block(" ${fence}"), "", block("${fence}roc")]),
+		lines([" ${fence}roc x"]),
+	].all(round_trip)
+
+# X9 (Q730 (5)): an input that was a counterexample: `parts(clean(t)) != parts(t)` before the rule, now the example is absent.
+expect Example.parts(lines(["Text", "", " ${fence}roc", "", "x", "", fence])) == Err(None)
 
 # X6: in a block, only a bare fence ends it. A line `roc fence` in a block is code.
 expect Example.parts(lines(["${fence}roc", "a", "${fence}roc", "b", fence])) == Ok([Code("a\n${fence}roc\nb")])
