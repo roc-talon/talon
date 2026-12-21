@@ -11,6 +11,7 @@ import records.Code
 import records.DerivedName
 import records.Id
 import records.Release
+import records.VersionPrefix
 import ArchiveRead
 import semver.Semver
 import Problem
@@ -136,10 +137,11 @@ Ingest :: [].{
 						# Slice 274: a pre-release is in the version, not in the group.
 						match tag_kind(tag) {
 							Refused => refuse
-							Final => Ok({ url, owner, repo, name, tag, hash, form: p.url_form(), version: final, column: Version.column(final) })
+							# Slice 329a (Q735, V2, V3): the form ends with the stable prefix. `url` and `hash` keep the real file name.
+							Final => Ok({ url, owner, repo, name, tag, hash, form: Str.concat(p.url_form().drop_suffix(p.prefix()), VersionPrefix.strip({ prefix: p.prefix(), version: final.to_str() })), version: final, column: Version.column(final) })
 							PreRelease(pre) =>
 								match (Semver.parse("${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}-${pre}"), p.url_form().split_on("{v}")) {
-									(Ok(version), [before, _]) => Ok({ url, owner, repo, name, tag, hash, form: "${before}{v}/${p.prefix()}", version, column: Version.column(version) })
+									(Ok(version), [before, _]) => Ok({ url, owner, repo, name, tag, hash, form: "${before}{v}/${VersionPrefix.strip({ prefix: p.prefix(), version: version.to_str() })}", version, column: Version.column(version) })
 									_ => refuse
 								}
 						}
@@ -293,7 +295,7 @@ Ingest :: [].{
 		match read.find_first(|r| r.release.hash == target.hash and (same_group(r.row.release.form, target.form) or r.row.is_app)) {
 			Ok(same) => Ok(Same(same))
 			Err(_) => match read {
-				[first, ..] if prefix_of(file_of(target)) != "" => Ok(Conflict(label_conflict(target, Ok(first.release.hash))))
+				[first, ..] if stable_of_target(target) != "" => Ok(Conflict(label_conflict(target, Ok(first.release.hash))))
 				_ => Ok(Index)
 			}
 		}
@@ -310,12 +312,16 @@ Ingest :: [].{
 	file_of : Ingest.Target -> Str
 	file_of = |target| target.url.split_on("/").last() ?? ""
 
+	## Slice 329a (Q735, V2, V5): the stable prefix of the file of the URL, with the version of the target. "" is a file with no prefix for the rules of Q724.
+	stable_of_target : Ingest.Target -> Str
+	stable_of_target = |target| stable_of(file_of(target), target.version.to_str())
+
 	# ---- Slice 314c1 (docs/slices/314c1-registry.md, Design Q724): the label of a file with no prefix. ----
 
 	## N2, N6: the group forms whose label rows decide (the pre-read gives them in any spelling, `placed`), in this order: the plain form (`target.form`), then, for a URL with no file prefix, the derived form (the plain form and `DerivedName.prefix(target.repo)`).
 	## A URL with a prefix, or a repository with no derived name: only `target.form`.
 	label_forms : Ingest.Target -> List(Str)
-	label_forms = |target| if prefix_of(file_of(target)) != "" {
+	label_forms = |target| if stable_of_target(target) != "" {
 		[target.form]
 	} else {
 		match DerivedName.prefix(target.repo) {
@@ -332,19 +338,20 @@ Ingest :: [].{
 	settle : { target : Ingest.Target, kind : Code.Kind, assets : List(Str) } -> Try(Ingest.Target, Problem)
 	settle = |{ target, kind, assets }| {
 		mine = file_of(target)
-		if kind != App or prefix_of(mine) != "" {
+		if kind != App or stable_of_target(target) != "" {
 			return Ok(target)
 		}
 		prefix = DerivedName.prefix(target.repo).map_err(|NoName| no_app_name(target.repo))?
-		match occupant(prefix, assets) {
+		match occupant(prefix, assets, target.version.to_str()) {
 			Ok(other) => Err(name_occupied(target.tag, mine, other))
 			Err(None) => Ok({ ..target, form: "${target.form}${prefix}" })
 		}
 	}
 
 	## N5: the first package asset whose prefix has the shown name of the derived prefix. The letter case does not count.
-	occupant : Str, List(Str) -> Try(Str, [None])
-	occupant = |prefix, assets| assets.find_first(|n| is_package_asset(n) and DerivedName.shown(prefix_of(n)).with_ascii_lowercased() == DerivedName.shown(prefix)).map_err(|_| None)
+	## Slice 329a (Q735, V3): the stable prefix of each asset, with `version` (the version text of the release).
+	occupant : Str, List(Str), Str -> Try(Str, [None])
+	occupant = |prefix, assets, version| assets.find_first(|n| is_package_asset(n) and DerivedName.shown(stable_of(n, version)).with_ascii_lowercased() == DerivedName.shown(prefix)).map_err(|_| None)
 
 	## N6: the label check after `settle`, before `.roc-version` and before any write. `rows` are the rows of the pre-read (all of `label_forms`). The row whose form is `settled.form`: another hash is
 	## `Conflict(label_conflict(settled, Ok(<the hash of the row>)))` (409), also when the other file came first. No row of that form: `Go`. A row that `Reads.release_of_row` refuses is `Err(BadRow)`.
@@ -410,20 +417,23 @@ Ingest :: [].{
 	## 4. The one package asset is not `<hash>.tar.zst` of the URL: 422 `other_asset(tag, name)`.
 	## 5. `published_at` is `Err(None)`: 502 `github_bad("release")`.
 	## The result is `published_at` in ms.
+	## Slice 329a (Q735, V6): the assets are compared by their stable prefix (the version of the target).
 	candidate : Ingest.Target, Ingest.GithubRelease -> Try(U64, Problem)
 	candidate = |target, release| {
-		mine = target.url.split_on("/").last() ?? ""
-		found = release.assets.keep_if(|n| is_package_asset(n) and prefix_of(n) == prefix_of(mine))
+		mine = file_of(target)
+		stable = stable_of_target(target)
+		version = target.version.to_str()
+		found = release.assets.keep_if(|n| is_package_asset(n) and stable_of(n, version) == stable)
 		if release.draft {
 			Err(not_final(target.tag, "a draft"))
 		} else if release.prerelease {
 			Err(not_final(target.tag, "a prerelease"))
 		} else {
 			match found {
-				[] => Err(no_package_asset(target.tag, prefix_of(mine)))
+				[] => Err(no_package_asset(target.tag, stable))
 				[one] if one != mine => Err(other_asset(target.tag, one))
 				[_] => release.published_at.map_err(|_| github_bad("release"))
-				_ => Err(many_package_assets(target.tag, prefix_of(mine), found.len()))
+				_ => Err(many_package_assets(target.tag, stable, found.len()))
 			}
 		}
 	}
@@ -441,6 +451,15 @@ Ingest :: [].{
 	prefix_of : Str -> Str
 	prefix_of = |name| file_parts(name).map_ok(|p| p.prefix()) ?? ""
 
+	## Slice 329a (Design Q735, V1, V2): the stable prefix of a file name: `VersionPrefix.strip` of its raw prefix with `version`, the version text of the release (`0.5.0`, `0.6.0-rc1`).
+	## A `version` that is no semver (`""`) gives the raw prefix: so the functions with no version (`package_assets`, `asset_plan`, ...) keep the rule of before.
+	stable_of : Str, Str -> Str
+	stable_of = |name, version| VersionPrefix.strip({ prefix: prefix_of(name), version })
+
+	## Slice 329a: the version text of a release tag (`v0.5.0` gives `0.5.0`, `0.6.0-rc1` gives `0.6.0-rc1`), `""` for a tag that is no version (`Reads.tag_version`).
+	tag_version : Str -> Str
+	tag_version = |tag| Reads.tag_version(tag)
+
 	# RFC 3986 pchar without `%`: a file name byte that needs no percent-encoding (Q668 (6), the rule of `cli/lib/Index.roc`).
 	plain_byte : U8 -> Bool
 	plain_byte = |b| (b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9') or "-._~!$&'()*+,;=:@".to_utf8().contains(b)
@@ -448,11 +467,15 @@ Ingest :: [].{
 	## Slice 273b (Design Q658 part 2, R-DI4, R-PU6): the package assets of a release, in groups by prefix. `chosen` are the names of the package assets that are the ONLY package asset of their
 	## prefix, in asset order (the bare asset has the prefix ""). `many` are the prefixes with 2 or more package assets, in order of first sight: each has no candidate, and the caller logs one warning.
 	package_assets : List(Str) -> { chosen : List(Str), many : List(Str) }
-	package_assets = |names| {
+	package_assets = |names| package_assets_at(names, "")
+
+	## Slice 329a (Design Q735, V3, V6): `package_assets` with the stable prefix (`VersionPrefix.strip` with `version`, the version text of the release, `0.5.0` or `0.6.0-rc1`). `chosen` and `many` as `package_assets`; `many` holds stable prefixes.
+	package_assets_at : List(Str), Str -> { chosen : List(Str), many : List(Str) }
+	package_assets_at = |names, version| {
 		found = names.keep_if(is_package_asset)
-		prefixes = found.map(prefix_of)
-		many = many_of(prefixes)
-		{ chosen: found.keep_if(|n| !many.contains(prefix_of(n))), many }
+		prefix = |n| stable_of(n, version)
+		many = many_of(found.map(prefix))
+		{ chosen: found.keep_if(|n| !many.contains(prefix(n))), many }
 	}
 
 	# The prefixes that occur 2 or more times, in order of first sight.
@@ -471,14 +494,19 @@ Ingest :: [].{
 	## J1 (R-DI4, R-PU6): the package assets by prefix. `chosen`: the assets that are alone in their prefix, in asset order. `ask`: the assets of each prefix with exactly 2, in asset order.
 	## `many`: the prefixes with 3 or more, in order of first sight. A name that is not a package asset is ignored.
 	asset_plan : List(Str) -> { chosen : List(Str), ask : List(Str), many : List(Str) }
-	asset_plan = |names| {
+	asset_plan = |names| asset_plan_at(names, "")
+
+	## Slice 329a (Design Q735, V6): `asset_plan` with the stable prefix (`version` is the version text of the release). A stable bare pair (`0_5_0-<a>` and `<b>`) is a pair, as 2 real bare files (T4).
+	asset_plan_at : List(Str), Str -> { chosen : List(Str), ask : List(Str), many : List(Str) }
+	asset_plan_at = |names, version| {
 		found = names.keep_if(is_package_asset)
-		prefixes = found.map(prefix_of)
+		prefix = |n| stable_of(n, version)
+		prefixes = found.map(prefix)
 		count = |pre| prefixes.keep_if(|q| q == pre).len()
 		firsts = prefixes.fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
 		{
-			chosen: found.keep_if(|n| count(prefix_of(n)) == 1),
-			ask: found.keep_if(|n| count(prefix_of(n)) == 2),
+			chosen: found.keep_if(|n| count(prefix(n)) == 1),
+			ask: found.keep_if(|n| count(prefix(n)) == 2),
 			many: firsts.keep_if(|pre| count(pre) >= 3),
 		}
 	}
@@ -493,7 +521,11 @@ Ingest :: [].{
 	## J2b: the next bundle to read, one pair after the other (the pairs in the order of the first asset of each prefix). `kinds` are the reads so far. The first bundle of the first pair with no read; else the second bundle
 	## of a pair whose first read is `Read(_)` and whose second has no read; else the next pair. A `Fault` entry anywhere, or no pair left: `Err(Done)`. An `Unreadable` first bundle skips the second bundle of THAT pair only.
 	next_read : List(Str), List(Ingest.KindEntry) -> Try(Str, [Done])
-	next_read = |names, kinds| {
+	next_read = |names, kinds| next_read_at(names, kinds, "")
+
+	## Slice 329a (Design Q735, V6): `next_read` with the pairs of the stable prefix (`version` is the version text of the release).
+	next_read_at : List(Str), List(Ingest.KindEntry), Str -> Try(Str, [Done])
+	next_read_at = |names, kinds, version| {
 		faulty = kinds.any(
 			|k| match k.read {
 				Fault(_) => Bool.True
@@ -503,13 +535,13 @@ Ingest :: [].{
 		if faulty {
 			return Err(Done)
 		}
-		ask = asset_plan(names).ask
-		firsts = ask.map(prefix_of).fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
+		ask = asset_plan_at(names, version).ask
+		firsts = ask.map(|n| stable_of(n, version)).fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
 		read_of = |name| kinds.find_first(|k| k.name == name)
 		var $next = Err(Done)
 		for pre in firsts {
 			if $next == Err(Done) {
-				pair = ask.keep_if(|n| prefix_of(n) == pre)
+				pair = ask.keep_if(|n| stable_of(n, version) == pre)
 				a = pair.first() ?? ""
 				b = pair.last() ?? ""
 				match read_of(a) {
@@ -551,28 +583,39 @@ Ingest :: [].{
 	## A bare app that is alone in its prefix has no read here, so it stays in `chosen`: `settle` refuses it after the read.
 	## N5 and N1 are for new rows only (Q-C5). The row of an indexed bare app is judged by its own file, with N3 and N4 only. So `Reconcile.list_work_kinds` and `IndexQueue.write_changes!` use `resolve_kinds`.
 	resolve_assets : { repo : Str, names : List(Str), kinds : List(Ingest.KindEntry) } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
-	resolve_assets = |{ repo, names, kinds }| {
-		found = resolve_kinds({ names, kinds })?
+	resolve_assets = |{ repo, names, kinds }| resolve_assets_at({ repo, names, kinds, version: "" })
+
+	## Slice 329a (Design Q735, V5, V6): `resolve_assets` with the stable prefix (`version` is the version text of the release). A file with an empty stable prefix is a bare file (V5),
+	## and a stable bare pair has the pair exception of Q722 and Q724 (T4).
+	resolve_assets_at : { repo : Str, names : List(Str), kinds : List(Ingest.KindEntry), version : Str } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
+	resolve_assets_at = |{ repo, names, kinds, version }| {
+		found = resolve_kinds_at({ names, kinds, version })?
 		taken = match DerivedName.prefix(repo) {
-			Ok(prefix) => occupant(prefix, names).is_ok()
+			Ok(prefix) => occupant(prefix, names, version).is_ok()
 			Err(NoName) => Bool.True
 		}
-		bare_app = |n| prefix_of(n) == "" and kinds.any(|k| k.name == n and k.read == Read(App))
+		bare = |n| stable_of(n, version) == ""
+		bare_app = |n| bare(n) and kinds.any(|k| k.name == n and k.read == Read(App))
 		# A bare pair has 2 names in `chosen`. One alone has no read in the job, so `settle` judges it.
-		pair = found.chosen.keep_if(|n| prefix_of(n) == "").len() == 2
+		pair = found.chosen.keep_if(bare).len() == 2
 		Ok(if (taken and pair) { ..found, chosen: found.chosen.keep_if(|n| !bare_app(n)) } else found)
 	}
 
 	## `resolve_assets` with N3 and N4 only. It judges the row of an indexed file (Q-C5): the name of the repository and the other names of the release do not count.
 	resolve_kinds : { names : List(Str), kinds : List(Ingest.KindEntry) } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
-	resolve_kinds = |input| {
-		split = asset_plan(input.names)
+	resolve_kinds = |{ names, kinds }| resolve_kinds_at({ names, kinds, version: "" })
+
+	## Slice 329a (Design Q735, V6): `resolve_kinds` with the stable prefix (`version` is the version text of the release).
+	resolve_kinds_at : { names : List(Str), kinds : List(Ingest.KindEntry), version : Str } -> Try({ chosen : List(Str), many : List(Str) }, [Retry(Str)])
+	resolve_kinds_at = |input| {
+		prefix = |n| stable_of(n, input.version)
+		split = asset_plan_at(input.names, input.version)
 		found = input.names.keep_if(is_package_asset)
-		firsts = found.map(prefix_of).fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
+		firsts = found.map(prefix).fold([], |acc, pre| if (acc.contains(pre)) acc else acc.append(pre))
 		var $picked = split.chosen
 		var $many = []
 		for pre in firsts {
-			pair = split.ask.keep_if(|n| prefix_of(n) == pre)
+			pair = split.ask.keep_if(|n| prefix(n) == pre)
 			if split.many.contains(pre) {
 				$many = $many.append(pre)
 			} else if pair.len() == 2 {
@@ -612,8 +655,10 @@ Ingest :: [].{
 	## 3 or more: `many_package_assets`. 2 assets and none is the URL: `other_asset`.
 	release_check : Ingest.Target, Ingest.GithubRelease -> Try({ published_at : U64, other : Try(Str, [None]) }, Problem)
 	release_check = |target, release| {
-		mine = target.url.split_on("/").last() ?? ""
-		found = release.assets.keep_if(|n| is_package_asset(n) and prefix_of(n) == prefix_of(mine))
+		mine = file_of(target)
+		stable = stable_of_target(target)
+		version = target.version.to_str()
+		found = release.assets.keep_if(|n| is_package_asset(n) and stable_of(n, version) == stable)
 		published = release.published_at.map_err(|_| github_bad("release"))
 		if release.draft {
 			Err(not_final(target.tag, "a draft"))
@@ -621,7 +666,7 @@ Ingest :: [].{
 			Err(not_final(target.tag, "a prerelease"))
 		} else {
 			match found {
-				[] => Err(no_package_asset(target.tag, prefix_of(mine)))
+				[] => Err(no_package_asset(target.tag, stable))
 				[one] if one != mine => Err(other_asset(target.tag, one))
 				[_] => Ok({ published_at: published?, other: Err(None) })
 				[a, b] => {
@@ -633,7 +678,7 @@ Ingest :: [].{
 						Err(other_asset(target.tag, a))
 					}
 				}
-				_ => Err(many_package_assets(target.tag, prefix_of(mine), found.len()))
+				_ => Err(many_package_assets(target.tag, stable, found.len()))
 			}
 		}
 	}
@@ -679,8 +724,11 @@ Ingest :: [].{
 	## Slice 273b (Design Q668 (4)): the one warn log line of a release with 2 or more package assets of one prefix: `Ok(text)`, or `Err(None)` when no prefix has 2 or more.
 	## Text (a proposal, TW24): `<full_name> <tag>: no candidate for the prefix engine- (2 package assets), no candidate for no prefix (3 package assets)`, the prefixes in order of first sight, joined with `, `.
 	many_warning : { full_name : Str, tag : Str, assets : List(Str) } -> Try(Str, [None])
+
+	## Slice 329a (Q735, V6, T2): the prefixes are the stable prefixes, with the version of `tag`.
 	many_warning = |input| {
-		prefixes = input.assets.keep_if(is_package_asset).map(prefix_of)
+		version = tag_version(input.tag)
+		prefixes = input.assets.keep_if(is_package_asset).map(|n| stable_of(n, version))
 		parts = many_of(prefixes).map(|pre| "no candidate for ${if (pre == "") "no prefix" else "the prefix ${pre}"} (${prefixes.keep_if(|q| q == pre).len().to_str()} package assets)")
 		if (parts.is_empty()) Err(None) else Ok("${input.full_name} ${input.tag}: ${Str.join_with(parts, ", ")}")
 	}

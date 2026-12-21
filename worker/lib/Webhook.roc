@@ -267,7 +267,8 @@ Webhook :: [].{
 	release_step : { action : Str, full_name : Str, read : Webhook.ReleaseRead } -> Webhook.Step
 	release_step = |input| {
 		release = input.read.release
-		pa = Ingest.package_assets(release.assets)
+		# Slice 329a (Q735, V6): the prefixes are the stable prefixes, with the version of the tag.
+		pa = Ingest.package_assets_at(release.assets, Ingest.tag_version(input.read.tag))
 		urls = pa.chosen.map(|n| "https://github.com/${input.full_name}/releases/download/${input.read.tag}/${n}")
 		if release.draft or release.prerelease {
 			if (["unpublished", "prereleased", "edited"].contains(input.action)) Withdraw(input.action) else Skip
@@ -288,7 +289,7 @@ Webhook :: [].{
 	pair_reads : Webhook.ReleaseRead -> List(Str)
 	pair_reads = |read| {
 		release = read.release
-		if (release.draft or release.prerelease or Ingest.tag_kind(read.tag) == Refused) [] else Ingest.asset_plan(release.assets).ask
+		if (release.draft or release.prerelease or Ingest.tag_kind(read.tag) == Refused) [] else Ingest.asset_plan_at(release.assets, Ingest.tag_version(read.tag)).ask
 	}
 
 	## Slice 313a, J9: `release_step` with the reads of J8 (`Ingest.resolve_assets`). A `Retry` of the reads is `Err(Retry(why))`: the job fails and the queue retries it.
@@ -300,7 +301,7 @@ Webhook :: [].{
 		} else if Ingest.tag_kind(input.read.tag) == Refused {
 			Ok(Skip)
 		} else {
-			resolved = Ingest.resolve_assets({ repo: input.full_name.split_on("/").last() ?? "", names: release.assets, kinds: input.kinds })?
+			resolved = Ingest.resolve_assets_at({ repo: input.full_name.split_on("/").last() ?? "", names: release.assets, kinds: input.kinds, version: Ingest.tag_version(input.read.tag) })?
 			urls = resolved.chosen.map(|n| "https://github.com/${input.full_name}/releases/download/${input.read.tag}/${n}")
 			Ok(
 				match (urls, resolved.many) {

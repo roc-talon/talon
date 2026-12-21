@@ -162,7 +162,7 @@ Reconcile :: [].{
 				recorded = Webhook.recorded_file(r.url)
 				# Slice 273b: the row is a candidate when its recorded asset is the only package asset of its prefix.
 				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
-					Final({ assets, candidate: _ }) => Final({ assets, candidate: Ingest.package_assets(assets).chosen.contains(recorded) })
+					Final({ assets, candidate: _ }) => Final({ assets, candidate: Ingest.package_assets_at(assets, Ingest.tag_version(r.tag)).chosen.contains(recorded) })
 					other => other
 				}
 				match (state, r.withdrawn) {
@@ -177,11 +177,12 @@ Reconcile :: [].{
 					return Err(No)
 				}
 				# Slice 273b (Q668 (2)): the skip is per label (form and tag), and each prefix with one package asset is a label.
+				# Slice 329a (Q735, R-PU23, B5): `t.form` has the stable prefix. A row of a raw form (`windows-0_5_0-`) does not block the stable label (`windows-`): the re-scan.
 				new_label = |asset| match Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${asset}") {
 					Ok(t) => !input.rows.any(|r| r.tag == item.tag and file_prefix(r.form) == file_prefix(t.form) and !input.old.contains(r.log_index))
 					Err(_) => Bool.False
 				}
-				if (Ingest.package_assets(item.release.assets).chosen.any(new_label)) Ok(item.id) else Err(No)
+				if (Ingest.package_assets_at(item.release.assets, Ingest.tag_version(item.tag)).chosen.any(new_label)) Ok(item.id) else Err(No)
 			},
 		)
 		{ changes, candidates }
@@ -209,7 +210,7 @@ Reconcile :: [].{
 				state = match state_of(input.list.find_first(|item| item.tag == r.tag)) {
 					Final({ assets, candidate: _ }) => {
 						# Q-C5: not `resolve_assets`: N1 and N5 are for new rows only.
-						chosen = Ingest.resolve_kinds({ names: assets, kinds }) ?? { chosen: [], many: [] }
+						chosen = Ingest.resolve_kinds_at({ names: assets, kinds, version: Ingest.tag_version(r.tag) }) ?? { chosen: [], many: [] }
 						Final({ assets, candidate: chosen.chosen.contains(recorded) })
 					}
 					other => other
@@ -228,11 +229,14 @@ Reconcile :: [].{
 				rows = rows_of(input, item.tag)
 				is_version = |asset| Ingest.parse_url("https://github.com/${input.full_name}/releases/download/${item.tag}/${asset}").is_ok()
 				# A pair is a candidate with no read: the job reads it (J9).
-				plan = Ingest.asset_plan(item.release.assets)
+				# Slice 329a (Q735, R-PU23, B5): the stable prefix of each file. A row of a raw form does not block the stable label.
+				version = Ingest.tag_version(item.tag)
+				stable = |f| Ingest.stable_of(f, version)
+				plan = Ingest.asset_plan_at(item.release.assets, version)
 				files = plan.chosen.concat(plan.ask)
-				new_prefix = files.any(|f| Ingest.prefix_of(f) != "" and is_version(f) and !rows.any(|r| file_prefix(r.form) == Ingest.prefix_of(f)))
-				bare = files.keep_if(|f| Ingest.prefix_of(f) == "")
-				if (new_prefix or (bare.any(is_version) and bare_work(bare, rows, input.kinds))) Ok(item.id) else Err(No)
+				new_prefix = files.any(|f| stable(f) != "" and is_version(f) and !rows.any(|r| file_prefix(r.form) == stable(f)))
+				bare = files.keep_if(|f| stable(f) == "")
+				if (new_prefix or (bare.any(is_version) and bare_work(bare, rows, input.kinds, version))) Ok(item.id) else Err(No)
 			},
 		)
 		{ changes, candidates }
@@ -252,11 +256,12 @@ Reconcile :: [].{
 	)
 
 	## N8: the 3 conditions for the files with no prefix of one release (one file, or a pair). `rows` are the rows of its tag.
-	bare_work : List(Str), List(Reconcile.Indexed), List(Ingest.KindEntry) -> Bool
-	bare_work = |files, rows, kinds| {
+	## Slice 329a (Q735, V5): `version` is the version text of the tag; a file with no stable prefix is a bare file.
+	bare_work : List(Str), List(Reconcile.Indexed), List(Ingest.KindEntry), Str -> Bool
+	bare_work = |files, rows, kinds, version| {
 		unrecorded = files.any(|f| !rows.any(|r| Webhook.recorded_file(r.url) == f))
 		has_app = rows.any(is_app_row)
-		has_other = rows.any(|r| Ingest.prefix_of(Webhook.recorded_file(r.url)) == "" and !is_app_row(r))
+		has_other = rows.any(|r| Ingest.stable_of(Webhook.recorded_file(r.url), version) == "" and !is_app_row(r))
 		known = known_kinds(kinds, rows)
 		no_app = |f| known.any(|k| k.name == f and (k.read == Read(Package) or k.read == Read(Platform)))
 		two_others = files.len() == 2 and files.all(no_app)
@@ -276,11 +281,13 @@ Reconcile :: [].{
 				return Err(No)
 			}
 			recorded = Webhook.recorded_file(r.url)
-			ask = Ingest.asset_plan(item.release.assets).ask
+			# Slice 329a (Q735, V6): the pairs of the stable prefix.
+			version = Ingest.tag_version(r.tag)
+			ask = Ingest.asset_plan_at(item.release.assets, version).ask
 			if !ask.contains(recorded) {
 				return Err(No)
 			}
-			other = ask.find_first(|n| n != recorded and Ingest.prefix_of(n) == Ingest.prefix_of(recorded)) ? |_| No
+			other = ask.find_first(|n| n != recorded and Ingest.stable_of(n, version) == Ingest.stable_of(recorded, version)) ? |_| No
 			Ok({ tag: r.tag, asset: other })
 		},
 	)

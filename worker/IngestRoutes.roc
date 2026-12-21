@@ -240,7 +240,7 @@ IngestRoutes :: [].{
 				mine_name = url_target.url.split_on("/").last() ?? ""
 				other_url = Str.concat(url_target.url.drop_suffix(mine_name), other_name)
 				read = Ingest.kind_read_of(Archive.read_kind!(other_url, Ingest.hash_of_file(other_name)))
-				Ingest.pair_verdict({ tag: url_target.tag, prefix: Ingest.prefix_of(mine_name), mine_name, other_name, mine: artifact.kind, other: read }).map_err(|p| Refuse(p))?
+				Ingest.pair_verdict({ tag: url_target.tag, prefix: Ingest.stable_of(mine_name, url_target.version.to_str()), mine_name, other_name, mine: artifact.kind, other: read }).map_err(|p| Refuse(p))?
 			}
 		}
 		# The label: the kind is the one of the checked archive (N2). A name that is taken is a 422 before the 409 of the label (Q-C6).

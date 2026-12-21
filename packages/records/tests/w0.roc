@@ -25,5 +25,6 @@ import TlogTest
 import WindowsTest
 import ModuleDocsTest
 import AboutFileTest
+import VersionPrefixTest
 
 main! = |_args| Ok({})

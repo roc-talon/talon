@@ -32,6 +32,7 @@ import PathEntryTest
 import PrefixTest
 import ArchiveReadTest
 import ProblemTest
+import Q735Test
 import PublishTest
 import RatingTest
 import ReadsTest

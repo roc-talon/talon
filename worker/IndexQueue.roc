@@ -242,7 +242,7 @@ IndexQueue :: [].{
 		var $kinds = []
 		var $more = Bool.True
 		while $more {
-			match Ingest.next_read(names, $kinds) {
+			match Ingest.next_read_at(names, $kinds, Ingest.tag_version(read.tag)) {
 				Err(Done) => {
 					$more = Bool.False
 				}
@@ -260,8 +260,10 @@ IndexQueue :: [].{
 	warn_many! = |job, full_name, read, step, kinds| match step {
 		Index(_) | IndexMany(_) | NoAsset | TooMany => {
 			# Slice 313a: only the prefixes with no candidate (3 or more bundles, a pair that is no pick) are in the line.
-			many = (Ingest.resolve_assets({ repo: repo_part(full_name), names: read.release.assets, kinds }) ?? { chosen: [], many: [] }).many
-			assets = read.release.assets.keep_if(|n| Ingest.is_package_asset(n) and many.contains(Ingest.prefix_of(n)))
+			# Slice 329a (Q735, V6): the stable prefixes, with the version of the tag.
+			version = Ingest.tag_version(read.tag)
+			many = (Ingest.resolve_assets_at({ repo: repo_part(full_name), names: read.release.assets, kinds, version }) ?? { chosen: [], many: [] }).many
+			assets = read.release.assets.keep_if(|n| Ingest.is_package_asset(n) and many.contains(Ingest.stable_of(n, version)))
 			match Ingest.many_warning({ full_name, tag: read.tag, assets }) {
 				Ok(text) => Log.warn!(text, { repository_id: job.repository_id, release_id: job.release_id })
 				Err(None) => {}
@@ -309,7 +311,7 @@ IndexQueue :: [].{
 			# Slice 273b: a row is a candidate when its recorded asset is the only package asset of its prefix.
 			Ok(Final({ assets, candidate: _ })) => {
 				# Not `resolve_assets`: the rules N1 and N5 of slice 314c1 are for new rows only (Q-C5).
-				chosen = (Ingest.resolve_kinds({ names: assets, kinds }) ?? { chosen: [], many: [] }).chosen
+				chosen = (Ingest.resolve_kinds_at({ names: assets, kinds, version: Ingest.tag_version(read.tag) }) ?? { chosen: [], many: [] }).chosen
 				rows.keep_if(|r| !old(r)).join_map(
 					|r| {
 						row = { log_index: r.log_index, hash: r.hash, form: r.form, url: r.url, withdrawn: r.withdrawn }

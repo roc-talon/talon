@@ -16,6 +16,8 @@ import records.Release
 import semver.Semver
 import Problem
 import Version
+import header.PackageUrl
+import records.VersionPrefix
 
 Reads :: [].{
 
@@ -391,8 +393,40 @@ Reads :: [].{
 	is_derived = |release| is_derived_label({ group: release.group, url: release.url, hash: release.hash })
 
 	## N10 for the 3 fields of a row. `Reconcile` has only these.
+	## Slice 329a (Design Q735, V5; Registry R-AP15): "a file with no prefix" is a file with no STABLE prefix: `0_5_0-<hash>.tar.zst` under the tag `0.5.0` counts as `<hash>.tar.zst`.
+	## The version of the strip is the version of the tag in `url` (`tag_version`).
 	is_derived_label : { group : Str, url : Str, hash : Str } -> Bool
-	is_derived_label = |{ group, url, hash }| !group.ends_with("/") and url.ends_with("/${hash}.tar.zst")
+	is_derived_label = |{ group, url, hash }| {
+		parts = url.split_on("/")
+		file = parts.last() ?? ""
+		tag = parts.get(parts.len().minus_saturated(2)) ?? ""
+		end = "${hash}.tar.zst"
+		!group.ends_with("/") and url.ends_with("/${file}") and file.ends_with(end) and VersionPrefix.strip({ prefix: file.drop_suffix(end), version: tag_version(tag) }) == ""
+	}
+
+	## Slice 329a (Design Q735): the version text of a release tag, for `VersionPrefix.strip`: the one `X.Y.Z` run of the tag (roc rule, R-DI5), then the semver pre-release text when the tag has
+	## `-<pre>` after the run (`v0.5.0` gives `0.5.0`, `0.6.0-rc1` gives `0.6.0-rc1`, `01.0.0` gives `1.0.0`). A tag with no run, or another text after it, gives `""` (no strip).
+	tag_version : Str -> Str
+	tag_version = |tag| match PackageUrl.parse("https://h/${tag}/a.tar.zst") {
+		Err(_) => ""
+		Ok(p) => {
+			v = p.version()
+			core = "${v.major.to_str()}.${v.minor.to_str()}.${v.patch.to_str()}"
+			match p.url_form().split_on("{v}") {
+				[_, after] => {
+					suffix = after.drop_suffix("/")
+					if suffix == "" {
+						core
+					} else if suffix.starts_with("-") and !suffix.contains("/") {
+						"${core}${suffix}"
+					} else {
+						""
+					}
+				}
+				_ => ""
+			}
+		}
+	}
 
 	## N9, N11: the rows in 2 lists, each in the order of `rows`.
 	split_apps : List(Release.Row) -> { releases : List(Release.Row), apps : List(Release.Row) }
