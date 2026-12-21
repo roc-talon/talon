@@ -4,9 +4,9 @@ import Api
 import Make
 import lib.Docs
 
-## Checks of slice 322b (docs/slices/322-example-and-module-docs.md, rule S-85): the example, the docs link and the module links of the package page (`Make.pkg`), and the card.
+## Checks of slice 322b (docs/slices/322-example-and-module-docs.md, rule S-85): the docs link and the module links of the package page (`Make.pkg`), and the card. The example is dropped (Design Q730 (7)).
 ## They run with `roc test checks.roc`. The catalogue part (S-82 to S-84) is in `tests/unit/FileTest.roc`. Not tested: the derived links (Q-322-1) and the template (e2e).
-## Red now: `Make.pkg` gives `example: []`, `docs: Err(Missing)` and no module link.
+## These checks compile only after the code change of Q730 (7): `About.File` has no field `example`.
 FileChecks :: [].{}
 
 facts : Catalog.Facts
@@ -18,7 +18,7 @@ base = { key: "roc-lang/basic-cli", name: "roc-lang/basic-cli", owner: "roc-lang
 # The package with this file on its shown version (0.29.0) and another file on the yanked 0.30.0.
 with_file : About.File -> Catalog.Package
 with_file = |file| {
-	data = Catalog.apply_files({ entries: [base] }, [{ hash: "h2", about: file }, { hash: "h3", about: { ..Catalog.no_file, example: Ok("```roc\nyanked = 1\n```"), module_docs: Ok("https://yanked.org/{module}/") } }])
+	data = Catalog.apply_files({ entries: [base] }, [{ hash: "h2", about: file }, { hash: "h3", about: { ..Catalog.no_file, module_docs: Ok("https://yanked.org/{module}/") } }])
 	Catalog.find(data, "roc-lang/basic-cli") ?? base
 }
 
@@ -30,15 +30,7 @@ page = |file| {
 
 no_file = Catalog.no_file
 
-# S-85: the parts of the example of the shown version (not of the yanked one).
-expect page({ ..no_file, example: Ok("Read a line:\n\n```roc\nline = Stdin.line!()?\n```") }).example == [Text("Read a line:"), Code("line = Stdin.line!()?")]
-
-# S-85: no example, or a stored text that is not a valid example: no part (the page has no Example section).
-expect page(no_file).example == []
-expect page({ ..no_file, example: Ok("```roc\nnot closed") }).example == []
-
-# S-85: the text is kept as it is; the template escapes it.
-expect page({ ..no_file, example: Ok("<b>x</b>\n\n```roc\n\"<script>\"\n```") }).example == [Text("<b>x</b>"), Code("\"<script>\"")]
+# Design Q730 (7): the key `example` is dropped; the page has no Example section (a README from GitHub comes in slice 325).
 
 # S-85: the module links. The template of basic-cli and the shown version 0.29.0 (the yanked 0.30.0 is not used). A module name that M5 refuses has no link.
 expect {
@@ -63,15 +55,15 @@ expect {
 }
 expect Make.card(with_file({ ..no_file, description: Ok("Pkg text") }), 20).description == Ok("Pkg text")
 
-# S-85: the page with an example and links goes through the seed of the first page (JSON) with no change.
+# S-85: the page with links goes through the seed of the first page (JSON) with no change.
 expect {
-	pkg = page({ ..no_file, example: Ok("Text\n\n```roc\nx = \"a\"\n```"), module_docs: Ok("https://a.org/{module}/") })
+	pkg = page({ ..no_file, docs: Ok("https://a.org/docs/"), module_docs: Ok("https://a.org/{module}/") })
 	seed : Api.Seed
 	seed = { key: "k", at: 5, part: PkgPart(pkg) }
 	Api.seed_of(Api.seed_text(seed)) == Ok(seed)
 }
 
-# ---- S-89 (Design Q730 (1), (3)) ----
+# ---- S-89 (Design Q730 (1)) ----
 
 # S-89: the version that the page shows has a derived template (`Found`) and no key: the modules link to it.
 derived_page : About.File, Docs.Derived -> Api.Pkg
@@ -93,6 +85,3 @@ expect derived_page(no_file, Absent({ homepage: "https://roc-lang.github.io/basi
 
 # S-89, Q730 (2): the homepage is never the docs link of the page.
 expect derived_page(no_file, cli_found).docs == Err(Missing)
-
-# S-89, X8 (Q730 (3)): an example with text and no code block is shown.
-expect page({ ..no_file, example: Ok("Use it with any platform.") }).example == [Text("Use it with any platform.")]

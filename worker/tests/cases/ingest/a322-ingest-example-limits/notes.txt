@@ -1,1 +1,0 @@
-Slice 322a X8: 1.0.0 an example whose clean text has 4096 bytes is stored; 1.0.1 4097 bytes: absent (the description stays); 1.0.2 8 code blocks are stored; 1.0.3 9 blocks: absent. Each ingest is 201.

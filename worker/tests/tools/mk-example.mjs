@@ -1,4 +1,4 @@
-// The W2 cases of slice 322a (docs/slices/322-example-and-module-docs.md): the keys `example` and `module_docs` of `package.toml` (rules K1 to K5, P1, F1, F2, S1).
+// The W2 cases of slice 322a (docs/slices/322-example-and-module-docs.md): the key `module_docs` of `package.toml` (rules K2 to K5, P1, F1, F2) and the GitHub homepage (H1 to H3). The key `example` is dropped (Design Q730 (7)).
 //   node worker/tests/tools/mk-example.mjs     writes the case dirs `a322-*` of `ingest`, `reconcile` and `about` (it removes and writes only those dirs)
 // The helpers (the Case class, the bundles) are a copy of mk-package-meta.mjs of slice 320: that file writes its cases when it is imported, so it cannot be imported.
 // The expected values come from the rules of the slice file, computed here with no Roc code. Never run the other generators for these cases.
@@ -89,74 +89,47 @@ class Case {
 }
 
 const RULES = 'R-MD1 R-MD3 R-MD5 R-MD7 R-PU38 R-AP2 R-RE29';
-// The stored keys, by the text of the row (the artifact id is the 64-bit id of the hash).
-const Q = '@ SELECT description, tags, license, docs, example, module_docs FROM artifact_about ORDER BY description, tags, example, license, module_docs\n';
+// The stored keys, by the text of the row (the artifact id is the 64-bit id of the hash). Design Q730 (7): no column `example`.
+const Q = '@ SELECT description, tags, license, docs, module_docs FROM artifact_about ORDER BY description, tags, license, module_docs\n';
 const N = (v) => (v === null || v === undefined ? '\\N' : v.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\t/g, '\\t'));
-const row = (r) => [r.description, JSON.stringify(r.tags), r.license, r.docs, r.example, r.module_docs].map((v, i) => (i === 1 ? v : N(v))).join('\t');
+const row = (r) => [r.description, JSON.stringify(r.tags), r.license, r.docs, r.module_docs].map((v, i) => (i === 1 ? v : N(v))).join('\t');
 const F = '```';
 const CLI_TEMPLATE = 'https://roc-lang.github.io/basic-cli/{version}/{module}/';
-// The clean text of the example of FILE_A (rule X9: the two text lines are one paragraph, one blank line between the parts, no CR).
-const EXAMPLE_A = `Read a line and print it:\n\n${F}roc\nmain! = |_args| {\n\tline = Stdin.line!()?\n\tStdout.line!(line)\n}\n${F}`;
-const FILE_A = ['description = "Read and print"', 'tags = ["cli"]', "example = '''", 'Read a line', 'and print it:', '', `${F}roc`, 'main! = |_args| {', '\tline = Stdin.line!()?', '\tStdout.line!(line)', '}', F, "'''", `module_docs = "${CLI_TEMPLATE}"`, ''].join('\r\n');
+// A file as an author could write it before Q730 (7): it also has an `example` key, which is now an unknown key (ignored).
+const FILE_A = ['description = "Read and print"', 'tags = ["cli"]', "example = '''", 'Read a line and print it:', '', `${F}roc`, 'main! = |_args| Stdout.line!("hi")', F, "'''", `module_docs = "${CLI_TEMPLATE}"`, ''].join('\r\n');
 
-// ---- K1, K2, K3, K4, P1, F1, F2: the keys are stored and served; a bad key is absent; no key, no row ----
+// ---- K2, K3, K4, P1, F1, F2: the key module_docs is stored and served; a bad key is absent; no key, no row; `example` is ignored (Q730 (7)) ----
 {
-  const c = new Case('a322-ingest-example', RULES + ' K1 K2 K3 K4 P1 F1 F2', 'Slice 322a K1 to K4, P1, F1, F2: 1.0.0 a file with description, tags, a multi-line example (CRLF) and the basic-cli template: the row has the clean example and the template, and the read has both in about. 1.0.1 only an example (a basic string with escapes): a row with the example only, tags []. 1.0.2 an example that is not closed, a template with http:// and a licence: the row has the licence only. 1.0.3 only a bad example and a bad template: no row, no about. 1.0.4 only a template with no {version}: a row. Each ingest is 201.');
+  const c = new Case('a322-ingest-module-docs', RULES + ' K2 K3 K4 P1 F1 F2', 'Slice 322a K2 to K4, P1, F1, F2, Design Q730 (7): 1.0.0 a file (CRLF) with description, tags, an example (now an unknown key, ignored) and the basic-cli template: the row has the template, the read has it in about. 1.0.1 only an example: no row, no about. 1.0.2 a template with http:// and a licence: the row has the licence only. 1.0.3 only a bad template: no row. 1.0.4 only a template with no {version}: a row, tags []. Each ingest is 201. The table has no column example.');
   const none = { description: null, tags: [], license: null, docs: null };
   const items = [
-    ['1.0.0', FILE_A, { description: 'Read and print', tags: ['cli'], license: null, docs: null, example: EXAMPLE_A, module_docs: CLI_TEMPLATE }],
-    ['1.0.1', `example = "${F}roc\\n\\tx = 1\\n${F}"\n`, { ...none, example: `${F}roc\n\tx = 1\n${F}`, module_docs: null }],
-    ['1.0.2', `example = "${F}roc\\nx"\nmodule_docs = "http://a.org/{module}/"\nlicense = "MIT"\n`, { ...none, license: 'MIT', example: null, module_docs: null }],
-    ['1.0.3', `example = 5\nmodule_docs = "https://a.org/docs/"\n`, null],
-    ['1.0.4', 'module_docs = "https://karakatiza666.github.io/roc-reify-squealbee/squealbee/{module}/"\n', { ...none, example: null, module_docs: 'https://karakatiza666.github.io/roc-reify-squealbee/squealbee/{module}/' }],
+    ['1.0.0', FILE_A, { description: 'Read and print', tags: ['cli'], license: null, docs: null, module_docs: CLI_TEMPLATE }],
+    ['1.0.1', `example = "${F}roc\\n\\tx = 1\\n${F}"\n`, null],
+    ['1.0.2', 'module_docs = "http://a.org/{module}/"\nlicense = "MIT"\n', { ...none, license: 'MIT', module_docs: null }],
+    ['1.0.3', 'module_docs = "https://a.org/docs/"\n', null],
+    ['1.0.4', 'module_docs = "https://karakatiza666.github.io/roc-reify-squealbee/squealbee/{module}/"\n', { ...none, module_docs: 'https://karakatiza666.github.io/roc-reify-squealbee/squealbee/{module}/' }],
   ];
   const rows = [];
   items.forEach(([tag, text, want], n) => {
     const b = bundle([tomlOf(text)]);
     const i = { file: b.file, b };
     c.tag(tag, [i]);
-    // the subset of the read: an absent key of slice 322 is left out (F2), so the subset has only the present ones
+    // the subset of the read: an absent `module_docs` is left out (F2), so the subset has it only when present
     let about = null;
     if (want) {
       about = { description: want.description, docs: want.docs, license: want.license, tags: want.tags };
-      if (want.example !== null) about.example = want.example;
       if (want.module_docs !== null) about.module_docs = want.module_docs;
       rows.push(want);
     }
     c.ingest(tag, i, n + 1, about);
   });
-  const key = (r) => [r.description ?? '', JSON.stringify(r.tags), r.example ?? '', r.license ?? '', r.module_docs ?? ''];
-  rows.sort((a, b) => { const x = key(a), y = key(b); for (let k = 0; k < 5; k++) { if (x[k] < y[k]) return -1; if (x[k] > y[k]) return 1; } return 0; });
+  const key = (r) => [r.description ?? '', JSON.stringify(r.tags), r.license ?? '', r.module_docs ?? ''];
+  rows.sort((a, b) => { const x = key(a), y = key(b); for (let k = 0; k < 4; k++) { if (x[k] < y[k]) return -1; if (x[k] > y[k]) return 1; } return 0; });
   c.db = Q + rows.map(row).join('\n') + '\n';
   c.write();
 }
-
-// ---- X8 in the Worker: the clean text at most 4096 bytes, at most 8 blocks ----
-{
-  const c = new Case('a322-ingest-example-limits', RULES + ' K3 X8', 'Slice 322a X8: 1.0.0 an example whose clean text has 4096 bytes is stored; 1.0.1 4097 bytes: absent (the description stays); 1.0.2 8 code blocks are stored; 1.0.3 9 blocks: absent. Each ingest is 201.');
-  const long = (n) => `${F}roc\n${'a'.repeat(n)}\n${F}`;
-  const blocks = (n) => Array(n).fill(`${F}roc\nx\n${F}`).join('\n\n');
-  const lit = (t) => `example = '''\n${t}\n'''\n`;
-  const items = [
-    ['1.0.0', `description = "d0"\n${lit(long(4085))}`, long(4085)],
-    ['1.0.1', `description = "d1"\n${lit(long(4086))}`, null],
-    ['1.0.2', `description = "d2"\n${lit(blocks(8))}`, blocks(8)],
-    ['1.0.3', `description = "d3"\n${lit(blocks(9))}`, null],
-  ];
-  const rows = [];
-  items.forEach(([tag, text, ex], n) => {
-    const b = bundle([tomlOf(text)]);
-    const i = { file: b.file, b };
-    c.tag(tag, [i]);
-    const d = `d${n}`;
-    const about = { description: d, docs: null, license: null, tags: [] };
-    if (ex !== null) about.example = ex;
-    c.ingest(tag, i, n + 1, about);
-    rows.push({ description: d, tags: [], license: null, docs: null, example: ex, module_docs: null });
-  });
-  c.db = Q + rows.map(row).join('\n') + '\n';
-  c.write();
-}
+// Q730 (7): the cases of slice 322 for the key `example` are removed.
+for (const old of ['a322-ingest-example', 'a322-ingest-example-limits']) rmSync(join(casesDir, 'ingest', old), { recursive: true, force: true });
 
 // ---- H2, H3 (Design Q730 (1)): the GitHub homepage in `repo_about` and in `GET /v1/repos` ----
 // Plain cases (no bundle): the files are written as they are. Only the dirs `reconcile/a322-*` and `about/a322-*` are removed and written.

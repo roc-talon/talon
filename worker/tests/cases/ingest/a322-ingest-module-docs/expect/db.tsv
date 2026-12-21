@@ -1,0 +1,4 @@
+@ SELECT description, tags, license, docs, module_docs FROM artifact_about ORDER BY description, tags, license, module_docs
+\N	[]	\N	\N	https://karakatiza666.github.io/roc-reify-squealbee/squealbee/{module}/
+\N	[]	MIT	\N	\N
+Read and print	["cli"]	\N	\N	https://roc-lang.github.io/basic-cli/{version}/{module}/

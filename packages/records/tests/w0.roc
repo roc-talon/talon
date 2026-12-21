@@ -23,7 +23,6 @@ import YankTest
 import YankPageTest
 import TlogTest
 import WindowsTest
-import ExampleTest
 import ModuleDocsTest
 import AboutFileTest
 

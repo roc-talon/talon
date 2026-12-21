@@ -104,7 +104,7 @@ expect Docs.due(Absent({ homepage: home, at: 1000 }), "https://a.org/", 1001)
 # ---- template_of ----
 
 none : About.File
-none = { description: Err(None), tags: [], license: Err(None), docs: Err(None), example: Err(None), module_docs: Err(None) }
+none = { description: Err(None), tags: [], license: Err(None), docs: Err(None), module_docs: Err(None) }
 
 found = Found({ homepage: home, template: a.template, at: 1 })
 

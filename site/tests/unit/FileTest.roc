@@ -26,7 +26,7 @@ pkg = |name, versions, newest| {
 sql = pkg("acme/sql", [ver("1.1.0", "h2", Ok), ver("1.0.0", "h1", Ok)], "1.1.0")
 
 core : About.File
-core = { description: Ok("Typed SQL query builder"), tags: ["postgresql", "sqlite"], license: Ok("UPL-1.0"), docs: Ok("https://a.org/docs/"), example: Ok("```roc\nx = 1\n```"), module_docs: Ok("https://a.org/{version}/{module}/") }
+core = { description: Ok("Typed SQL query builder"), tags: ["postgresql", "sqlite"], license: Ok("UPL-1.0"), docs: Ok("https://a.org/docs/"), module_docs: Ok("https://a.org/{version}/{module}/") }
 
 old_core : About.File
 old_core = { ..Catalog.no_file, description: Ok("Old text") }

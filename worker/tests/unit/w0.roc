@@ -27,7 +27,7 @@ import GithubAppTest
 import OidcTest
 import PackageMetaTest
 import PackageMetaDecidedTest
-import PackageMetaExampleTest
+import PackageMetaModuleDocsTest
 import PathEntryTest
 import PrefixTest
 import ArchiveReadTest

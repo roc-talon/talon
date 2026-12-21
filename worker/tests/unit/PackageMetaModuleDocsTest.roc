@@ -1,0 +1,185 @@
+import lib.PackageMeta
+import lib.ArchiveRead
+import lib.Reads
+import records.Artifact
+import records.Release
+import records.Index
+
+PackageMetaModuleDocsTest :: [].{}
+
+# W0 tests of slice 322 (docs/slices/322-example-and-module-docs.md; Registry R-MD1, R-MD5, R-AP2): the key `module_docs` of `package.toml`.
+# The rules of the template itself (M1 to M5) are tested in packages/records/tests/ModuleDocsTest.roc. This file tests the read of the key (K2 to K5), the row (P1) and the body of R-AP2 (F1, F2).
+# Design Q730 (7): the key `example` is dropped. It is an unknown key now: ignored, it never makes a row, and the body has no member `example`.
+# This file compiles only after the code change of Q730 (7): `PackageMeta.File` is `{ fields, module_docs }` (no `example`).
+
+lines : List(Str) -> Str
+lines = |parts| Str.join_with(parts, "\n")
+
+read_text : Str -> PackageMeta.File
+read_text = |text| PackageMeta.read(text.to_utf8())
+
+none_fields : PackageMeta.Fields
+none_fields = { description: Err(None), tags: [], license: Err(None), docs: Err(None) }
+
+none : PackageMeta.File
+none = { fields: none_fields, module_docs: Err(None) }
+
+cli_template = "https://roc-lang.github.io/basic-cli/{version}/{module}/"
+
+# A file as an author writes it, with the template of basic-cli. It also has an `example` key, as an author could have written it before Q730 (7).
+cli_file = lines([
+	"description = \"Read and print\"",
+	"tags = [\"cli\"]",
+	"example = '''",
+	"Read a line:",
+	"",
+	"```roc",
+	"main! = |_args| Stdout.line!(\"hi\")",
+	"```",
+	"'''",
+	"module_docs = \"${cli_template}\"",
+	"",
+])
+
+# K2: the template is kept as it is. The 4 fields of slice 320 are those of `of_bytes`.
+expect {
+	f = read_text(cli_file)
+	f.module_docs == Ok(cli_template)
+		and f.fields == PackageMeta.of_bytes(cli_file.to_utf8())
+		and f.fields.description == Ok("Read and print")
+}
+
+# K2: the other forms of a TOML text are the same key.
+expect read_text("module_docs = 'https://a.org/{module}/'\n").module_docs == Ok("https://a.org/{module}/")
+expect read_text("module_docs = \"\"\"https://a.org/{module}/\"\"\"\n").module_docs == Ok("https://a.org/{module}/")
+
+# K2: a file with CRLF line ends.
+expect read_text(cli_file.replace_each("\n", "\r\n")).module_docs == Ok(cli_template)
+
+# K3, K4, M1: a template that is not valid, or of another type: absent. The other keys stay.
+expect read_text("module_docs = \"http://a.org/{module}/\"\nlicense = \"MIT\"\n") == { ..none, fields: { ..none_fields, license: Ok("MIT") } }
+expect read_text("module_docs = \"https://a.org/docs/\"\n") == none
+expect read_text("module_docs = [\"https://a.org/{module}/\"]\n") == none
+expect read_text("module_docs = 5\ndescription = \"d\"\n") == { ..none, fields: { ..none_fields, description: Ok("d") } }
+
+# Q730 (7): `example` is an unknown key: ignored, of any type.
+expect read_text("example = \"```roc\\nx\\n```\"\n") == none
+expect read_text("example = 5\nlicense = \"MIT\"\n") == { ..none, fields: { ..none_fields, license: Ok("MIT") } }
+
+# K5: only the root table counts (slice 320 P10). A key in a table is not the key.
+expect read_text("[package]\nmodule_docs = \"https://a.org/{module}/\"\n") == none
+
+# K5, P3, P4: a fault of the file makes all keys absent: not TOML, more than 16384 bytes.
+expect read_text("module_docs = \"https://a.org/{module}/\"\nlicense = = =\n") == none
+expect {
+	head = "module_docs = \"https://a.org/{module}/\"\n#"
+	sized = |n| "${head}${Str.repeat("c", n - head.count_utf8_bytes())}"
+	read_text(sized(16384)).module_docs == Ok("https://a.org/{module}/") and read_text(sized(16385)) == none
+}
+
+# P1: a row when at least one key has a value: the template alone, a field of slice 320 alone. No key: no row.
+expect PackageMeta.file_has_any({ ..none, module_docs: Ok("https://a.org/{module}/") })
+expect PackageMeta.file_has_any({ ..none, fields: { ..none_fields, tags: ["sql"] } })
+expect !PackageMeta.file_has_any(none)
+
+# P1, Q730 (7): a file with only an `example` key: no row.
+expect !PackageMeta.file_has_any(read_text("example = \"Text only.\"\n"))
+
+# ---- the archive read: the same keys from a tar, in each order (slice 320 P3) ----
+
+octal : U64, U64 -> List(U8)
+octal = |n, width| {
+	var $digits = []
+	var $v = n
+	while $v > 0 {
+		$digits = $digits.prepend(48 + ($v % 8).to_u8_wrap())
+		$v = $v // 8
+	}
+	List.repeat(48, width - $digits.len()).concat($digits)
+}
+
+field : List(U8), U64 -> List(U8)
+field = |bytes, len| bytes.concat(List.repeat(0, len - bytes.len()))
+
+header_block : Str, U64 -> List(U8)
+header_block = |name, size| {
+	before = field(name.to_utf8(), 100)
+		.concat(octal(0o644, 7).append(0))
+		.concat(octal(0, 7).append(0))
+		.concat(octal(0, 7).append(0))
+		.concat(octal(size, 11).append(0))
+		.concat(octal(0, 11).append(0))
+	after = ['0']
+		.concat(field([], 100))
+		.concat("ustar".to_utf8().append(0))
+		.concat("00".to_utf8())
+		.concat(List.repeat(0, 80))
+		.concat(field([], 155))
+		.concat(List.repeat(0, 12))
+	sum = before.concat(List.repeat(32, 8)).concat(after).fold(0.U64, |acc, b| acc + b.to_u64())
+	before.concat(octal(sum, 6)).concat([0, 32]).concat(after)
+}
+
+file : Str, Str -> List(U8)
+file = |path, text| {
+	data = text.to_utf8()
+	header_block(path, data.len()).concat(data).concat(List.repeat(0, (512 - (data.len() % 512)) % 512))
+}
+
+tar_of : List(List(U8)) -> List(U8)
+tar_of = |members| List.join(members).concat(List.repeat(0, 1024))
+
+main_roc = file("main.roc", "package [Zeta] {}\n")
+
+file_in : List(List(U8)), U64 -> PackageMeta.File
+file_in = |members, size| {
+	var $s = ArchiveRead.empty()
+	for chunk in tar_of(members).chunks_of(size) {
+		$s = if ($s.reading()) $s.push(chunk) else $s
+	}
+	ArchiveRead.file_of($s)
+}
+
+# K2, slice 320 P3: the file before and after `main.roc`, in chunks of 7 and 4096 bytes: the same keys.
+expect file_in([file("package.toml", cli_file), main_roc], 7) == read_text(cli_file)
+expect file_in([main_roc, file("package.toml", cli_file)], 4096) == read_text(cli_file)
+expect file_in([main_roc, file("package.toml", cli_file)], 4096).module_docs == Ok(cli_template)
+expect file_in([main_roc], 4096) == none
+
+# ---- F1, F2: the body of R-AP2 ----
+
+art : Artifact.Row
+art = { hash: "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE", kind: Package, exposed: ["Unicode"], platform_hash: Err(None), roc_pin: Err(None), size: 12345, deps: [], target_names: [] }
+
+rel : Release.Row
+rel = { log_index: 2, hash: "thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE", group: "github.com/roc-lang/unicode/releases/download/{v}/", series: "4", version: "4.2.0", url: "https://github.com/roc-lang/unicode/releases/download/4.2.0/thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE.tar.zst", tag: Ok("4.2.0"), roc_version: Ok("0.1.0"), repo: Ok("roc-lang/unicode"), published_at: 1700000000000, yanked: Bool.False, yank_reason: Err(None), withdrawn: Err(None), provenance: ["oidc", "ingest"], kind: Err(None) }
+
+repo : Reads.RepoItem
+repo = { name: "roc-lang/unicode", state: Active, successor: Err(None), state_at: 1699999000000, owner_changed: Err(None) }
+
+with_about = |about| { artifact: art, releases: [rel], repos: [repo], about }
+
+sql_fields : PackageMeta.Fields
+sql_fields = { description: Ok("A SQL toolkit"), tags: ["sql"], license: Ok("MIT"), docs: Ok("https://a.org") }
+
+# F2: no row: the body of before. A file with no `module_docs`: the body of slice 320, byte for byte (the ETag of an old row does not change).
+expect Reads.artifact_body_file(with_about(Err(None))) == Reads.artifact_body({ artifact: art, releases: [rel], repos: [repo] })
+expect Reads.artifact_body_file(with_about(Ok({ ..none, fields: sql_fields }))) == Reads.artifact_body_about(with_about(Ok(sql_fields)))
+
+# F1: the key in alphabetical order between the other members (description, docs, license, module_docs, tags). No member `example` (Q730 (7)).
+expect {
+	body = Reads.artifact_body_file(with_about(Ok({ fields: sql_fields, module_docs: Ok("https://a.org/{version}/{module}/") })))
+	body.ends_with("\"about\":{\"description\":\"A SQL toolkit\",\"docs\":\"https://a.org\",\"license\":\"MIT\",\"module_docs\":\"https://a.org/{version}/{module}/\",\"tags\":[\"sql\"]}}")
+}
+
+# F2: the key alone; the absent texts of slice 320 are still `null`.
+expect {
+	body = Reads.artifact_body_file(with_about(Ok({ ..none, module_docs: Ok("https://a.org/{module}/") })))
+	body.ends_with("\"about\":{\"description\":null,\"docs\":null,\"license\":null,\"module_docs\":\"https://a.org/{module}/\",\"tags\":[]}}")
+}
+
+# F1, slice 320 P13: an old client ignores the new member and reads the same record.
+expect {
+	body = Reads.artifact_body_file(with_about(Ok({ fields: sql_fields, module_docs: Ok("https://a.org/{module}/") })))
+	Index.decode_detail(body).map_ok(|d| (d.artifact, d.releases.len(), d.repos.len())) == Ok((art, 1, 1))
+}
