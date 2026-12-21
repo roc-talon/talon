@@ -1,6 +1,8 @@
 import toml.Toml
 import toml.Value
 import About
+import records.Example
+import records.ModuleDocs
 
 ## The fields of `package.toml` in a release archive (Registry R-MD1 to R-MD3, R-MD5, R-MD7; slice 320, docs/slices/320-package-toml.md, rules P3 to P12). Pure: no effect, no platform import.
 ## The bytes of the file come from the archive read (`ArchiveRead.meta_of`). The TOML parser is the package `roc-toml` (by release URL).
@@ -32,15 +34,9 @@ PackageMeta :: [].{
 	of_bytes : List(U8) -> PackageMeta.Fields
 	of_bytes = |bytes| {
 		# The limits first: the parser never gets more than `max_bytes` (P3) or more than `max_dots` (P16).
-		if bytes.len() > max_bytes or bytes.count_if(|b| b == '.') > max_dots {
-			return absent
-		}
-		match Str.from_utf8(bytes) {
-			Ok(text) => match Toml.parse(text) {
-				Ok(doc) => fields_of(Toml.table(doc))
-				Err(_) => absent
-			}
-			Err(_) => absent
+		match root_of(bytes) {
+			Ok(root) => fields_of(root)
+			Err(None) => absent
 		}
 	}
 
@@ -50,11 +46,14 @@ PackageMeta :: [].{
 
 	## Slice 322: the keys of the bytes of a `package.toml`, in one parse. `read(bytes).fields == of_bytes(bytes)`. Never fails.
 	read : List(U8) -> PackageMeta.File
-	read = |_bytes| crash "todo"
+	read = |bytes| match root_of(bytes) {
+		Ok(root) => { fields: fields_of(root), example: text_at(root, "example", Example.clean), module_docs: text_at(root, "module_docs", ModuleDocs.check) }
+		Err(None) => { fields: absent, example: Err(None), module_docs: Err(None) }
+	}
 
 	## Slice 322, P1: true when at least one key of the file has a value. Only then the artifact gets a row.
 	file_has_any : PackageMeta.File -> Bool
-	file_has_any = |_file| crash "todo"
+	file_has_any = |file| has_any(file.fields) or file.example.is_ok() or file.module_docs.is_ok()
 
 	## All 4 fields absent.
 	absent : PackageMeta.Fields
@@ -63,6 +62,22 @@ PackageMeta :: [].{
 	## P1: true when at least one field has a value. Only then the artifact gets a row.
 	has_any : PackageMeta.Fields -> Bool
 	has_any = |fields| fields != absent
+}
+
+# P3, P4, P16: the root table of the file. A fault of the file is `Err(None)`.
+root_of : List(U8) -> Try(Dict(Str, Value), [None])
+root_of = |bytes| {
+	# The limits first: the parser never gets more than `max_bytes` (P3) or more than `max_dots` (P16).
+	if bytes.len() > PackageMeta.max_bytes or bytes.count_if(|b| b == '.') > PackageMeta.max_dots {
+		return Err(None)
+	}
+	match Str.from_utf8(bytes) {
+		Ok(text) => match Toml.parse(text) {
+			Ok(doc) => Ok(Toml.table(doc))
+			Err(_) => Err(None)
+		}
+		Err(_) => Err(None)
+	}
 }
 
 # P10: the keys of the root table. The other keys are ignored.

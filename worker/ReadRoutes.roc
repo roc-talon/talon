@@ -189,7 +189,7 @@ ReadRoutes :: [].{
 					tail = tail_of(rep, now)?
 					abouts : List(Reads.AboutRow)
 					abouts = abt.all().map_err(|e| Fault(Str.inspect(e)))?
-					Ok(Reads.artifact_body_about({ artifact, releases, repos: tail.repos, about: Reads.about_of_rows(abouts) }))
+					Ok(Reads.artifact_body_file({ artifact, releases, repos: tail.repos, about: Reads.about_of_rows(abouts) }))
 				}
 			}
 		}
@@ -261,9 +261,9 @@ ReadRoutes :: [].{
 	repos_sql : Str -> Str
 	repos_sql = |page| "${page} SELECT rn.value AS name, p.state AS state, sn.value AS successor, p.state_at AS state_at, c.checked_at AS checked_at, COALESCE(c.app_installed, 0) AS app_installed, (SELECT e.action FROM repo_events e WHERE e.repo = p.repo AND e.action IN (1, 3) ORDER BY e.seq DESC LIMIT 1) AS owner_action, (SELECT e.time FROM repo_events e WHERE e.repo = p.repo AND e.action IN (1, 3) ORDER BY e.seq DESC LIMIT 1) AS owner_at FROM repos p JOIN names rn ON rn.id = p.repo LEFT JOIN names sn ON sn.id = p.successor LEFT JOIN repo_checks c ON c.repo = p.repo WHERE p.repo IN (SELECT repo FROM page) ORDER BY rn.value"
 
-	## Slice 320, P12: the fields of `package.toml` of one artifact, by the primary key.
+	## Slice 320, P12 (slice 322: and the keys `example` and `module_docs`): the fields of `package.toml` of one artifact, by the primary key.
 	about_sql : Str
-	about_sql = "SELECT description, tags, license, docs FROM artifact_about WHERE artifact = ?1"
+	about_sql = "SELECT description, tags, license, docs, example, module_docs FROM artifact_about WHERE artifact = ?1"
 
 	artifact_sql : Str
 	artifact_sql = "SELECT an.value AS hash, a.kind AS kind, a.exposes AS exposed_json, pl.value AS platform_hash, a.roc_pin AS roc_pin, a.size AS size FROM artifacts a JOIN names an ON an.id = a.artifact LEFT JOIN names pl ON pl.id = a.platform WHERE a.artifact = ?1"

@@ -588,7 +588,7 @@ IngestRoutes :: [].{
 
 	## `via` and `claims` are the code and the claims of the provenance row: 3 and `Err(None)` for an ingest, 0 and the claims text for a publish.
 	## `about` has the fields of the `package.toml` of the archive (slice 320, P14). With no field there is no statement. The row of a hash never changes (R-MD3).
-	writes_of : Ingest.Plan, PackageMeta.Fields, U8, Try(Str, [None]) -> List(Sql.Stmt)
+	writes_of : Ingest.Plan, PackageMeta.File, U8, Try(Str, [None]) -> List(Sql.Stmt)
 	writes_of = |plan, about, via, claims| {
 		a = plan.artifact
 		r = plan.release
@@ -629,10 +629,11 @@ IngestRoutes :: [].{
 			(r.form, r.column.version, r.column.version_text, plan.provenance_time, via, Sql.or_null(claims)),
 		)
 		# Last: `index!` finds the result of `release` by its place in the batch.
-		abouts = if (PackageMeta.has_any(about)) [
+		f = about.fields
+		abouts = if (PackageMeta.file_has_any(about)) [
 			Sql.stmt(
-				"INSERT INTO artifact_about (artifact, description, tags, license, docs) SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM artifact_about WHERE artifact = ?1)",
-				(a.id, Sql.or_null(about.description), Json.to_str(about.tags), Sql.or_null(about.license), Sql.or_null(about.docs)),
+				"INSERT INTO artifact_about (artifact, description, tags, license, docs, example, module_docs) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM artifact_about WHERE artifact = ?1)",
+				(a.id, Sql.or_null(f.description), Json.to_str(f.tags), Sql.or_null(f.license), Sql.or_null(f.docs), Sql.or_null(about.example), Sql.or_null(about.module_docs)),
 			),
 		] else []
 		names.concat(new_targets).append(artifact).concat(deps).concat(artifact_targets).concat([leaf, release, provenance]).concat(abouts)

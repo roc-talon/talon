@@ -211,7 +211,7 @@ ArchiveRead :: {
 
 	## Slice 322: all keys of the `package.toml` that the read has seen (`PackageMeta.read`). `file_of(state).fields == meta_of(state)`.
 	file_of : ArchiveRead -> PackageMeta.File
-	file_of = |_state| crash "todo"
+	file_of = |state| PackageMeta.read(state.meta)
 
 	## The state before the first chunk.
 	empty : () -> ArchiveRead

@@ -239,14 +239,14 @@ ReconcileCron :: [].{
 	}
 
 	## Slice 312a, G6, R-MD7: the texts of a public 200 answer, for the name `F` of the answer (R-TP18), after the identity statements (the `repos` row of `F` is there). An equal row makes no write: the `WHERE` of the
-	## upsert says that a field changed (`IS NOT` also compares NULL), so `time` is the time of the last change. A body that `About.of_repo` refuses gives no statement (G6: the row stays as it is). The texts are bound.
+	## upsert says that a field changed (`IS NOT` also compares NULL), so `time` is the time of the last change. Slice 322, H2: the homepage (`About.homepage_of`) is one of the compared fields. A body that `About.of_repo` refuses gives no statement (G6: the row stays as it is). The texts are bound.
 	about_stmts : Str, I64, U64 -> List(Sql.Stmt)
 	about_stmts = |body, f, now| match About.of_repo(body) {
 		Err(BadRepo) => []
 		Ok(fields) => [
 			Sql.stmt(
-				"INSERT INTO repo_about (repo, description, tags, license, time) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (repo) DO UPDATE SET description = excluded.description, tags = excluded.tags, license = excluded.license, time = excluded.time WHERE repo_about.description IS NOT excluded.description OR repo_about.tags IS NOT excluded.tags OR repo_about.license IS NOT excluded.license",
-				(f, Sql.or_null(fields.description), Json.to_str(fields.tags), Sql.or_null(fields.license), now),
+				"INSERT INTO repo_about (repo, description, tags, license, homepage, time) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (repo) DO UPDATE SET description = excluded.description, tags = excluded.tags, license = excluded.license, homepage = excluded.homepage, time = excluded.time WHERE repo_about.description IS NOT excluded.description OR repo_about.tags IS NOT excluded.tags OR repo_about.license IS NOT excluded.license OR repo_about.homepage IS NOT excluded.homepage",
+				(f, Sql.or_null(fields.description), Json.to_str(fields.tags), Sql.or_null(fields.license), Sql.or_null(About.homepage_of(body)), now),
 			),
 		]
 	}

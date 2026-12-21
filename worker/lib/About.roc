@@ -1,3 +1,5 @@
+import records.ModuleDocs
+
 ## The pure read of the repository answer of GitHub (Registry R-MD1, R-MD5, R-MD7, R-RE28; slice 312a, G2 to G5, docs/slices/312-github-about.md). No effect, no platform import.
 ## The effects are in the reconcile (`worker/ReconcileCron.roc`) and in the route (`worker/AboutRoutes.roc`). The tests are `worker/tests/unit/AboutTest.roc` (W0) and `worker/tests/cases/about/`, `worker/tests/cases/reconcile/` (W2).
 About :: [].{
@@ -60,7 +62,14 @@ About :: [].{
 	## H1 (slice 322, Design Q730 (1)): the member `homepage` of the repository answer, cleaned by `ModuleDocs.homepage` (a `/` at the end). A missing member, `null`, another type,
 	## an empty text, or a text that H1 refuses: absent. It is not one of `Fields` (the 3 fields of the reader, R-MD1): the reconcile stores it in `repo_about.homepage` (H2).
 	homepage_of : Str -> Try(Str, [None])
-	homepage_of = |_body| crash "todo"
+	homepage_of = |body| {
+		member : Try({ homepage : Str }, _)
+		member = Json.parse(body)
+		match member {
+			Ok(m) => ModuleDocs.homepage(m.homepage)
+			Err(_) => Err(None)
+		}
+	}
 
 	## G2, G5: `license.spdx_id`.
 	license_of : Str -> Try(Str, [None])

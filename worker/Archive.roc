@@ -119,8 +119,8 @@ Archive :: [].{
 	read! : Str, Str => Try(Artifact.Row, Archive.Error)
 	read! = |url, hash| read_about!(url, hash).map_ok(|read| read.artifact)
 
-	## The flow above. Slice 320: `about` has the fields of `package.toml` (`ArchiveRead.meta_of`), parsed only when `finish` accepts the bytes. A fault of the file is no refusal (R-MD5).
-	read_about! : Str, Str => Try({ artifact : Artifact.Row, about : PackageMeta.Fields }, Archive.Error)
+	## The flow above. Slice 320: `about` has the fields of `package.toml` (slice 322: all keys, `ArchiveRead.file_of`), parsed only when `finish` accepts the bytes. A fault of the file is no refusal (R-MD5).
+	read_about! : Str, Str => Try({ artifact : Artifact.Row, about : PackageMeta.File }, Archive.Error)
 	read_about! = |url, hash| {
 		res = Http.open!(Request.get(url).with_header("user-agent", "talon-registry")) ? |_| Upstream(NoAnswer)
 		if res.status() != 200 {
@@ -200,6 +200,6 @@ Archive :: [].{
 		}
 		digest = b3.final!() ? |_| Fault("BLAKE3 final")
 		artifact = $state.finish(digest, hash).map_err(|r| Refused(r))?
-		Ok({ artifact, about: $state.meta_of() })
+		Ok({ artifact, about: $state.file_of() })
 	}
 }

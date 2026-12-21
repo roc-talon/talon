@@ -44,7 +44,8 @@ AboutRoutes :: [].{
 	cache_control = "max-age=300"
 
 	## One row of the read. `description` and `license` are NULL for none. `ratings` is a JSON array of `{"provider":..,"count":..}` (A5), `[]` for none.
-	Row : { name : Str, description : Try(Str, [Missing]), tags : Str, license : Try(Str, [Missing]), ratings : Str }
+	## Slice 322 (H3): `homepage` is NULL for none.
+	Row : { name : Str, description : Try(Str, [Missing]), tags : Str, license : Try(Str, [Missing]), ratings : Str, homepage : Try(Str, [Missing]) }
 
 	## A5: the ratings of the repository `a.repo`, by provider in byte order (the default collation BINARY). The inner `ORDER BY` gives the order of `json_group_array`.
 	ratings_sql : Str
@@ -52,7 +53,7 @@ AboutRoutes :: [].{
 
 	## The read: the `active` repositories that have a `repo_about` row, by name in byte order, one more than the page.
 	sql : Str
-	sql = "SELECT n.value AS name, a.description AS description, a.tags AS tags, a.license AS license, ${ratings_sql} FROM repo_about a JOIN repos r ON r.repo = a.repo AND r.state = 0 JOIN names n ON n.id = a.repo AND n.kind = 3 WHERE n.value > ?1 ORDER BY n.value LIMIT ${(page_limit + 1).to_str()}"
+	sql = "SELECT n.value AS name, a.description AS description, a.tags AS tags, a.license AS license, ${ratings_sql}, a.homepage AS homepage FROM repo_about a JOIN repos r ON r.repo = a.repo AND r.state = 0 JOIN names n ON n.id = a.repo AND n.kind = 3 WHERE n.value > ?1 ORDER BY n.value LIMIT ${(page_limit + 1).to_str()}"
 
 	## A miss or a bypass: ONE D1 call, the 200 answer, and the Cache API (R-AP55).
 	fresh! : Request, Str, Str => Try(Response, AboutRoutes.Error)
@@ -86,8 +87,7 @@ AboutRoutes :: [].{
 			tags: tags ?? [],
 			license: row.license.map_err(|_| None),
 			ratings: ratings ?? [],
-			# Slice 322 (H3): not done yet, the code agent reads `a.homepage`.
-			homepage: Err(None),
+			homepage: row.homepage.map_err(|_| None),
 		}
 	}
 
