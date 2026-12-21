@@ -1,0 +1,7 @@
+Slice 327 (Design Q732), `tln tool update talon@<version> --from-source` (entry `commands`). The installed Talon is the prebuilt 0.3.1. The release list has v0.3.4 and v0.3.5 (1 day old: younger than `min-release-age` of 2 days). The tag v0.3.5 has the commit `e1e1e1e1...`. The rest of the fixture is the one of `ts6-source`.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update talon@v0.3.5 --from-source` | the named release v0.3.5 is used (not hidden by `min-release-age`, the leading `v` is the same version), with the note `note: roc-talon/talon 0.3.5 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.` on stderr. The commit of the tag `v0.3.5` (`http_get`), the build of that tag, and the entry `talon` is a git entry: commit `e1e1e1e1...`, ref `v0.3.5`, path `cli`. `updated talon 0.3.1 to git v0.3.5@e1e1e1e1 (roc-talon/talon)`. Without the version, the same command builds v0.3.4 (the case `ts6-source`) | R-S2, R-S6, R-T9, R-C7, Q732 |
+
+The order of the stderr lines (the age note first, then the lines of the build) is a proposal of the test agent (TW24).

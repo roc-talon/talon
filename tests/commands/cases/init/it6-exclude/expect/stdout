@@ -3,7 +3,7 @@ check: passed
 build: passed
 $PROJECT/x1/main.roc
   + roc: nightly-2026-10-12-2a2a2a2
-note: acme/pfy 1.2.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/*
+note: acme/pfy 1.2.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/*
 resolved at 2026-10-15T12:00:00Z, 4 probes
 created main.roc
 created .github/workflows/ci.yml
@@ -41,5 +41,5 @@ created main.roc
 created .github/workflows/ci.yml
 exit 0
 == cwd:x1j env:HOME={w}/home5 init --json --platform acme/pfy
-{"schema":1,"command":"init","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":4,"downloads":0,"dry_run":false,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-12-2a2a2a2","toml":[],"renamed":[],"notes":["acme/pfy 1.2.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/*"],"written":["$PROJECT/x1j/main.roc","$PROJECT/x1j/.github/workflows/ci.yml"]},"error":null}
+{"schema":1,"command":"init","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":4,"downloads":0,"dry_run":false,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-12-2a2a2a2","toml":[],"renamed":[],"notes":["acme/pfy 1.2.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/*"],"written":["$PROJECT/x1j/main.roc","$PROJECT/x1j/.github/workflows/ci.yml"]},"error":null}
 exit 0

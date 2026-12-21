@@ -80,7 +80,7 @@ expect {
 		("the header value is not hidden by the age (R-C9)", run(just_old, Highest, 2 * day, no_snap), Ok([("json", "2.5.0", Keep, Err(None))])),
 		("a new release that is not the header value is hidden", run(other, Highest, 2 * day, no_snap), Ok([("json", "2.4.0", Keep, Err(None))])),
 		("the header value stays when the index no longer lists it (R-C9)", run(gone, Highest, 2 * day, no_snap), kept("2.1.0")),
-		("a named version is not hidden, and a note names its age (R-NS4, R-C7)", run(named, Highest, 2 * day, no_snap), Ok([("json", "2.4.0", Move("2.1.0"), Ok("json 2.4.0 is 1d old (min-release-age 2d)"))])),
+		("a named version is not hidden, and a note names its age (R-NS4, R-C7)", run(named, Highest, 2 * day, no_snap), Ok([("json", "2.4.0", Move("2.1.0"), Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named."))])),
 		("2 ranges of 2 members (R-WS2), highest", run(two_ranges, Highest, 2 * day, no_snap), moved("2.3.0")),
 		("2 ranges of 2 members, lowest", run(two_ranges, Lowest, 2 * day, no_snap), moved("2.2.0")),
 		("the order of the candidates does not matter (R-DT2)", run(reversed, Highest, 2 * day, no_snap), moved("2.3.0")),
@@ -191,7 +191,7 @@ expect {
 	base = slot("json", Bool.False, [">=2.1.0, <3.0.0"], Ok(json("2.1.0")), Bool.True, young_list)
 	run = |s, exclude, snapshot| view(step_with([s], facts_of([s]), Highest, 2 * day, snapshot, exclude))
 	no_snap = Err(None)
-	note = |pattern| Ok("json 2.4.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: ${pattern}")
+	note = |pattern| Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: ${pattern}")
 	chosen_young = |pattern| Ok([("json", "2.4.0", Move("2.1.0"), note(pattern))])
 	moved_old = Ok([("json", "2.3.0", Move("2.1.0"), Err(None))])
 	just_old = { ..base, current: Ok(json("2.5.0")), candidates: [cand(json("2.5.0"), 1), cand(json("2.4.0"), 30)] }
@@ -213,7 +213,7 @@ expect {
 		("a snapshot time 5 days ago: 2.3.0 and 2.4.0 are after it, 2.2.0 is not", run({ ..base, candidates: young_list.append(cand(json("2.2.0"), 10)) }, ["someone/*"], Ok(now - 5 * day)), Ok([("json", "2.2.0", Move("2.1.0"), Err(None))])),
 		("the header value stays in the domain with a pattern (R-C9): it is 1 day old, and no note for a Keep", run(just_old, ["someone/*"], no_snap), Ok([("json", "2.5.0", Keep, Err(None))])),
 		("the header value stays in the domain with no pattern (R-C9)", run(just_old, [], no_snap), Ok([("json", "2.5.0", Keep, Err(None))])),
-		("a named version: the note of R-C7 only, also with a pattern (R-C16)", run(named, ["someone/*"], no_snap), Ok([("json", "2.4.0", Move("2.1.0"), Ok("json 2.4.0 is 1d old (min-release-age 2d)"))])),
+		("a named version: the note of R-C7 only, also with a pattern (R-C16)", run(named, ["someone/*"], no_snap), Ok([("json", "2.4.0", Move("2.1.0"), Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named."))])),
 		("a release with the wrong kind is dropped also with a pattern (R-C4)", wrong_kind, moved_old),
 		("a range still cuts an excluded release: 3.0.0 is young and in the list, the range stops below 3 (R-C1)", run(base, ["someone/*"], no_snap), chosen_young("someone/*")),
 		("min-release-age 0d: nothing is hidden, so no note (R-C7)", view(step_with([base], facts_of([base]), Highest, 0, no_snap, ["someone/*"])), Ok([("json", "2.4.0", Move("2.1.0"), Err(None))])),
@@ -234,14 +234,14 @@ expect {
 		c = Pick.chosen_for({ slot: s, url: json(version), version, published_at, now, min_age: 2 * day, exclude })
 		(c.change, c.note)
 	}
-	note = Ok("json 2.4.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: someone/*")
+	note = Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: someone/*")
 	rows = [
 		("young, excluded, a move: the note with the pattern", ask(base, "2.4.0", young, ["someone/*"]), (Move("2.1.0"), note)),
-		("young, excluded, the first match is in the note", ask(base, "2.4.0", young, ["a/b", "someone/roc-json", "someone/*"]), (Move("2.1.0"), Ok("json 2.4.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: someone/roc-json"))),
+		("young, excluded, the first match is in the note", ask(base, "2.4.0", young, ["a/b", "someone/roc-json", "someone/*"]), (Move("2.1.0"), Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: someone/roc-json"))),
 		("young, excluded, Keep (the header value): no note", ask(base, "2.1.0", young, ["someone/*"]), (Keep, Err(None))),
 		("old, excluded: no note", ask(base, "2.4.0", now - 30 * day, ["someone/*"]), (Move("2.1.0"), Err(None))),
 		("exactly min-release-age old, excluded: visible, so no note", ask(base, "2.4.0", now - 2 * day, ["someone/*"]), (Move("2.1.0"), Err(None))),
-		("young, named and excluded: the note of R-C7 only", ask({ ..base, named: Ok("2.4.0") }, "2.4.0", young, ["someone/*"]), (Move("2.1.0"), Ok("json 2.4.0 is 1d old (min-release-age 2d)"))),
+		("young, named and excluded: the note of R-C7 only", ask({ ..base, named: Ok("2.4.0") }, "2.4.0", young, ["someone/*"]), (Move("2.1.0"), Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named."))),
 		("young, not excluded, not named: no note", ask(base, "2.4.0", young, []), (Move("2.1.0"), Err(None))),
 		("young, another owner: no note", ask(base, "2.4.0", young, ["other/*"]), (Move("2.1.0"), Err(None))),
 		("a new entry, young, excluded: the note, a move from the empty version", ask({ ..base, current: Err(None) }, "2.4.0", young, ["someone/*"]), (Move(""), note)),

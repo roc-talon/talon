@@ -1,5 +1,5 @@
 == update json compiler=nightly-2026-10-14-38a3029
-note: json 2.2.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/json
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/json
 check: passed
 build: passed
 $PROJECT/main.roc

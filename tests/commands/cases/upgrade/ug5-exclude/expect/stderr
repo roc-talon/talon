@@ -1,7 +1,7 @@
 warning: acme/json has 2 series in the closure: 3 via json, 2 via parser. The types of the 2 series are different types.
 warning: acme/json has 2 series in the closure: 3 via json, 2 via parser. The types of the 2 series are different types.
-note: json 3.1.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/json
-note: pf 0.2.2 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/pfx
+note: json 3.1.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/json
+note: pf 0.2.2 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/pfx
 note: platform changes: acme/pfx 0.1.0 -> acme/pfx 0.2.2
 warning: acme/json has 2 series in the closure: 3 via json, 2 via parser. The types of the 2 series are different types.
 check: passed

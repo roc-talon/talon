@@ -1,5 +1,5 @@
 == upgrade roc --file p1/main.roc
-note: nightly-2026-10-14-4c4c4c4 is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies
+note: nightly-2026-10-14-4c4c4c4 was released 21h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies
 check: passed
 build: passed
 $PROJECT/p1/main.roc
@@ -7,7 +7,7 @@ $PROJECT/p1/main.roc
 resolved at 2026-10-15T12:00:00Z, 5 probes
 exit 0
 == env:CI=true env:HOME={w}/home2 upgrade roc --file p2/main.roc
-note: nightly-2026-10-14-4c4c4c4 is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/*
+note: nightly-2026-10-14-4c4c4c4 was released 21h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/*
 check: passed
 build: passed
 $PROJECT/p2/main.roc
@@ -29,5 +29,5 @@ $PROJECT/p4/main.roc
 resolved at 2026-10-15T12:00:00Z, 5 probes
 exit 0
 == env:CI=true env:HOME={w}/home5 upgrade roc --json --file p5/main.roc
-{"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":5,"downloads":1,"dry_run":false,"header_added":false,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-14-4c4c4c4","toml":[],"renamed":[],"notes":["nightly-2026-10-14-4c4c4c4 is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies"],"written":["$PROJECT/p5/main.roc"]},"error":null}
+{"schema":1,"command":"upgrade","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":5,"downloads":1,"dry_run":false,"header_added":false,"check":"passed","build":"passed","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-14-4c4c4c4","toml":[],"renamed":[],"notes":["nightly-2026-10-14-4c4c4c4 was released 21h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies"],"written":["$PROJECT/p5/main.roc"]},"error":null}
 exit 0

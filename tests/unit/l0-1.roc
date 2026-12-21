@@ -14,6 +14,7 @@ import PatchedTest
 import PinsTest
 import ProjectTest
 import ProjectsTest
+import TalonNamedTest
 import TalonUpdateTest
 import TempTest
 import TextplainTest

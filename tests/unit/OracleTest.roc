@@ -247,7 +247,7 @@ expect {
 	s = slot("json", ["^2"], json("2.1.0"), Free, list)
 	facts = list.map(|c| fact(c.url, []))
 	run = |exclude, snapshot| view(Oracle.step({ ..input([s], facts, Highest, Bool.False), exclude, snapshot }))
-	note = Ok("json 2.4.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/*")
+	note = Ok("json 2.4.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/*")
 	rows = [
 		("no pattern: 2.3.0", run([], Err(None)), Ok([("json", "2.3.0", Move("2.1.0"), Err(None))])),
 		("a pattern: the young 2.4.0, the note has the real age", run(["acme/*"], Err(None)), Ok([("json", "2.4.0", Move("2.1.0"), note)])),

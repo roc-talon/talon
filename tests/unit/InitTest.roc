@@ -293,7 +293,7 @@ expect {
 	}
 	releases = [cand("0.9.0", 40), cand("0.25.0", 30), cand("0.26.0", 5)]
 	young = [cand("0.25.0", 30), cand("0.26.0", 1)]
-	young_note = Ok("roc-lang/basic-cli 0.26.0 was released at 2026-10-14T12:00:00Z, less than min-release-age ago. It is used because the version is named.")
+	young_note = Ok("roc-lang/basic-cli 0.26.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.")
 	rows = [
 		# the exact one is chosen, although 0.26.0 exists and is newer
 		(named_view(releases, "0.25.0", 2 * day), (u("0.25.0"), Err(None))),
@@ -301,9 +301,9 @@ expect {
 		# a young release is not hidden, and the note has its time
 		(named_view(young, "0.26.0", 2 * day), (u("0.26.0"), young_note)),
 		(named_view(young, "0.25.0", 2 * day), (u("0.25.0"), Err(None))),
-		# at the limit: no note. 1 second less: the note.
+		# at the limit: no note. A longer min-release-age (3d, not a limit of 1 second: the unit of the setting is whole days): the note.
 		(named_view([cand("0.26.0", 2)], "0.26.0", 2 * day), (u("0.26.0"), Err(None))),
-		(named_view([cand("0.26.0", 2)], "0.26.0", 2 * day + 1), (u("0.26.0"), Ok("roc-lang/basic-cli 0.26.0 was released at 2026-10-13T12:00:00Z, less than min-release-age ago. It is used because the version is named."))),
+		(named_view([cand("0.26.0", 2)], "0.26.0", 3 * day), (u("0.26.0"), Ok("roc-lang/basic-cli 0.26.0 was released 2d ago, less than min-release-age (3d) ago. It is used because the version is named."))),
 		# min-release-age 0: no note
 		(named_view(young, "0.26.0", 0), (u("0.26.0"), Err(None))),
 		# the URL form of the newest candidate of that version (R-DI6)
@@ -362,11 +362,11 @@ expect {
 	]
 	bad = rows.keep_if(|(list, min_age, exclude, want)| start_with(list, min_age, exclude) != want).map(|(list, min_age, exclude, want)| (exclude, want, start_with(list, min_age, exclude)))
 	dbg bad
-	note = "roc-lang/basic-cli 0.26.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/*"
+	note = "roc-lang/basic-cli 0.26.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/*"
 	notes = [
 		(note_view([("0.25.0", 30), ("0.26.0", 1)], two_days, ["roc-lang/*"]), note),
 		(note_view([("0.25.0", 30), ("0.26.0", 1)], two_days, ["other/*", "roc-lang/*", "roc-lang/basic-cli"]), note),
-		(note_view([("0.25.0", 30), ("0.26.0", 1)], two_days, ["ROC-LANG/Basic-Cli"]), "roc-lang/basic-cli 0.26.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: ROC-LANG/Basic-Cli"),
+		(note_view([("0.25.0", 30), ("0.26.0", 1)], two_days, ["ROC-LANG/Basic-Cli"]), "roc-lang/basic-cli 0.26.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: ROC-LANG/Basic-Cli"),
 		# an old start release: no note, also with a matching pattern
 		(note_view([("0.25.0", 30), ("0.26.0", 2)], two_days, ["roc-lang/*"]), "none"),
 		(note_view([("0.25.0", 30), ("0.26.0", 1)], two_days, []), "none"),

@@ -1,0 +1,6 @@
+tool update app@1.2.0
+tool update acme/app@latest
+tool update acme/app@^1
+tool rebuild app@1.2.0
+tool rebuild acme/app@dd03c09e
+tool update gp

@@ -32,7 +32,7 @@ ToolManage :: [].{
 	## | 3 | `remove` with 2 operands or more | `tln tool remove takes one tool, got <n>` |
 	## | 4 | `update` or `rebuild` with 2 operands or more | `tln tool <verb> takes one tool, or none for all tools, got <n>` |
 	## | 5 | The operand is not a ref (`Ref.parse(operand, Scope.Tool, false)`) | Its failure |
-	## | 6 | The operand has a selector (`foo@1`, `foo@latest`) | `tln tool <verb> takes a tool name, not a version: '<operand>'` |
+	## | 6 | The operand has a selector (`foo@1`, `foo@latest`) | `tln tool <verb> takes a tool name, not a version: '<operand>'. To install a version, run: tln tool install <operand>` (Design Q732, R-T24, R-T7). `update talon@<version>` is no failure here: `TalonUpdate.pick_named` checks the selector (R-S2) |
 	## | 7 | The operand is `talon` or `roc-talon/talon` and the verb is `rebuild` or `remove` (slices 051 and 050 question Q-R1: `update talon` is slice 050) | `tln tool <verb> talon is not built yet` |
 	## | 8 | `--dry-run`, `--remove-tools` or `--keep-all` with `remove` (R-FL12: they are for `tool rm talon`) | `tln tool remove <flag> works only for tln tool remove talon` |
 	## | 9 | `--from-source` with `update` and an operand that is not `talon` (R-FL12: it is for `tool update talon`) | `tln tool update --from-source works only for tln tool update talon` |
@@ -220,12 +220,14 @@ is_talon = |ref| match ref {
 	Err(None) => Bool.False
 }
 
-# Rows 5 to 7: the operand is a tool name with no selector, and not `talon`.
+# Rows 5 to 7: the operand is a tool name. A selector is a failure, except `update` of `talon` (R-S2, Design Q732): `TalonUpdate.check_named` checks it, so the operand is parsed with no selector (`talon@v0.0.6`: `Ref.parse` has no `v`).
 operand_ref : Str, Str -> Try(Ref, Fail)
 operand_ref = |name, operand| {
-	ref = Ref.parse(operand, Scope.Tool, Bool.False)?
+	base = operand.split_on("@").first() ?? operand
+	talon_named = name == "update" and operand != base and (base == "talon" or base == "roc-talon/talon")
+	ref = Ref.parse(if (talon_named) base else operand, Scope.Tool, Bool.False)?
 	match ref.selector {
-		Ok(_) => return Err(usage("tln tool ${name} takes a tool name, not a version: '${operand}'"))
+		Ok(_) => return Err(usage("tln tool ${name} takes a tool name, not a version: '${operand}'${hint(name, operand)}"))
 		Err(None) => {}
 	}
 	if name == "rebuild" and is_talon(Ok(ref)) {
@@ -234,6 +236,10 @@ operand_ref = |name, operand| {
 		Ok(ref)
 	}
 }
+
+# R-T24, R-T7 (Design Q732): the hint of `update` and `rebuild`, with the operand as typed. `remove` has none.
+hint : Str, Str -> Str
+hint = |name, operand| if (name == "remove") "" else ". To install a version, run: tln tool install ${operand}"
 
 # Rows 8 and 9, R-FL12: the flags of `tool remove talon` and `tool update talon`.
 flag_check : Args, Str, Bool -> Try({}, Fail)

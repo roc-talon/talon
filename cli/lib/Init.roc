@@ -109,7 +109,7 @@ Init :: [].{
 	start_note = |facts| Age.note({ id: facts.name, version: facts.chosen.ident.version, now: facts.now, min_age: facts.min_age, published_at: facts.chosen.published_at, exclude: facts.exclude, name: Ok(facts.name) })
 
 	## R-IN9, R-DI3, R-DI6: the release that `--platform owner/repo@<version>` names. The candidates with that version (`Index.candidates` has dropped drafts and prereleases), in the URL form of the newest of them (`Index.new_entry`), then `Index.order(.., Highest)` first.
-	## No age rule (R-C7: the version is named). `note` is the R-T9 form when the release is younger than `min_age`: `<name> <version> was released at <time>, less than min-release-age ago. It is used because the version is named.` `Err(NoVersion)` when no candidate has the version.
+	## No age rule (R-C7: the version is named). `note` is the R-T9 form when the release is younger than `min_age`: `Age.named_note` (Design Q732, R-C7) `Err(NoVersion)` when no candidate has the version.
 	named : { name : Str, list : List(Index.Candidate), version : Str, now : U64, min_age : U64 } -> Try({ candidate : Index.Candidate, note : Try(Str, [None]) }, [NoVersion])
 	named = |facts| {
 		same = facts.list.keep_if(|c| c.ident.version == facts.version)
@@ -120,8 +120,7 @@ Init :: [].{
 		}
 		match ordered {
 			[first, ..] => {
-				young = first.published_at + facts.min_age > facts.now
-				note = if (young) Ok("${facts.name} ${facts.version} was released at ${Clock.format_utc(first.published_at)}, less than min-release-age ago. It is used because the version is named.") else Err(None)
+				note = Age.named_note({ id: facts.name, version: facts.version, now: facts.now, min_age: facts.min_age, published_at: first.published_at })
 				Ok({ candidate: first, note })
 			}
 			[] => Err(NoVersion)
@@ -213,7 +212,7 @@ start_url! = |fx, facts| {
 		Ok(version) => match Init.named({ name: facts.name, list: listed.list, version, now: facts.now, min_age }) {
 			Ok(found) => {
 				match found.note {
-					Ok(note) => fx.err!("${note}\n")
+					Ok(note) => fx.err!("note: ${note}\n")
 					Err(None) => {}
 				}
 				Ok({ url: found.candidate.url, default_roc, note: Err(None) })

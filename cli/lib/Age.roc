@@ -41,16 +41,22 @@ Age :: [].{
 		if (!after_snapshot and Age.first_match({ patterns: input.exclude, name: input.name }).is_ok()) 0 else input.published_at
 	}
 
-	## R-C16: the note when a release is younger than `min_age` and only a pattern keeps it visible. The text has no `note: ` prefix. An empty `version` (a compiler) is left out with its space.
+	## R-C16, R-C7 (Q732): the note when a release is younger than `min_age` and only a pattern keeps it visible. The text has no `note: ` prefix. An empty `version` (a compiler) is left out with its space.
+	## `<id> <version> was released <n> ago, less than min-release-age (<m>) ago. It is not hidden by min-release-age-exclude: <pattern>`.
 	note : { id : Str, version : Str, now : U64, min_age : U64, published_at : U64, exclude : List(Str), name : Try(Str, [NoName]) } -> Try(Str, [None])
 	note = |input| match Age.first_match({ patterns: input.exclude, name: input.name }) {
-		Ok(pattern) if young(input) => {
-			days = input.now.minus_saturated(input.published_at) // day
-			who = if (input.version.is_empty()) input.id else "${input.id} ${input.version}"
-			Ok("${who} is ${days.to_str()}d old (min-release-age ${(input.min_age // day).to_str()}d), not hidden by min-release-age-exclude: ${pattern}")
-		}
+		Ok(pattern) if young(input) => Ok("${young_text(input)}. It is not hidden by min-release-age-exclude: ${pattern}")
 		_ => Err(None)
 	}
+
+	## R-C7 (Q732): the note of a version that the user named and that is younger than `min_age`. The text has no `note: ` prefix: `<id> <version> was released <n> ago, less than min-release-age (<m>) ago. It is used because the version is named.`
+	## `Err(None)` when the release is old enough (at exactly `min_age`: old enough) and for `min_age` 0.
+	named_note : { id : Str, version : Str, now : U64, min_age : U64, published_at : U64 } -> Try(Str, [None])
+	named_note = |input| if (young(input)) Ok(Age.named_text(input)) else Err(None)
+
+	## R-C7 (Q732): the text of `named_note`, with no age test (the caller knows that the release is young).
+	named_text : { id : Str, version : Str, now : U64, min_age : U64, published_at : U64 } -> Str
+	named_text = |input| "${young_text(input)}. It is used because the version is named."
 
 	## R-C15: the name that a pattern compares for a compiler: `roc-lang/nightlies` for a nightly, `roc-lang/roc` for a release.
 	compiler_name : Str -> Str
@@ -80,6 +86,21 @@ day = 86400
 
 not_a_list : Str
 not_a_list = "must be a list of owner/repo or owner/* patterns"
+
+# The first part of both notes (R-C7, R-C16): `<who> was released <n> ago, less than min-release-age (<m>) ago`.
+young_text : { id : Str, version : Str, now : U64, min_age : U64, published_at : U64, .. } -> Str
+young_text = |input| {
+	who = if (input.version.is_empty()) input.id else "${input.id} ${input.version}"
+	"${who} was released ${age_unit(input.now.minus_saturated(input.published_at))} ago, less than min-release-age (${setting_unit(input.min_age)}) ago"
+}
+
+# `<n>`: whole hours under one day, else whole days, rounded down.
+age_unit : U64 -> Str
+age_unit = |seconds| if (seconds < day) "${(seconds // 3600).to_str()}h" else "${(seconds // day).to_str()}d"
+
+# `<m>`: the setting in whole days when it is a whole number of days, else in whole hours.
+setting_unit : U64 -> Str
+setting_unit = |seconds| if (seconds % day == 0) "${(seconds // day).to_str()}d" else "${(seconds // 3600).to_str()}h"
 
 young : { now : U64, min_age : U64, published_at : U64, .. } -> Bool
 young = |input| input.min_age > 0 and input.published_at + input.min_age > input.now

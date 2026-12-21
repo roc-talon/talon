@@ -230,15 +230,15 @@ expect {
 	bad == []
 }
 
-# R-C16 R-C7 R-T9 (slice 083): `Picked.kept` is the note for the first candidate of `order`, when it is younger than `min-release-age` and a pattern kept it. The text is the form of `Age.note`: `<id> <version> is <n>d old (min-release-age <m>d),
-# not hidden by min-release-age-exclude: <pattern>`, with the first pattern that matches, as written. `Err(None)` when the first candidate is old, when no pattern matches, and for an exact version (the R-T9 note is `young`, not this note).
+# R-C16 R-C7 R-T9 (slice 083): `Picked.kept` is the note for the first candidate of `order`, when it is younger than `min-release-age` and a pattern kept it. The text is the form of `Age.note`: `<id> <version> was released <n> ago, less than min-release-age (<m>) ago.
+# It is not hidden by min-release-age-exclude: <pattern>` (Design Q732), with the first pattern that matches, as written. `Err(None)` when the first candidate is old, when no pattern matches, and for an exact version (the R-T9 note is `young`, not this note).
 expect {
 	kept = |list, selector, exclude| match app_pick(list, selector, exclude) {
 		Ok(picked) => picked.kept
 		Err(_) => Err(None)
 	}
 	old_only = app_candidates([{ tag: "1.2.0", hash: h1, published: "2026-09-01T12:00:00Z" }, { tag: "1.3.0", hash: h2, published: "2026-10-01T12:00:00Z" }])
-	note = |pattern| Ok("acme/app 1.4.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: ${pattern}")
+	note = |pattern| Ok("acme/app 1.4.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: ${pattern}")
 	rows = [
 		("owner/*", kept(app_list, Err(None), ["acme/*"]), note("acme/*")),
 		("the pattern as written", kept(app_list, Err(None), ["ACME/App"]), note("ACME/App")),
@@ -429,7 +429,6 @@ expect {
 		(Str.join_with(ToolInstall.header_lines({ name: "acme/foo", version: "1.1.0", id: "nightly-x", pf: Ok(url), hash: Ok(h3) }), "|"), "platform ${url} (hash ${h3})|building acme/foo 1.1.0 with nightly-x"),
 		(Str.join_with(ToolInstall.header_lines({ name: "acme/foo", version: "1.1.0", id: "nightly-x", pf: Ok("../pf/main.roc"), hash: Err(None) }), "|"), "platform ../pf/main.roc|building acme/foo 1.1.0 with nightly-x"),
 		(Str.join_with(ToolInstall.header_lines({ name: "acme/foo", version: "1.1.0", id: "nightly-x", pf: Err(None), hash: Err(None) }), "|"), "building acme/foo 1.1.0 with nightly-x"),
-		(ToolInstall.age_note({ name: "acme/foo", version: "1.2.0", published_at: now - 3600 }), "acme/foo 1.2.0 was released at 2026-10-15T11:00:00Z, less than min-release-age ago. It is installed because the version is named."),
 		(ToolInstall.report({ how: Installed, key: "foo", name: "acme/foo", version: "1.1.0" }), "installed foo 1.1.0 (acme/foo)\n"),
 		(ToolInstall.report({ how: Replaced("1.0.0"), key: "foo", name: "acme/foo", version: "1.1.0" }), "replaced foo 1.0.0 with 1.1.0 (acme/foo)\n"),
 		(ToolInstall.report({ how: Present, key: "foo", name: "acme/foo", version: "1.1.0" }), "foo 1.1.0 is installed\n"),

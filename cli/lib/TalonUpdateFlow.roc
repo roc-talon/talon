@@ -85,13 +85,30 @@ run! = |fx, args| {
 	machine = ToolManageFlow.machine_lenient!(fx)?
 	facts = machine.facts
 	asset = TalonUpdate.asset_name({ os: facts.os, target: facts.target })
-	list = release_list!(fx, args, facts, asset)?
 	current = TalonUpdate.current({ entry: machine.talon, running: Help.version })
+	# R-S2 (Q732): the version that the user named, as typed. Checks 1 and 2 run before the release list is read.
+	named = match args.operands {
+		[operand] => match operand.split_on("@") {
+			[_, selector] => Ok(selector)
+			_ => Err(None)
+		}
+		_ => Err(None)
+	}
+	if named != Err(None) {
+		_ = TalonUpdate.check_named({ named: named ?? "", current, os: facts.os })?
+	}
+	list = release_list!(fx, args, facts, asset)?
 	ctx = { facts, talon: machine.talon, asset, current }
-	picked = TalonUpdate.pick({ list, now: facts.now, min_age: facts.min_age, current, asset, exclude: facts.exclude })?
-	# R-C16: a newer release that only a pattern keeps visible gets the note first. `Current` changes nothing: no note.
+	picked = match named {
+		Ok(text) => TalonUpdate.pick_named({ list, now: facts.now, min_age: facts.min_age, current, asset, exclude: facts.exclude, named: text, os: facts.os })?
+		Err(None) => TalonUpdate.pick({ list, now: facts.now, min_age: facts.min_age, current, asset, exclude: facts.exclude })?
+	}
+	# R-C16, R-C7: a newer release that only a pattern keeps visible, or that the user named and is young, gets the note first. `Current` changes nothing: no note.
 	match picked {
-		Newer(release) => kept_note!(fx, args, facts, release)
+		Newer(release) => match named {
+			Ok(_) => named_note!(fx, facts, release)
+			Err(None) => kept_note!(fx, args, facts, release)
+		}
 		Current(_) => {}
 	}
 	from_source = args.options.any(|(flag, _)| flag == "--from-source")
@@ -117,6 +134,13 @@ kept_note! : Fx, Args, ToolBuild.Facts, TalonUpdate.Release => {}
 kept_note! = |fx, args, facts, release| match TalonUpdate.kept_note({ release, now: facts.now, min_age: facts.min_age, exclude: facts.exclude }) {
 	Ok(text) if !args.quiet => fx.err!("note: ${text}\n")
 	_ => {}
+}
+
+# R-C7, R-T9 (Q732): the note on stderr for a named release that is younger than `min-release-age`.
+named_note! : Fx, ToolBuild.Facts, TalonUpdate.Release => {}
+named_note! = |fx, facts, release| match TalonUpdate.named_note({ release, now: facts.now, min_age: facts.min_age }) {
+	Ok(text) => fx.err!("note: ${text}\n")
+	Err(None) => {}
 }
 
 # Step 2 (R-DI2, R-DI12): the cache page, the line of an offline run, `TalonUpdate.releases`.

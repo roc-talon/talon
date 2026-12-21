@@ -27,10 +27,13 @@ TalonUpdate :: [].{
 	name : Str
 	name = "roc-talon/talon"
 
-	## Is this the operand of `tool update talon`: exactly one operand, `talon` or `roc-talon/talon` (no selector: `talon@1` is a failure of `ToolManage.read`, R-CM19)?
+	## Is this the operand of `tool update talon`: exactly one operand, `talon` or `roc-talon/talon` (a selector is allowed: `talon@0.0.6`, checked by `pick_named`, R-S2, Design Q732)?
 	is_target : Args -> Bool
 	is_target = |args| match args.operands {
-		[one] => one == "talon" or one == "roc-talon/talon"
+		[one] => {
+			base = one.split_on("@").first() ?? ""
+			base == "talon" or base == "roc-talon/talon"
+		}
 		_ => Bool.False
 	}
 
@@ -75,6 +78,46 @@ TalonUpdate :: [].{
 			}
 		}
 	}
+
+	## R-S2, R-S6 (Design Q732) checks 1 and 2 of `tln tool update talon@<version>`, before the release list is read. `named` is the text after the `@`, as typed. The first stop wins, each is kind `Usage` (exit 2):
+	##
+	## | # | Case | Failure |
+	## | --- | --- | --- |
+	## | 1 | `named` (a leading `v` cut) is not 3 numbers (a range, a series, `latest`, a pre-release, an empty text) | `'<named>' is not an exact version: use tln tool update talon@1.2.3, or tln tool update talon for the newest release` |
+	## | 2 | The version is lower than `current` (numbers, `0.9.0` is below `0.10.0`) | `tln tool update does not install an older tln: <v> is lower than the installed <current>. To go back to <v>, run the install script with --version <v> (R-S4): <script>` (R-S6; the Windows form on Windows) |
+	##
+	## The result is the version with no `v`.
+	check_named : { named : Str, current : Str, os : Setup.Os } -> Try(Str, Fail)
+	check_named = |facts| {
+		version = if (facts.named.starts_with("v")) facts.named.drop_prefix("v") else facts.named
+		wanted = match three_numbers(version) {
+			Ok(found) => found
+			Err(NotVersion) => return Err(Fail.new(Usage, "'${facts.named}' is not an exact version: use tln tool update talon@1.2.3, or tln tool update talon for the newest release"))
+		}
+		if compare_versions(wanted, numbers(facts.current)) == Before {
+			script = if (facts.os == Windows) "$env:TALON_VERSION='${version}'; irm https://roc-talon.org/install.ps1 | iex" else "curl -fsSL https://roc-talon.org/install.sh | sh -s -- --version ${version}"
+			Err(Fail.new(Usage, "tln tool update does not install an older tln: ${version} is lower than the installed ${facts.current}. To go back to ${version}, run the install script with --version ${version} (R-S4): ${script}"))
+		} else {
+			Ok(version)
+		}
+	}
+
+	## R-S2, R-T9, R-C7 (Design Q732): the release that `tln tool update talon@<version>` names. The checks run in this order, the first stop wins (kind `Usage`): `check_named` (1 and 2), (3) the list has no such release: `roc-talon/talon has no release <version>`,
+	## (4) the release has no asset: `roc-talon/talon <version> has no <asset>`. `min-release-age` does not hide it. The same version as `current` is `Current`, a higher one is `Newer`.
+	pick_named : { list : List(Release), now : U64, min_age : U64, current : Str, asset : Str, exclude : List(Str), named : Str, os : Setup.Os } -> Try([Newer(Release), Current(Release)], Fail)
+	pick_named = |facts| {
+		version = TalonUpdate.check_named({ named: facts.named, current: facts.current, os: facts.os })?
+		release = match facts.list.find_first(|r| compare_versions(numbers(r.version), numbers(version)) == Same) {
+			Ok(found) => found
+			Err(_) => return Err(Fail.new(Usage, "${TalonUpdate.name} has no release ${version}"))
+		}
+		if (release.bin.is_err()) return Err(Fail.new(Usage, "${TalonUpdate.name} ${version} has no ${facts.asset}"))
+		if (compare_versions(numbers(version), numbers(facts.current)) == Same) Ok(Current(release)) else Ok(Newer(release))
+	}
+
+	## R-C7, R-T9 (Design Q732): the note of a named release that is younger than `min_age`, with no `note: ` prefix. `Err(None)` for an old release and for `min_age` 0. The flow prints it for `Newer` only.
+	named_note : { release : Release, now : U64, min_age : U64 } -> Try(Str, [None])
+	named_note = |facts| Age.named_note({ id: TalonUpdate.name, version: facts.release.version, now: facts.now, min_age: facts.min_age, published_at: facts.release.published_at })
 
 	## R-C16: the note for a release of `roc-talon/talon` that only a pattern of `exclude` keeps visible. The flow prints it for `Newer`.
 	kept_note : { release : Release, now : U64, min_age : U64, exclude : List(Str) } -> Try(Str, [None])

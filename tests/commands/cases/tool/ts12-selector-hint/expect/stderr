@@ -1,0 +1,5 @@
+tln: error[usage]: tln tool update takes a tool name, not a version: 'app@1.2.0'. To install a version, run: tln tool install app@1.2.0
+tln: error[usage]: tln tool update takes a tool name, not a version: 'acme/app@latest'. To install a version, run: tln tool install acme/app@latest
+tln: error[usage]: tln tool update takes a tool name, not a version: 'acme/app@^1'. To install a version, run: tln tool install acme/app@^1
+tln: error[usage]: tln tool rebuild takes a tool name, not a version: 'app@1.2.0'. To install a version, run: tln tool install app@1.2.0
+tln: error[usage]: tln tool rebuild takes a tool name, not a version: 'acme/app@dd03c09e'. To install a version, run: tln tool install acme/app@dd03c09e

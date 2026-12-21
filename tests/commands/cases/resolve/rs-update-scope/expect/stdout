@@ -13,7 +13,7 @@ $PROJECT/main.roc
   ~ pf: acme/pf 0.1.0 -> 0.1.1
 exit 0
 == update json@2.2.0 compiler=nightly-2026-10-14-38a3029
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 check: passed
 build: skipped (recorded pass)
 $PROJECT/main.roc

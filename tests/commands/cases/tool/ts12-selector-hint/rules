@@ -1,0 +1,10 @@
+Slice 327 (Design Q732), `tln tool update <tool>@<selector>` and `tln tool rebuild <tool>@<selector>` for a tool that is not Talon (entry `commands`). A selector on a tool name is a usage error (exit 2, R-EC2): the command stops before it reads a file or the network. The text names `tln tool install <operand>`, with the operand as the user typed it (R-T24, R-T7). The texts are proposals (TW24).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update app@1.2.0` | exit 2: `tln tool update takes a tool name, not a version: 'app@1.2.0'. To install a version, run: tln tool install app@1.2.0` | R-T24, R-CM19, Q732 |
+| 2 | `tool update acme/app@latest` | exit 2, the same form with `acme/app@latest` | R-T24, Q732 |
+| 3 | `tool update acme/app@^1` | exit 2, a range is a selector too | R-T24, Q732 |
+| 4 | `tool rebuild app@1.2.0` | exit 2: `tln tool rebuild takes a tool name, not a version: 'app@1.2.0'. To install a version, run: tln tool install app@1.2.0` | R-T7, Q732 |
+| 5 | `tool rebuild acme/app@dd03c09e` | exit 2, the same form with a commit selector | R-T7, Q732 |
+| 6 | `tool update gp` | a tool name with no selector still works (no change: the tool is pinned to a commit) | R-T24 |

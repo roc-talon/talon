@@ -1,0 +1,13 @@
+== tool update app@1.2.0
+exit 2
+== tool update acme/app@latest
+exit 2
+== tool update acme/app@^1
+exit 2
+== tool rebuild app@1.2.0
+exit 2
+== tool rebuild acme/app@dd03c09e
+exit 2
+== tool update gp
+gp: pinned to commit dd03c09e
+exit 0

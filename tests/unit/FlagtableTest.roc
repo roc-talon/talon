@@ -75,7 +75,7 @@ spec_pairs = table_rows.join_map(
 		flags = ticks(flag_cell).map(|t| t.split_on(" ").first() ?? "").keep_if(|t| t.starts_with("-"))
 		cmds = ticks(cmd_cell).join_map(
 			|seg| {
-				words = seg.split_on(" ")
+				words = seg.split_on(" ").map(|w| w.split_on("@").first() ?? w)
 				stop = words.find_first_index(|w| w.starts_with("-")) ?? words.len()
 				head = words.take_first(stop).drop_if(|w| w == "talon")
 				if (head.is_empty()) [] else [Str.join_with(head.map(long_word), " ")]

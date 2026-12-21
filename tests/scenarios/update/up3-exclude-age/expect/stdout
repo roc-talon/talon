@@ -1,5 +1,5 @@
 == tln update parser
-note: parser 1.2.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/*
+note: parser 1.2.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/*
 check: passed
 build: passed
 $PROJECT/main.roc

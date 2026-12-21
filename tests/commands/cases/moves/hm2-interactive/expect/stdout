@@ -1,12 +1,12 @@
 == add acme/json@2.2.0 --file ws/apps/b/main.roc
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 $PROJECT/ws/apps/a/main.roc: check: passed
 $PROJECT/ws/apps/a/main.roc: build: passed
 $PROJECT/ws/apps/b/main.roc: check: passed
 $PROJECT/ws/apps/b/main.roc: build: skipped (recorded pass)
 exit 13
 == add acme/json@2.2.0 --file ws/apps/b/main.roc
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 $PROJECT/ws/apps/a/main.roc: check: passed
 $PROJECT/ws/apps/a/main.roc: build: skipped (recorded pass)
 $PROJECT/ws/apps/b/main.roc: check: passed

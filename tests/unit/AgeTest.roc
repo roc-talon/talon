@@ -125,25 +125,48 @@ expect {
 }
 
 # R-C16: the note. `Ok(text)` only when the release is younger than `min_age` and a pattern matches. The text is
-# `<id> <version> is <n>d old (min-release-age <m>d), not hidden by min-release-age-exclude: <pattern>`. `<n>` and `<m>` are whole days (the floor).
+# `<id> <version> was released <n> ago, less than min-release-age (<m>) ago. It is not hidden by min-release-age-exclude: <pattern>` (Design Q732, Resolution R-C7, R-C16). `<n>` is whole hours under one day, else whole days (the floor). `<m>` is `min_age` in whole days, or in whole hours when it is not a whole number of days.
 # An empty `version` (a compiler) leaves out the version and its space. The pattern is the first match, as written.
 expect {
 	note = |id, version, age, min_age, exclude, name| Age.note({ id, version, now, min_age, published_at: now - age, exclude, name })
 	hours = |n| n * 3600
 	rows = [
-		("3 hours old: 0d", note("acme/lib", "2.3.0", hours(3), 2 * day, ["acme/*"], Ok("acme/lib")), Ok("acme/lib 2.3.0 is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/*")),
-		("36 hours old: 1d", note("acme/lib", "2.3.0", hours(36), 2 * day, ["acme/*"], Ok("acme/lib")), Ok("acme/lib 2.3.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/*")),
-		("1 day old, the alias as id", note("json", "2.3.0", day, 2 * day, ["acme/json"], Ok("acme/json")), Ok("json 2.3.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/json")),
-		("the first matching pattern", note("acme/lib", "1.0.0", day, 2 * day, ["other/*", "Acme/*", "acme/lib"], Ok("acme/lib")), Ok("acme/lib 1.0.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: Acme/*")),
-		("min_age of 5 days", note("acme/lib", "1.0.0", 4 * day, 5 * day, ["acme/*"], Ok("acme/lib")), Ok("acme/lib 1.0.0 is 4d old (min-release-age 5d), not hidden by min-release-age-exclude: acme/*")),
-		("an empty version: one space", note("nightly-2026-10-09-258ab27", "", hours(3), 2 * day, ["roc-lang/*"], Ok("roc-lang/nightlies")), Ok("nightly-2026-10-09-258ab27 is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/*")),
-		("an empty version, 1 day", note("nightly-2026-10-13-91fa0c2", "", day, 2 * day, ["roc-lang/nightlies"], Ok("roc-lang/nightlies")), Ok("nightly-2026-10-13-91fa0c2 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies")),
+		("3 hours old: 3h", note("acme/lib", "2.3.0", hours(3), 2 * day, ["acme/*"], Ok("acme/lib")), Ok("acme/lib 2.3.0 was released 3h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/*")),
+		("36 hours old: 1d", note("acme/lib", "2.3.0", hours(36), 2 * day, ["acme/*"], Ok("acme/lib")), Ok("acme/lib 2.3.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/*")),
+		("1 day old, the alias as id", note("json", "2.3.0", day, 2 * day, ["acme/json"], Ok("acme/json")), Ok("json 2.3.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/json")),
+		("the first matching pattern", note("acme/lib", "1.0.0", day, 2 * day, ["other/*", "Acme/*", "acme/lib"], Ok("acme/lib")), Ok("acme/lib 1.0.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: Acme/*")),
+		("min_age of 5 days", note("acme/lib", "1.0.0", 4 * day, 5 * day, ["acme/*"], Ok("acme/lib")), Ok("acme/lib 1.0.0 was released 4d ago, less than min-release-age (5d) ago. It is not hidden by min-release-age-exclude: acme/*")),
+		("an empty version: one space", note("nightly-2026-10-09-258ab27", "", hours(3), 2 * day, ["roc-lang/*"], Ok("roc-lang/nightlies")), Ok("nightly-2026-10-09-258ab27 was released 3h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/*")),
+		("an empty version, 1 day", note("nightly-2026-10-13-91fa0c2", "", day, 2 * day, ["roc-lang/nightlies"], Ok("roc-lang/nightlies")), Ok("nightly-2026-10-13-91fa0c2 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies")),
 		("old enough: no note", note("acme/lib", "2.3.0", 3 * day, 2 * day, ["acme/*"], Ok("acme/lib")), Err(None)),
 		("exactly min_age old: no note", note("acme/lib", "2.3.0", 2 * day, 2 * day, ["acme/*"], Ok("acme/lib")), Err(None)),
 		("young and no pattern: no note", note("acme/lib", "2.3.0", day, 2 * day, [], Ok("acme/lib")), Err(None)),
 		("young and no match: no note", note("acme/lib", "2.3.0", day, 2 * day, ["other/*"], Ok("acme/lib")), Err(None)),
 		("min_age 0: no note", note("acme/lib", "2.3.0", 0, 0, ["acme/*"], Ok("acme/lib")), Err(None)),
 		("no name: no note", note("acme/lib", "2.3.0", day, 2 * day, ["acme/*"], Err(NoName)), Err(None)),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
+}
+
+# R-C7 R-C16 Q732: the units of the unified note text. `<n>` is the age rounded down: whole hours under one day (`23h`), else whole days. `<m>` is `min_age` in whole days (`2d`), or in whole hours when it is not a whole number of days (`36h`).
+# The first part is the same for each command (the R-C7 note of a named version has the same first part, with its own reason).
+expect {
+	note = |age, min_age| Age.note({ id: "acme/lib", version: "2.3.0", now, min_age, published_at: now - age, exclude: ["acme/*"], name: Ok("acme/lib") })
+	text = |n, m| Ok("acme/lib 2.3.0 was released ${n} ago, less than min-release-age (${m}) ago. It is not hidden by min-release-age-exclude: acme/*")
+	hours = |n| n * 3600
+	rows = [
+		("0 seconds old: 0h", note(0, 2 * day), text("0h", "2d")),
+		("59 minutes: 0h (rounded down)", note(59 * 60, 2 * day), text("0h", "2d")),
+		("1 hour: 1h", note(hours(1), 2 * day), text("1h", "2d")),
+		("23 hours 59 minutes: 23h", note(hours(23) + 59 * 60, 2 * day), text("23h", "2d")),
+		("24 hours: 1d", note(hours(24), 2 * day), text("1d", "2d")),
+		("47 hours: 1d (rounded down)", note(hours(47), 3 * day), text("1d", "3d")),
+		("48 hours: 2d", note(hours(48), 3 * day), text("2d", "3d")),
+		("min-release-age of 36 hours: 36h", note(hours(10), hours(36)), text("10h", "36h")),
+		("min-release-age of 36 hours, a release of 35 hours: 1d", note(hours(35), hours(36)), text("1d", "36h")),
+		("min-release-age of 1 day: 1d", note(hours(5), day), text("5h", "1d")),
 	]
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad

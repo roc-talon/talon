@@ -1,5 +1,5 @@
 == install file=app/main.roc compiler=nightly-2026-10-14-38a3029
-note: parser 1.2.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: acme/parser
+note: parser 1.2.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: acme/parser
 check: passed
 build: passed
 $PROJECT/app/main.roc
@@ -7,8 +7,8 @@ $PROJECT/app/main.roc
   + roc: nightly-2026-10-14-38a3029
 exit 0
 == install file=app3/main.roc compiler=nightly-2026-10-14-38a3029
-note: parser 1.2.0 is 1d old (min-release-age 5d), not hidden by min-release-age-exclude: acme/parser
-note: lib 1.1.0 is 1d old (min-release-age 5d), not hidden by min-release-age-exclude: zed/lib
+note: parser 1.2.0 was released 1d ago, less than min-release-age (5d) ago. It is not hidden by min-release-age-exclude: acme/parser
+note: lib 1.1.0 was released 1d ago, less than min-release-age (5d) ago. It is not hidden by min-release-age-exclude: zed/lib
 check: passed
 build: skipped (recorded pass)
 $PROJECT/app3/main.roc
@@ -27,7 +27,7 @@ exit 0
 nothing to change
 exit 0
 == install file=ws/apps/a/main.roc compiler=nightly-2026-10-14-38a3029
-note: lib 1.1.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: zed/lib
+note: lib 1.1.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: zed/lib
 check: passed
 build: skipped (recorded pass)
 $PROJECT/ws/apps/a/main.roc

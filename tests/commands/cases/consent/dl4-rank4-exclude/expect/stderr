@@ -1,4 +1,4 @@
-note: nightly-2026-10-18-5349569 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies
+note: nightly-2026-10-18-5349569 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies
 downloading nightly-2026-10-18-5349569 (73.0 MB)
 check: passed
 build: passed

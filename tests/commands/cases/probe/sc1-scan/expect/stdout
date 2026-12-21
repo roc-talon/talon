@@ -21,7 +21,7 @@ $PROJECT/p3/main.roc
   ~ parser: acme/parser 1.0.0 -> 1.2.0
 exit 0
 == update json@2.2.0 parser file=p4/main.roc compiler=nightly-2026-10-22-4d4d4d4
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 note: tuple dropped: the whole-app check found new errors in acme/parser 1.2.0 (Parser.roc: type mismatch)
 check: passed
 build: passed

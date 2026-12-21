@@ -1,0 +1,9 @@
+note: attestation not checked (needs gh 2.49.0 or later, logged in)
+note: roc-talon/talon 0.3.5 was released 15h ago, less than min-release-age (2d) ago. It is used because the version is named.
+note: attestation not checked (needs gh 2.49.0 or later, logged in)
+tln: error[usage]: tln tool update does not install an older tln: 0.3.4 is lower than the installed 0.3.5. To go back to 0.3.4, run the install script with --version 0.3.4 (R-S4): curl -fsSL https://roc-talon.org/install.sh | sh -s -- --version 0.3.4
+tln: error[usage]: tln tool update does not install an older tln: 0.3.1 is lower than the installed 0.3.5. To go back to 0.3.1, run the install script with --version 0.3.1 (R-S4): curl -fsSL https://roc-talon.org/install.sh | sh -s -- --version 0.3.1
+tln: error[usage]: 'latest' is not an exact version: use tln tool update talon@1.2.3, or tln tool update talon for the newest release
+tln: error[usage]: '0.4.0-rc1' is not an exact version: use tln tool update talon@1.2.3, or tln tool update talon for the newest release
+tln: error[usage]: roc-talon/talon has no release 0.9.0
+tln: error[usage]: roc-talon/talon 0.3.6 has no tln-x64musl

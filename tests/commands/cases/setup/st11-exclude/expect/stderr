@@ -1,4 +1,4 @@
-note: nightly-2026-10-21-601b54c is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies
+note: nightly-2026-10-21-601b54c was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies
 
 To start a project, run:
   tln init my-app

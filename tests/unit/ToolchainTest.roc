@@ -629,8 +629,8 @@ expect {
 	bad == [] and bad_allowed == []
 }
 
-# R-C16 R-C15 R-RU1 R-ST16 R-SO14 R-UP6 (slice 084): `Toolchain.kept_note`, the note for a compiler that Talon chose, that is younger than `min_age`, and that only a pattern kept visible. The text is `<tag> is <n>d old (min-release-age <m>d),
-# not hidden by min-release-age-exclude: <pattern>` with no version (a compiler has none, R-C16). `<n>` and `<m>` are whole days. `<pattern>` is the first pattern that matches, as written. No note: an old compiler, exactly the age,
+# R-C16 R-C15 R-RU1 R-ST16 R-SO14 R-UP6 (slice 084): `Toolchain.kept_note`, the note for a compiler that Talon chose, that is younger than `min_age`, and that only a pattern kept visible. The text is `<tag> was released <n> ago, less than min-release-age (<m>) ago.
+# It is not hidden by min-release-age-exclude: <pattern>` with no version (a compiler has none, R-C16, Design Q732). `<n>` is whole hours under one day, else whole days. `<m>` is whole days. `<pattern>` is the first pattern that matches, as written. No note: an old compiler, exactly the age,
 # no matching pattern, `min_age` 0, an id that is not in the list.
 expect {
 	now = 1_000_000
@@ -650,11 +650,11 @@ expect {
 	note = |id, min_age, exclude| Toolchain.kept_note({ id, releases: list, now, min_age, exclude })
 	two = 2 * day
 	rows = [
-		("1 day old, roc-lang/nightlies", note(n1, two, ["roc-lang/nightlies"]), Ok("${n1} is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies")),
-		("3 hours old: 0d", note(n2, two, ["roc-lang/nightlies"]), Ok("${n2} is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies")),
-		("the first pattern that matches, as written", note(n1, two, ["acme/*", "Roc-Lang/*", "roc-lang/nightlies"]), Ok("${n1} is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: Roc-Lang/*")),
-		("a release, 36 hours old: 1d, roc-lang/roc", note("0.2.0", two, ["roc-lang/roc"]), Ok("0.2.0 is 1d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/roc")),
-		("min-release-age 5d", note(n1, 5 * day, ["roc-lang/*"]), Ok("${n1} is 1d old (min-release-age 5d), not hidden by min-release-age-exclude: roc-lang/*")),
+		("1 day old, roc-lang/nightlies", note(n1, two, ["roc-lang/nightlies"]), Ok("${n1} was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies")),
+		("3 hours old: 3h", note(n2, two, ["roc-lang/nightlies"]), Ok("${n2} was released 3h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies")),
+		("the first pattern that matches, as written", note(n1, two, ["acme/*", "Roc-Lang/*", "roc-lang/nightlies"]), Ok("${n1} was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: Roc-Lang/*")),
+		("a release, 36 hours old: 1d (the floor), roc-lang/roc", note("0.2.0", two, ["roc-lang/roc"]), Ok("0.2.0 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/roc")),
+		("min-release-age 5d", note(n1, 5 * day, ["roc-lang/*"]), Ok("${n1} was released 1d ago, less than min-release-age (5d) ago. It is not hidden by min-release-age-exclude: roc-lang/*")),
 		("a release against the nightlies pattern", note("0.2.0", two, ["roc-lang/nightlies"]), Err(None)),
 		("a nightly against the releases pattern", note(n1, two, ["roc-lang/roc"]), Err(None)),
 		("no pattern", note(n1, two, []), Err(None)),

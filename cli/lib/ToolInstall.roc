@@ -402,9 +402,9 @@ ToolInstall :: [].{
 		}
 	}
 
-	## R-T9: the note of a named version that is younger than `min-release-age`, on stderr. `published_at` is the release time. `<name> <version> was released at <time> (Clock.format_utc), less than min-release-age ago. It is installed because the version is named.`
-	age_note : { name : Str, version : Str, published_at : U64 } -> Str
-	age_note = |facts| "${facts.name} ${facts.version} was released at ${Clock.format_utc(facts.published_at)}, less than min-release-age ago. It is installed because the version is named."
+	## R-T9: the note of a named version that is younger than `min-release-age`, on stderr. `published_at` is the release time. `Age.named_text` (Design Q732, R-C7): `<name> <version> was released <n> ago, less than min-release-age (<m>) ago. It is used because the version is named.`
+	age_note : { name : Str, version : Str, published_at : U64, now : U64, min_age : U64 } -> Str
+	age_note = |facts| Age.named_text({ id: facts.name, version: facts.version, now: facts.now, min_age: facts.min_age, published_at: facts.published_at })
 
 	## R-SE8, R-T11: the lines on stderr before the build (`--quiet` hides them). Line 1: `platform <url> (hash <hash>)` for a platform URL that `Ident.of_url` reads, else `platform <value>`; no line for an app with no platform entry. Line 2: `building <name> <version> with <id>`.
 	## `pf` is `Release.pf` of the header, `hash` is `Ident.hash` of it (`Err(None)` for a value that is no release URL).

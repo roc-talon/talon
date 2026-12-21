@@ -39,7 +39,7 @@ Pick :: [].{
 	}
 
 	## One chosen value. `change` is `Keep` when the URL is `current`, else `Move(<old version>)` (`<old version>` is `""` for a want). `note` is set when
-	## the user named a version that `min-release-age` would have hidden (R-C7): `<id> <version> is <n>d old (min-release-age <m>d)`, whole days (a proposal, TW24),
+	## the user named a version that `min-release-age` would have hidden (R-C7): `Age.named_note` (Design Q732),
 	## or when a young release is newly chosen because a pattern of `min-release-age-exclude` keeps it visible (R-C16, `Age.note`).
 	Chosen : { id : Str, url : Str, version : Str, change : [Keep, Move(Str)], note : Try(Str, [None]) }
 
@@ -222,12 +222,11 @@ Pick :: [].{
 			Ok(url) => Ident.of_url(url).map_ok(|ident| ident.version) ?? ""
 			Err(None) => ""
 		}
-		days = |seconds| (seconds // 86400).to_str()
 		change = if (is_current(input.slot, input.url)) Keep else Move(old)
 		named = input.slot.named == Ok(input.version) and change != Keep
 		note =
 			if named {
-				if (too_young(input.now, input.min_age, input.published_at)) Ok("${input.slot.id} ${input.version} is ${days(input.now.minus_saturated(input.published_at))}d old (min-release-age ${days(input.min_age)}d)") else Err(None)
+				Age.named_note({ id: input.slot.id, version: input.version, now: input.now, min_age: input.min_age, published_at: input.published_at })
 			} else if change == Keep {
 				Err(None)
 			} else {

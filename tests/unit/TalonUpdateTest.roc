@@ -148,12 +148,12 @@ expect {
 	young = mk("0.3.5", "2026-10-14T12:00:00Z")
 	hours = mk("0.3.6", "2026-10-15T09:00:00Z")
 	old = mk("0.3.4", "2026-10-01T12:00:00Z")
-	text = |version, days, pattern| Ok("roc-talon/talon ${version} is ${days} old (min-release-age 2d), not hidden by min-release-age-exclude: ${pattern}")
+	text = |version, age, pattern| Ok("roc-talon/talon ${version} was released ${age} ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: ${pattern}")
 	rows = [
 		("roc-talon/*", note(young, 2 * day, ["roc-talon/*"]), text("0.3.5", "1d", "roc-talon/*")),
 		("the pattern as written", note(young, 2 * day, ["ROC-Talon/Talon"]), text("0.3.5", "1d", "ROC-Talon/Talon")),
 		("the first pattern that matches", note(young, 2 * day, ["acme/*", "roc-talon/talon", "roc-talon/*"]), text("0.3.5", "1d", "roc-talon/talon")),
-		("3 hours is 0 days", note(hours, 2 * day, ["roc-talon/*"]), text("0.3.6", "0d", "roc-talon/*")),
+		("3 hours is 3h", note(hours, 2 * day, ["roc-talon/*"]), text("0.3.6", "3h", "roc-talon/*")),
 		("no pattern", note(young, 2 * day, []), Err(None)),
 		("a pattern of another owner", note(young, 2 * day, ["acme/*"]), Err(None)),
 		("an old release", note(old, 2 * day, ["roc-talon/*"]), Err(None)),
@@ -310,7 +310,7 @@ expect {
 	bad == []
 }
 
-# R-S2 R-FL12 R-CM16 R-CM19: which command line is `tool update talon`: exactly one operand, `talon` or `roc-talon/talon`. No operand (all tools), a tool name, a name with a selector (a failure of `ToolManage.read`) and 2 operands are not.
+# R-S2 R-FL12 R-CM16 R-CM19: which command line is `tool update talon`: exactly one operand, `talon` or `roc-talon/talon`. No operand (all tools), another tool name, another tool with a selector (a failure of `ToolManage.read`) and 2 operands are not. A selector on `talon` is accepted here (Q732, R-S2): `TalonUpdate.pick_named` checks it.
 expect {
 	target = |words| match Args.parse(words) {
 		Ok(args) => TalonUpdate.is_target(args)
@@ -322,7 +322,14 @@ expect {
 		(target(["tool", "update", "talon", "--from-source"]), Bool.True),
 		(target(["tool", "update"]), Bool.False),
 		(target(["tool", "update", "foo"]), Bool.False),
-		(target(["tool", "update", "talon@1"]), Bool.False),
+		(target(["tool", "update", "talon@1"]), Bool.True),
+		(target(["tool", "update", "talon@0.0.6"]), Bool.True),
+		(target(["tool", "update", "talon@v0.0.6"]), Bool.True),
+		(target(["tool", "update", "roc-talon/talon@0.0.6"]), Bool.True),
+		(target(["tool", "update", "talon@latest"]), Bool.True),
+		(target(["tool", "update", "talon@0.0.6", "--from-source"]), Bool.True),
+		(target(["tool", "update", "foo@0.0.6"]), Bool.False),
+		(target(["tool", "update", "acme/talon@0.0.6"]), Bool.False),
 		(target(["tool", "update", "talon", "foo"]), Bool.False),
 		(target(["tool", "update", "acme/talon"]), Bool.False),
 	]

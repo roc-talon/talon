@@ -17,7 +17,7 @@ exit 2
 == tln add acme/util
 exit 2
 == tln add --file apps/b/main.roc acme/json@2.2.0
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 $PROJECT/apps/a/main.roc: check: passed
 $PROJECT/apps/a/main.roc: build: passed
 $PROJECT/apps/b/main.roc: check: passed

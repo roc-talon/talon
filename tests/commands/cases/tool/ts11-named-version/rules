@@ -1,0 +1,14 @@
+Slice 327 (Design Q732), `tln tool update talon@<version>` (entry `commands`). The installed Talon is the prebuilt 0.3.1. `TALON_NOW=2026-10-15T12:00:00Z`, `min-release-age` 2 days (the default). The release list of roc-talon/talon: v0.3.4 (old enough), v0.3.5 (15 hours old: younger than `min-release-age`), v0.3.6 (an asset for arm64musl only, none for this machine), v0.3.1, and the draft, the prerelease and the `nightly` tag that are left out. The fake machine is Linux x64 (the asset `tln-x64musl`).
+The fixture of `ts1-update` is the base. The checks of R-S2 run in order and each stop is exit 2 with no file written. The stops of runs 4 to 7 (checks 1 and 2) make no request for the release list: the page is read from the cache or fetched only for the checks 3 and 4 (a proposal of the test agent: the order of the Fx calls is not in the design, TW24).
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool update talon@0.3.4` | the release v0.3.4 is installed, as `tool update talon` does (the same Fx calls, the sha256 check, the attestation note). `updated talon 0.3.1 to 0.3.4 (roc-talon/talon)` | R-S2, R-S3, R-T9 |
+| 2 | `tool update talon@v0.3.4` | a leading `v` is the same version, and it is the installed version: `talon 0.3.4 is up to date`, no download (the result `current`) | R-S2, R-S6, Q732 |
+| 3 | `tool update talon@0.3.5` | v0.3.5 is 15 hours old and `min-release-age` is 2 days: it is not hidden because it is named. The note `note: roc-talon/talon 0.3.5 was released 15h ago, less than min-release-age (2d) ago. It is used because the version is named.` is on stderr before the download. The sha256 check and the attestation note stay. `updated talon 0.3.4 to 0.3.5 (roc-talon/talon)` | R-S2, R-T9, R-C7, R-SE13, Q732 |
+| 4 | `tool update talon@0.3.4` | the installed version is 0.3.5: exit 2 (no downgrade). The text names `curl -fsSL https://roc-talon.org/install.sh \| sh -s -- --version 0.3.4`. No request for the list | R-S2, R-S6, R-S4, Q732 |
+| 5 | `tool update roc-talon/talon@v0.3.1` | the full name and a leading `v`: exit 2, the text has `0.3.1` with no `v` | R-S2, R-S6, Q732 |
+| 6 | `tool update talon@latest` | exit 2: `'latest' is not an exact version: ...` (check 1, before the list) | R-S2, Q732 |
+| 7 | `tool update talon@0.4.0-rc1` | exit 2: a pre-release is not an exact version | R-S2, Q732 |
+| 8 | `tool update talon@0.9.0` | exit 2: `roc-talon/talon has no release 0.9.0` (check 3, after the list) | R-S2, Q732 |
+| 9 | `tool update talon@0.3.6` | exit 2: `roc-talon/talon 0.3.6 has no tln-x64musl` (check 4) | R-S2, R-IS2, Q732 |

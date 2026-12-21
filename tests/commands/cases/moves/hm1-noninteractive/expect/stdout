@@ -1,5 +1,5 @@
 == add acme/json@2.2.0 --file ws/apps/b/main.roc
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 $PROJECT/ws/apps/a/main.roc: check: passed
 $PROJECT/ws/apps/a/main.roc: build: passed
 $PROJECT/ws/apps/b/main.roc: check: passed
@@ -9,7 +9,7 @@ exit 13
 {"schema":1,"command":"add","ok":false,"data":null,"error":{"kind":"consent","code":13,"message":"moving the held variable json needs consent. Pass --allow-moves or --yes.","details":{"moves":[{"alias":"json","name":"acme/json","from":"2.0.0","to":"2.2.0","why":"json 2.0.0 is outside =2.2.0","members":["$PROJECT/ws/apps/a/main.roc"]}]}}}
 exit 13
 == add acme/json@2.2.0 --dry-run --file ws/apps/b/main.roc
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 $PROJECT/ws/apps/a/main.roc: check: passed
 $PROJECT/ws/apps/a/main.roc: build: skipped (recorded pass)
 $PROJECT/ws/apps/b/main.roc: check: passed
@@ -26,7 +26,7 @@ exit 0
 == add acme/lex@1.1.0 --file ws/apps/b/main.roc
 exit 10
 == add acme/json@2.2.0 --allow-moves --file ws/apps/b/main.roc
-note: json 2.2.0 is 1d old (min-release-age 2d)
+note: json 2.2.0 was released 1d ago, less than min-release-age (2d) ago. It is used because the version is named.
 $PROJECT/ws/apps/a/main.roc: check: passed
 $PROJECT/ws/apps/a/main.roc: build: skipped (recorded pass)
 $PROJECT/ws/apps/b/main.roc: check: passed

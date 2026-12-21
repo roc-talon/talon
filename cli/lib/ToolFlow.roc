@@ -447,7 +447,7 @@ notes! = |fx, args, facts, picked, newest| {
 		Err(None) => {}
 	}
 	if picked.young {
-		fx.err!("${ToolInstall.age_note({ name: facts.name, version: newest.ident.version, published_at: newest.published_at })}\n")
+		fx.err!("note: ${ToolInstall.age_note({ name: facts.name, version: newest.ident.version, published_at: newest.published_at, now: facts.now, min_age: facts.min_age })}\n")
 	}
 	match picked.kept {
 		Ok(text) if !args.quiet => fx.err!("note: ${text}\n")

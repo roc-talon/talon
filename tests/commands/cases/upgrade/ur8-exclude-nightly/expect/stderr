@@ -1,5 +1,5 @@
 downloading nightly-2026-10-14-4c4c4c4 (74.4 MB)
-note: nightly-2026-10-14-4c4c4c4 is 0d old (min-release-age 2d), not hidden by min-release-age-exclude: roc-lang/nightlies
+note: nightly-2026-10-14-4c4c4c4 was released 21h ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies
 check: passed
 build: passed
 $PROJECT/p5/main.roc
