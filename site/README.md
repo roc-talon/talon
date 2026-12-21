@@ -44,7 +44,7 @@ You need these, as environment variables:
 | Variable | Value |
 |---|---|
 | `ROC` | the compiler nightly-2026-12-18-7727458 |
-| `BOINK` | the `boink` program 0.0.5 |
+| `BOINK` | the `boink` program 0.0.6 |
 | `CFW` | the unpacked bundle of roc-cloudflare-workers 0.0.13 |
 | `OPT` | `size` (default) or `dev` (faster build) |
 | `CAP` | optional: a command that caps the memory of each step. It must accept absolute paths |
@@ -56,7 +56,7 @@ npm run build
 
 Set the variables also for `npm run check`.
 
-The build gives warnings, and `build.sh` accepts them (`roc` exits with 2): boink 0.0.5 pins nightly-2026-12-16-0107675, and the code that it writes for a template has an unused variable and a constant condition. The platform gives no warnings.
+`app.roc` and `server.roc` pin the compiler in their headers (`roc:`). Use the same nightly as `ROC`. Else `roc` gives a warning, and the Worker build stops. The client build gives one warning, and `build.sh` accepts it (`roc` exits with 2): the boink 0.0.6 platform pins nightly-2026-12-16-0107675. The Worker build gives no warnings.
 
 ## Test
 

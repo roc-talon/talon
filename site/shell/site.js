@@ -26,9 +26,3 @@ document.addEventListener("keydown", (event) => {
 
 // The copy buttons show when this script runs; they need nothing from the app.
 document.documentElement.classList.add("live");
-
-// Boink 0.0.5 does not catch the promise of a view transition that a newer one ended (Back two times, quickly).
-// That is not an error: the page did change. Only this message is kept out of the console.
-addEventListener("unhandledrejection", (event) => {
-  if (event.reason instanceof DOMException && /^Transition was /.test(event.reason.message)) event.preventDefault();
-});

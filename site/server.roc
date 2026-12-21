@@ -1,9 +1,10 @@
 app [event!] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.5/roc-boink-core-DhNXYYKaNor1WdAjncZUSXdfB9WT3QvAUA7RR2xdfqxN.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.5/roc-boink-html-CKxCC8DfKx5jVbbZFozpw2MXhPab92VcFD1WZcsKvn8.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-core-4k6t2mV6VJa2EHiX437H6XcTXjmYvdkMEwtn8fDq5Qpc.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-html-2GnUHY4F6u7S8DHn1ezwwzo6ec2WE9SKMk9SmGNFtkU2.tar.zst",
 	lib: "lib/main.roc",
 	pf: platform "https://github.com/Karakatiza666/roc-cloudflare-workers/releases/download/0.0.13/Azj1xPoWJ9diRSuaPwhchcx1M1sHxtnbaH8M1CYam3NV.tar.zst",
 	records: "../packages/records/main.roc",
+	roc: "nightly-2026-12-18-7727458",
 }
 
 ## The Worker half: one server render for each page request, the JSON routes of the browser, robots.txt and sitemap.xml, and the cron.

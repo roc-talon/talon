@@ -132,7 +132,7 @@ is_empty = |s| match s {
 				{:else}
 					<div>
 						<ul id="results" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-							{#each r.found.items as c (c.name)}<Card card={c} level="2" />{/each}
+							{#each r.found.items as c (c.name)}<Card card={c} level={2} />{/each}
 						</ul>
 						{#if r.found.total > Search.page_size}
 							<nav aria-label="Pages" class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">

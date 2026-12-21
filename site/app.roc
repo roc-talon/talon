@@ -1,8 +1,9 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.5/roc-boink-core-DhNXYYKaNor1WdAjncZUSXdfB9WT3QvAUA7RR2xdfqxN.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.5/roc-boink-html-CKxCC8DfKx5jVbbZFozpw2MXhPab92VcFD1WZcsKvn8.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-core-4k6t2mV6VJa2EHiX437H6XcTXjmYvdkMEwtn8fDq5Qpc.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-html-2GnUHY4F6u7S8DHn1ezwwzo6ec2WE9SKMk9SmGNFtkU2.tar.zst",
 	lib: "lib/main.roc",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.5/roc-boink-web-7Lf5iVosSN4BMTN37mRPtk7FFhxgk6LQiwPdNdjgkcmn.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-web-DyozR6SwEz32TkZkLuc3KbpQC6DtBkQb1ddNP9eHdNFu.tar.zst",
+	roc: "nightly-2026-12-18-7727458",
 }
 
 ## The browser half. The Worker (server.roc) renders the same Routes.view from the same flags.

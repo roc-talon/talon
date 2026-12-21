@@ -19,7 +19,7 @@ import InstallRow
 		{#match root.home.get("home")}
 			{:case Ready(h)}
 				<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{#each h.recent as c (c.name)}<Card card={c} level="3" />{/each}
+					{#each h.recent as c (c.name)}<Card card={c} level={3} />{/each}
 				</ul>
 			{:case Failed(e)}
 				<Trouble problem={e}><button type="button" class="btn btn-strong" onclick={|_| root.home = root.home.remove("home")}>Try again</button></Trouble>

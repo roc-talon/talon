@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 here=$PWD
 OPT=${OPT:-size}
 part=${1:-all}
-# The two `[ $? -eq 2 ]` below: roc exits with 2 when there are only warnings. They come from boink 0.0.5: its packages pin
-# the 12-16 nightly, and its code for a template has an unused variable and a constant condition. The platform gives none.
+# The `[ $? -eq 2 ]` of the client: roc exits with 2 when there are only warnings. The one warning: the boink 0.0.6 platform
+# pins the 12-16 nightly, and ROC is the 12-18 nightly. The Worker gives no warning.
 
 # 1 The CSS and the shell. The names have the hash of the content, so they are served as immutable.
 if [ "$part" = all ] || [ "$part" = css ] || [ "$part" = client ]; then
@@ -23,12 +23,11 @@ if [ "$part" = all ] || [ "$part" = css ] || [ "$part" = client ]; then
 fi
 # 2 The client: boink writes dist/ (index.html and _boink/ with hashed names).
 if [ "$part" = all ] || [ "$part" = client ]; then
-	rm -rf dist # boink 0.0.5 leaves the files of older builds there
 	$CAP "$BOINK" build "--roc=$ROC" "--opt=$OPT" "$here/app.roc" || [ $? -eq 2 ]
 fi
 # 3 The Worker: server.roc embeds dist/index.html, so it is built after the client.
 if [ "$part" = all ] || [ "$part" = server ]; then
-	$CAP "$BOINK" build "--roc=$ROC" --target=wasm32 "--opt=$OPT" "--output=$here/app.wasm" "$here/server.roc" || [ $? -eq 2 ]
+	$CAP "$BOINK" build "--roc=$ROC" --target=wasm32 "--opt=$OPT" "--output=$here/app.wasm" "$here/server.roc"
 	# 4 The shim and the entry file.
 	rm -rf .roc-cfw && cp -r "$CFW/js" .roc-cfw
 	$CAP node "$here/.roc-cfw/cli.mjs" sync --wasm "$here/app.wasm" --entry "$here/worker.js" --config "$here/wrangler.toml" --file "$here/server.roc"

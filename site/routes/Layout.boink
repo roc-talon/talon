@@ -10,7 +10,16 @@ import Look
 ## `sent`: the last URL that the field made. Another URL (a link, Back) ends `typed`.
 ## `page`: the last page number of the results, 0 for none: another number moves the focus to the heading.
 ## `grid`: the key of the last results on the page: they stay while the next ones load.
-Model : { typed : Try(Str, [FromUrl]), pause : Try(Str, [Waiting]), sent : Str, grid : Str, page : U64, home : Query(Api.Home, Api.Problem), found : Query(Api.Found, Api.Problem), pkgs : Query(Api.Pkg, Api.Problem) }
+Model : {
+	typed : Try(Str, [FromUrl]),
+	pause : Try(Str, [Waiting]),
+	sent : Str,
+	grid : Str,
+	page : U64,
+	home : Query(Api.Home, Api.Problem),
+	found : Query(Api.Found, Api.Problem),
+	pkgs : Query(Api.Pkg, Api.Problem),
+}
 
 is_home : Route -> Bool
 is_home = |route| route == Index
@@ -112,7 +121,7 @@ init = |seed| {
 					{/if}
 					<form id="search" action="/search" method="get" role="search" class={if (is_home(route)) "vt-search relative flex h-16 w-full bg-white sm:h-20" else "vt-search order-last flex h-12 w-full bg-white md:order-none md:w-auto md:max-w-2xl md:grow"} onsubmit={|_, ctx| ctx.cancel!("typing"); pause = Err(Waiting); sent = target(field(typed, nav.url), nav.url); Router.push!(ctx, target(field(typed, nav.url), nav.url))}>
 						<label for="q" class="sr-only">Search packages, platforms and tools</label>
-						<input id="q" name="q" type="search" maxlength="100" autofocus={is_home(route) or (is_search(route) and sent == nav.url)} autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search packages" class={if (is_home(route)) "input grow px-5 text-xl sm:px-7 sm:text-2xl" else "input grow px-4 text-lg"} value={field(typed, nav.url)} oninput={|text, ctx| typed = Ok(text); ctx.at(pause).latest!("typing", |io, w| { io.sleep!(200)?; w.write!(|_| Ok(text)); Ok({}) })} />
+						<input id="q" name="q" type="search" maxlength="100" autofocus={is_home(route) or (is_search(route) and sent == nav.url)} autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search packages" class={if (is_home(route)) "input grow px-5 text-xl sm:px-7 sm:text-2xl" else "input grow px-4 text-lg"} value={field(typed, nav.url)} oninput={|text, ctx| typed = Ok(text); ctx.at(pause).debounce!("typing", 200, |_| Ok(text))} />
 						{#if RoutesLayout.query_of(nav.url).kind != All}<input type="hidden" name="kind" value={Look.kind_param(RoutesLayout.query_of(nav.url).kind)} />{/if}
 						{#if RoutesLayout.query_of(nav.url).sort != Popular}<input type="hidden" name="sort" value={Look.sort_param(RoutesLayout.query_of(nav.url).sort)} />{/if}
 						<button class={if (is_home(route)) "btn btn-accent w-24 font-title text-lg font-bold sm:w-40 sm:text-2xl" else "btn btn-accent w-24 font-title text-lg font-bold"}>Search</button>
@@ -124,7 +133,7 @@ init = |seed| {
 						<a href="/search?kind=platforms" class="focus-ring-field inline-flex min-h-11 items-center gap-2 font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3"><svg class="size-4 shrink-0 fill-amber" viewBox="0 0 16 16" aria-hidden="true"><polygon points="0,16 4,7 16,0 16,16" /></svg>{RoutesLayout.browse(home, Platforms)}</a>
 						<a href="/search?kind=tools" class="focus-ring-field inline-flex min-h-11 items-center gap-2 font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3"><svg class="size-4 shrink-0 fill-white" viewBox="0 0 16 16" aria-hidden="true"><polygon points="16,16 16,5 8,0 0,14 10,9" /></svg>{RoutesLayout.browse(home, Tools)}</a>
 					</div>
-					<a href="#register" onclick|prevent={|_, ctx| Router.push!(ctx, "#register")} class="focus-ring-field inline-flex min-h-11 items-center font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3 max-sm:text-sm">Make your package discoverable</a>
+					<a href="#register" class="focus-ring-field inline-flex min-h-11 items-center font-medium text-white underline decoration-1 underline-offset-6 hover:decoration-3 max-sm:text-sm">Make your package discoverable</a>
 				{/if}
 			</div>
 			{#if !is_home(route)}
