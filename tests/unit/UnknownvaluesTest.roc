@@ -1,5 +1,6 @@
 import lib.Fail
 import lib.UnknownValues
+import records.Release
 
 UnknownvaluesTest :: [].{}
 
@@ -26,6 +27,7 @@ g_other = "github.com/acme/other/releases/download/{v}/"
 gh = |repo, version, hash| "https://github.com/acme/${repo}/releases/download/${version}/${hash}.tar.zst"
 
 # A release row of the answer (R-AP49): the group, the version and the hash are the label and its hash.
+row : _, _, _ -> Release.Row
 row = |group, version, hash| {
 	log_index: 7,
 	hash,

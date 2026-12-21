@@ -315,7 +315,8 @@ Reads :: [].{
 
 	## Slice 246, R-AP49, R-YK1: the reason of the last yank of a release (`yanks.reason`, NULL for none). The SQL of a read route gives one row for each yanked release of the page, as one more statement of its batch.
 	## It is a separate list, so that `ReleaseRow` has no new field (slice file 3.5).
-	ReasonRow : { log_index : U64, reason : Try(Str, [Missing]) }
+	## Slice 333 (Design Q738, R-AP49, R-RE10): `by_code` is the `by` code of the same last row (0 `author`, 1 `operator`, R-IK7), read in the same statement (R-AP41).
+	ReasonRow : { log_index : U64, reason : Try(Str, [Missing]), by_code : Try(U8, [Missing]) }
 
 	## Slice 246, R-AP49: the records of `releases` with `yank_reason` set. A release that is yanked and has a row in `reasons` gets its reason (`Err(Missing)` is none). Another release is not changed:
 	## an unyanked release has no reason (an unyank gives null).
@@ -323,7 +324,13 @@ Reads :: [].{
 	with_reasons = |releases, reasons| releases.map(
 		|release| if release.yanked {
 			match reasons.find_first(|r| r.log_index == release.log_index) {
-				Ok(found) => { ..release, yank_reason: found.reason.map_err(|_| None) }
+				Ok(found) => {
+					shown = { ..release, yank_reason: found.reason.map_err(|_| None) }
+					match found.by_code {
+						Ok(code) => { ..shown, yanked_by: yanker_name(code) }
+						Err(Missing) => shown
+					}
+				}
 				Err(NotFound) => release
 			}
 		} else {
@@ -341,9 +348,18 @@ Reads :: [].{
 		}
 	}
 
+	## Slice 333 (R-RE10, R-IK7): the wire text of a `by` code of `yanks`: 0 `author`, 1 `operator`. A code that is not known gives its digits, so that the site does not retire the release (S-111).
+	yanker_name : U8 -> Str
+	yanker_name = |code| match code {
+		0 => "author"
+		1 => "operator"
+		other => other.to_str()
+	}
+
 	## Slice 246: the `SELECT` that gives the `ReasonRow`s of the CTE `source` (`page` in `ReadRoutes`, `rel` in the closure): the reason of the last `yanks` row of each yanked release. The caller puts its `WITH` text before it.
+	## Slice 333 (R-AP49, R-RE10, R-AP41): the same last row also gives `by`, in the same statement.
 	reasons_select : Str -> Str
-	reasons_select = |source| "SELECT r.log_index AS log_index, (SELECT y.reason FROM yanks y WHERE y.release = r.log_index ORDER BY y.seq DESC LIMIT 1) AS reason FROM ${source} r WHERE r.yanked = 1 AND EXISTS (SELECT 1 FROM yanks z WHERE z.release = r.log_index) ORDER BY r.log_index"
+	reasons_select = |source| "SELECT r.log_index AS log_index, y.reason AS reason, y.by AS by_code FROM ${source} r JOIN yanks y ON y.release = r.log_index AND y.seq = (SELECT MAX(s.seq) FROM yanks s WHERE s.release = r.log_index) WHERE r.yanked = 1 AND EXISTS (SELECT 1 FROM yanks z WHERE z.release = r.log_index) ORDER BY r.log_index"
 
 	## One artifact as D1 rows. `kind` is the code 0, 1, 2. `exposed_json` is `artifacts.exposes`: a JSON array of text in the order of the header (R-RE1). `hash` and `platform_hash` are `names.value` (the 32 bytes) as for `ReleaseRow`.
 	ArtifactRow : { hash : List(U8), kind : I64, exposed_json : Str, platform_hash : Try(List(U8), [Missing]), roc_pin : Try(Str, [Missing]), size : U64 }

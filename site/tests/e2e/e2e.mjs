@@ -371,9 +371,16 @@ const tests = {
     // A yanked app: the page says so, the search does not list it.
     const yanked = await api(`/api/packages/${YANKED}`);
     ok('yanked app: the page is there and says that no version is left', yanked.gone === true, JSON.stringify(yanked.gone));
+    // Slice 333 (C3c, S-111, S-112): an app that the operator yanked is a retired group: no package. The page and the API path answer 404 with `noindex`; the search and the sitemap do not have it. C3d: the author yank above stays Gone.
+    const RETIRED = 'fake-owner/fake-retired/fake-retired';
+    const page404 = await get(`/packages/${RETIRED}`);
+    const body404 = await page404.text();
+    ok('retired app (operator yank): the page answers 404 with noindex', page404.status === 404 && (body404.includes('noindex') || (page404.headers.get('x-robots-tag') ?? '').includes('noindex')), String(page404.status));
+    ok('retired app: the API path answers 404', (await get(`/api/packages/${RETIRED}`)).status === 404);
+    ok('retired app: not in the sitemap', !(await (await get('/sitemap.xml')).text()).includes('fake-retired'));
     const found = await api('/api/search?q=fake&kind=tools');
     const names = (found.items ?? []).map((c) => c.name);
-    ok('search, tools: the app of the pair and the app alone are found, the yanked app is not', names.includes(APP) && names.includes(SOLO) && !names.includes(YANKED), names.join());
+    ok('search, tools: the app of the pair and the app alone are found, the yanked app is not', names.includes(APP) && names.includes(SOLO) && !names.includes(YANKED) && !names.includes(RETIRED), names.join());
     ok('search, packages: no app', ((await api('/api/search?q=fake&kind=packages')).items ?? []).every((c) => !c.name.endsWith('/fake-joy') || c.name === JOY));
     // The browser: the page of the app shows the install line.
     const p = await chrome.page();

@@ -9,6 +9,7 @@ import lib.Outdated
 import lib.ToolsJson
 import lib.ToolsPlan
 import lib.UnknownValues
+import records.Release
 
 HeaderspellingTest :: [].{}
 
@@ -158,6 +159,7 @@ expect {
 }
 
 # --- HS3 (audit): the release row of an entry ---
+rel : _, _, _, _ -> Release.Row
 rel = |group, version, hash, url| {
 	log_index: 5,
 	hash,

@@ -6,6 +6,7 @@ import lib.ToolInstall
 import lib.ToolKind
 import lib.ToolsJson
 import lib.ToolsPlan
+import records.Release
 
 AppnameTest :: [].{}
 
@@ -26,6 +27,7 @@ h5 = "2B3sC6U2dWkVUK2VY2gJS5Wej9YCDo3ZYq2e7tMWUCNp"
 h6 = "2CLmeph6kVSdi6orXdVymPEDaudFDtB28sm3zpnsvmGN"
 
 # A row of `apps` (a derived row): the group ends with the derived prefix `prefix`, the file in `url` has no prefix. `repo` is `owner/repo`. `ms` is the time in milliseconds.
+derived : _, _, _, _, _ -> Release.Row
 derived = |repo, prefix, hash, version, ms| {
 	log_index: ms // 1000,
 	hash,
@@ -45,6 +47,7 @@ derived = |repo, prefix, hash, version, ms| {
 }
 
 # A row of `releases`: `prefix` is the file prefix of the bundle (`""` for none). `kind` is the kind of the artifact.
+plain : _, _, _, _, _, _ -> Release.Row
 plain = |repo, prefix, hash, version, kind, ms| {
 	log_index: ms // 1000,
 	hash,

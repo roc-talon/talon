@@ -1,4 +1,5 @@
 import lib.PublishCheck
+import records.Release
 
 PublishCheckTest :: [].{}
 
@@ -8,6 +9,7 @@ PublishCheckTest :: [].{}
 form = "github.com/acme/json/releases/download/{v}/"
 
 # A release row of the answer of R-AP13 (R-AP49). `yanked` is the only member that the check reads, with `version` and `url`.
+row : _, _ -> Release.Row
 row = |version, yanked| {
 	log_index: 1,
 	hash: "h${version}",

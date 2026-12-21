@@ -26,5 +26,6 @@ import WindowsTest
 import ModuleDocsTest
 import AboutFileTest
 import VersionPrefixTest
+import YankedByTest
 
 main! = |_args| Ok({})

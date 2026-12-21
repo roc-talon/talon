@@ -20,10 +20,10 @@ import Docs
 ## | S-3 | `kind` is the kind of the artifact of the newest version (S-4 to S-6). The site shows `App` as "Tool". |
 ## | S-4 | The newest version is the highest semver that is not yanked, not withdrawn and not a pre-release. On a tie (same version in two URL forms) the later `published_at` wins. |
 ## | S-5 | When S-4 has none, the highest pre-release that is not yanked and not withdrawn. |
-## | S-6 | When S-5 has none, the package is Gone: `newest` is `Err(Gone)`. It is not in the search, but `find` still gives it and its page says so. For `kind`, `modules`, `target_names` and `size` a Gone package uses its highest version of any state. |
+## | S-6 | When S-5 has none, the package is Gone: `newest` is `Err(Gone)`. It is not in the search, but `find` still gives it and its page says so. A package whose groups are all retired (S-111) is no package (S-112): Gone is for the other cases. For `kind`, `modules`, `target_names` and `size` a Gone package uses its highest version of any state. |
 ## | S-7 | A package whose repo has state `moved` with a successor (Closure.Repo, R-AP32) has `moved = Ok(successor)`. It is not in the search. Its page names the successor. |
 ## | S-8 | `published_at` is the publish time of the newest version that the package shows (S-4, S-5): a yanked or later release does not change it. A Gone package: the time of its highest version (S-6). `modules`, `target_names` and `size` come from the artifact facts of the newest version (S-3). |
-## | S-9 | `siblings` are the names of the other packages of the same repository (any state), sorted by key in byte order. |
+## | S-9 | `siblings` are the names of the other packages of the same repository (any state), sorted by key in byte order. A package that S-112 drops is not here (slice 333). |
 ## | S-10 | `versions` are all releases of the package, sorted high to low by semver, then later `published_at` first. The state is Ok, `Yanked(reason)` ("" for none) or `Withdrawn(reason)`. A release that is both yanked and withdrawn is `Yanked`. |
 ## | S-11 | A release whose artifact facts are missing does not drop the package. Its `facts` is `Err(Missing)`, and a package whose newest version has no facts has kind `Unknown`, no modules, no target names and size 0. |
 ## | S-12 | `missing_hashes` gives the hashes of the given releases that no version of the old catalogue has. No duplicates, in the order of the releases. The Worker records facts only for a 200 answer, so a failed fetch is not in `fetched` and its hash is asked again at the next run. A hash that is in the old catalogue with `Err(Missing)` is not asked again. |
@@ -32,7 +32,7 @@ import Docs
 ## | S-15 | A release with `repo = Err(None)` (another host) is ignored: it makes no package and does not change another. |
 ## | S-16 | `build` keeps the facts of an old version, and takes the facts of a hash from `fetched` first. |
 ## | S-17 | `Facts.deps` are the deps of the artifact: `name` is the name of the dep as S-1 and S-2 give it from the dep group (`owner/repo[/shown]`, the letter case of the URL), `version` the dep version ("" for none). |
-## | S-18 | `dependencies` are the deps of the newest version (a Gone package: its highest version), in the order of the artifact. `link` is the page path of the package in the catalogue (any state; `Paths.package_path` of its `name`), else `Err(NoPage)`: then the page shows the name with no link. |
+## | S-18 | `dependencies` are the deps of the newest version (a Gone package: its highest version), in the order of the artifact. `link` is the page path of the package in the catalogue (any state; `Paths.package_path` of its `name`), else `Err(NoPage)`: then the page shows the name with no link. A package that S-112 drops has no page, so its dep link is `Err(NoPage)` (slice 333). |
 ## | S-60 | `Meta.tags` are the tags of the repository (Registry R-MD1, G4), `[]` for none. `description` and `license` come from the same place. |
 ## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `readme` and `examples` do not change. `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
 ## | S-62 | `about_after(page)` is the `after` of the next request of `GET /v1/repos` (R-AP84): `Ok(name of the last item)` when `more` is true, else `Err(Done)`. A page with `more` and no item is `Err(Done)` (no endless loop). |
@@ -42,7 +42,9 @@ import Docs
 ## | S-74 | `page_rows(page)` (slice 314c3, Design Q724, N9): the rows of one page of `GET /v1/releases?after=` are `releases` and `apps` together, each row once. A bare app (a row of `apps`) has a group with a derived file prefix (`.../{v}/joy-`) and the real URL (`.../<hash>.tar.zst`), so S-1 and S-2 give it the name `owner/repo/joy` with no new rule. The order of the rows is not part of the rule (the callers sort). An answer with no `apps` gives its `releases` as they are. |
 ## | S-75 | `page_after(page, after)` (N11): the `after` of the next request is the largest `log_index` of `releases` and `apps` together, and never less than the `after` of this request. A page whose last row is in `apps` moves the `after` too, so the loop does not stop early. |
 ## | S-76 | A repository with a platform (or package) and a bare app has 2 packages: `owner/repo` and `owner/repo/<shown>` (kind App, shown as a tool). They are siblings. A repository with a bare app only has the one package `owner/repo/<shown>`; `find` of `owner/repo` is `NotFound` (see question Q1 of `docs/slices/314c3-site.md`). A yanked row of `apps` is a yanked version (S-10), as for any row. |
-## | S-19 | `used_by` are the packages of the catalogue, with a newest version, whose newest version has a dep with the key of this package. Sorted by key. Not the package itself. |
+## | S-111 | (slice 333, Design Q738) A group is **retired** when each release of the group is yanked and the last yank of each is by the operator (`yanked_by` = `operator`, Registry R-AP49). A missing `yanked_by` is not `operator`. An author yank never retires a group: a package whose releases are all yanked by the author stays Gone (S-6). |
+## | S-112 | (slice 333, Design Q738) `build` drops the releases of the retired groups before S-1 to S-11: no version row, no sibling, no user, no dep link, no count, no search item and no sitemap entry. A name with no release left is no package: `find` gives `NotFound`, and the page and the API path answer 404 "There is no such package or route." with `noindex`. A retired tag-form group inside a live package (roc-blueprint `core-{v}/`, `ir-{v}/`) gives no row in its `versions`. Site test cases: C3c (a package with operator yanks only: no package), C3d (an author yank of all versions: still Gone, C3), C3e (a retired tag-form group inside a live package: no rows in `versions`). |
+## | S-19 | `used_by` are the packages of the catalogue, with a newest version, whose newest version has a dep with the key of this package. Sorted by key. Not the package itself. A package that S-112 drops is not a user (slice 333). |
 Catalog :: [].{
 
 	## `Unknown` is a state: the artifact facts are missing (S-11).
@@ -285,7 +287,33 @@ Catalog :: [].{
 		}
 	}
 
-	## S-1 to S-11, S-14, S-16. The packages are sorted by `key` (bytes).
+	## S-111: a release that counts for a retired group: yanked, and the last yank by the operator. A missing `yanked_by` or another value is not `operator`.
+	is_operator_yank : Release.Row -> Bool
+	is_operator_yank = |r| r.yanked and r.?yanked_by == Ok("operator")
+
+	## S-111: the retired groups (URL forms) of the rows: each release of the group is an operator yank.
+	retired_groups : List(Release.Row) -> Set(Str)
+	retired_groups = |rows| {
+		var $live = Set.empty()
+		var $yanked = Set.empty()
+		for r in rows {
+			if Catalog.is_operator_yank(r) {
+				$yanked = $yanked.insert(r.group)
+			} else {
+				$live = $live.insert(r.group)
+			}
+		}
+		$yanked.difference($live)
+	}
+
+	## S-112: the rows without the releases of the retired groups. Call it on all rows of the registry, before a filter that drops some rows of a group.
+	drop_retired : List(Release.Row) -> List(Release.Row)
+	drop_retired = |rows| {
+		retired = Catalog.retired_groups(rows)
+		if (retired.is_empty()) rows else rows.drop_if(|r| retired.contains(r.group))
+	}
+
+	## S-1 to S-11, S-14, S-16, S-112. The packages are sorted by `key` (bytes).
 	build : Catalog.Input -> Catalog.Data
 	build = |input| {
 		var $old_facts = Dict.empty()
@@ -315,7 +343,7 @@ Catalog :: [].{
 			}
 		}
 		ctx = { fetched: $fetched, old: $old_facts, moved: $moved, metas: $metas }
-		items = input.releases.keep_oks(|r| Catalog.item_of(r)).sort_with(
+		items = Catalog.drop_retired(input.releases).keep_oks(|r| Catalog.item_of(r)).sort_with(
 			|a, b| match Artifact.compare(a.repo_key, b.repo_key) {
 				Same => Artifact.compare(a.key, b.key)
 				other => other

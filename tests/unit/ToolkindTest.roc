@@ -1,4 +1,5 @@
 import lib.ToolKind
+import records.Release
 
 ToolkindTest :: [].{}
 
@@ -18,6 +19,7 @@ h5 = "2B3sC6U2dWkVUK2VY2gJS5Wej9YCDo3ZYq2e7tMWUCNp"
 h6 = "2CLmeph6kVSdi6orXdVymPEDaudFDtB28sm3zpnsvmGN"
 
 # One row of the R-AP1 answer of acme/qux. `prefix` is the file prefix of the bundle (`""` for none). The group of a prefixed package ends with its prefix (Registry R-AP15). `ms` is the time of the release in milliseconds.
+row : _, _, _, _, _, _ -> Release.Row
 row = |prefix, hash, version, kind, yanked, ms| {
 	log_index: ms // 1000,
 	hash,

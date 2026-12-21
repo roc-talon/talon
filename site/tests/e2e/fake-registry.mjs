@@ -21,7 +21,8 @@ export const REPOS = [
 // Slice 314c3: the fake rows of `APPS=1`. The registry gives a bare app in `apps` with the derived group (`.../{v}/<derived>-`) and the real URL (`.../<hash>.tar.zst`).
 // fake-joy: a platform in `releases` and an app in `apps` (log indexes BASE+1, BASE+2, in the last live page).
 // fake-solo: an app alone, `releases` empty, on a page of its own (BASE+4): the last row of the page is in `apps`.
-// fake-yanked: an app alone and yanked (BASE+5).
+// fake-yanked: an app alone and yanked by the author (BASE+5): still Gone (S-6, C3d).
+// fake-retired: an app alone and yanked by the operator (BASE+6): a retired group (Site S-111, S-112, slice 333, C3c): no package, 404.
 const BASE = 900_000;
 const row = (log_index, owner, repo, group_tail, hash, kind, extra = {}) => ({
   group: `github.com/${owner}/${repo}/releases/download/{v}/${group_tail}`, hash, kind, log_index, provenance: ['ingest'], published_at: 1_795_000_000_000 + log_index,
@@ -32,13 +33,15 @@ export const FAKE_APPS = {
   platform: row(BASE + 1, 'fake-owner', 'fake-joy', '', 'FakeJoyPlatformHash1111111111111111111111111', 'platform'),
   app: row(BASE + 2, 'fake-owner', 'fake-joy', 'fake-joy-', 'FakeJoyAppHash1111111111111111111111111111', 'app'),
   solo: row(BASE + 4, 'fake-owner', 'fake-solo', 'fake-solo-', 'FakeSoloAppHash11111111111111111111111111', 'app'),
-  yanked: row(BASE + 5, 'fake-owner', 'fake-yanked', 'fake-yanked-', 'FakeYankedAppHash111111111111111111111111', 'app', { yanked: true, yank_reason: 'broken' }),
+  yanked: row(BASE + 5, 'fake-owner', 'fake-yanked', 'fake-yanked-', 'FakeYankedAppHash111111111111111111111111', 'app', { yanked: true, yank_reason: 'broken', yanked_by: 'author' }),
+  retired: row(BASE + 6, 'fake-owner', 'fake-retired', 'fake-retired-', 'FakeRetiredAppHash11111111111111111111111', 'app', { yanked: true, yank_reason: 'superseded by the renamed group', yanked_by: 'operator' }),
 };
 const FACTS = {
   [FAKE_APPS.platform.hash]: { kind: 'platform', exposed: ['Joy'], target_names: ['x64mac'] },
   [FAKE_APPS.app.hash]: { kind: 'app', exposed: [], target_names: [] },
   [FAKE_APPS.solo.hash]: { kind: 'app', exposed: [], target_names: [] },
   [FAKE_APPS.yanked.hash]: { kind: 'app', exposed: [], target_names: [] },
+  [FAKE_APPS.retired.hash]: { kind: 'app', exposed: [], target_names: [] },
 };
 
 createServer(async (req, res) => {
@@ -55,7 +58,7 @@ createServer(async (req, res) => {
       const live = await fetch(LIVE + req.url, { headers: { accept: 'application/json' } });
       const page = await live.json();
       // Rows of the fake repositories with a larger index. The first page (the last live page) ends with the app of fake-joy; the second page has only apps.
-      const all = [FAKE_APPS.platform, FAKE_APPS.app, FAKE_APPS.solo, FAKE_APPS.yanked].filter((r) => r.log_index > after);
+      const all = [FAKE_APPS.platform, FAKE_APPS.app, FAKE_APPS.solo, FAKE_APPS.yanked, FAKE_APPS.retired].filter((r) => r.log_index > after);
       const fake = after < BASE ? (page.releases.length < 1000 ? all.filter((r) => r.log_index <= BASE + 2) : []) : all;
       const add = { releases: fake.filter((r) => r.kind !== 'app'), apps: fake.filter((r) => r.kind === 'app') };
       const apps = add.apps;

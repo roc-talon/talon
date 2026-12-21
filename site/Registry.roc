@@ -213,7 +213,9 @@ Registry :: [].{
 			Err(e) => return Err(Problem("kv: ${Str.inspect(e)}"))
 		}
 		old = Catalog.from_json(old_text) ?? Catalog.empty
-		pages = Registry.releases!(root)?
+		read = Registry.releases!(root)?
+		# S-112 (slice 333): the releases of a retired group are out before all else: no facts to fetch, no package, no `urls` entry. All rows of a group are here, so S-111 sees the whole group.
+		pages = { ..read, releases: Catalog.drop_retired(read.releases) }
 		missing = Catalog.missing_hashes(old, Make.fetch_order(pages.releases))
 		got = Registry.artifacts!(root, missing.take_first(Registry.run_limit))
 		# A release whose facts are not here yet stays out, so `missing_hashes` gives its hash again at the next run.

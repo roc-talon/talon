@@ -1,4 +1,5 @@
 import lib.ClosureIndex
+import records.Release
 
 ClosureindexTest :: [].{}
 
@@ -25,6 +26,7 @@ dep_url = "https://github.com/someone/roc-dep/releases/download/1.0.0/${h_dep}.t
 g_json = "github.com/Someone/roc-json/releases/download/{v}/"
 
 # A release row of the answer (R-AP49). `published_at` is in milliseconds (R-AP50).
+rel : _, _, _, _, _ -> Release.Row
 rel = |url, hash, version, repo, ms| {
 	log_index: 1,
 	hash,

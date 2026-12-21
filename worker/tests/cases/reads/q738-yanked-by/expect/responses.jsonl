@@ -1,0 +1,7 @@
+{"status":200,"json_len":{"releases":1},"json_at":{"releases.0.log_index":1,"releases.0.yanked_by":"author"}}
+{"status":200,"json_len":{"releases":1},"json_at":{"releases.0.log_index":2,"releases.0.yank_reason":"second","releases.0.yanked_by":"author"}}
+{"status":200,"json_len":{"releases":1},"json_at":{"releases.0.yanked":true,"releases.0.yanked_by":"author"}}
+{"status":200,"json_len":{"releases":1},"json_at":{"releases.0.yanked":true,"releases.0.yank_reason":"renamed","releases.0.yanked_by":"operator"}}
+{"status":200,"json_len":{"releases":2},"json_at":{"releases.0.yanked_by":"author","releases.1.yanked_by":"author"}}
+{"status":200,"json_len":{"releases":3},"json_at":{"releases.0.yanked_by":"author","releases.1.yanked_by":"author","releases.2.log_index":4,"releases.2.yanked_by":"operator"}}
+{"status":200,"json_len":{"releases":1},"json_at":{"releases.0.log_index":1,"releases.0.yanked_by":"author"}}

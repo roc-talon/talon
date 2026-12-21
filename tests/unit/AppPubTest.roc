@@ -3,6 +3,7 @@ import lib.Args
 import lib.AuditCheck
 import lib.Publish
 import lib.YankCheck
+import records.Release
 
 AppPubTest :: [].{}
 
@@ -269,6 +270,7 @@ u_qux = bare("acme/qux", "1.0.0", h_app)
 u_pkg = bare("acme/qux", "1.0.0", h_plat)
 
 # The row of a derived app in `apps` (N10): the derived group, the real URL.
+app_row : _, _, _, _ -> Release.Row
 app_row = |name, prefix, version, hash| {
 	log_index: 7,
 	hash,

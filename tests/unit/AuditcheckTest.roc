@@ -2,6 +2,7 @@ import lib.Args
 import lib.AuditCheck
 import lib.Fail
 import lib.Fetch
+import records.Release
 
 AuditcheckTest :: [].{}
 
@@ -210,6 +211,7 @@ expect {
 }
 
 # A release row of the closure answer (R-AP49).
+rel : _, _, _ -> Release.Row
 rel = |name, version, hash| {
 	log_index: 1,
 	hash,

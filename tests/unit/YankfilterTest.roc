@@ -4,6 +4,7 @@ import lib.FullName
 import lib.Pick
 import lib.Selector
 import lib.XCmd
+import records.Release
 
 YankfilterTest :: [].{}
 
@@ -22,6 +23,7 @@ json_url = |version, hash| "https://github.com/someone/roc-json/releases/downloa
 g_json = "github.com/someone/roc-json/releases/download/{v}/"
 
 # A release row of the answer (R-AP49). `published_at` is in milliseconds (R-AP50).
+rel : _, _, _ -> Release.Row
 rel = |version, hash, yanked| {
 	log_index: 1,
 	hash,

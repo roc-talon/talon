@@ -40,6 +40,13 @@ Fx :: [].{
 	yank : Release.Row -> Release.Row
 	yank = |r| { ..r, yanked: Bool.True, yank_reason: Ok("broken") }
 
+	## Slice 333 (S-111): a release that the operator yanked (`yanked_by` = `operator`), and one that the author yanked.
+	operator_yank : Release.Row -> Release.Row
+	operator_yank = |r| { ..r, yanked: Bool.True, yank_reason: Ok("superseded by the renamed group"), yanked_by: "operator" }
+
+	author_yank : Release.Row -> Release.Row
+	author_yank = |r| { ..r, yanked: Bool.True, yank_reason: Ok("broken"), yanked_by: "author" }
+
 	## A placeholder for a package that `find` did not give: the checks then fail on a value, not on a crash.
 	nothing : Catalog.Package
 	nothing = Fx.pkg_of({ name: "none/none", kind: Unknown, published_at: 0, modules: [] })

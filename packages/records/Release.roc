@@ -24,6 +24,9 @@ Release :: [].{
 		withdrawn : Try(Str, [None]),
 		provenance : List(Str),
 		kind : Try(Code.Kind, [None]),
+
+		## `author` or `operator`: the `by` of the last yank (slice 333, Design Q738, R-AP49, R-RE10). An optional field, so that no other record of a row changes. Missing is "not known" or "not yanked". A reader keeps a value that it does not know (R-AP44).
+		yanked_by ?: Str,
 	}
 
 	## The wire form of a row: a nullable member is `Nullable(Str)`. It is always written, `null` for none. A missing member reads as none.
@@ -43,6 +46,7 @@ Release :: [].{
 		withdrawn : Nullable(Str),
 		provenance : List(Str),
 		kind : Try(Nullable(Str), [Missing]),
+		yanked_by : Try(Nullable(Str), [Missing]),
 	}
 
 	to_wire : Release.Row -> Release.Wire
@@ -62,28 +66,36 @@ Release :: [].{
 		withdrawn: Nullable.write(r.withdrawn),
 		provenance: r.provenance,
 		kind: Nullable.write_opt(r.kind.map_ok(Code.kind_to_str)),
+		yanked_by: Nullable.write_opt(r.?yanked_by.map_err(|_| None)),
 	}
 
 	from_wire : Release.Wire -> Release.Row
 	from_wire = |w| {
-		log_index: w.log_index,
-		hash: w.hash,
-		group: w.group,
-		series: w.series,
-		version: w.version,
-		url: w.url,
-		tag: Nullable.read(w.tag),
-		roc_version: Nullable.read(w.roc_version),
-		repo: Nullable.read(w.repo),
-		published_at: w.published_at,
-		yanked: w.yanked,
-		yank_reason: Nullable.read(w.yank_reason),
-		withdrawn: Nullable.read(w.withdrawn),
-		provenance: w.provenance,
-		kind: match Nullable.read_opt(w.kind) {
-			Ok(text) => Code.kind_from_str(text).map_err(|_| None)
-			Err(None) => Err(None)
-		},
+		row : Release.Row
+		row = {
+			log_index: w.log_index,
+			hash: w.hash,
+			group: w.group,
+			series: w.series,
+			version: w.version,
+			url: w.url,
+			tag: Nullable.read(w.tag),
+			roc_version: Nullable.read(w.roc_version),
+			repo: Nullable.read(w.repo),
+			published_at: w.published_at,
+			yanked: w.yanked,
+			yank_reason: Nullable.read(w.yank_reason),
+			withdrawn: Nullable.read(w.withdrawn),
+			provenance: w.provenance,
+			kind: match Nullable.read_opt(w.kind) {
+				Ok(text) => Code.kind_from_str(text).map_err(|_| None)
+				Err(None) => Err(None)
+			},
+		}
+		match Nullable.read_opt(w.yanked_by) {
+			Ok(by) => { ..row, yanked_by: by }
+			Err(None) => row
+		}
 	}
 
 	## The optional member `apps` of the index bodies (slice 314c1, R-AP1): a missing member is no row, and no row gives no member.

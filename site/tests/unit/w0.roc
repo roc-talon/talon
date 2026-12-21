@@ -12,5 +12,6 @@ import CompatViewTest
 import FileTest
 import DocsTest
 import DocsCatalogTest
+import RetiredTest
 
 main! = |_args| Ok({})

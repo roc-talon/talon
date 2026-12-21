@@ -3,6 +3,7 @@ import lib.Ident
 import lib.Index
 import lib.ToolKind
 import lib.XCache
+import records.Release
 
 Appname2Test :: [].{}
 
@@ -21,6 +22,7 @@ h5 = "2B3sC6U2dWkVUK2VY2gJS5Wej9YCDo3ZYq2e7tMWUCNp"
 
 h6 = "2CLmeph6kVSdi6orXdVymPEDaudFDtB28sm3zpnsvmGN"
 
+derived : _, _, _, _, _ -> Release.Row
 derived = |repo, prefix, hash, version, ms| {
 	log_index: ms // 1000,
 	hash,
@@ -39,6 +41,7 @@ derived = |repo, prefix, hash, version, ms| {
 	kind: Ok(App),
 }
 
+plain : _, _, _, _, _, _ -> Release.Row
 plain = |repo, prefix, hash, version, kind, ms| {
 	log_index: ms // 1000,
 	hash,

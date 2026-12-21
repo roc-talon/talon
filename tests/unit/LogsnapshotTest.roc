@@ -1,5 +1,6 @@
 import lib.LogSnapshot
 import lib.Report
+import records.Release
 
 LogsnapshotTest :: [].{}
 
@@ -18,6 +19,7 @@ g = "github.com/someone/roc-json/releases/download/{v}/"
 url = |version, hash| "https://github.com/someone/roc-json/releases/download/${version}/${hash}.tar.zst"
 
 # A release row of the answer (R-AP49) with its log index.
+rel : _, _, _ -> Release.Row
 rel = |log_index, version, hash| {
 	log_index,
 	hash,

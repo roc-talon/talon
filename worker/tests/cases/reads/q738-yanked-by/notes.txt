@@ -1,0 +1,11 @@
+Slice 333 (Design Q738, R-AP49, R-RE10): the optional member `yanked_by` of each release is the `by` of the last `yanks` row (`author` 0, `operator` 1, R-RE10), `null` when the release is not yanked.
+Copy of yank/yk7-reads (by hand) with one change: the release 4 (acme/other 1.0.0) has a second yank, by the operator, after the unyank (seq 3, reason "renamed"), and is yanked again.
+1: R-AP13 series 1: the release 1 has one yank, by the author
+2: R-AP13 series 2: the release 2 has an operator yank, an unyank and then an author yank: the LAST row counts, `author`
+3: R-AP2: the artifact of the release 2: `yanked_by` author
+4: R-AP2: the artifact of the release 4: `yanked_by` operator, with the reason
+5: R-AP1: the repository acme/lib, the 2 yanked releases
+6: R-AP14: all releases in log index order: author, author, operator
+7: R-AP17: the closure answer has the member
+The Worker reads `yanked_by` in the same statement as `yank_reason` (R-AP41), so the D1 call counts do not change (expect/d1-calls is `-`: not checked).
+Not tested here: an unyanked release (`null` or no member): Open question Q1 in the report of the test agent (the writer of `yanked_by` for a release that is not yanked).
