@@ -74,7 +74,7 @@ expect {
 			release("0.35.0", "2026-07-01T12:00:00Z", ["${h5}.tar.zst", "${h6}.tar.zst"]),
 		]),
 	]
-	want = Ok({ files: ["0.37.0/${h1}.tar.zst", "0.35.0/${h5}.tar.zst", "0.35.0/${h6}.tar.zst"], warnings: ["o/joy 0.36.0: the release has 3 package assets with no prefix (${h2}, ${h3}, ${h4}). They are not candidates."] })
+	want = Ok({ files: ["0.37.0/${h1}.tar.zst", "0.35.0/${h5}.tar.zst", "0.35.0/${h6}.tar.zst"], warnings: ["o/joy 0.36.0: the release has 3 package assets with no prefix (${h2}, ${h3}, ${h4}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."] })
 	[sent("o/joy", pages), sent("o/joy/joy", pages)] == [want, want]
 }
 
@@ -95,7 +95,7 @@ expect {
 expect {
 	pages = [page([release("0.35.0", "2026-08-01T12:00:00Z", ["${h1}.tar.zst", "${h2}.tar.zst"])])]
 	sent("o/joy/engine", pages)
-		== Ok({ files: [], warnings: ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates."] })
+		== Ok({ files: [], warnings: ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."] })
 }
 
 # UR4: a real prefix of another name: `o/joy/engine` keeps its file, with a pair beside it, and `owner/repo` sends it too.
@@ -116,7 +116,7 @@ expect {
 expect {
 	pages = [page([release("0.35.0", "2026-08-01T12:00:00Z", ["${h1}.tar.zst", "${h2}.tar.zst"])])]
 	match Index.candidates({ owner: "o", repo: "joy", pages, known: [] }) {
-		Ok(found) => found.list.is_empty() and found.warnings == ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates."]
+		Ok(found) => found.list.is_empty() and found.warnings == ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."]
 		Err(_) => Bool.False
 	}
 }

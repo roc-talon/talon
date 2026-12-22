@@ -1,0 +1,5 @@
+Slice 330 (Design Q734, fix B). R-AD35 R-AP9 R-AP21 R-PU6 R-PU19 R-EC2 (template registry/ad35-no-ingested run 1, entry registry, the word fullname): a full name that the registry did not index.
+2 candidates, newest first: 2.0.0 gets 409 `label-conflict` and 1.0.0 gets 422 `not-a-candidate`, each with a real `detail` (Registry R-PU19, `Ingest.many_package_assets`).
+Each skip warning (R-AD35 step 3) names the release and the `type`, then `: ` and the `detail` as the registry gives it, with no full stop added (slice 330, text D1, a proposal, TW24).
+Nothing is indexed, so there is no second read, and the command stops with exit 2 and the text of no candidate (R-AD35 step 4).
+Red before 330: the warnings end after the type (`... (/errors/not-a-candidate).`).

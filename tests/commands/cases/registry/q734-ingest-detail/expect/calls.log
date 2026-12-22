@@ -1,0 +1,24 @@
+env_all
+read_files $HOME/.cache/roc/talon/index/github/acme/twin/repo.json
+http_get https://api.github.com/repos/acme/twin
+  User-Agent: tln/<tln-version>
+  Authorization: Bearer tok1
+write_atomic $HOME/.cache/roc/talon/index/github/acme/twin/repo.json
+list_dirs $HOME/.cache/roc/talon/index/registry/http_127.0.0.1_9/get
+http_get http://127.0.0.1:9/v1/packages/acme/twin/releases
+  User-Agent: tln/<tln-version>
+list_dirs $HOME/.cache/roc/talon/index/github/acme/twin
+http_get https://api.github.com/repos/acme/twin/releases?per_page=100
+  User-Agent: tln/<tln-version>
+  Authorization: Bearer tok1
+write_atomic $HOME/.cache/roc/talon/index/github/acme/twin/1.json $HOME/.cache/roc/talon/index/github/acme/twin/1.meta
+programs curl
+http_all limit=4 tmp=$HOME/.cache/roc/talon/tmp
+http_send POST http://127.0.0.1:9/v1/releases timeout=20
+  User-Agent: tln/<tln-version>
+  Content-Type: application/json
+  <body> {"url":"https://github.com/acme/twin/releases/download/2.0.0/2om9WSAiD2RUfbAGZU7F2LzitJE9ipfqe8SBmA3aWjDv.tar.zst"}
+http_send POST http://127.0.0.1:9/v1/releases timeout=20
+  User-Agent: tln/<tln-version>
+  Content-Type: application/json
+  <body> {"url":"https://github.com/acme/twin/releases/download/1.0.0/Gt6QgYBLhpiVZhWCzVSujEvg9njznzjZKjEMpZTLbCEY.tar.zst"}

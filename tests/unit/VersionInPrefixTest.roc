@@ -196,7 +196,7 @@ expect {
 		|> Try.map_ok(|found| (found.list.map(|c| (c.tag, c.ident.group.form)), found.warnings))
 	want = Ok((
 		[("0.5.0", "${form}roc-native-windows-"), ("0.4.0", "${form}windows-")],
-		["lukewilliamboswell/roc-native-windows 0.5.0: the release has 2 package assets with the prefix windows- (${h2}, ${h3}). They are not candidates."],
+		["lukewilliamboswell/roc-native-windows 0.5.0: the release has 2 package assets with the prefix windows- (${h2}, ${h3}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."],
 	))
 	if got != want {
 		dbg got

@@ -1,0 +1,5 @@
+Slice 330 (Design Q734, fix A). R-IN1 R-IN9 R-DI6 R-ID3 R-AP1 R-RG4 R-E1 R-EC2 Q664 (3) Q279-4 (template registry/pc16-init-prefixed, with a registry): `tln init --platform acme/pfx@0.24.0`.
+The R-AP1 answer of the repo `acme/pfx` has the releases 0.24.0, 0.25.0 and 0.26.0, each a package `engine-<hash>` (a prefixed package, no bare package). The named release 0.24.0 has only prefixed packages,
+so `init` stops as `tln add acme/pfx@0.24.0` does (R-DI6): exit 2, `acme/pfx 0.24.0 has only prefixed packages: acme/pfx/engine. Name one of them.` The guard and the R-AP1 read come first, as in pc16;
+then no package fetch, no closure query, no compiler list, no file of the project (R-IN7). Compare pc16: `--platform acme/pfx/engine@0.24.0` names the package and starts at it.
+Red before 330: `Init.named` takes the `engine-` release, writes `main.roc` and resolves, exit 0.

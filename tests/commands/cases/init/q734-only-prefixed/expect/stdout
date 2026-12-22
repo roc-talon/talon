@@ -1,0 +1,2 @@
+== cwd:t2 env:HOME={w}/home2 init --platform acme/mpf
+exit 2

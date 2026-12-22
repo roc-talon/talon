@@ -1,2 +1,3 @@
 warning: niclas-ahden/joy 0.35.0: the release has 3 package assets with no prefix (BS1t7F2NzCnftJYorVoADdyAoJcBpffWnLwdPWbWDZiy, AEVCB1CEes94BPmRU1bhqgPThmYHVZ1HUziniyVwbXLU, 2B3sC6U2dWkVUK2VY2gJS5Wej9YCDo3ZYq2e7tMWUCNp). They are not candidates.
+  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst.
 tln: error[usage]: niclas-ahden/joy has no release that Talon can use. A release needs one <hash>.tar.zst asset and must not be a draft or a prerelease.

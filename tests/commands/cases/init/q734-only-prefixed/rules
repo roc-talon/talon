@@ -1,0 +1,5 @@
+Slice 330 (Design Q734, fix A, and the hint of Q734 (3)). R-IN1 R-DI6 R-DI4 R-ID3 R-E1 R-EC2 Q664 (3) Q279-4 (template init/pc13-platform-prefixed, direct): `tln init --platform acme/mpf`.
+The page of the repo `acme/mpf` has 2 releases. 0.2.0 (the newest) has 2 bare package assets: no candidate, and the R-DI4 warning with its hint line (slice 330, text H1, a proposal, TW24).
+0.1.0 has only prefixed packages, `engine-<E>` and `other-<O>`, and no bare package. `init` applies the stop of R-DI6 as `tln add owner/repo` does (add/pf3-only-prefixed): exit 2, and the text names the release
+and the shown names of its candidates in the order of the assets. No file of the project is written (R-IN7), no package fetch, no resolve.
+Red before 330: `Init.start` takes the newest candidate in the URL form of `engine-` (the first of a tie), so `main.roc` gets the platform `acme/mpf/engine` with no word, exit 0. The warning has no hint line.

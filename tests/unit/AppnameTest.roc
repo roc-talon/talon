@@ -361,7 +361,7 @@ expect {
 	today = tool_list("joy", "o/joy", [pair])
 	engine = tool_list("joy", "o/joy/engine", [with_engine]).map_ok(|f| f.list.map(|(_, n, p, _, _)| (n, p)))
 	other = tool_list("joy", "o/joy/engine", [pair])
-	today == Ok({ list: [], warnings: ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates."] }) and engine == Ok([(Ok("o/joy/engine"), "engine-")]) and other == Ok({ list: [], warnings: ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates."] })
+	today == Ok({ list: [], warnings: ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."] }) and engine == Ok([(Ok("o/joy/engine"), "engine-")]) and other == Ok({ list: [], warnings: ["o/joy 0.35.0: the release has 2 package assets with no prefix (${h1}, ${h2}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."] })
 }
 
 # N16: a page that is not a list is `BadPage` as in `Index.candidates`.

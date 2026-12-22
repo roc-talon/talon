@@ -61,9 +61,25 @@ conflict = "{\"type\":\"/errors/label-conflict\",\"title\":\"Conflict\",\"status
 
 unprocessable = "{\"type\":\"/errors/not-a-candidate\",\"title\":\"Unprocessable\",\"status\":422,\"detail\":\"x\"}"
 
-expect FullName.skip_warning({ name: "acme/lib", tag: "v1.2.0", status: 409, body: conflict }) == Ok("warning: acme/lib v1.2.0: skipped, the registry answered 409 (/errors/label-conflict).")
+# Slice 330 (R-AD35 step 3, Design Q734, text D1): the warning prints the `detail` of the problem after the type, as the registry gives it, with no full stop added.
+expect FullName.skip_warning({ name: "acme/lib", tag: "v1.2.0", status: 409, body: conflict }) == Ok("warning: acme/lib v1.2.0: skipped, the registry answered 409 (/errors/label-conflict): x")
 
-expect FullName.skip_warning({ name: "acme/lib", tag: "1.3.0", status: 422, body: unprocessable }) == Ok("warning: acme/lib 1.3.0: skipped, the registry answered 422 (/errors/not-a-candidate).")
+expect FullName.skip_warning({ name: "acme/lib", tag: "1.3.0", status: 422, body: unprocessable }) == Ok("warning: acme/lib 1.3.0: skipped, the registry answered 422 (/errors/not-a-candidate): x")
+
+# Slice 330 (R-AD35 step 3, Design Q734, D1): a real 422 `detail` of the ingest (Registry R-PU6, `Ingest.many_package_assets`).
+many = "{\"type\":\"/errors/not-a-candidate\",\"title\":\"Not a candidate\",\"status\":422,\"detail\":\"the release 1.3.0 has 2 package assets <hash>.tar.zst, not 1\"}"
+
+expect FullName.skip_warning({ name: "acme/lib", tag: "1.3.0", status: 422, body: many }) == Ok("warning: acme/lib 1.3.0: skipped, the registry answered 422 (/errors/not-a-candidate): the release 1.3.0 has 2 package assets <hash>.tar.zst, not 1")
+
+# Slice 330 (R-AD35 step 3, D1): the white space at the two ends of the `detail` is removed. A `detail` that ends with a full stop keeps it, and Talon adds none.
+padded = "{\"type\":\"/errors/label-conflict\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"  the label has another hash. Release a new version.\\n \"}"
+
+expect FullName.skip_warning({ name: "acme/lib", tag: "1.2.0", status: 409, body: padded }) == Ok("warning: acme/lib 1.2.0: skipped, the registry answered 409 (/errors/label-conflict): the label has another hash. Release a new version.")
+
+# Slice 330 (R-AD35 step 3, D1): an empty `detail`, a `detail` of white space only, and no `detail` member give the text of the type only, as before.
+no_detail = |detail| "{\"type\":\"/errors/not-a-candidate\",\"title\":\"Not a candidate\",\"status\":422${detail}}"
+
+expect [no_detail(",\"detail\":\"\""), no_detail(",\"detail\":\"   \""), no_detail("")].map(|body| FullName.skip_warning({ name: "acme/lib", tag: "1.3.0", status: 422, body })) == [Ok("warning: acme/lib 1.3.0: skipped, the registry answered 422 (/errors/not-a-candidate)."), Ok("warning: acme/lib 1.3.0: skipped, the registry answered 422 (/errors/not-a-candidate)."), Ok("warning: acme/lib 1.3.0: skipped, the registry answered 422 (/errors/not-a-candidate).")]
 
 # A 409 with no problem details (a proxy page): still skipped, no type in the text.
 expect FullName.skip_warning({ name: "acme/lib", tag: "1.3.0", status: 409, body: "<html>" }) == Ok("warning: acme/lib 1.3.0: skipped, the registry answered 409.")

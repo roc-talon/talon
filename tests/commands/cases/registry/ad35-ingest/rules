@@ -4,3 +4,5 @@ The GitHub page has 9 releases. Not candidates: 3.0.0 is a draft and 3.1.0 a pre
 The answers: 2.0.0 201 with a bookmark, 1.2.0 409 label-conflict, 1.5.0 200 with the LARGEST bookmark, 1.1.0 422 not-a-candidate, 1.0.0 201 with a bookmark between. A 409 and a 422 skip the release with a warning that names it and the error type (R-AD35 step 3); the command goes on, exit 0.
 Then R-AP1 is read again with Cache-Control: no-cache and the largest bookmark (the third in time, not the first and not the last), with no If-None-Match (no local copy, R-AP43): the route requires them. The answer is 200: the 3 indexed releases. The copy is kept (R-IX3).
 The texts of the warnings are proposals (R-OUT2): FullName.skip_warning and the R-DI4 warning of Index.candidates.
+Slice 330 (hand edit, Design Q734 (3), R-DI4, text H1): the R-DI4 warning has a second line, the hint `  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst.` No other change.
+Slice 330 (hand edit, Design Q734, R-AD35 step 3, text D1): each 409 and 422 skip warning ends with `: <detail>` (here `x`, the detail of the fixture). No other change.

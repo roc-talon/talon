@@ -112,7 +112,7 @@ view = |r| match r {
 expect {
 	page = "[${Str.join_with([release("0.37.0", ["${h1}.tar.zst"]), release("0.36.0", ["${h2}.tar.zst", "${h3}.tar.zst", "${h4}.tar.zst"]), release("0.35.0", ["${h5}.tar.zst", "${h6}.tar.zst"])], ",")}]"
 	view(Index.tool_candidates({ owner: "o", repo: "joy", pages: [page], known: [], name: "o/joy/joy" }))
-		== Ok({ list: [("0.37.0", h1), ("0.35.0", h5), ("0.35.0", h6)], warnings: ["o/joy 0.36.0: the release has 3 package assets with no prefix (${h2}, ${h3}, ${h4}). They are not candidates."] })
+		== Ok({ list: [("0.37.0", h1), ("0.35.0", h5), ("0.35.0", h6)], warnings: ["o/joy 0.36.0: the release has 3 package assets with no prefix (${h2}, ${h3}, ${h4}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."] })
 }
 
 # Q-c2-3: a release with 3 bare files and a real file `joy-<hash>`: the real prefix is the app (as in the pair), no warning for the bare files of the derived name.

@@ -80,7 +80,8 @@ expect {
 			("0.26.0-rc1", "0.26.0-rc1", "0.26", "${form}/{v}/", 1780293600, 4000, "https://github.com/acme/json/releases/download/0.26.0-rc1/${h8}.tar.zst"),
 		],
 		# Slice 279b (R-DI4, Q658 part 2, text P4): 2 bare assets. The text names the prefix case `with no prefix` (it was `the release has 2 package assets (<h>, <h>). It is not a candidate.`).
-		warnings: ["acme/json 1.9.0: the release has 2 package assets with no prefix (${h4}, ${h5}). They are not candidates."],
+		# Slice 330 (R-DI4, Design Q734 (3), text H1): the warning has a second line, the hint, in the same text.
+		warnings: ["acme/json 1.9.0: the release has 2 package assets with no prefix (${h4}, ${h5}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."],
 	})
 	got = view(Index.candidates({ owner: "acme", repo: "json", pages: [page1, page2], known: [] }))
 	dbg got
@@ -437,8 +438,8 @@ expect {
 		c("0.8.0", "signals-", sig_signals, 1796077936),
 	]
 	want_warnings = [
-		"acme/roc-signals 0.7.0: the release has 2 package assets with the prefix engine- (${h1}, ${h2}). They are not candidates.",
-		"acme/roc-signals 0.6.0: the release has 2 package assets with no prefix (${h5}, ${h6}). They are not candidates.",
+		"acme/roc-signals 0.7.0: the release has 2 package assets with the prefix engine- (${h1}, ${h2}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst.",
+		"acme/roc-signals 0.6.0: the release has 2 package assets with no prefix (${h5}, ${h6}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst.",
 		"acme/roc-signals 0.5.0: the asset engine x-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset.",
 		"acme/roc-signals 0.4.0: the asset motör-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset.",
 	]

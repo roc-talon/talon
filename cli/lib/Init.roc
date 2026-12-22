@@ -127,6 +127,14 @@ Init :: [].{
 		}
 	}
 
+	## Slice 330 (R-IN1, R-DI6, Design Q734): the stop of `tln add owner/repo` (`Index.only_prefixed`) for the release that `init` starts at (`chosen`, of `start` or `named`): `Ok(message)` when that release has no bare package and only prefixed packages. `list` is the candidates that `chosen` came from. `Err(None)` when the release has a bare package, and for `owner/repo/<shown>` (its list has only its own candidates, Q279-5).
+	only_prefixed : { name : Str, list : List(Index.Candidate), chosen : Index.Candidate } -> Try(Str, [None])
+	only_prefixed = |facts| if facts.name.split_on("/").len() == 2 {
+		Index.only_prefixed({ name: facts.name, list: facts.list.keep_if(|c| c.tag == facts.chosen.tag), range: "*" })
+	} else {
+		Err(None)
+	}
+
 	## The exit code of the command. Step 1 first (a failure is printed as `Common.failed!` does), then the steps above.
 	##
 	## The calls of steps 2 to 7 are fixed by `calls.log` of the L2 case `init/it1-app`. Notes that the log shows: the flow of step 6 calls `env_all!`, `clock!` and `cwd!` again (they are the first calls of `Update.begin!`, which is not changed); `Update.begin!` and `Update.resolve!` get
@@ -211,6 +219,10 @@ start_url! = |fx, facts| {
 	match facts.version {
 		Ok(version) => match Init.named({ name: facts.name, list: listed.list, version, now: facts.now, min_age }) {
 			Ok(found) => {
+				match Init.only_prefixed({ name: facts.name, list: listed.list, chosen: found.candidate }) {
+					Ok(message) => return Err(Fail.new(Usage, message))
+					Err(None) => {}
+				}
 				match found.note {
 					Ok(note) => fx.err!("note: ${note}\n")
 					Err(None) => {}
@@ -220,7 +232,13 @@ start_url! = |fx, facts| {
 			Err(NoVersion) => Err(Fail.new(Usage, "${facts.name} has no release ${version}"))
 		}
 		Err(Unset) => match Init.start({ name: facts.name, list: listed.list, now: facts.now, min_age, exclude }) {
-			Ok(chosen) => Ok({ url: chosen.url, default_roc, note: Init.start_note({ name: facts.name, chosen, now: facts.now, min_age, exclude }) })
+			Ok(chosen) => {
+				match Init.only_prefixed({ name: facts.name, list: listed.list, chosen }) {
+					Ok(message) => return Err(Fail.new(Usage, message))
+					Err(None) => {}
+				}
+				Ok({ url: chosen.url, default_roc, note: Init.start_note({ name: facts.name, chosen, now: facts.now, min_age, exclude }) })
+			}
 			Err(NoRelease) => Err(Fail.new(Usage, "no release of ${facts.name} is old enough for min-release-age"))
 		}
 	}

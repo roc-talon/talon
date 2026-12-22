@@ -156,7 +156,7 @@ expect {
 	page = js("[{'tag_name':'0.35.0','draft':false,'prerelease':false,'published_at':'2026-10-14T10:00:00Z','assets':[{'name':'${h_plat}.tar.zst','size':1234,'browser_download_url':'${at("${h_plat}.tar.zst")}'},{'name':'${h_app}.tar.zst','size':99,'browser_download_url':'${at("${h_app}.tar.zst")}'}]}]")
 	got = Index.candidates({ owner: "acme", repo: "joy", pages: [page], known: [] })
 	match got {
-		Ok({ list, warnings }) => list.is_empty() and warnings == ["acme/joy 0.35.0: the release has 2 package assets with no prefix (${h_plat}, ${h_app}). They are not candidates."]
+		Ok({ list, warnings }) => list.is_empty() and warnings == ["acme/joy 0.35.0: the release has 2 package assets with no prefix (${h_plat}, ${h_app}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst."]
 		Err(_) => Bool.False
 	}
 }

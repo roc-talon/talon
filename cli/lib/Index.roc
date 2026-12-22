@@ -47,7 +47,7 @@ Index :: [].{
 	##
 	## | Case | Text |
 	## | --- | --- |
-	## | 2 or more package assets of one prefix (P4, slice 279b) | `<owner>/<repo> <tag>: the release has 2 package assets with the prefix <prefix> (<hash>, <hash>). They are not candidates.`, bare: `... with no prefix ...`. The count and the hashes are in the order of the assets. |
+	## | 2 or more package assets of one prefix (P4, slice 279b) | `<owner>/<repo> <tag>: the release has 2 package assets with the prefix <prefix> (<hash>, <hash>). They are not candidates.`, bare: `... with no prefix ...`. Slice 330 (Design Q734 (3), H1): a second line in the same text, `  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst.` The count and the hashes are in the order of the assets. |
 	## | A name that a URL must percent-encode (P7, slice 279b, Q279-9) | `<owner>/<repo> <tag>: the asset <name> has a character that a URL must percent-encode. It is not a package asset.` |
 	## | Re-release | `<owner>/<repo> <tag>: the release has the hash <new>, but Talon knows <known URL> with the hash <old>. It is not a candidate.` |
 	candidates : { owner : Str, repo : Str, pages : List(Str), known : List(Str) } -> Try({ list : List(Candidate), warnings : List(Str) }, [BadPage(U64)])
@@ -240,7 +240,7 @@ read_assets = |ctx, found, pairs, tag| {
 			} else {
 				hashes = Str.join_with(same.map(|a| a.hash), ", ")
 				which = if (prefix.is_empty()) "with no prefix" else "with the prefix ${prefix}"
-				Ok({ ..acc, warnings: acc.warnings.append("${name}: the release has ${same.len().to_str()} package assets ${which} (${hashes}). They are not candidates.") })
+				Ok({ ..acc, warnings: acc.warnings.append("${name}: the release has ${same.len().to_str()} package assets ${which} (${hashes}). They are not candidates.\n  Give each package asset its own file prefix, for example <name>-<hash>.tar.zst.") })
 			}
 		},
 	)

@@ -61,12 +61,16 @@ FullName :: [].{
 	}
 
 	## R-AD35 step 3 (a 409 or 422 answer: Talon skips that release and prints a warning that names it and the error `type`). `Ok(text)` for the status 409 and 422 (any `type`, also no problem details). Any other status: `Err(NotSkipped)`: the caller uses `UnknownValues.ingest_verdict`.
-	## The text (proposal, TW24): `warning: <name> <tag>: skipped, the registry answered <status> (<type>).` With no problem details (`Registry.problem` is `NotProblem`): `warning: <name> <tag>: skipped, the registry answered <status>.` `name` is `owner/repo`.
+	## The text (proposal, TW24): `warning: <name> <tag>: skipped, the registry answered <status> (<type>): <detail>` (slice 330, Design Q734: the `detail` with the white space at the two ends removed, no full stop added; an empty `detail`: `... (<type>).`). With no problem details (`Registry.problem` is `NotProblem`): `warning: <name> <tag>: skipped, the registry answered <status>.` `name` is `owner/repo`.
 	skip_warning : { name : Str, tag : Str, status : U16, body : Str } -> Try(Str, [NotSkipped])
 	skip_warning = |facts| if facts.status == 409 or facts.status == 422 {
 		head = "warning: ${facts.name} ${facts.tag}: skipped, the registry answered ${facts.status.to_str()}"
 		match Registry.problem({ status: facts.status, body: facts.body }) {
-			Ok(problem) => Ok("${head} (${problem.type_text}).")
+			Ok(problem) => {
+				# Slice 330 (Design Q734, D1): the `detail` as the registry gives it, trimmed, with no full stop added.
+				detail = problem.detail.trim()
+				if (detail.is_empty()) Ok("${head} (${problem.type_text}).") else Ok("${head} (${problem.type_text}): ${detail}")
+			}
 			Err(NotProblem) => Ok("${head}.")
 		}
 	} else {
