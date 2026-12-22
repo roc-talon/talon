@@ -406,7 +406,11 @@ Registry :: [].{
 			Ok(c) => c
 			Err(_) => match Registry.ask_compat!(p, tested) {
 				Ok(c) => {
-					_ = Cache.default.put_after!(key, Response.from_json(200, c).with_header("cache-control", "max-age=300"))
+					# `put!`, not `put_after!`: see `keep_readme!` (slice 340).
+					match Cache.default.put!(key, Response.from_json(200, c).with_header("cache-control", "max-age=300")) {
+						Ok(_) => {}
+						Err(e) => Log.error!("compat", { why: "${key}: ${Str.inspect(e)}" })
+					}
 					c
 				}
 				Err(Problem(why)) => {

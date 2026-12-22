@@ -654,6 +654,68 @@ const tests = {
     const old = await view(DIES);
     ok('E13: a marker of 60 s: too large', old.status === 200 && old.html.includes(LARGE) && !old.html.includes(LOADING) && old.cache.includes('max-age=60') && (await asked(DIES)) === 1, `${say(old)}, ${await asked(DIES)} GET`);
   },
+  // Slice 340: the test results stay in the Cache API (CC1 to CC3). Needs the fake registry of `fake-compat.mjs`, which counts the GETs for each path:
+  //   node tests/e2e/fake-compat.mjs 8806, a site on it with a new `--persist-to` directory (see the top of fake-compat.mjs), the cron run until `left: 0`, then:
+  //   FAKE_COMPAT=http://localhost:8806 node tests/e2e/e2e.mjs http://localhost:8799 compat_cache
+  // CC4 and CC5 have no check: nothing in a local run makes the put fail.
+  async compat_cache() {
+    const fake = process.env.FAKE_COMPAT;
+    if (!fake) { console.log('     skipped: set FAKE_COMPAT=<url of fake-compat.mjs>'); return; }
+    // A different package for each check: the results of one do not help the next.
+    const TWICE = '/packages/roc-lang/basic-cli', BROKEN = PKG, CLIENT = '/packages/niclas-ahden/roc-pg';
+    const UNREAD = 'The test results could not be read.';
+    // The count of the GETs of `/v1/artifacts/{hash}/compat` since the last reset, for each hash. 2 versions can have one hash,
+    // so "one time for each tested version" is: the sum of the counts is the number of versions with a result.
+    const sum = (n) => n.reduce((a, b) => a + b, 0);
+    const asked = async () => Object.entries(await (await fetch(`${fake}/__log`)).json()).filter(([path]) => path.endsWith('/compat')).map(([, n]) => n);
+    const reset = () => fetch(`${fake}/__reset`);
+    // `rows`: the versions with a result (the green stable number of the fixture). `results`: the bars and the numbers, to compare 2 views.
+    const view = async (path) => { const r = await fetch(base + path); const html = await r.text(); return { status: r.status, html, rows: (html.match(/class="text-pass"/g) ?? []).length, results: (html.match(/<rect class="[^>]*>|class="text-(pass|fail)"[^>]*>[^<]*/g) ?? []).join() }; };
+    const say = (r, n) => `${r.status}, ${r.rows} rows, GETs ${n.length ? n.join() : 'none'}`;
+
+    // K1 (CC1, CC2).
+    await reset();
+    const one = await view(TWICE);
+    const first = await asked();
+    ok('K1 CC1: view 1 asks for each tested version one time', one.status === 200 && one.rows > 0 && one.html.includes('9.9.9') && sum(first) === one.rows, say(one, first));
+    await reset();
+    const two = await view(TWICE);
+    const second = await asked();
+    ok('K1 CC2: view 2 asks for none', second.length === 0, say(two, second));
+    ok('K1 CC1: view 2 shows the same results', two.status === 200 && two.rows === one.rows && two.results === one.results, say(two, second));
+
+    // K2 (CC3): one version gets 500, so the answer of the registry is `NoAnswer`.
+    await reset();
+    await fetch(`${fake}/__fail?n=1`);
+    const bad1 = await view(BROKEN);
+    const failed = await asked();
+    ok('K2 CC3: a 500 for a version: the page is 200 with no results', bad1.status === 200 && bad1.html.includes(UNREAD) && bad1.rows === 0 && failed.length > 0, say(bad1, failed));
+    await reset();
+    const good1 = await view(BROKEN);
+    const again = await asked();
+    ok('K2 CC3: the next view asks again and shows the results', good1.status === 200 && !good1.html.includes(UNREAD) && good1.rows > 0 && sum(again) === good1.rows, say(good1, again));
+    await reset();
+    const good2 = await view(BROKEN);
+    const after = await asked();
+    ok('K2 CC1, CC2: the view after it asks for none, with the same results', after.length === 0 && good2.rows === good1.rows && good2.results === good1.results, say(good2, after));
+
+    // K3 (CC2): a page view, then client navigation to the same package.
+    await reset();
+    const page = await view(CLIENT);
+    const seen = await asked();
+    ok('K3 the page view shows the results', page.status === 200 && page.rows > 0 && sum(seen) === page.rows, say(page, seen));
+    const p = await chrome.page();
+    await p.open('/search?q=roc-pg');
+    await reset();
+    await p.ev(`document.querySelector('#results a[href="${CLIENT}"]').click()`);
+    const shown = await p.until(`location.pathname === '${CLIENT}' && document.querySelectorAll('#versions .text-pass').length === ${page.rows}`);
+    const data = p.requests().filter((u) => u.startsWith('/api/packages/'));
+    ok('K3 client navigation shows the results from /api/packages/...', shown && data.length === 1 && p.requests('Document').length === 1, data.join());
+    const nav = await asked();
+    ok('K3 CC2: client navigation asks for none', nav.length === 0, `GETs ${nav.length ? nav.join() : 'none'}`);
+    clean('K3', p);
+    await p.close();
+  },
   async axe() {
     for (const dark of [false, true]) for (const u of ['/', '/about', '/search?q=roc', '/search?q=zzzz', PKG, '/packages/roc-lang/basic-cli', '/nope']) {
       const p = await chrome.page({ dark, width: dark ? 360 : 1280 });

@@ -86,7 +86,7 @@ TMPDIR=$PWD/.tmp npm run shots
 
 `npm test` needs data. On an empty local KV, the first page builds a part of the catalogue. Open `http://localhost:8799/__scheduled?cron=*/5+*+*+*+*` until the log says `left: 0`.
 
-The sections `repo_text`, `app_bare` and `readme` need fake servers: see the top of `tests/e2e/fake-registry.mjs` and `tests/e2e/fake-readme.mjs`. The section `readme_marker` also needs a test build with no guard: see `tests/e2e/test-build.mjs`.
+The sections `repo_text`, `app_bare` and `readme` need fake servers: see the top of `tests/e2e/fake-registry.mjs` and `tests/e2e/fake-readme.mjs`. The section `compat_cache` needs the fake registry of `tests/e2e/fake-compat.mjs` and a new `--persist-to` directory: see the top of that file. The section `readme_marker` also needs a test build with no guard: see `tests/e2e/test-build.mjs`.
 
 ## Deploy (staging)
 
