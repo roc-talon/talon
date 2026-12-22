@@ -1,0 +1,25 @@
+plain text         15KB 4ms html 15K | 30KB 4ms html 30K | 60KB 6ms html 0K cut
+same heading       15KB 1101ms html 272K cut | 30KB: SIGTERM after 3005
+headings, no text  15KB 572ms html 426K cut | 30KB 1986ms html 426K cut | 60KB: SIGTERM after 3004
+rules              15KB 101ms html 87K | 30KB 307ms html 174K | 60KB 1332ms html 174K cut
+list items         15KB 240ms html 20K cut | 30KB 861ms html 20K cut | 60KB: SIGTERM after 3004
+nested quotes      15KB 4ms html 16K | 30KB 4ms html 31K | 60KB 7ms html 0K cut
+nested list        15KB 6ms html 16K | 30KB 7ms html 31K | 60KB 9ms html 1K cut
+table rows         15KB 48ms html 224K cut | 30KB 148ms html 224K cut | 60KB 577ms html 224K cut
+table cells        15KB 78ms html 209K cut | 30KB 200ms html 209K cut | 60KB 644ms html 209K cut
+open brackets      15KB 9ms html 15K | 30KB 16ms html 30K | 60KB 32ms html 0K cut
+links              15KB 496ms html 0K cut | 30KB 1806ms html 0K cut | 60KB: SIGTERM after 3004
+stars              15KB 10ms html 15K | 30KB 19ms html 30K | 60KB 42ms html 0K cut
+star runs          15KB 443ms html 0K cut | 30KB 1646ms html 0K cut | 60KB: SIGTERM after 3004
+underscores        15KB 799ms html 0K cut | 30KB: SIGTERM after 3007
+backticks          15KB 4ms html 15K | 30KB 4ms html 30K | 60KB 9ms html 0K cut
+html b             15KB 10ms html 0K | 30KB 11ms html 0K | 60KB 25ms html 0K
+html b pairs       15KB 123ms html 32K | 30KB 393ms html 0K cut | 60KB 1523ms html 0K cut
+open tag           15KB 3ms html 30K | 30KB 5ms html 60K | 60KB 7ms html 0K cut
+comments           15KB 2ms html 0K | 30KB 2ms html 0K | 60KB 4ms html 0K
+html block         15KB 41ms html 85K | 30KB 82ms html 0K cut | 60KB 311ms html 0K cut
+ampersands         15KB 15ms html 15K | 30KB 29ms html 30K | 60KB 49ms html 60K
+www                15KB 60ms html 146K | 30KB 10ms html 0K cut | 60KB 16ms html 0K cut
+at signs           15KB 6ms html 0K cut | 30KB 10ms html 0K cut | 60KB 16ms html 0K cut
+dots               15KB 2ms html 15K | 30KB 3ms html 30K | 60KB 5ms html 0K cut
+ref defs           15KB 5ms html 0K | 30KB 7ms html 0K | 60KB 12ms html 0K

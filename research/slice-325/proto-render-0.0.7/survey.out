@@ -1,0 +1,13 @@
+READMEs 53 round trip equal 53 pass the guard 53 cut 1
+md       median 4482 p90 15827 max 74458
+nodes    median 144 p90 544 max 3031
+chars    median 3735 p90 15188 max 48604
+deep     median 1 p90 1 max 2
+rowsMax  median 0 p90 13 max 60
+cols     median 0 p90 4 max 9
+json     median 6794 p90 21204 max 81276
+wire     median 7495 p90 23160 max 91591
+html     median 9621 p90 38640 max 147294
+copy     median 858 p90 3181 max 5936
+br       median 2925 p90 8849 max 27646
+nodes per KB of Markdown, max 88

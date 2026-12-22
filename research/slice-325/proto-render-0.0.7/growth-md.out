@@ -1,0 +1,10 @@
+plain text           noids  7.5KB 3ms | 15KB 2ms | 30KB 3ms | 60KB 5ms
+same heading         ids    7.5KB 245ms | 15KB 900ms | 30KB 3704ms | 60KB SIGTERM
+same heading         noids  7.5KB 49ms | 15KB 190ms | 30KB 768ms | 60KB 3905ms
+rules                noids  7.5KB 21ms | 15KB 78ms | 30KB 310ms | 60KB 1336ms
+list items           noids  7.5KB 55ms | 15KB 213ms | 30KB 902ms | 60KB 4611ms
+one-line paragraphs  noids  7.5KB 6ms | 15KB 9ms | 30KB 17ms | 60KB 36ms
+links                noids  7.5KB 120ms | 15KB 434ms | 30KB 1741ms | 60KB SIGTERM
+emphasis             noids  7.5KB 160ms | 15KB 629ms | 30KB 3625ms | 60KB SIGTERM
+html tags            noids  7.5KB 4ms | 15KB 6ms | 30KB 10ms | 60KB 21ms
+www                  noids  7.5KB 2ms | 15KB 3ms | 30KB 5ms | 60KB 9ms

@@ -1,6 +1,6 @@
 app [event!] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-core-4k6t2mV6VJa2EHiX437H6XcTXjmYvdkMEwtn8fDq5Qpc.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-html-2GnUHY4F6u7S8DHn1ezwwzo6ec2WE9SKMk9SmGNFtkU2.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
 	lib: "lib/main.roc",
 	pf: platform "https://github.com/Karakatiza666/roc-cloudflare-workers/releases/download/0.0.13/Azj1xPoWJ9diRSuaPwhchcx1M1sHxtnbaH8M1CYam3NV.tar.zst",
 	records: "../packages/records/main.roc",

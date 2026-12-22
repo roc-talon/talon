@@ -1,0 +1,26 @@
+<script lang="roc">
+import core.Ctx
+import ReadmeCard
+import ReadmeDoc
+
+# As the site: the data of the page comes from the JSON of the flags. `n` is another field (a write to it must not build the README again).
+Model : { part : Try(ReadmeDoc.Doc, [Missing]), n : U64 }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |flags, _ctx| of_flags(flags)
+
+of_flags : Str -> Model
+of_flags = |flags| {
+	parsed : Try(ReadmeDoc.Doc, _)
+	parsed = Encoding.Json.parse(flags)
+	{ part: parsed.map_err(|_| Missing), n: 0 }
+}
+</script>
+
+<main id="top">
+	<button id="more" onclick={|_| n = n + 1}>{n}</button>
+	<button id="drop" onclick={|_| part = Err(Missing)}>drop</button>
+	<ReadmeCard part={part} />
+</main>

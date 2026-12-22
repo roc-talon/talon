@@ -1,0 +1,13 @@
+<script lang="roc" component>
+import ReadmeDoc
+import ReadmeView
+
+Props : { part : Try(ReadmeDoc.Doc, [Missing]) }
+</script>
+
+<section id="readme">
+	{#match part}
+		{:case Ok(doc)}{@render ReadmeView.view(doc)}
+		{:case _}<p id="stub">No README.</p>
+	{/match}
+</section>

@@ -1,0 +1,4 @@
+// limits.mjs <ssr binary>: the time of READMEs at the limits of `Readme.fits` (best of 3; process start included).
+import { spawnSync } from 'node:child_process';
+const one={'10 paragraphs, each 1,000 emphases':('_a_ '.repeat(1000)+'\n\n').repeat(10),'10 paragraphs, each 666 links':('[a](b) '.repeat(666)+'\n\n').repeat(10),'10 paragraphs of `**a*`':('**a*'.repeat(666)+'\n\n').repeat(10),'2,000 equal headings':'# a\n'.repeat(2000),'2,000 list items':'- a\n'.repeat(2000),'over: 700 links':'[a](b) '.repeat(700),'over: 2,001 rules':'---\n'.repeat(2001),'at the limits: links, headings':('[a](b) '.repeat(666)+'\n\n').repeat(10)+'# a\n'.repeat(2000)};
+for(const [k,t] of Object.entries(one)){let b=1e9,d;for(let i=0;i<3;i++){const a=performance.now();const r=spawnSync(process.argv[2],[t],{maxBuffer:1e8,timeout:10000});b=Math.min(b,performance.now()-a);d=JSON.parse(r.stdout)}console.log(k.padEnd(40),t.length,'B fits',d.fits,Math.round(b),'ms cut',d.cut)}

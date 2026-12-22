@@ -1,8 +1,8 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-core-4k6t2mV6VJa2EHiX437H6XcTXjmYvdkMEwtn8fDq5Qpc.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-html-2GnUHY4F6u7S8DHn1ezwwzo6ec2WE9SKMk9SmGNFtkU2.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
 	lib: "lib/main.roc",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.6/roc-boink-web-DyozR6SwEz32TkZkLuc3KbpQC6DtBkQb1ddNP9eHdNFu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-web-2eeGfu6Ti6pj8XHMrrxamuzth99SRvtvniwAmZPQZ2b1.tar.zst",
 	roc: "nightly-2026-12-16-0107675",
 }
 

@@ -1,0 +1,7 @@
+{
+  'lines, max': 702,
+  'lines that start with a block marker, max': 286,
+  'inline markers in one paragraph, max': 542,
+  'inline markers in one file, max': 3493,
+  'slowest run ms (process start, parse, rules, JSON, render)': 34
+}

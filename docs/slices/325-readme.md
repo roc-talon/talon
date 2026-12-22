@@ -1,51 +1,69 @@
 # Slice 325: the README of each package on the website, loaded from GitHub
 
-Status: design, version 2 (2026-12-21), after the user answers (Design Q731). Waits for the human review of this version. No code and no tests yet. Not deployed.
+Status: design, version 3 (2026-12-22), on Boink 0.0.7. Approved by the user, 2026-12-22 (Design Q731 (8)). No code and no tests yet. Not deployed. Prototype: `research/slice-325/proto-render-0.0.7/`.
 
-User decisions (Design Q731, 2026-12-21):
+Version 2 had a vendored parser and a flat tree of fixed depth with 6 components. Boink 0.0.7 (tag `0.0.7`, commit d65d5d0d) has the package `roc-boink-markdown` and `{@render e}`, so both go away.
 
-| # | Decision |
-| --- | --- |
-| 1 | The site loads the raw Markdown from GitHub (not the HTML of GitHub) and renders it itself, into a typed tree of Boink elements with no HTML string |
-| 2 | The parser: the Markdown parser of Boink's plugin becomes a separate package (`boink-markdown`) that the Boink build plugin and the Talon site both use. It gets plain text in its tree and GFM bare-URL links. Until a Boink release has the package, the site uses a copy in `site/vendor/`. roc-parser is not used |
-| 3 | Images from other hosts are shown: the CSP allows `img-src https:` |
-| 4 | Accepted: the README of the tag of the shown version (404: stub with a GitHub link); a package with a file prefix shows the root README with the line "From the README of the repository o/r"; a cut at 48 KiB with "continues on GitHub"; headings one level down with `readme-` ids; raw HTML allow-list `br`, `img`, `a`, `strong`, `b`, `em`, `i`, `code`, `h1` to `h6`, other tags dropped and their text kept; nested lists to 3 levels; no heading "Overview"; the description shows on the page only when there is no README; tags go to the facts column; the tab is "README"; cache 24 h, timeout 5 s, a failure is not kept |
-| 5 | Changed from version 1: "Modules" and "Dependencies" stay in the main column |
-| 6 | Earlier (2026-12-21): forget the key `example` of `package.toml` (section 9) |
+User decisions (Design Q731, 2026-12-21) and their state in version 3:
 
-Sources: Design Q721, Q728, Q730, Q731; Registry 7.4; slices 320, 322, 323; `site/README.md`; Boink 0.0.6 (`Karakatiza666/roc-boink` at commit 54258d4c4bb46cb84e673e314603b4fef7a07f50). The plan for roc-boink: `research/slice-325/boink-markdown-package.md`.
+| # | Decision | Version 3 |
+| --- | --- | --- |
+| 1 | The site loads the raw Markdown from GitHub and renders it itself, into a typed tree of Boink elements with no HTML string | Stays |
+| 2 | The parser is a separate Boink package. Until a release has it: a copy in `site/vendor/`. roc-parser is not used | The release has it. The copy is not needed (Q731 (7) allows this) |
+| 3 | Images from other hosts are shown: CSP `img-src https:` | Stays |
+| 4 | README of the tag of the shown version; a 404 gives a stub; subfolder line; cut at 48 KiB; headings one level down with `readme-` ids; the HTML allow-list; nested lists to 3 levels; no heading "Overview"; description only when there is no README; tags in the facts column; tab "README"; cache 24 h, timeout 5 s, a failure is not kept | Stays, but for one item: **"nested lists to 3 levels" becomes 8 levels** (Q-325-14) |
+| 5 | "Modules" and "Dependencies" stay in the main column | Stays |
+| 6 | "In the app header" goes to the hero, under the install command | Stays. Version 2 still had the old place in S-101: corrected |
+| 7 | Boink first, then the site code | Done: 0.0.7 is released. `max_depth` 8 stays |
+
+Rules approved with version 2 that change: S-93, S-94, S-98 (details), S-99, S-104. Section 9 lists each change with its reason.
+
+Sources: Design Q721, Q728, Q730, Q731; slices 320, 322, 323; `site/README.md`; Boink 0.0.7 `CHANGELOG.md`, `docs/GUIDE.md`, `docs/TEMPLATES_DESIGN.md` 4.6a, `docs/RECIPES.md` "XSS", and the source in the package.
 
 ## 1. Scope
 
 | In scope | Out of scope |
 | --- | --- |
-| The vendored package `site/vendor/boink-markdown/`: 6 files of Boink 0.0.6 copied unchanged, and the Talon files `main.roc`, `Md.roc`, `Tree.roc`, `Autolink.roc` (the API of the future package) | A change in roc-boink (only a proposal: `research/slice-325/boink-markdown-package.md`) |
-| The site Worker gets `README.md` at the tag of the shown version from `raw.githubusercontent.com`, and keeps the result in the Cache API | A change in the registry Worker, D1 or the cron |
-| `site/Readme.roc` (pure): the package tree to the flat tree of the page, the URL rules, the HTML allow-list, the budget | Code highlighting |
-| The page: README in the main column in place of "Overview"; Modules and Dependencies stay in the main column; tags in the facts column | The README of older versions; a README in a subfolder |
-| CSP `img-src 'self' https:` | Icons (R-MD6) |
-| The removal of `example` (slice 322) and of `readme`/`examples` from the catalogue | A deploy |
+| The upgrade of the site header: `md` = `roc-boink-markdown` 0.0.7 by URL, in `server.roc` and the test apps that parse. (The upgrade of `core`, `html` and `pf` to 0.0.7 is separate work, a condition of this slice) | A change in Boink (section 8 has a report for its owner) |
+| The Worker gets `README.md` at the tag of the shown version and keeps the result in the Cache API | The registry Worker, D1, the cron |
+| `site/Readme.roc`, `site/ReadmeHtml.roc` (pure, Worker only), `site/ReadmeDoc.roc` (the data), `site/ReadmeView.roc` (one recursive view) | Code highlighting |
+| The page: README in place of "Overview"; tags to the facts; the header line to the hero | The README of older versions; a README in a subfolder; icons |
+| CSP `img-src 'self' https:` | A deploy |
+| The removal of `readme` and `examples` from the catalogue (S-91) | |
 
 ## 2. Facts
 
-| # | Fact | Evidence |
+"Run" = shown by the prototype. "Read" = read in the source or the docs at the tag 0.0.7.
+
+| # | Fact | How |
 | --- | --- | --- |
-| F1 | 53 repositories in the registry; all have `README.md` at the root | `research/slice-325/survey.out` |
-| F2 | Size: median 4.5 KB, p90 15.8 KB, max 74.5 KB | same |
-| F3 | Raw HTML in 9 of 53: `br` 7 files, `img` 6, `a` 3, `table` 3, `p` 2, `strong` 2, `div` 1, `em` 1, `h1` 1; `align=` in 4; `<details>` in 0 | same |
-| F4 | Images: 67 relative, 8 on other hosts (`img.shields.io`, `www.bestpractices.dev`, `api.scorecard.dev`). 290 relative links; 34 files have a relative URL | same |
-| F5 | 23 files have a pipe table, 21 have a bare URL, 0 task lists, 0 strikethrough | same |
-| F6 | Boink 0.0.6 has no raw HTML hole (`{@html}` "not in version 1"; XS1 (c) makes `innerHTML` an attribute) | Boink `docs/TEMPLATES_DESIGN.md` 190, `CHANGELOG.md` 493 |
-| F7 | A Boink template cannot recurse: a component cannot use itself; a snippet cannot render itself | `TEMPLATES_DESIGN.md` 476, 499 |
-| F8 | A plain view can be built at run time (`Html.computed`, `Html.el`), but `{@render Mod.view at p}` stands only at the root of an app template, not in a component (`Package.boink` is one) | `packages/html/Html.roc` 471, `TEMPLATES_DESIGN.md` 173 |
-| F9 | The Boink 0.0.6 parser files (`Block`, `Inline`, `Entity`, `Tag`, `Hole`, `Out`), copied unchanged, build with the site compiler with 0 warnings and parse the 6 largest READMEs at run time in under 10 ms (native) | `research/slice-325/proto-boink-md/main.roc`, `probe.out` |
-| F10 | The parser has CommonMark 0.31.2 (650 of 652 examples) and pipe tables, but no GFM extended autolinks (F5: 21 READMEs need them) and gives offsets, not text | `research/slice-325/boink-markdown-package.md` section 1 |
-| F11 | The site Worker has no GitHub token; `global_fetch_strictly_public` is on | `site/wrangler.toml` |
-| F12 | The page data goes into the flags element and into `/api/packages/...`. `Shell.limit` (64 KiB) is not called by `server.roc` | `site/server.roc`, `site/Shell.roc` |
-| F13 | `Registry.compat!` is the pattern: request time, Cache API, an error is never a failed page | `site/Registry.roc` 328 |
-| F14 | Tailwind 4.3.5, no plugins (no `prose`); classes are found in `../*.boink` and `../routes/**/*.boink` | `site/package.json`, `site/styles/site.css` |
-| F15 | The registry knows the file prefix of a package, not its folder | `Karakatiza666/roc-reify-squealbee` release 0.0.6 |
-| F16 | `raw.githubusercontent.com` is not the REST API (no 60 per hour limit); `cache-control: max-age=300` | `curl -I` |
+| F1 | 53 READMEs in the survey: median 4.5 KB, p90 15.8 KB, max 74.5 KB | Run, `survey.out` |
+| F2 | In the 53: lists nest at most 2 levels; a table has at most 60 rows and 9 columns; at most 3,031 nodes; at most 286 block marker lines; at most 542 inline marks in one paragraph and 3,493 in one file | Run, `survey.out`, `density.out` |
+| F3 | Raw HTML in 9 of 53 files; 34 files have a relative URL; 8 images are on other hosts | Run (version 2), `research/slice-325/survey.out` |
+| F4 | `Md` is the stable module: `Md.parse`, `Md.Block`, `Md.Inline`, `Md.plain`, `Md.slug`. "Not stable" is about the exposed modules `Block`, `Inline`, `Src`, `Slug`, `Pos`, `Hole`, not about the types `Md.Block` and `Md.Inline` | Read, `main.roc`, `Md.roc` |
+| F5 | The types are recursive nominal types with `==` and JSON methods. A bullet list has `start` 1. A table row has one cell for each column. `max_depth` limits containers and, separately, emphasis and links; deeper content joins the container at the limit | Read, `Tree.roc` |
+| F6 | A recursive nominal type goes through the JSON encode and decode of the flags and is equal after it, on nightly-2026-12-16: 53 of 53 READMEs | Run |
+| F7 | `{@render ReadmeView.view(doc)}` works in a `{#match}` case of a component. The server render is adopted with every node kept and no repair line: 53 of 53 READMEs in the check build | Run |
+| F8 | A write to another model field does not build the README again (the nodes are the same) | Run |
+| F9 | `{@render e}` leaves out handlers and `script` elements | Read. The design uses neither |
+| F10 | **The Copy button needs no Boink handler.** `CopyButton.boink` has only `data-copy`; one listener on the document in `site/shell/site.js` does the copy. The same markup in `{@render e}` works | Run |
+| F11 | Boink refuses a `javascript:` URL in `href` and `src` in the server render and in the browser, also with a tab or a space in it. It does not refuse `data:`, `vbscript:` or another host | Run (first part), read |
+| F12 | A link in a link breaks the hydration (nodes made again, a repair line). A carriage return in a text (from `&#13;`) gives a "broken promise" line in the check build | Run, `raw-nested-link.json` |
+| F13 | **`Md.parse` 0.0.7 is not linear.** Time grows with the square of the number of blocks and of the marks in one paragraph: 60 KB of `- a` lines 4.6 s, 30 KB of `[a](b)` 1.7 s (native). The docs say "linear". Repeated equal headings with `ids` on are worse: 30 KB 3.7 s | Run, `growth-md.out` |
+| F14 | A native program overflows its stack on one paragraph of 90,000 `[`. The Worker (wasm) did not at 128,000 | Run |
+| F15 | A README of normal form costs at most about 35 ms for parse, rules, JSON and render (native, with the process start) | Run, `density.out` |
+| F16 | `Cache.put_after!` runs only for the response that `fetch!` gives. A result that is dropped (`_ = ...put_after!`) is never kept: with it, each view asked GitHub again; with `Cache.put!`, one request | Run, and read (`Cache.roc` of roc-cloudflare-workers 0.0.13) |
+| F17 | Tailwind finds classes only in `*.boink`, `routes/**`, `lib/Facet.roc` and the shell. The classes of a `.roc` view need their own `@source` | Read, `site/styles/site.css` |
+| F18 | `raw.githubusercontent.com` is not the REST API (no 60 per hour limit). The site Worker has no GitHub token | Version 2 |
+| F19 | The registry knows the file prefix of a package, not its folder | Version 2 |
+
+Notes of the Boink release session about autolinks, and what they mean here:
+
+| Note | Effect on the page |
+| --- | --- |
+| `ftp://` is linked | S-95 refuses the scheme: the text stays, no link |
+| The trailing `;` follows the entity rule; a domain over 255 bytes is not linked | None |
+| `www.` only in lower case | `WWW.` stays text |
 
 ## 3. Data flow
 
@@ -54,217 +72,309 @@ Sources: Design Q721, Q728, Q730, Q731; Registry 7.4; slices 320, 322, 323; `sit
             |
  server.roc pkg!  -- catalogue (KV), shown version (S-84), its tag (asset URL)
             |
- Registry.readme!(site, p)                                    (S-92)
+ Registry.readme!(site, p, urls)                              (S-92)
    |  Cache API hit ------------------------------------------+
    |  miss: GET <README_BASE>/<o>/<r>/<tag>/README.md          |
-   |        timeout 5 s, body <= 512 KiB                       |
+   |        timeout 5 s, body <= 128 KiB                       |
    |                  |                                        |
-   |   Readme.outcome(status, body)                 (S-93)     |
+   |   Readme.outcome(status, body)   size, UTF-8, guard (S-93)|
    |                  |                                        |
-   |   md.Md.parse(text, opts)   site/vendor/boink-markdown    |
-   |   (recursive tree, plain text, GFM tables + autolinks)    |
-   |                  |                                        |
-   |   Readme.of_doc(blocks, ctx)  (S-94 .. S-100)  pure       |
-   |   flat fixed-depth Api.Readme, URLs rewritten,            |
-   |   HTML allow-list, 48 KiB budget                          |
-   |                  |                                        |
-   |   Cache API put (Shown, Absent: 24 h; Failed: no)         |
+   |   md.Md.parse(text, opts)        released package         |
+   |                  |  List(Md.Block)                        |
+   |   Readme.of_blocks(blocks, ctx)  (S-94 .. S-99)  pure     |
+   |     URL rules, HTML allow-list, budget                    |
+   |                  |  ReadmeDoc.Doc (recursive)             |
+   |   Cache.put! (Shown, Absent, TooBig: 24 h; Failed: no)    |
    +------------------+----------------------------------------+
                       |
  Make.pkg(..., readme) -> Api.Pkg.readme
                       |
- server render + flags JSON  /  /api JSON (client navigation)
+ Html.render + flags JSON   /   /api JSON (client navigation)
                       |
- Readme*.boink components: nested {#each} / {#match}, Tailwind classes
+ Package.boink: {#match p.readme}{:case Shown(doc)}{@render ReadmeView.view(doc)}
                       |
- browser: images from any https host (CSP img-src 'self' https:)
+ browser: the same recursive view, adopts the server nodes
 ```
 
-Only the Worker imports `md`. The client gets the flat tree as data and never parses Markdown.
+Only `server.roc` and its modules import `md`. No module that `app.roc` reaches (`Api`, `ReadmeDoc`, `ReadmeView`, `Package.boink`) may import `Readme` or `md`: the browser never parses Markdown.
 
-## 4. Rules (site, proposals)
+## 4. Rules (site)
+
+The ids S-91 to S-104 belong to this slice. S-105 to S-112 are in use on main (slices 326 and 333), and nothing on main uses S-91 to S-104. Version 3 needs no new id.
 
 | Id | Rule |
 | --- | --- |
-| S-91 | The catalogue keeps no README and no examples: `Catalog.Meta` loses `readme` and `examples` (S-14 and S-61 change). An old catalogue text with these members is read; the members are ignored. `Make.light` does not touch them any more |
-| S-92 | `Registry.readme!(site, p)`: the source is `<README_BASE>/<owner>/<repo>/<tag>/README.md`; `README_BASE` is a var, default `https://raw.githubusercontent.com`. `tag` is the tag of the shown version (S-84), from its asset URL. One GET, timeout 5 s, no token, the site `user-agent`. Cache API key `<site>/_readme/<owner>/<repo>/<tag>/<Readme.rules_version>`. `Shown`, `Absent` and `TooBig` are kept 24 h; `Failed` is not kept. An error never fails the page |
-| S-93 | `Readme.outcome(status, body)`: 200 with at most 512 KiB gives the parse; more gives `TooBig`; 404 gives `Absent`; any other status, no answer, a timeout or a body that is not UTF-8 gives `Failed` |
-| S-94 | `Readme.of_doc(blocks, ctx)` with `ctx = { owner, repo, tag, prefixed }` takes the blocks of `Md.parse(text, { tables: Bool.True, autolinks: Bool.True, ids: Bool.True, max_depth: 8 })` and gives `Api.Readme` (4.1). A `Soft` is a space |
-| S-95 | Links (`Readme.link(ctx, dest)`): `https:`, `http:` and `mailto:` stay (scheme compared with no ASCII case). `#frag` becomes `#readme-<frag>`. A relative path (no scheme, not `//`) becomes `https://github.com/<owner>/<repo>/blob/<tag>/<path>`; `./` and `..` are resolved from the repository root and never go above it; the query and the fragment stay. Any other form (`javascript:`, `data:`, `vbscript:`, `//host`, a control character or a space, more than 2,000 bytes): no link, the text stays |
-| S-96 | Images (`Readme.image(ctx, src, alt)`): a relative path becomes `https://raw.githubusercontent.com/<owner>/<repo>/<tag>/<path>` (path rules of S-95). `https://github.com/<o>/<r>/raw/<ref>/<path>` and `.../blob/<ref>/<path>?raw=true` become the raw form. Any other `https:` URL stays and loads (Q731 (3)). `http:` and every other form: the alt text as text, with a link when S-95 accepts the URL. An image in a link keeps the link |
-| S-97 | Headings: Markdown level 1 is `h2`, 2 is `h3`, 3 is `h4`, 4 is `h5`, 5 and 6 are `h6`. `id` is `readme-` + the `id` of the package (GitHub slug, `-1`, `-2` for repeats). An empty id gives no `id` attribute |
-| S-98 | Raw HTML, never copied as HTML (`Readme.html_inline`, `Readme.html_block`). Inline: `<br>` is a line break; `<img>` with `src`, `alt`, `width`, `height` (1 to 4 digits) is an image (S-96); the pairs `<a href>` `</a>`, `<strong>`/`<b>`, `<em>`/`<i>`, `<code>` set the style of the text up to the closing tag or the end of the paragraph (S-95 for `href`); every other tag is dropped and the text around it stays. An HTML block: the same scan over its text; `<h1>` to `<h6>` give a heading (S-97); the rest gives one paragraph of its text and images; the content of `<script>`, `<style>`, `<iframe>`, `<template>`, `<textarea>` and comments `<!-- -->` is dropped. Attribute values are read with HTML quote rules and character references; every other attribute (`on*`, `style`, `class`, `align`) is dropped |
-| S-99 | Shape and budget: lists nest at most 3 levels (a deeper list joins the level-3 list, in order). A quote inside a quote joins the outer quote. A heading inside a list or a quote becomes a paragraph in bold. A table keeps at most 100 rows and 12 columns. The blocks stay whole until their text (code included) passes 48 KiB; then the tree stops and `cut` is true |
-| S-100 | Code blocks: `<pre><code>` with the text as it is, no highlighting, the first word of `info` as a small label, the CopyButton when JS runs (as the header line) |
-| S-101 | Layout (main column, in this order): "In the app header" (Q-325-11), then the README block (`id="readme"`, no title), then "Modules", then "Dependencies" with "Used by". `Shown`: the blocks; `prefixed` adds above them "From the README of the repository <o>/<r>"; `cut` adds below "The README continues on GitHub" (link `https://github.com/<o>/<r>/blob/<tag>/README.md`). `Absent`, `TooBig`, `Failed`: the description (when there is one), then the stub with the link to the README on GitHub (`Failed`: "The README could not be loaded"). The tabs: "README", "Modules" (when there are modules), "Dependencies", "Versions". The facts column gets "Tags" (the links of today) after "Repository". The stub "No examples yet" goes |
-| S-102 | `Shell.csp`: `img-src 'self' https:`. Nothing else in the CSP changes. README links get `rel="nofollow ugc noopener"`; README images get `loading="lazy"` and `referrerpolicy="no-referrer"` |
-| S-103 | README text and URLs reach the page only through template holes (escaped by `Html.render` and the runtime). No README value is put in a raw place (`style`, `on*`, `srcdoc`, a `<script>` or `<style>` body) |
-| S-104 | The vendored package (6.2): the 6 Boink files are byte-for-byte the files of the tag in `SOURCE.md`. The site imports only the module `Md` of it (`import md.Md`), never `Block`, `Inline` or `Out`, so the swap to the released package is one header line |
+| S-91 | The catalogue keeps no README and no examples: `Catalog.Meta` loses `readme` and `examples` (S-14 and S-61 change). An old catalogue text with these members is read; the members are ignored. `Make.light` does not touch them |
+| S-92 | `Registry.readme!(site, p, urls)`: the source is `<README_BASE>/<owner>/<repo>/<tag>/README.md`; `README_BASE` is a var, default `https://raw.githubusercontent.com`. `tag` is the tag of the shown version (S-84), from its asset URL; no URL: `Absent`. One GET, timeout 5 s, no token, the site `user-agent`. Cache API key `<site>/_readme/<owner>/<repo>/<tag>/<Readme.rules_version>`. `Shown`, `Absent` and `TooBig` are kept 24 h with `Cache.put!` (not `put_after!`, F16); `Failed` is not kept. A cached text that does not decode is a miss. An error never fails the page |
+| S-93 | `Readme.outcome(status, body)`: 200 with a body that passes the guard gives the parse; 404 gives `Absent`; any other status, no answer, a timeout or a body that is not UTF-8 gives `Failed`. The guard `Readme.fits(text)`, before the parse (4.3): at most 128 KiB, at most 2,000 block lines, at most 2,000 marks in one paragraph, at most 20,000 marks in the file. Else `TooBig`. A body over the limit of the GET is also `TooBig` |
+| S-94 | `Readme.of_blocks(blocks, ctx)` with `ctx = { owner, repo, tag, prefixed }` takes the blocks of `Md.parse(text, { tables: Bool.True, autolinks: Bool.True, ids: Bool.True, max_depth: 8 })` and gives `ReadmeDoc.Doc` (4.1). A `Soft` is a space. Adjacent texts are one `Text`; an empty `Text` is left out. A carriage return in a text is a space (F12). A style inside the same style adds no element, and **a link inside a link gives only its content** (F12), also for HTML pairs and autolinks |
+| S-95 | Links (`Readme.link(ctx, dest)`). `https://`, `http://` and `mailto:` stay (the scheme compared with no ASCII case; `https:x` with no `//` is refused). `#frag` becomes `#readme-<frag>`; `#` alone is no link. A relative path (no `:` in its first segment, not `//`) becomes `https://github.com/<owner>/<repo>/blob/<tag>/<path>`; `.` and `..` (also written `%2e`) are resolved from the repository root and never go above it; the query and the fragment stay. No link, the text stays: every other form, an empty value, a space, a control character, a backslash, more than 2,000 bytes |
+| S-96 | Images (`Readme.image(ctx, src, alt)`): a relative path becomes `https://raw.githubusercontent.com/<owner>/<repo>/<tag>/<path>` (path rules of S-95). `https://github.com/<o>/<r>/raw/<ref>/<path>` and `.../blob/<ref>/<path>?raw=true` become the raw form. Any other `https://` URL stays and loads (Q731 (3)). `http:` and every other form: the alt text, with a link when S-95 accepts the URL. An image in a link keeps the link |
+| S-97 | Headings: Markdown level 1 is `h2`, 2 is `h3`, 3 is `h4`, 4 is `h5`, 5 and 6 are `h6`. `id` is `readme-` + the `id` of the package. An empty id gives no `id` attribute. A heading of raw HTML has no `id` |
+| S-98 | Raw HTML, never copied as HTML (`ReadmeHtml.tokens`). Inline: `<br>` is a line break; `<img>` with `src`, `alt`, `width`, `height` (1 to 4 digits) is an image (S-96); the pairs `<a href>`, `<strong>`/`<b>`, `<em>`/`<i>`, `<code>` set the style up to the closing tag or the end of the paragraph (S-95 for `href`); every other tag is dropped and the text around it stays. An HTML block: the same scan over its text; `<h1>` to `<h6>` give a heading (S-97); the rest gives one paragraph for each part between headings; the content of `script`, `style`, `iframe`, `template`, `textarea`, `title`, `noscript`, `svg`, `math`, `object` and of comments is dropped. In a Markdown paragraph the text between two such inline tags is text and stays, as text. Attribute values and block text: HTML quote rules; the references `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp`, `copy` and the numeric ones are decoded **before** S-95 and S-96, another one stays as written. Every other attribute (`on*`, `style`, `class`, `align`) is dropped |
+| S-99 | Shape and budget. Containers nest as the parser gives them (at most 8, `max_depth`). A list in a quote, a quote in a list or a quote, and a heading in a list or a quote stay what they are. Budget: 48 KiB of text (texts, code, alt texts, URLs) and 6,000 nodes (each block, item, row, cell and inline is one). A paragraph, a heading and a code block are whole; a list stops between items, a table between rows, a quote between blocks. At the end of the budget the tree stops and `cut` is true |
+| S-100 | Code blocks: `<pre><code>` with the text as it is, no highlighting, the first word of `info` as a small label, and the Copy button: a `<button type="button" data-copy={text}>` with the inner `data-copy-label` span of `CopyButton.boink`, in a wrapper `hidden live:block`. No Boink handler (4.4) |
+| S-101 | Layout. Hero: the install command, then "In the app header" (the header line with Copy, Q731 (6)). Main column: the README block (`id="readme"`, no title), "Modules", "Dependencies" with "Used by". `Shown`: the view; `prefixed` adds above it "From the README of the repository <o>/<r>"; `cut` adds below it "The README continues on GitHub" (link `source`). `Absent`, `TooBig`, `Failed`: the description (when there is one), then the stub with the link to the README on GitHub (`Failed`: "The README could not be loaded"). Tabs: "README", "Modules" (when there are modules), "Dependencies", "Versions". The facts column gets "Tags" after "Repository" |
+| S-102 | `Shell.csp`: `img-src 'self' https:`. Nothing else in the CSP changes. README links get `rel="nofollow ugc noopener"`. README images get `loading="lazy"` and `referrerpolicy="no-referrer"`, both before `src` |
+| S-103 | README text and URLs reach the page only through `Html.text` and the values of `Html.attr` in `ReadmeView`. Each tag, attribute name and class there is a literal. No README value is put in `style`, `on*`, `srcdoc`, or in a `script` or `style` element. The heading level comes from a `match` on 2 to 6, not from a tag name in the data |
+| S-104 | **Dropped** (it was the vendored copy). The id is not used again |
 
-### 4.1 The flat tree (`Api.Readme`)
+### 4.1 The data (`ReadmeDoc`)
 
-Boink templates cannot recurse (F7), so the page tree has a fixed depth. Each level is a type of its own, and a component of its own shows it (components can use other components, F7 forbids only a cycle):
+The recursive tree crosses to the browser, after the Talon rules. It is Talon's own type, not `Md.Block`:
+
+| Reason | |
+| --- | --- |
+| No raw HTML node | The browser and the view cannot meet unchecked HTML |
+| Each URL in it passed S-95 or S-96 | The view has no policy |
+| An image has `width` and `height` | `Md.Image` has not (S-98 needs them) |
+| The text in the Cache API does not change with a Boink release | Only `Readme.rules_version` changes it |
 
 ```roc
-Readme : [Shown(Doc), Absent, TooBig, Failed]
-Doc    : { blocks : List(Block), cut : Bool, prefixed : Bool, source : Str }   # source: the GitHub blob URL of the README
-Block  : [Heading({ tag : Str, id : Str, runs : List(Run) }),  # tag "h2" .. "h6"
-          Leaf(Leaf), Quote(List(Part1)), List1(List1)]
-Leaf   : [Para(List(Run)), Code({ lang : Str, text : Str }), Rule, Table(Table)]
-Table  : { aligns : List(Str), head : List(List(Run)), rows : List(List(List(Run))) }   # align "", "left", "center", "right"
-List1  : { ordered : Bool, start : U64, items : List(List(Part1)) }
-Part1  : [Leaf(Leaf), Sub(List2)]
-List2  : { ordered : Bool, start : U64, items : List(List(Part2)) }
-Part2  : [Leaf(Leaf), Sub(List3)]
-List3  : { ordered : Bool, start : U64, items : List(List(Leaf)) }
-Run    : { text : Str, href : Str, src : Str, width : Str, height : Str, strong : Bool, em : Bool, code : Bool, br : Bool }
+ReadmeDoc :: [].{
+	Block := [
+		Para(List(Inline)), Heading({ level : U8, id : Str, content : List(Inline) }),   # level 2 to 6
+		Rule, Code({ lang : Str, text : Str }), Quote(List(Block)),
+		Items({ ordered : Bool, start : U64, tight : Bool, items : List(List(Block)) }),
+		Table({ aligns : List([Plain, Left, Center, Right]), head : List(List(Inline)), rows : List(List(List(Inline))) }),
+	].{ is_eq : _, encoder_for : _, parser_for : _ }
+	Inline := [
+		Text(Str), Code(Str), Break, Emph(List(Inline)), Strong(List(Inline)),
+		Link({ href : Str, content : List(Inline) }), Image({ src : Str, alt : Str, width : Str, height : Str }),
+	].{ is_eq : _, encoder_for : _, parser_for : _ }
+	Doc : { blocks : List(Block), cut : Bool, prefixed : Bool, source : Str }   # source: the GitHub blob URL
+}
+Api.Readme : [Shown(ReadmeDoc.Doc), Absent, TooBig, Failed]
 ```
 
-A run with `src != ""` is an image (`text` is its alt). A run with `href != ""` is in a link. A quote holds leaves and lists (`Part1`). Components: `ReadmeRuns.boink`, `ReadmeLeaf.boink`, `ReadmeList3.boink`, `ReadmeList2.boink`, `ReadmeList1.boink`, `Readme.boink`. Each element has literal Tailwind classes (theme tokens `bg-sheet`, `text-muted`, `link`, `border-rule`), so light and dark mode work as on the rest of the page; no `prose`. Lists are real `<ul>`/`<ol start>`/`<li>`. A tight list item puts the runs of its paragraph in the `<li>` with no `<p>` margin.
+(In the file the names are qualified, `ReadmeDoc.Block`, as in the prototype.)
 
-### 4.2 Hydration and size
+### 4.2 The view (`ReadmeView`)
 
-The tree is data in `Api.Pkg`. The server renders it, the flags carry it, and the client renders the same components: the normal Boink path (F6). The text is in the page twice (HTML and flags); S-99 caps it at 48 KiB, so the flags stay under about 70 KB. `Shell.limit` and `check_size`: remove them, or log above 128 KiB and never fail (Q-325-6, accepted as recommended).
+`ReadmeView.view : ReadmeDoc.Doc -> View({})`: `block` and `inline` call themselves. It takes the place of the 6 components. `Package.boink` shows it with `{@render ReadmeView.view(doc)}`, with no `key=`: the key is then the value `doc`, by `==`.
 
-## 5. The package API that the site uses
+| Point | Rule |
+| --- | --- |
+| Tables | Explicit `thead` and `tbody` (the HTML parser adds a missing `tbody`, and then the hydration repairs) |
+| Tight list | The inlines of a paragraph stand in the `li`, with no `p` |
+| A `p` | Holds inlines only, never a `div` |
+| Classes | Literal Tailwind classes with the theme tokens. `styles/site.css` gets `@source "../ReadmeView.roc";` (F17). No `prose` |
+| Depth | 8 containers with 2 elements each, about 4 for a block, 4 for inlines, and the page around it: about 35 elements. Measured: 14 at most (from `#app`). The limits of Boink and of the HTML parser are 512 |
 
-The site uses the API of `research/slice-325/boink-markdown-package.md` section 2.2: `Md.parse : Str, Md.Opts -> List(Md.Block)`, `Md.Block`, `Md.Inline`, `Md.plain`, `Md.slug`. The text rules BM1 to BM7 and the autolink rules AL1 to AL8 are in that file (section 2.3, 2.4). Talon writes `Md.roc`, `Tree.roc` and `Autolink.roc` in the vendored directory to that API, so Boink can take them as they are.
+### 4.3 The limits that remain, and why
 
-Where the flat tree is made: in the site (`Readme.of_doc`, S-94 to S-99), not in the package. The package stays general (a recursive tree); the fixed depth is a need of Boink 0.0.6 templates (F7, F8), and the URL rules are Talon policy.
-
-## 6. The vendored copy
-
-### 6.1 Place and files
-
-`site/vendor/boink-markdown/`:
-
-| File | Source | Edited by Talon |
+| Limit | Value | Why |
 | --- | --- | --- |
-| `Block.roc`, `Inline.roc`, `Entity.roc`, `Tag.roc`, `Hole.roc`, `Out.roc` | Boink tag `0.0.6`, `plugins/markdown/`, unchanged | Never (S-104). A new copy only by the script |
-| `LICENSE` | Boink `LICENSE` (UPL-1.0) | Never |
-| `SOURCE.md` | Written by the script: repository, tag, commit, sha256 of each copied file, the WHATWG CC BY 4.0 notice of `Entity.roc` | Never by hand |
-| `main.roc` | Talon: `package [Md] {}` (the other modules are internal) | Yes |
-| `Md.roc`, `Tree.roc`, `Autolink.roc` | Talon, to the API of the package plan (section 5); UPL-1.0 like Talon and Boink | Yes |
-| `tests/` | Talon: `TreeTest.roc`, `AutolinkTest.roc`, `MdTest.roc` (section 8) | Yes (test agent) |
+| List levels | 8 (was 3) | 3 was a limit of the flat tree only. Real READMEs use 2 (F2) |
+| Quote in quote, heading in list or quote | No limit but `max_depth` | They were limits of the flat tree only |
+| `max_depth` | 8 (Q731 (7)) | Bounds the recursion of the view |
+| Text | 48 KiB (Q731 (4)) | The text is in the page two times (HTML and flags) |
+| Nodes | 6,000 (new) | The text limit alone does not limit empty nodes: `---` lines, empty cells and `#` lines have no text. 15 KB of `#` lines gives 426 KB of HTML at 6,000 nodes, and more with no limit. The largest real README has 3,031 |
+| Table rows and columns | No own limit (was 100 and 12, with no notice to the reader) | The two budgets are enough, and the page now says when a table is cut |
+| Input | 128 KiB (was 512 KiB), and the guard | F13: a hostile README of 512 KiB can use all the CPU time of the request, and a request that dies is not kept, so each view does it again. The largest real README is 74.5 KB |
 
-Note: `Out.roc` is the Boink writer; only its type `Piece` is used (it is copied so that `Inline.roc` stays unchanged). `Hole.roc` is not called (holes off).
+Guard terms. A mark is one of the bytes `[ ] * _ ! < &` or a backtick. A block line is a line whose first byte after spaces and tabs is `- + * # > | _ =` or a digit. A paragraph ends at a line with only white space. The guard counts more than the parser would (for example in code blocks), never less.
 
-### 6.2 The script
+| Check of the guard (native, `limits.out`) | |
+| --- | --- |
+| Real READMEs that pass | 53 of 53 |
+| 10 paragraphs of 1,000 emphases | 361 ms |
+| 2,000 equal headings | 230 ms |
+| All limits near their end in one file | 524 ms |
 
-`research/slice-325/vendor-boink-markdown.sh <out dir> [tag]` (the code slice moves it to `scripts/vendor-boink-markdown.sh`). It reads the files at the commit of the tag with `gh api` (public reads), copies them, and writes `SOURCE.md`. `CHECK=1` compares the copied files with the tag and exits 1 on a difference; `npm run check` runs it when `gh` is present (else it compares the sha256 in `SOURCE.md` with the files, with no network). Tried on 2026-12-21 into `.tmp/s325/vendor/boink-markdown`: copy and `CHECK=1` pass; commit 54258d4c4bb46cb84e673e314603b4fef7a07f50.
+### 4.4 The Copy button
 
-### 6.3 Licence
+`{@render e}` leaves out handlers, but the site has no handler on a Copy button (F10).
 
-Boink and Talon are both UPL-1.0. `LICENSE` of Boink is kept beside the copied files. `SOURCE.md` has the WHATWG notice (CC BY 4.0) for the table in `Entity.roc`. `site/README.md` gets one line: "`vendor/boink-markdown`: the Markdown parser of Boink (UPL-1.0), see its `SOURCE.md`". Talon rule R-GP (generic packages only by release URL) does not cover this package; Q731 (2) allows the path entry until the release.
-
-### 6.4 The swap to the released package
-
-1. Boink releases `roc-boink-markdown-<hash>.tar.zst` (checklist: package plan section 5).
-2. In `site/server.roc` and `site/tests/unit/w0.roc`, the header line `md: "vendor/boink-markdown/main.roc"` becomes the release URL.
-3. Delete `site/vendor/boink-markdown/` (the Talon tests of `Tree` and `Autolink` move to Boink, or stay as site tests of `Md` through the alias).
-4. `npm run check` and the e2e tests pass with no other change (S-104).
-
-## 7. Who fetches
-
-| Who | For | Against |
+| Option | For | Against |
 | --- | --- | --- |
-| Site Worker at request time, Cache API (chosen) | Simple; same as `compat!` (F13); fresh per tag; no token (F16); a GitHub fault gives a stub | First view of a tag in a data centre waits for one GET (at most 5 s) |
-| Site cron into KV | No GitHub call at request time | Subrequest budget, a KV key per tag, late for new releases |
-| Registry | App token | The registry is an index (G6) and stores facts per release; a large text in D1; no token is needed |
+| A. The markup of `CopyButton.boink` in `ReadmeView`, `data-copy` = the code (**chosen**) | No new JS; works before the hydration; proved in the browser | The code is in the HTML one more time (median 0.9 KB, max 5.9 KB in the 53) |
+| B. A button with no text, and `site.js` reads the `code` element | No second copy of the code | A second way to copy in `site.js` |
+| C. Top-level code blocks as components between `{@render}` parts | Can have a handler | Not needed; a code block in a list has no button |
+| D. No button | Least | Drops S-100, which the user approved |
 
-## 8. Test plan (the test agent writes red tests from it)
+### 4.5 Cost (a copy of the site at HEAD with Boink 0.0.7, `OPT=size`; `sizes.out`)
 
-### 8.1 Pure functions
+| Build | Client wasm | gzip | Brotli | Worker wasm | gzip |
+| --- | --- | --- | --- | --- | --- |
+| No README | 715,425 | 208,572 | 161,053 | 2,131,968 | 628,793 |
+| README, recursive tree (**proposal A**) | 895,479 (+180 KB) | 255,138 (+46.6 KB) | 192,314 (+31.3 KB) | 2,579,570 (+448 KB) | 772,634 (+144 KB) |
+| Only the data, no view | 844,293 (+129 KB) | 237,362 | 180,387 | | |
+| README, flat node list on the wire (variant B) | 797,848 (+82 KB) | 233,729 (+25.2 KB) | 177,634 (+16.6 KB) | 2,424,942 | 733,131 |
 
-| Function (module) | Rules | Cases |
+The 21 KB of the Boink docs is only the first `{@render e}`. The larger part is the JSON reader of the two recursive types. Variant B (`ReadmeWire.roc`) sends a list of records in document order with child counts and builds the same tree in the browser: 21 KB less gzip, one time for each visitor and release, for about 150 lines of codec by hand and 45 % more JSON before compression. See Q-325-16.
+
+| Page data of the 53 READMEs | Median | p90 | Max |
+| --- | --- | --- | --- |
+| JSON of the README | 6.8 KB | 21.2 KB | 81.3 KB |
+| The same in the flags element (escaped again) | 7.5 KB | 23.2 KB | 91.6 KB |
+| HTML of the README | 9.6 KB | 38.6 KB | 147.3 KB |
+| Both, Brotli | 2.9 KB | 8.8 KB | 27.6 KB |
+
+Version 2 said "the flags stay under about 70 KB": this is not true for the largest README. Hydration in the prototype: about 30 ms for a small README, 144 ms for the slowest of the 53 (check build, wasm start included).
+
+`Shell.limit` and `Shell.check_size` (64 KiB) have no caller. Remove them with their two `expect`s (accepted in version 2, Q-325-6).
+
+## 5. Security
+
+| Attack | Stopped by | Proof |
 | --- | --- | --- |
-| `Md.parse` (vendor `Md.roc`, `Tree.roc`) | BM1 to BM7 | joined text over a `_` delimiter that is not emphasis; entities; a reference link with the definition removed; a tight and a loose list; code info and text; table with a short and a long row; `\|` in a cell; heading ids with a repeat; `max_depth` 2 with a quote of depth 4 (blocks lifted, order kept); emphasis nested deeper than `max_depth` |
-| `Autolink` through `Md.parse` (vendor `Autolink.roc`) | AL1 to AL7 | `www.commonmark.org`, `https://x.y/a?b.` (dot cut), `(https://x.y/a)` (paren cut), `https://x.y/a_(b)` (kept), `https://x.y/&amp;` style `&hl;` cut, `www.a_b.c_d` (no link), `a.b-c_d@a.b` and a trailing `-` (no link), a URL in a code span and in a link label (no link), a URL after `*` (link) and after a letter (no link), `HTTPS://X.Y` |
-| `Md.plain`, `Md.slug` | BM5 | slug: case, `-` and `_` kept, punctuation dropped, non-ASCII kept, spaces |
-| `Readme.source_url(base, owner, repo, tag)` | S-92 | a tag with `+`, `/`, a space, `%`; base with and without a final `/` |
+| `<script>`, `<iframe>`, `<style>`, `<svg>` in the README | S-98: no HTML is copied. Boink also leaves out a `script` element in `{@render e}` | Run: `hostile.md`, no such element, no dialog |
+| `onerror=`, `onclick=` in a tag | S-98: only 5 attributes are read. S-103: names are literals | Run: 0 `on*` attributes |
+| `javascript:` in a link, with case, tab, space or a reference in it | S-95 is an allow-list of schemes. Second line: Boink refuses it in the server render and in the browser | Run: both lines (`raw-data.json` has data that passed no Talon rule) |
+| `data:`, `vbscript:`, `//host`, `\\host` | S-95 only. **Boink does not refuse these**, so the tests of S-95 are the protection | Run |
+| `" onmouseover="` in a URL, an alt text, a heading, a code label | `Html.attr` and `Html.text` escape | Run |
+| `</script>` in the flags | `Shell.script_json` (as today) | Run in the site copy |
+| An element id of the page taken by a README heading | The prefix `readme-` | Run |
+| Much CPU time or a very large page | S-93, S-99 | Run (4.3) |
+| A visitor's IP goes to an image host | Accepted by the user (Q731 (3)); `referrerpolicy` (S-102) | — |
+
+## 6. Files
+
+| File | Change |
+| --- | --- |
+| `site/server.roc` | `md` URL (`https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-markdown-791iNqybrSg7j7CS2HrzKN1b6QMTAx8p6VgAvcNiqFpZ.tar.zst`); `pkg!` calls `Registry.readme!` |
+| `site/checks.roc` | The same `md` URL, and `core` and `html` when it renders `ReadmeView` |
+| `site/ReadmeDoc.roc`, `Readme.roc`, `ReadmeHtml.roc`, `ReadmeView.roc` | New |
+| `site/Registry.roc` | `readme!` |
+| `site/Api.roc`, `Make.roc`, `Head.roc` | `Pkg.readme : Api.Readme`; `Make.pkg` gets it as it gets `compat` |
+| `site/Package.boink` | S-101 |
+| `site/Shell.roc` | S-102; `limit` and `check_size` go |
+| `site/styles/site.css` | `@source "../ReadmeView.roc";` |
+| `site/lib/Catalog.roc` | S-91 |
+| `site/README.md` | `README_BASE`, the new files |
+
+Not made (they were in version 2): `site/vendor/boink-markdown/`, its `SOURCE.md` and licence line, `scripts/vendor-boink-markdown.sh`, the 6 `Readme*.boink` components, the vendor tests. No file of these is on main but `research/slice-325/vendor-boink-markdown.sh`, which stays as research. Licence: the package is UPL-1.0 and brings its own `LICENSE` and `THIRD_PARTY_NOTICES.md`; the site uses it by URL, as it uses `core` and `html`.
+
+`site.patch` in the prototype is a small form of these edits on a copy of the site. It is a proof, not the code to merge.
+
+Who fetches stays as in version 2: the site Worker at request time with the Cache API. The cron would need a KV key for each tag; the registry stores facts for each release, not texts.
+
+## 7. Test plan (the test agent writes red tests from it)
+
+Talon does not test the parser: Boink has its own tests for CommonMark, the text layer and the autolinks. One small test pins what Talon relies on, so that a new Boink release that changes it fails here.
+
+### 7.1 Pure functions
+
+| Function | Rules | Cases |
+| --- | --- | --- |
+| `Md.parse` with the options of S-94 (one contract test) | S-94 | One text with: a soft line end (`Soft`), a raw tag (`Html`), a bare URL (a `Link`), a short table row (padded), a repeated heading (`-1`), a quote 9 deep (8 stay, the text stays) |
+| `Readme.source_url(base, owner, repo, tag)` | S-92 | A tag with `+`, `/`, a space, `%`, `#`; a base with and without a final `/` |
+| `Readme.tag_of(asset_url)` | S-92 | A normal URL; a tag with `/`; not a release URL |
 | `Readme.cache_key`, `Readme.keep_for(outcome)` | S-92 | 24 h for `Shown`, `Absent`, `TooBig`; none for `Failed`; the rules version in the key |
-| `Readme.outcome(status, body)` | S-93 | 200; 404; 500; 403; 512 KiB and 512 KiB + 1; bytes that are not UTF-8 |
-| `Readme.link(ctx, dest)` | S-95 | `JavaScript:alert(1)`; a leading space or tab before `javascript:`; `java\tscript:`; `data:`; `vbscript:`; `//evil.example`; `../../x` (clamped); `./docs/a.md#b`; `docs/a b.md`; `#Install` to `#readme-Install`; `mailto:`; `HTTP://`; 2,001 bytes |
-| `Readme.image(ctx, src, alt)` | S-96 | relative; `raw.githubusercontent.com`; `github.com/.../raw/...`; `.../blob/...?raw=true`; `https://img.shields.io/...` (loads); `http://` (alt text with a link); `data:image/png` (text); an image inside a link |
-| `Readme.html_inline`, `Readme.html_block` | S-98 | `<img src=x onerror=alert(1)>` gives an image with no handler; `<a href="javascript:x">t</a>` gives text; `<a href='docs/a.md'>t</a>`; `<b>t</b>`; an `<em>` with no closing tag; `<script>x</script>` (dropped with its text); `<p align="center"><img src="logo.png" width="200"></p>`; `<!-- c -->`; `<h1>T</h1>`; `<table><tr><td><img ...></td></tr></table>` (images kept, in order); an attribute with `&quot;`; `width="99999"` (dropped) |
-| `Readme.of_doc(blocks, ctx)` | S-94, S-97, S-99, S-100, S-101 (`prefixed`, `source`) | each block kind; heading levels 1 to 6 to `h2` to `h6`; a heading in a list (bold paragraph); list depth 4 joins level 3; quote in quote; a list in a quote; 101 rows and 13 columns; budget: cut at a whole block, `cut` true, the 48 KiB edge (exactly 48 KiB is kept); `Soft` as a space |
-| `Shell.csp` | S-102 | contains `img-src 'self' https:`; still no `unsafe-inline` |
-| Catalogue JSON | S-91 | an old text with `readme` and `examples` is read; the new text has neither |
-| Template safety | S-103 | `Html.render` of `Readme.boink` with hostile runs (`<script>`, `" onmouseover=`, `javascript:` that S-95 refused) contains no `<script`, no `on...=` attribute and no `javascript:` |
-| Vendor check | S-104 | the sha256 of each copied file equals `SOURCE.md` (no network) |
+| `Readme.outcome(status, body)` | S-93 | 200; 404; 403; 500; not UTF-8; each limit of the guard at its value and one over |
+| `Readme.fits(text)` | S-93 | 128 KiB and one byte more; 2,000 and 2,001 block lines; 2,000 and 2,001 marks in one paragraph; the same marks in two paragraphs (fits); 20,000 and 20,001 marks in all; a line of only spaces ends a paragraph; CRLF |
+| `Readme.link(ctx, dest)` | S-95 | `JavaScript:alert(1)`; a leading space or tab; `java\tscript:`; `data:`; `vbscript:`; `ftp://`; `//evil.example`; `\\evil.example`; `https:evil`; `x:y`; `../../x` (clamped); `a/%2E%2e/%2e%2E/b`; `./docs/a.md#b`; `docs/a b.md` (no link); `#Install`; `#`; `mailto:`; `HTTP://`; 2,000 and 2,001 bytes |
+| `Readme.image(ctx, src, alt)` | S-96 | Relative; `raw.githubusercontent.com`; `github.com/.../raw/...`; `.../blob/...?raw=true`; another https host; `http://` (alt text with a link); `data:image/png` (text); an image inside a link |
+| `ReadmeHtml.tokens`, and `Readme.of_blocks` on HTML | S-98 | `<img src=x onerror=alert(1)>`; `<a href="javascript:x">t</a>`; `<a href="&#106;avascript:x">`; `<a href="?a=1&amp;b=2">`; `<b>t</b>`; an `<em>` with no closing tag; a closing tag with no opening tag; `<b><i>x</b></i>`; `<script>x</script>` as a block (dropped) and inline (text `x`); `<p align="center"><img src="logo.png" width="200"></p>`; a comment, open and closed; `<h1>T</h1>` with text before and after; an attribute with `&quot;`; `width="99999"`; `<a` at the end of the text |
+| `Readme.of_blocks(blocks, ctx)` | S-94, S-97, S-99, S-101 | Each block kind; heading levels 1 to 6; a heading in a list; a quote in a quote; a list 8 deep; bold in bold; a Markdown link and a bare URL inside `<a href>` (no link in a link); `&#13;` (a space); `Soft`; `prefixed` and `source`; budget: text of exactly 48 KiB and one byte more; exactly 6,000 nodes and one more; a list cut between items; a table cut between rows; a first code block over the budget (no block, `cut`) |
+| `ReadmeDoc.Doc` through JSON | 4.1 | Each kind nested 3 deep: `parse(to_str(d)) == Ok(d)` |
+| `Html.render(ReadmeView.view(doc), {})` | S-100, S-102, S-103 | `thead` and `tbody`; tight and loose list; `ol start`; an empty id gives no `id`; `rel`, `loading`, `referrerpolicy`; the button has `data-copy` with the exact code (escaped) and no `on*`; level 1 and 9 give `h6`; hostile texts in each field give no `<script`, no new attribute |
+| `Shell.csp` | S-102 | Contains `img-src 'self' https:`; still no `unsafe-inline` |
+| Catalogue JSON | S-91 | An old text with `readme` and `examples` is read; the new text has neither |
 
-Files (proposal): `site/vendor/boink-markdown/tests/MdTest.roc`, `TreeTest.roc`, `AutolinkTest.roc`; `site/tests/unit/ReadmeTest.roc`, `ReadmeLinkTest.roc`, `ReadmeHtmlTest.roc`; `site/ReadmeChecks.roc` (template render checks, as `FileChecks.roc`). The test cases are written by the test agent; no third-party README text is copied into the repository.
+Files (proposal): `site/tests/unit/ReadmeTest.roc`, `ReadmeLinkTest.roc`, `ReadmeHtmlTest.roc`, `ReadmeViewTest.roc`, run from `site/checks.roc` (the modules are beside `app.roc`, not in `lib/`). Existing tests that change (test agent): `CatalogTest.roc`, `FileTest.roc`, `DocsCatalogTest.roc`, `Fx.roc`, `AboutChecks.roc`, `FileChecks.roc` (the members `readme` and `examples`). No third-party README text goes into the repository.
 
-### 8.2 E2E (code agent), with a fake raw host
+### 7.2 E2E (code agent), with a fake raw host
 
-`site/tests/e2e/fake-readme.mjs <port>` serves `/<owner>/<repo>/<tag>/README.md` from fixtures written for the test, and a status or a delay per path. Run: `wrangler dev` with `--var README_BASE:http://localhost:<port>` (as `fake-stable.mjs`).
+`site/tests/e2e/fake-readme.mjs <port>` gives texts written for the test, or a status or a delay for a path (`fake-readme.mjs` in the prototype is a start). Run: `wrangler dev` with `--var README_BASE:http://127.0.0.1:<port>`.
 
 | # | Check |
 | --- | --- |
-| E1 | A package page shows the README in the main column: headings with `readme-` ids, a table, a list of 3 levels as `<ul>`/`<ol>`/`<li>`, a code block with its Copy button, a relative image whose `src` is `https://raw.githubusercontent.com/<o>/<r>/<tag>/<path>` (the check reads the attribute; it does not load the image, so the test needs no network), a relative link to `github.com/.../blob/<tag>/...` |
-| E2 | No heading "Overview". The tabs: README, Modules, Dependencies, Versions. Modules and Dependencies are in the main column after the README. Tags are in the facts column |
-| E3 | A hostile README (`<script>`, `<img onerror>`, `javascript:` links, `<iframe>`, `<style>`) runs nothing: no dialog, no `javascript:` `href` in the DOM, no element `script`/`iframe`/`style` from the README |
-| E4 | Hydration: no repair line in the check build; the README part of the DOM after hydration equals the server HTML |
-| E5 | Client navigation from a search result to the package page shows the README (`/api` path) |
-| E6 | Fake 404: the description and the stub with the GitHub link. Fake 500 and a 6 s delay: "The README could not be loaded", status 200, the rest of the page is there |
-| E7 | A README over the budget: "The README continues on GitHub" |
-| E8 | A prefixed package: the line "From the README of the repository o/r" |
-| E9 | The page CSP has `img-src 'self' https:`; an image with an `https:` URL of another host is an `<img>` with that `src` and `referrerpolicy="no-referrer"`; an `http:` image is a link. No load of a real outside host in the test |
-| E10 | A second view of the same page sends no request to the fake host (Cache API); after a fake 500, the next view sends a request again (not kept) |
-| E11 | axe: no new violation, light and dark. Screenshots for the review (`npm run shots`) |
+| E1 | Headings with `readme-` ids, a table, a list of 4 levels, a relative image (the check reads `src`; it does not load it), a relative link to `github.com/.../blob/<tag>/...` |
+| E2 | No heading "Overview". Tabs README, Modules, Dependencies, Versions. Modules and Dependencies after the README. Tags in the facts. The header line in the hero |
+| E3 | A hostile README: no dialog; in `#readme` no `script`, `iframe`, `style`, `svg`, no `on*` attribute, no `javascript:` or `data:` URL |
+| E4 | Hydration: `app.hydration.hydrated`, no repair, and the README node before the boot is the same node after it |
+| E5 | Client navigation from a search result shows the README, in the same document |
+| E6 | 404: the description and the stub. 500 and a 6 s delay: "The README could not be loaded", status 200, the rest of the page is there |
+| E7 | Over the budget: "The README continues on GitHub". Over the guard: the stub |
+| E8 | A prefixed package: "From the README of the repository o/r" |
+| E9 | The CSP has `img-src 'self' https:`; an https image of another host is an `<img>` with `referrerpolicy="no-referrer"`; an `http:` image is a link |
+| E10 | The second view sends no request to the fake host; after a 500 the next view does |
+| E11 | The Copy button of a code block copies the exact code and says "Copied" |
+| E12 | axe: no new violation, light and dark. Screenshots for the review |
 
-Mutants (5 to 10, filtered run): the `javascript:` check; the `..` clamp; the budget compare; the `#` rewrite; the AL5 trailing-punctuation loop; the `Failed` cache rule; the S-98 attribute drop.
+### 7.3 Mutants (filtered run)
 
-## 9. Removal of the key `example` (slice 322, branch `slice-322`, not deployed)
-
-`module_docs`, `docs`, the GitHub `homepage` (H1 to H3) and the website join (S-82 to S-84, S-87 to S-89, S-64) stay.
-
-| Part | What goes | What stays |
+| # | Mutant | Test that must fail |
 | --- | --- | --- |
-| Spec `docs/slices/322-example-and-module-docs.md` | Section 2 (X1 to X10); K1; K3 and K5 for `example`; P1 "(the example alone is enough)" (P1 counts 5 keys); F1 member order without `example` (description, docs, license, module_docs, tags); F2 for `example`; S-85 `example`; S-86 the section "Example" and its tab; S-89 "A text-only example is shown"; Q-322-3; the `ExampleTest.roc` row of section 9; the X8 notes of the ingest rows | M1 to M5, K2, K4, the other K/F/P rules, H1 to H3, S-82 to S-84, S-87, S-88, S-89 (module links; no Docs from the homepage), Q-322-1, Q-322-2, Q-322-4 |
-| Design Q730 | (3) and (5), and "X1 to X10" in (3) | (1), (2), (4), (6) |
-| `packages/records/Example.roc`; its line in `packages/records/main.roc` | All | — |
-| `packages/records/tests/ExampleTest.roc`; its import in `packages/records/tests/w0.roc` | All | — |
-| `packages/records/About.roc` | `example` in `File`, `FileWire`, `encode_file`, `decode_file` | `module_docs`, `docs`, `homepage` |
-| `packages/records/tests/AboutFileTest.roc` | The `example` cases | The rest, with the new member order |
-| `worker/lib/PackageMeta.roc` | `example` in `File`, `read`, `file_has_any`; the `Example` import | `module_docs`, `root_of` |
-| `worker/lib/Reads.roc`, `ArchiveRead.roc`, `IngestRoutes.roc`, `ReadRoutes.roc` | The `example` column in `AboutRow` (6 fields to 5) and the insert (7 parameters to 6), and in the body | `module_docs` |
-| `sql/0011_artifact_about_example.sql` | `ALTER TABLE artifact_about ADD COLUMN example TEXT;` and its comment | `module_docs`, `repo_about.homepage`, the `repo_etag` reset; the file name |
-| `sql/tests/cases/schema/s14-artifact-about-example/`, `s1-tables/expect.tsv` | The `example` column | The rest |
-| `worker/tests/unit/PackageMetaExampleTest.roc` | The `example` cases (K1, X8 limits); the file can become `PackageMetaModuleDocsTest.roc` | `module_docs`, P1, F1, F2 |
-| `worker/tests/cases/ingest/a322-ingest-example`, `a322-ingest-example-limits` | Both cases; a `module_docs`-only ingest case if no other case covers K2 | — |
-| `worker/tests/tools/mk-example.mjs` | The example cases | The homepage cases (`a322-homepage-write`, `about/a322-homepage`) |
-| `site/Api.roc` | `example : List(Example.Part)` in `Pkg`; the `Example` import | `docs`, `modules : List(Api.Module)` |
-| `site/Make.roc`, `site/Head.roc` | `example: []` | — |
-| `site/FileChecks.roc`, `site/tests/unit/FileTest.roc`, `CatalogTest.roc`, `DocsTest.roc`, `DocsCatalogTest.roc` | `example` in the `About.File` literals and the example checks of S-85 and S-89 | The rest |
-| On master | `Catalog.Meta.examples`, `Api.Pkg.examples`, the stub "No examples yet" (S-91, S-101) | — |
+| 1 | S-95 as a deny-list (refuse only `javascript:`) | `data:`, `vbscript:`, `x:y` |
+| 2 | The `..` clamp, or `%2e` not read as `.` | `Readme.link` |
+| 3 | The `#` rewrite without `readme-` | `Readme.link` |
+| 4 | References decoded after S-95 | `&#106;avascript:` |
+| 5 | The link-in-link rule removed | `Readme.of_blocks` |
+| 6 | `>` for `>=` in the text or the node budget | The two edges |
+| 7 | The paragraph count of the guard not set to 0 at a blank line | Two paragraphs that fit |
+| 8 | `Failed` kept 24 h | `Readme.keep_for` |
+| 9 | `put!` changed to a dropped `put_after!` | E10 |
+| 10 | `tbody` removed | `ReadmeView`, E4 |
 
-Order: slice 322 makes these changes before its green step, so that migration 0011 never adds `example` in production. Test changes are test-agent work (TW18), with a human review.
+## 8. For other owners (not part of this slice)
 
-## 10. Questions left
+| To | Finding |
+| --- | --- |
+| Boink | `Md.parse` 0.0.7 takes quadratic time (F13), and the docs say "linear". Patterns and times: `growth-md.mjs`, `growth-md.out`. A place to look: `Block.roc` line 247 (`st.stack.update(k, \|o\| { ..o, kids: o.kids.append(n) })`, may copy `kids` for each block; not proved); the delimiter pass of `Inline.roc`; `Slug.free` counts from 1 for each repeat |
+| Boink | A native stack overflow on one paragraph of 90,000 `[` (F14) |
+| Talon site | `Registry.compat!` drops the result of `Cache.default.put_after!` (`site/Registry.roc`, in `compat!`), so the test results are probably never kept, and each package view asks the registry again (F16; proved for the same pattern in `readme!`, not measured for `compat!`). The fix is `put!` |
 
-| Id | Question | Recommendation |
+## 9. Changes from version 2
+
+| Item | Version 2 | Version 3 | Why |
+| --- | --- | --- | --- |
+| Q731 (2) | Copy in `site/vendor/` | Released package by URL | The release exists |
+| Q731 (4), one item | Lists to 3 levels | 8 levels | The flat tree is gone (Q-325-14) |
+| S-93 | 512 KiB | 128 KiB and the guard | F13 (Q-325-15) |
+| S-94, 4.1 | Flat tree, 6 components | Recursive `ReadmeDoc`, one view | `{@render e}` |
+| S-95 | | Also refuses a backslash and `https:x`; reads `%2e` as `.` | A browser reads them so |
+| S-98 | | Names the references; no link in a link; more dropped elements; no id for an HTML heading | F12; the package gives ids to Markdown headings only |
+| S-99 | Quote in quote joined; heading in a list was a bold paragraph; tables to 100 rows and 12 columns | They stay as written; a node budget; a cut inside a list or a table | Limits of the flat tree; the hole in the text budget (4.3) |
+| S-92 | The pattern of `compat!` | `Cache.put!` | F16 |
+| S-101 | Header line in the main column | In the hero | Q731 (6) |
+| S-104 | Vendor check | Dropped | No copy |
+
+What remains of `example` (slice 322): the key is already removed on main (commit 032644d44). Only S-91 remains: `Catalog.Meta.readme` and `Catalog.Meta.examples`, their two wire members and their literals in `Make.light` and in the tests.
+
+## 10. Questions
+
+Closed:
+
+| Id | Answer |
+| --- | --- |
+| Q-325-11 | Q731 (6): the hero, under the install command |
+| Q-325-12 | Q731 (7): Boink wrote and released the package |
+| Q-325-13 | 8, approved with Q731 |
+
+Accepted as recommended by the user, 2026-12-22:
+
+| Id | Question | Accepted answer |
 | --- | --- | --- |
-| Q-325-11 | "In the app header" (the header line with Copy) was inside "Overview". Where does it go now? | At the top of the main column, above the README, as today (title "In the app header", one line of help, the line with Copy). Other choice: the hero, under the install command |
-| Q-325-12 | Who writes `Md.roc`, `Tree.roc`, `Autolink.roc`: the Talon code agent in `site/vendor/boink-markdown/` now (then offered to Boink), or the Boink owner in roc-boink first (Talon waits for the release)? Q731 (2) says "until a Boink release has the package, the site uses a copy", which reads as the first | Talon writes them now in the vendored directory, to the API of the package plan, and offers them to Boink. The site does not wait for a Boink release |
-| Q-325-13 | `max_depth` for the site parse | 8 (the page shows 3 list levels and 1 quote level; 8 leaves room and caps recursion) |
+| Q-325-14 | Q731 (4) says "nested lists to 3 levels". That was a limit of the flat tree. May lists nest to 8 levels (`max_depth`), and may a quote in a quote, a heading in a list and a table of any size stay as written, inside the budget? | Yes. No real README of the 53 nests deeper than 2, so the page is the same today, and the code has no special case |
+| Q-325-15 | The released parser is slow on hostile text (F13). May Talon refuse such a README before the parse (S-93: 128 KiB, 2,000 block lines, 2,000 marks in one paragraph, 20,000 in all) and show the stub with the GitHub link? Or does the slice wait for a faster Boink release? | Add the guard now and do not wait. Send the finding to Boink. After a fix, only the numbers change |
+| Q-325-16 | The README adds 46.6 KB gzip (22 %) to the client wasm. Variant B adds 25.2 KB, but needs a codec by hand of about 150 lines and more tests (4.5) | Variant A, the typed recursive tree. The wasm is cached for a year, and B can come later with only a new `rules_version` |
 
 ## 11. Risks
 
 | Risk | Answer |
 | --- | --- |
-| `raw.githubusercontent.com` gives 429 to Cloudflare egress IPs | 24 h cache per tag; `Failed` shows the stub; a log line. If frequent: a registry proxy with the app token (a later slice) |
-| The vendored parser and the Boink release drift | S-104 and `CHECK=1`; the swap is one header line |
-| Pathological Markdown (deep brackets, many `*`) | 512 KiB input cap; `max_depth`; the package plan adds bounded pathological tests (no stress sizes) |
-| Images from any https host: the visitor's IP goes to that host | Accepted by the user (Q731 (3)); `referrerpolicy="no-referrer"` (S-102) |
+| `raw.githubusercontent.com` gives 429 to Cloudflare egress IPs | 24 h cache for each tag; `Failed` shows the stub; a log line. If frequent: a registry proxy with the app token (a later slice) |
+| A new Boink release changes the tree | The contract test (7.1); the type is Talon's own; `rules_version` in the cache key |
+| A legal README fails the guard | 53 of 53 pass; the largest use is 27 % of a limit (542 of 2,000 marks) but for the size (57 %). The stub links to GitHub |
 | A Markdown edge case gives a bad tree | The tree is typed and escaped: wrong layout at worst, never script |
 
 ## 12. Research files
 
+`research/slice-325/proto-render-0.0.7/`:
+
 | File | What |
 | --- | --- |
-| `research/slice-325/boink-markdown-package.md` | The plan for roc-boink: split, API, text and autolink rules, tests, steps, release checklist |
-| `research/slice-325/vendor-boink-markdown.sh` | Copies the 6 parser files and `LICENSE` at a tag, writes `SOURCE.md`; `CHECK=1` compares |
-| `research/slice-325/proto-boink-md/main.roc`, `probe.out` | Probe: the copied Boink 0.0.6 parser at run time with the site compiler, and a small text layer |
-| `research/slice-325/fetch-readmes.sh`, `survey.py`, `survey.out` | The survey of the 53 READMEs |
-| `research/slice-325/proto-roc-parser/main.roc`, `probe.out` | Probe of roc-parser 8.0.0 (version 1 of this design; not used, Q731 (2)) |
+| `Readme.roc`, `Html0.roc`, `ReadmeDoc.roc`, `ReadmeView.roc` | The prototype of S-93 to S-103. Not in it: numeric references, the GitHub `raw`/`blob` image forms, `prefixed`, the texts of S-101 |
+| `ssr.roc`, `Page.boink`, `ReadmeCard.boink`, `app.roc`, `www/` | The server half (native) and the browser half |
+| `checks.roc` | 8 `expect`s: the URL rules and the view with hostile data |
+| `hydrate.mjs`, `hydrate.out` | Hydration, node identity, the Copy button, hostile input, in headless Chrome |
+| `site.patch`, `fake-readme.mjs`, `e2e-site.mjs` | The README in a copy of the real site under `wrangler dev` |
+| `survey.mjs`, `survey.out`, `density.mjs`, `density.out` | Sizes and shapes of the 53 READMEs (numbers only) |
+| `growth*.mjs`, `growth*.out`, `mdonly.roc`, `limits.mjs`, `limits.out` | Time on repeated patterns, and at the limits of the guard |
+| `ReadmeWire.roc`, `wire.roc`, `sizes.out` | Variant B, and the wasm sizes |
+| `fixtures/` | Texts written for this prototype |
+
+Older, for version 1 and 2: `boink-markdown-package.md`, `vendor-boink-markdown.sh`, `proto-boink-md/`, `proto-recursive-json/`, `proto-roc-parser/`, `fetch-readmes.sh`, `survey.py`, `survey.out`.

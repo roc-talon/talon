@@ -1,0 +1,221 @@
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/Api.roc readme/site/Api.roc
+--- base/site/Api.roc
++++ readme/site/Api.roc
+@@ -1,4 +1,5 @@
+ import lib.Catalog
++import ReadmeDoc
+ 
+ ## The data that the Worker and the browser share: the answers of the routes under `/api/`, and the seed of the first page.
+ ## All times and sizes are texts that the Worker made, so the browser shows the same words as the server.
+@@ -60,7 +61,7 @@
+ 		moved : Try(Api.Row, [Missing]),
+ 		install : Try(Str, [Missing]),
+ 		header_line : Try(Str, [Missing]),
+-		readme : Try(Str, [Missing]),
++		readme : Api.Readme,
+ 
+ 		license : Try(Str, [Missing]),
+ 
+@@ -84,6 +85,8 @@
+ 		compat : Api.Compat,
+ 	}
+ 
++	Readme : [Shown(ReadmeDoc.Doc), Absent, Failed]
++
+ 	## Why a page has no data. `Absent`: there is no such package.
+ 	Problem : [Offline, Broken, Absent]
+ 
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/Head.roc readme/site/Head.roc
+--- base/site/Head.roc
++++ readme/site/Head.roc
+@@ -149,7 +149,7 @@
+ 	card : Api.Card
+ 	card = { name: "a/b", owner: "a", repo: "b", shown: "", path: "/packages/a/b", kind: Package, fact: "Package, 2 modules", version: "1.0.0", date: "2026-12-01", age: "today", description: Err(Missing), module_text: Ok("Exposes A and 1 more."), rating: Err(Missing) }
+ 	pkg : Api.Pkg
+-	pkg = { card, gone: Bool.False, moved: Err(Missing), install: Err(Missing), header_line: Err(Missing), readme: Err(Missing), license: Err(Missing), docs: Err(Missing), tags: [], downloads: Err(Missing), repo_url: "", hash: "", size: "", runs_on: [], modules: [], deps: [], users: [], siblings: [], versions: [], compat: NoAnswer }
++	pkg = { card, gone: Bool.False, moved: Err(Missing), install: Err(Missing), header_line: Err(Missing), readme: Absent, license: Err(Missing), docs: Err(Missing), tags: [], downloads: Err(Missing), repo_url: "", hash: "", size: "", runs_on: [], modules: [], deps: [], users: [], siblings: [], versions: [], compat: NoAnswer }
+ 	Head.pkg_text(pkg) == "a/b 1.0.0. Package, 2 modules for the Roc language."
+ }
+ 
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/Make.roc readme/site/Make.roc
+--- base/site/Make.roc
++++ readme/site/Make.roc
+@@ -174,7 +174,7 @@
+ 	alias = |name| name.drop_prefix("roc-").replace_each("-", "_").replace_each(".", "_").with_ascii_lowercased()
+ 
+ 	## `urls`: the download URL of each release (`url_key`). `compat`: made apart, it can fail.
+-	pkg : Catalog.Data, Catalog.Package, { now : U64, urls : Dict(Str, Str), compat : Api.Compat } -> Api.Pkg
++	pkg : Catalog.Data, Catalog.Package, { now : U64, urls : Dict(Str, Str), compat : Api.Compat, readme : Api.Readme } -> Api.Pkg
+ 	pkg = |data, p, o| {
+ 		version = Make.version_of(p)
+ 		url_of = |v| Make.safe_url(o.urls.get(Make.url_key({ name: p.name, version: v.version, hash: v.hash })))
+@@ -198,7 +198,7 @@
+ 			moved,
+ 			install: Make.to_missing(Words.install_command(p.kind, p.name)),
+ 			header_line: Make.header_line(p, url),
+-			readme: p.meta.readme,
++			readme: o.readme,
+ 			docs: Make.https_url(file.docs),
+ 			license: p.meta.license,
+ 			tags: p.meta.tags,
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/Package.boink readme/site/Package.boink
+--- base/site/Package.boink
++++ readme/site/Package.boink
+@@ -12,6 +12,7 @@
+ import Section
+ import Fact
+ import VersionList
++import ReadmeView
+ 
+ Props : { p : Api.Pkg }
+ 
+@@ -23,7 +24,7 @@
+ tabs : Api.Pkg -> List(Tab)
+ tabs = |p| {
+ 	mods = if (p.modules.is_empty()) [] else [{ id: "modules", text: "Modules", number: p.modules.len().to_str() }]
+-	[{ id: "overview", text: "Overview", number: "" }].concat(mods).concat([
++	[{ id: "readme", text: "README", number: "" }].concat(mods).concat([
+ 		{ id: "dependencies", text: "Dependencies", number: p.deps.len().to_str() },
+ 		{ id: "versions", text: "Versions", number: p.versions.len().to_str() },
+ 	])
+@@ -66,24 +67,12 @@
+ 	</nav>
+ 	<div class="mx-auto w-full max-w-7xl px-4 sm:px-8 grid gap-x-16 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]">
+ 		<div class="min-w-0">
+-			<Section id="overview" title="Overview">
+-				<div class="grid gap-4">
+-					{#if p.card.description.is_ok()}<p class="max-w-prose text-lg">{p.card.description ?? ""}</p>{/if}
+-					{#if !p.tags.is_empty()}<ul aria-label="Tags" class="flex flex-wrap gap-2">{#each p.tags as t (t)}<li class="max-w-full"><a href={Look.tag_path(t)} class="focus-ring inline-flex min-h-11 max-w-full items-center bg-sheet px-4 break-all hover:bg-hollow hover:underline">{t}</a></li>{/each}</ul>{/if}
+-					{#if p.readme.is_ok()}
+-						<div class="max-w-prose bg-sheet p-6 break-words whitespace-pre-wrap sm:p-8">{p.readme ?? ""}</div>
+-					{:else}
+-						<Stub title={if (p.card.description.is_ok()) "No README yet" else "No description yet"}>The registry does not hold READMEs yet. Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
+-					{/if}
+-				</div>
+-				{#if p.header_line.is_ok()}
+-					<div>
+-						<h3 class="mt-10 mb-2 font-title text-xl font-bold">In the app header</h3>
+-						<p class="mb-4 max-w-prose text-muted">The command writes this line for you.</p>
+-						<div class="flex flex-col items-start bg-sheet sm:flex-row"><pre class="w-full min-w-0 grow px-5 py-4 font-mono text-sm leading-6 break-all whitespace-pre-wrap">{p.header_line ?? ""}</pre><div class="hidden p-1 live:block"><CopyButton text={p.header_line ?? ""} what="the header line" look="btn btn-quiet" /></div></div>
+-					</div>
+-				{/if}
+-			</Section>
++			<section id="readme" class="scroll-mt-16 pt-12">
++				{#match p.readme}
++					{:case Shown(doc)}{@render ReadmeView.view(doc)}
++					{:case _}<Stub title="No README">Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
++				{/match}
++			</section>
+ 			{#if !p.modules.is_empty()}
+ 				<Section id="modules" title="Modules"><ul class="grid grid-cols-2 gap-1 sm:grid-cols-3">{#each p.modules as m (m.name)}<li class="bg-sheet font-mono text-[0.9375rem] break-words">{#if m.url.is_ok()}<a href={m.url ?? ""} rel="external" class="link focus-ring flex min-h-11 items-center px-4 py-3">{m.name}</a>{:else}<span class="block px-4 py-3">{m.name}</span>{/if}</li>{/each}</ul></Section>
+ 			{/if}
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/Registry.roc readme/site/Registry.roc
+--- base/site/Registry.roc
++++ readme/site/Registry.roc
+@@ -19,6 +19,7 @@
+ import records.Release
+ import Api
+ import Make
++import Readme
+ 
+ ## The effects of the Worker: the registry API, KV, the Cache API and the memory of the isolate.
+ ## KV holds three texts. `catalogue`: `Catalog.to_json`. `light`: a stamp, a line end and the catalogue without its versions. `urls`: the download URL of each release.
+@@ -420,6 +421,53 @@
+ 			}
+ 		}
+ 	}
++
++	## Prototype of S-92, S-93.
++	readme! : Str, Catalog.Package, Dict(Str, Str) => Api.Readme
++	readme! = |site, p, urls| {
++		url = match Catalog.shown_version(p) {
++			Ok(v) => urls.get(Make.url_key({ name: p.name, version: v.version, hash: v.hash })) ?? ""
++			Err(_) => ""
++		}
++		tag = match url.split_first("/releases/download/") {
++			Ok({ after, .. }) => (after.split_last("/").map_ok(|x| x.before)) ?? ""
++			Err(_) => ""
++		}
++		if tag == "" {
++			return Absent
++		}
++		key = "${site}/_readme/${p.owner}/${p.repo}/${tag}/1"
++		cached : Try(Api.Readme, [Nothing])
++		cached = match Cache.default.get!(key) {
++			Ok(res) => match res.text!() {
++				Ok(text) => {
++					parsed : Try(Api.Readme, _)
++					parsed = Json.parse(text)
++					parsed.map_err(|_| Nothing)
++				}
++				Err(_) => Err(Nothing)
++			}
++			Err(_) => Err(Nothing)
++		}
++		match cached {
++			Ok(r) => r
++			Err(_) => {
++				base = Env.var!("README_BASE") ?? "https://raw.githubusercontent.com"
++				answer = match Http.send_with!(Request.get("${base}/${p.owner}/${p.repo}/${tag}/README.md"), { timeout_ms: 5_000, max_bytes: 131_072 }) {
++					Ok(res) if res.status() == 200 => match res.text!() {
++						Ok(text) => Shown(Readme.doc(text, { owner: p.owner, repo: p.repo, tag }))
++						Err(_) => Failed
++					}
++					Ok(res) if res.status() == 404 => Absent
++					_ => Failed
++				}
++				if answer != Failed {
++					_ = Cache.default.put!(key, Response.from_json(200, answer).with_header("cache-control", "max-age=86400"))
++				}
++				answer
++			}
++		}
++	}
+ 
+ 	ask_compat! : Catalog.Package, List(Catalog.Version) => Try(Api.Compat, [Problem(Str)])
+ 	ask_compat! = |p, tested| {
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/server.roc readme/site/server.roc
+--- base/site/server.roc
++++ readme/site/server.roc
+@@ -2,6 +2,7 @@
+ 	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+ 	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+ 	lib: "lib/main.roc",
++	md: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-markdown-791iNqybrSg7j7CS2HrzKN1b6QMTAx8p6VgAvcNiqFpZ.tar.zst",
+ 	pf: platform "https://github.com/Karakatiza666/roc-cloudflare-workers/releases/download/0.0.13/Azj1xPoWJ9diRSuaPwhchcx1M1sHxtnbaH8M1CYam3NV.tar.zst",
+ 	records: "../packages/records/main.roc",
+ 	roc: "nightly-2026-12-16-0107675",
+@@ -106,7 +107,9 @@
+ 	Err(NoCatalogue) => none(Broken, now)
+ 	Ok({ data, p }) => {
+ 		compat = Registry.compat!(site.url, p)
+-		{ part: PkgPart(Make.pkg(data, p, { now, urls: Registry.urls!(), compat })), stamp: "", now }
++		urls = Registry.urls!()
++		readme = Registry.readme!(site.url, p, urls)
++		{ part: PkgPart(Make.pkg(data, p, { now, urls, compat, readme })), stamp: "", now }
+ 	}
+ }
+ 
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/Shell.roc readme/site/Shell.roc
+--- base/site/Shell.roc
++++ readme/site/Shell.roc
+@@ -67,7 +67,7 @@
+ 	## The Content-Security-Policy of every page: this origin only. `wasm-unsafe-eval` is for `WebAssembly.compile` of app.wasm.
+ 	## The hash is for the one style attribute that the router writes on its root element: `display: contents`.
+ 	csp : Str
+-	csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
++	csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='; img-src 'self' https:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+ }
+ 
+ attack : Str
+diff -ruN -x node_modules -x dist -x out -x .boink -x .wrangler -x .roc-cfw -x '*.wasm' -x worker.js -x www -x wrangler.toml -x 'Readme*.roc' -x Html0.roc base/site/styles/site.css readme/site/styles/site.css
+--- base/site/styles/site.css
++++ readme/site/styles/site.css
+@@ -2,6 +2,7 @@
+ @source "../routes/**/*.boink";
+ @source "../*.boink";
+ @source "../lib/Facet.roc";
++@source "../ReadmeView.roc";
+ @source "../shell/index.html";
+ 
+ @font-face {

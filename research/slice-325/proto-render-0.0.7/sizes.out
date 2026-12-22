@@ -1,0 +1,12 @@
+raw gzip brotli (site copy at HEAD of 2026-12-22 with Boink 0.0.7, OPT=size)
+# base
+base/site/dist/_boink/app.651af133.wasm 715425 208572 161053
+base/site/app.wasm 2131968 628793 430733
+# readme
+readme/site/dist/_boink/app.849f7433.wasm 895479 255138 192314
+readme/site/app.wasm 2579570 772634 530398
+# v-data
+v-data/site/dist/_boink/app.1ee61b5f.wasm 844293 237362 180387
+# v-wire
+v-wire/site/dist/_boink/app.4ce23f70.wasm 797848 233729 177634
+v-wire/site/app.wasm 2424942 733131 505035

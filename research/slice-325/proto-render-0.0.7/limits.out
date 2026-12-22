@@ -1,0 +1,8 @@
+10 paragraphs, each 1,000 emphases       40020 B fits true 361 ms cut true
+10 paragraphs, each 666 links            46640 B fits true 334 ms cut true
+10 paragraphs of `**a*`                  26660 B fits true 113 ms cut true
+2,000 equal headings                     8000 B fits true 230 ms cut false
+2,000 list items                         8000 B fits true 63 ms cut true
+over: 700 links                          4900 B fits true 49 ms cut false
+over: 2,001 rules                        8004 B fits false 29 ms cut false
+at the limits: links, headings           54640 B fits true 524 ms cut true

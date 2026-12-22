@@ -1,0 +1,20 @@
+/full.md {"hydration":{"hydrated":true,"error":null},"ms":31,"dialogs":[],"sameHtml":true,"sameNodes":true,"elements":80,"depth":14,"tags":"a blockquote br button code div em h2 h3 h4 hr img li ol p pre span strong table tbody td th thead tr ul","attrs":"alt aria-live class data-copy data-copy-label href id loading referrerpolicy rel src start type width","schemes":"http: https: mailto:","on":0}
+  write to another field: number 1 README nodes kept true
+  copy button (site.js, no Boink handler): "Copied the code"
+  drop: No README.
+  console: []
+/hostile.md {"hydration":{"hydrated":true,"error":null},"ms":38,"dialogs":[],"sameHtml":true,"sameNodes":true,"elements":40,"depth":9,"tags":"a button code div h2 h3 img p pre span strong table tbody td th thead tr","attrs":"alt aria-live class data-copy data-copy-label href id loading referrerpolicy rel src type","schemes":"https:","on":0}
+  write to another field: number 1 README nodes kept true
+  copy button (site.js, no Boink handler): "Copied the code"
+  drop: No README.
+  console: []
+/raw-data.json {"hydration":{"hydrated":true,"error":null},"ms":25,"dialogs":[],"sameHtml":true,"sameNodes":true,"elements":18,"depth":8,"tags":"a button code div img p pre span","attrs":"alt aria-live class data-copy data-copy-label loading referrerpolicy rel type","schemes":"","on":0}
+  write to another field: number 1 README nodes kept true
+  copy button (site.js, no Boink handler): "Copied the code"
+  drop: No README.
+  console: ["boink: refused a javascript: URL in href (docs/RECIPES.md, \"XSS\"): javascript:alert(1)","boink: refused a javascript: URL in href (docs/RECIPES.md, \"XSS\"):  JaVa\tScript:alert(2)","boink: refused a javascript: URL in src (docs/RECIPES.md, \"XSS\"): javascript:alert(3)"]
+/raw-nested-link.json {"hydration":{"hydrated":true,"error":null},"ms":25,"dialogs":[],"sameHtml":false,"sameNodes":false,"elements":9,"depth":6,"tags":"a div p","attrs":"class href rel","schemes":"https:","on":0}
+  write to another field: number 1 README nodes kept true
+  copy button (site.js, no Boink handler): "no code"
+  drop: No README.
+  console: ["boink: hydration repaired created a at #app>0>2>0>0>0>1 in {@render} at ReadmeCard.boink:10:18","boink: hydration repaired removed a at #app>0>2>0>0>1 in {@render} at ReadmeCard.boink:10:18","boink: broken promise: html nesting: at div > main > section > div > p > a, the view has <a>, the HTML parser gives nothing. A server render of this view does not hydrate as it is: use valid HTML nesting"]
