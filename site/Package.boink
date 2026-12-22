@@ -87,7 +87,6 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 				{#match p.readme}
 					{:case Shown(doc)}
 						<div>
-							{#if doc.prefixed}<p class="mb-6 text-muted">From the README of the repository <a href={p.repo_url} class="link">{p.card.owner}/{p.card.repo}</a></p>{/if}
 							{@render ReadmeView.view(doc)}
 							{#if doc.cut}<p class="mt-8 border-t border-rule pt-4"><a href={doc.source} class="link">The README continues on GitHub</a></p>{/if}
 						</div>

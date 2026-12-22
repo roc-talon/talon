@@ -591,11 +591,9 @@ const tests = {
     // 4.6: only `Loading` is `no-store`.
     for (const u of [FULL, PKG, FAILS, '/packages/niclas-ahden/roc-url']) for (const path of [u, `/api${u}`]) { const c = (await fetch(base + path)).headers.get('cache-control'); ok(`4.6: the cache-control of ${path} is as before`, c === 'public, max-age=60, stale-while-revalidate=600', c); }
 
-    // E8: 2 packages of one repository and one tag have one answer in the cache, in the two orders of the requests.
-    const JOY = '/packages/fake-owner/fake-joy', FROM = 'From the README of the repository fake-owner/fake-joy';
-    await shows('E8: a package with no prefix has no such line', JOY, ['The text of the repository.'], [FROM]);
-    await shows('E8: a prefixed package names the repository', `${JOY}/fake-joy`, [FROM, 'The text of the repository.']);
-    await shows('E8: and the package with no prefix still has no such line', JOY, ['The text of the repository.'], [FROM]);
+    // E8: 2 packages of one repository and one tag show the README of the repository, with no line above it (the user, 2026-12-22).
+    const JOY = '/packages/fake-owner/fake-joy', FROM = 'From the README of the repository';
+    for (const u of [JOY, `${JOY}/fake-joy`]) await shows(`E8: the README of the repository on ${u}, with no line above it`, u, ['The text of the repository.'], [FROM]);
 
     // E12
     for (const dark of [false, true]) for (const u of [FULL, IMAGES, HOSTILE, LONG, `${JOY}/fake-joy`, FAILS]) {

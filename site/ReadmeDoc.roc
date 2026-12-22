@@ -32,5 +32,5 @@ ReadmeDoc :: [].{
 	}
 
 	## `source`: the GitHub blob URL of the README.
-	Doc : { blocks : List(ReadmeDoc.Block), cut : Bool, prefixed : Bool, source : Str }
+	Doc : { blocks : List(ReadmeDoc.Block), cut : Bool, source : Str }
 }

@@ -9,7 +9,7 @@ import ../../Shell
 ReadmeViewTest :: [].{}
 
 render : List(ReadmeDoc.Block) -> Str
-render = |blocks| Html.render(ReadmeView.view({ blocks, cut: Bool.False, prefixed: Bool.False, source: "https://github.com/o/r/blob/1.0.0/README.md" }), {})
+render = |blocks| Html.render(ReadmeView.view({ blocks, cut: Bool.False, source: "https://github.com/o/r/blob/1.0.0/README.md" }), {})
 
 t : Str -> ReadmeDoc.Inline
 t = |s| ReadmeDoc.Inline.Text(s)

@@ -7,7 +7,7 @@ import ../../ReadmeDoc
 ReadmeLinkTest :: [].{}
 
 ctx : Readme.Ctx
-ctx = { owner: "o", repo: "r", tag: "1.0.0", prefixed: Bool.False }
+ctx = { owner: "o", repo: "r", tag: "1.0.0" }
 
 blob = "https://github.com/o/r/blob/1.0.0"
 
@@ -74,21 +74,21 @@ expect gives("%2e%2e/%2E%2E/x", "${blob}/x") and gives(".%2e/x", "${blob}/x") an
 expect gives("a.md?plain=1#L2", "${blob}/a.md?plain=1#L2") and gives("docs/../a.md?q=../..#x/../y", "${blob}/a.md?q=../..#x/../y")
 
 # S-95: the tag and the names of the context are in the address.
-expect Readme.link({ owner: "roc-lang", repo: "basic-cli", tag: "0.29.0", prefixed: Bool.True }, "a.md") == Ok("https://github.com/roc-lang/basic-cli/blob/0.29.0/a.md")
+expect Readme.link({ owner: "roc-lang", repo: "basic-cli", tag: "0.29.0" }, "a.md") == Ok("https://github.com/roc-lang/basic-cli/blob/0.29.0/a.md")
 
 # S-95, Q-325-17: a tag is percent-encoded in the address, with `/` literal, and `..` does not go above the repository root into it.
 odd : Readme.Ctx
-odd = { owner: "o", repo: "r", tag: "core/a b#1%", prefixed: Bool.False }
+odd = { owner: "o", repo: "r", tag: "core/a b#1%" }
 
 odd_blob = "https://github.com/o/r/blob/core/a%20b%231%25"
 
 expect Readme.link(odd, "docs/a.md#b") == Ok("${odd_blob}/docs/a.md#b")
 expect Readme.link(odd, "../../x") == Ok("${odd_blob}/x")
-expect Readme.link({ owner: "o", repo: "r", tag: "a%2Fb", prefixed: Bool.False }, "a.md") == Ok("https://github.com/o/r/blob/a%252Fb/a.md")
+expect Readme.link({ owner: "o", repo: "r", tag: "a%2Fb" }, "a.md") == Ok("https://github.com/o/r/blob/a%252Fb/a.md")
 
 # S-95, Q-325-17: a `+` stays the same tag (literal or percent-encoded).
 expect {
-	got = Readme.link({ owner: "o", repo: "r", tag: "1.0.0+b", prefixed: Bool.False }, "a.md")
+	got = Readme.link({ owner: "o", repo: "r", tag: "1.0.0+b" }, "a.md")
 	got == Ok("https://github.com/o/r/blob/1.0.0+b/a.md") or got == Ok("https://github.com/o/r/blob/1.0.0%2Bb/a.md") or got == Ok("https://github.com/o/r/blob/1.0.0%2bb/a.md")
 }
 
@@ -143,8 +143,8 @@ url_of_2000 = "https://a.example/${"x".repeat(1982)}"
 expect image(url_of_2000) == shown(url_of_2000) and image("${url_of_2000}x") == alt_text
 
 # S-96, Q-325-17: the raw address of a relative image has the tag encoded, with `/` literal.
-expect Readme.image({ owner: "o", repo: "r", tag: "core/a b#1%", prefixed: Bool.False }, "img/x.png", "alt") == shown("https://raw.githubusercontent.com/o/r/core/a%20b%231%25/img/x.png")
-expect Readme.image({ owner: "o", repo: "r", tag: "a%2Fb", prefixed: Bool.False }, "x.png", "alt") == shown("https://raw.githubusercontent.com/o/r/a%252Fb/x.png")
+expect Readme.image({ owner: "o", repo: "r", tag: "core/a b#1%" }, "img/x.png", "alt") == shown("https://raw.githubusercontent.com/o/r/core/a%20b%231%25/img/x.png")
+expect Readme.image({ owner: "o", repo: "r", tag: "a%2Fb" }, "x.png", "alt") == shown("https://raw.githubusercontent.com/o/r/a%252Fb/x.png")
 
 # S-96, Q-325-19: an image that is not shown and has an empty alt gives nothing, also with no link.
 expect image("x.png") == shown("${raw}/x.png") and ["http://a.example/x.png", "mailto:a@b.example", "data:image/png;base64,AAAA", "javascript:x", "//evil.example/x.png"].all(|src| Readme.image(ctx, src, "") == [])

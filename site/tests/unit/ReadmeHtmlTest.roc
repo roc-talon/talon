@@ -8,7 +8,7 @@ import ../../ReadmeHtml
 ReadmeHtmlTest :: [].{}
 
 ctx : Readme.Ctx
-ctx = { owner: "o", repo: "r", tag: "1.0.0", prefixed: Bool.False }
+ctx = { owner: "o", repo: "r", tag: "1.0.0" }
 
 blob = "https://github.com/o/r/blob/1.0.0"
 

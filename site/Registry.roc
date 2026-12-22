@@ -436,9 +436,9 @@ Registry :: [].{
 		match Readme.tag_of(asset_url) {
 			Err(_) => Absent
 			Ok(tag) => {
-				ctx = { owner: p.owner, repo: p.repo, tag, prefixed: p.shown.is_ok() }
+				ctx = { owner: p.owner, repo: p.repo, tag }
 				key = Readme.cache_key(site, p.owner, p.repo, tag)
-				readme = match Registry.kept_readme!(key) {
+				match Registry.kept_readme!(key) {
 					Ok(Show(r)) => r
 					Ok(Wait) => Registry.wait_readme!(key)
 					Err(_) => {
@@ -450,7 +450,6 @@ Registry :: [].{
 						r
 					}
 				}
-				Readme.for_package(readme, ctx.prefixed)
 			}
 		}
 	}

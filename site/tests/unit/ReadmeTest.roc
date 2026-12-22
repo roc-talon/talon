@@ -131,8 +131,8 @@ expect tag_in("a%20b") == Ok("a b") and tag_in("100%25") == Ok("100%") and tag_i
 expect tag_in("a%252Fb") == Ok("a%2Fb") and tag_in("a%2523") == Ok("a%23") and tag_in("a%2520b") == Ok("a%20b")
 
 # S-92, S-95, S-101, Q-325-17: `source` has the tag encoded, with `/` literal.
-expect Readme.of_blocks([], { owner: "o", repo: "r", tag: "core/a b#1%", prefixed: Bool.False }).source == "https://github.com/o/r/blob/core/a%20b%231%25/README.md"
-expect Readme.of_blocks([], { owner: "o", repo: "r", tag: "a%2Fb", prefixed: Bool.False }).source == "https://github.com/o/r/blob/a%252Fb/README.md"
+expect Readme.of_blocks([], { owner: "o", repo: "r", tag: "core/a b#1%" }).source == "https://github.com/o/r/blob/core/a%20b%231%25/README.md"
+expect Readme.of_blocks([], { owner: "o", repo: "r", tag: "a%2Fb" }).source == "https://github.com/o/r/blob/a%252Fb/README.md"
 
 # S-92: a URL that is no release asset has no tag.
 expect ["https://github.com/o/r/archive/refs/tags/1.0.0.tar.gz", "https://a.example/x.tar.zst", ""].all(|u| Readme.tag_of(u) == Err(NoTag)) and Readme.tag_of("${asset}/1.0.0/x.tar.zst") == Ok("1.0.0")
@@ -141,7 +141,7 @@ expect ["https://github.com/o/r/archive/refs/tags/1.0.0.tar.gz", "https://a.exam
 expect Readme.rules_version != "" and Readme.cache_key("https://roc-talon.org", "o", "r", "1.0.0") == "https://roc-talon.org/_readme/o/r/1.0.0/${Readme.rules_version}"
 
 a_doc : ReadmeDoc.Doc
-a_doc = { blocks: [], cut: Bool.False, prefixed: Bool.False, source: "" }
+a_doc = { blocks: [], cut: Bool.False, source: "" }
 
 # S-92: `Shown`, `Absent` and `TooBig` are kept 24 h.
 expect Readme.keep_for(Shown(a_doc)) == Ok(86_400) and Readme.keep_for(Absent) == Ok(86_400) and Readme.keep_for(TooBig) == Ok(86_400)
@@ -434,7 +434,7 @@ expect got(200, work_max) == Parse(work_max) and got(200, work_over) == TooBig
 # ---- S-94, S-97, S-99, S-101: the tree ----
 
 ctx : Readme.Ctx
-ctx = { owner: "o", repo: "r", tag: "1.0.0", prefixed: Bool.False }
+ctx = { owner: "o", repo: "r", tag: "1.0.0" }
 
 source = "https://github.com/o/r/blob/1.0.0/README.md"
 
@@ -443,7 +443,7 @@ of = |blocks| Readme.of_blocks(blocks, ctx)
 
 # A whole tree with no cut.
 full : List(ReadmeDoc.Block) -> ReadmeDoc.Doc
-full = |blocks| { blocks, cut: Bool.False, prefixed: Bool.False, source }
+full = |blocks| { blocks, cut: Bool.False, source }
 
 mt : Str -> Md.Inline
 mt = |s| Md.Inline.Text(s)
@@ -463,9 +463,9 @@ md_link = |dest, content| Md.Inline.Link({ dest, title: "", content, auto: No })
 link : Str, List(ReadmeDoc.Inline) -> ReadmeDoc.Inline
 link = |href, content| ReadmeDoc.Inline.Link({ href, content })
 
-# S-101: `prefixed` is the one of the context, `source` is the GitHub blob URL of the README at the tag.
+# S-101: `source` is the GitHub blob URL of the README at the tag.
 expect of([]) == full([])
-expect Readme.of_blocks([], { owner: "roc-lang", repo: "basic-cli", tag: "0.29.0", prefixed: Bool.True }) == { blocks: [], cut: Bool.False, prefixed: Bool.True, source: "https://github.com/roc-lang/basic-cli/blob/0.29.0/README.md" }
+expect Readme.of_blocks([], { owner: "roc-lang", repo: "basic-cli", tag: "0.29.0" }) == { blocks: [], cut: Bool.False, source: "https://github.com/roc-lang/basic-cli/blob/0.29.0/README.md" }
 
 # S-94: each inline kind. The title of a link and of an image is not kept.
 expect of([Md.Block.Para([mt("a "), Md.Inline.Code("c"), Md.Inline.Hard, Md.Inline.Emph([mt("e")]), Md.Inline.Strong([mt("s")]), Md.Inline.Link({ dest: "https://a.example/", title: "T", content: [mt("l")], auto: No }), Md.Inline.Image({ src: "i.png", title: "T", alt: "A" })])]) == full([ReadmeDoc.Block.Para([t("a "), ReadmeDoc.Inline.Code("c"), ReadmeDoc.Inline.Break, ReadmeDoc.Inline.Emph([t("e")]), ReadmeDoc.Inline.Strong([t("s")]), link("https://a.example/", [t("l")]), ReadmeDoc.Inline.Image({ src: "https://raw.githubusercontent.com/o/r/1.0.0/i.png", alt: "A", width: "", height: "" })])])
@@ -542,7 +542,7 @@ max_text = 49_152
 max_nodes = 6000
 
 cut_to : List(ReadmeDoc.Block) -> ReadmeDoc.Doc
-cut_to = |blocks| { blocks, cut: Bool.True, prefixed: Bool.False, source }
+cut_to = |blocks| { blocks, cut: Bool.True, source }
 
 # S-99: a text of 48 KiB fits, one byte more does not, and a paragraph is whole.
 expect of([mp(big(max_text))]) == full([p(big(max_text))])
@@ -725,7 +725,7 @@ nest_block = |bs, n|
 # 4.1: each kind, nested 3 deep, is equal after JSON. Green with the types alone.
 expect {
 	d : ReadmeDoc.Doc
-	d = { blocks: every_block.concat(nest_block(every_block, 3)), cut: Bool.True, prefixed: Bool.True, source }
+	d = { blocks: every_block.concat(nest_block(every_block, 3)), cut: Bool.True, source }
 	back : Try(ReadmeDoc.Doc, _)
 	back = Json.parse(Json.to_str(d))
 	back == Ok(d)

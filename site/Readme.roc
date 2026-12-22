@@ -8,8 +8,7 @@ import ReadmeHtml
 
 Readme :: [].{
 
-	## `prefixed`: the package has a file prefix (S-101).
-	Ctx : { owner : Str, repo : Str, tag : Str, prefixed : Bool }
+	Ctx : { owner : Str, repo : Str, tag : Str }
 
 	## The options of `Md.parse` (S-94).
 	opts : Md.Opts
@@ -17,7 +16,7 @@ Readme :: [].{
 
 	## The last part of the cache key (S-92). A change of a rule S-93 to S-99 or of `ReadmeDoc` needs a new one.
 	rules_version : Str
-	rules_version = "1"
+	rules_version = "2"
 
 	## S-93: the limits of the guard. `max_bytes` is also the limit of the GET.
 	max_bytes : U64
@@ -240,20 +239,12 @@ Readme :: [].{
 	of_blocks : List(Md.Block), Readme.Ctx -> ReadmeDoc.Doc
 	of_blocks = |blocks, ctx| {
 		r = blocks_of(ctx, blocks, { text: Readme.budget.text, nodes: Readme.budget.nodes, cut: Bool.False })
-		{ blocks: r.out, cut: r.left.cut, prefixed: ctx.prefixed, source: "${blob(ctx)}/README.md" }
+		{ blocks: r.out, cut: r.left.cut, source: "${blob(ctx)}/README.md" }
 	}
 
 	## S-94 to S-99: the answer for a text that passed the guard.
 	parsed : Str, Readme.Ctx -> Api.Readme
 	parsed = |text, ctx| Shown(Readme.of_blocks(Md.parse(text, Readme.opts), ctx))
-
-	## S-101: the packages of one repository with one tag have one cache entry (S-92), so `prefixed` is the one of the package that is asked for.
-	for_package : Api.Readme, Bool -> Api.Readme
-	for_package = |readme, prefixed|
-		match readme {
-			Shown(doc) => Shown({ ..doc, prefixed })
-			other => other
-		}
 }
 
 # ---- S-93: the guard ----
@@ -786,11 +777,10 @@ text_of = |texts| {
 no_cr : Str -> Str
 no_cr = |s| s.replace_each("\u(d)", " ")
 
-expect Readme.for_package(Shown({ blocks: [], cut: Bool.False, prefixed: Bool.False, source: "" }), Bool.True) == Shown({ blocks: [], cut: Bool.False, prefixed: Bool.True, source: "" })
-expect Readme.parsed("a\n", { owner: "o", repo: "r", tag: "1", prefixed: Bool.True }) == Shown({ blocks: [ReadmeDoc.Block.Para([ReadmeDoc.Inline.Text("a")])], cut: Bool.False, prefixed: Bool.True, source: "https://github.com/o/r/blob/1/README.md" })
+expect Readme.parsed("a\n", { owner: "o", repo: "r", tag: "1" }) == Shown({ blocks: [ReadmeDoc.Block.Para([ReadmeDoc.Inline.Text("a")])], cut: Bool.False, source: "https://github.com/o/r/blob/1/README.md" })
 
 # S-93: a carriage return that is not directly before the line end is no white space for the parser, so the line does not end the run (3 lines x 1 cell). After the spaces it does (2 runs of 1 line).
 expect Readme.measure("a\n\r \nb").cells == 3 and Readme.measure("a\n \r\nb").cells == 2
 
 # S-98: a pair with a style that is already on keeps its own close tag.
-expect Readme.of_blocks([Md.Block.Html("<b>a<strong>b</strong>c</b>d")], { owner: "o", repo: "r", tag: "1", prefixed: Bool.False }).blocks == [ReadmeDoc.Block.Para([ReadmeDoc.Inline.Strong([ReadmeDoc.Inline.Text("abc")]), ReadmeDoc.Inline.Text("d")])]
+expect Readme.of_blocks([Md.Block.Html("<b>a<strong>b</strong>c</b>d")], { owner: "o", repo: "r", tag: "1" }).blocks == [ReadmeDoc.Block.Para([ReadmeDoc.Inline.Strong([ReadmeDoc.Inline.Text("abc")]), ReadmeDoc.Inline.Text("d")])]
