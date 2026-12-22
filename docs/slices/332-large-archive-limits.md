@@ -1,6 +1,6 @@
 # 332 Large archive limits (Design Q737)
 
-Phase: P2. Status: done (code green, 2026-12-21); bench re-measure passed (2026-12-22, archive read only); waits for deploy.
+Phase: P2. Status: done (code green, 2026-12-21); bench re-measure passed (2026-12-22, archive read and full route); waits for deploy.
 
 Rules: Registry R-PU38 (intro, rows 5, 6, 9, 15), R-PU34 row 3, Design Q106, Q441 (history rows), Q734 (last sentence).
 
@@ -241,4 +241,14 @@ Build: 0f769f763, nightly-2026-12-16-0107675, platform 0.0.13, `--opt=speed`, `c
 | 4 | A member that declares 2 GiB | 422 | 4 | 0.33 | 0.6 |
 | 5 | 99 MB of random bytes | 200 | 3,607 | 5.2 | 9.2 |
 
-Pass lines: CPU under 15 s (largest 6.0 s), livePeak under 40 MB (largest 17.3 MB), no error 1102. All pass. Not run: the full route `POST /v1/releases` (case 6); it needs the GitHub App key and a D1 with all migrations on the bench.
+Pass lines: CPU under 15 s (largest 6.0 s), livePeak under 40 MB (largest 17.3 MB), no error 1102. All pass. 
+Case 6, the full route `POST /v1/releases` of lararoc 0.4.1 (the same build with the real `main.roc`, a scratch D1 with all migrations, a throwaway log key):
+
+| POST | Status | CPU ms | Wall s | livePeak MB | Log leaves after it |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 201 | 7,248 | 10.1 | 9.4 | 1 |
+| 2, the same URL | 200 | 31 | 0.28 | 0.02 | 1 |
+
+Passes. The build is from before slice 336, so `repo_about` had no row. `artifact_about` had no row because the archive has no `package.toml`. After the run the keys, the scratch D1 and the scratch buckets were deleted, and the bench went back to its version before.
+
+Finding: `worker/wrangler.bench.toml` has no R2 binding `LOG`, so the real `main.roc` answers 500 with the committed bench config.
