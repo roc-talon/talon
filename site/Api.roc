@@ -1,4 +1,5 @@
 import lib.Catalog
+import ReadmeDoc
 
 ## The data that the Worker and the browser share: the answers of the routes under `/api/`, and the seed of the first page.
 ## All times and sizes are texts that the Worker made, so the browser shows the same words as the server.
@@ -51,6 +52,9 @@ Api :: [].{
 	## `NoAnswer`: the registry did not answer, so the page leaves the part out and says so.
 	Compat : [NoAnswer, NothingTested, Tested({ from : Str, to : Str, verdict : Try(Str, [Missing]), rows : List(Api.CompatRow) })]
 
+	## Slice 325, S-92 and S-93: the README of the package page. `Absent`, `TooBig`, `Failed` and `Loading` show the stub (S-101). `Loading`: another request parses it now (4.6).
+	Readme : [Shown(ReadmeDoc.Doc), Absent, TooBig, Failed, Loading]
+
 	## `GET /api/packages/{owner}/{repo}[/{shown}]`.
 	Pkg : {
 		card : Api.Card,
@@ -60,7 +64,7 @@ Api :: [].{
 		moved : Try(Api.Row, [Missing]),
 		install : Try(Str, [Missing]),
 		header_line : Try(Str, [Missing]),
-		readme : Try(Str, [Missing]),
+		readme : Api.Readme,
 
 		license : Try(Str, [Missing]),
 

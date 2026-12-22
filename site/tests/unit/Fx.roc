@@ -95,7 +95,7 @@ Fx :: [].{
 			size: 0,
 			siblings: [],
 			versions: [],
-			meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] },
+			meta: Catalog.no_meta,
 		}
 	}
 

@@ -1,0 +1,8 @@
+60c60
+< 			Shown(_) | Absent | TooBig => Ok(86_400)
+---
+> 			Shown(_) | Absent | TooBig => Err(NoKeep)
+75c75
+< 				Ok(text) => if (Readme.fits(text)) Parse(text) else TooBig
+---
+> 				Ok(text) => Parse(text)

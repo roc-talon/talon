@@ -105,12 +105,12 @@ expect {
 	(m.description, m.tags, m.license) == (Ok("Repo text"), ["postgresql"], Ok("UPL-1.0"))
 }
 
-# S-83: no file: the GitHub texts as they are. The other fields of `meta` (readme, ratings) do not change.
+# S-83: no file: the GitHub texts as they are. The other fields of `meta` (ratings) do not change.
 expect meta_after([]) == sql.meta
 expect {
-	rated = { ..sql, meta: { ..sql.meta, ratings: [{ provider: "github", count: 12 }], readme: Ok("R") } }
+	rated = { ..sql, meta: { ..sql.meta, ratings: [{ provider: "github", count: 12 }] } }
 	m = get(Catalog.apply_files({ entries: [rated] }, [{ hash: "h2", about: core }]), "acme/sql").meta
-	m.ratings == [{ provider: "github", count: 12 }] and m.readme == Ok("R")
+	m.ratings == [{ provider: "github", count: 12 }]
 }
 
 # S-83, R-MD4: the file of the shown version, not of a newer yanked one.

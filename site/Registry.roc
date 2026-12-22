@@ -19,6 +19,7 @@ import records.Index
 import records.Release
 import Api
 import Make
+import Readme
 
 ## The effects of the Worker: the registry API, KV, the Cache API and the memory of the isolate.
 ## KV holds three texts. `catalogue`: `Catalog.to_json`. `light`: a stamp, a line end and the catalogue without its versions. `urls`: the download URL of each release.
@@ -416,6 +417,97 @@ Registry :: [].{
 						},
 					)
 					NoAnswer
+				}
+			}
+		}
+	}
+
+	## S-92: the README of the repository at the tag of the shown version, from the Cache API, else from GitHub. An error is `Failed`, never a failed page.
+	readme! : Str, Catalog.Package, Dict(Str, Str) => Api.Readme
+	readme! = |site, p, urls| {
+		asset_url = match Catalog.shown_version(p) {
+			Ok(v) => urls.get(Make.url_key({ name: p.name, version: v.version, hash: v.hash })) ?? ""
+			Err(_) => ""
+		}
+		match Readme.tag_of(asset_url) {
+			Err(_) => Absent
+			Ok(tag) => {
+				ctx = { owner: p.owner, repo: p.repo, tag, prefixed: p.shown.is_ok() }
+				key = Readme.cache_key(site, p.owner, p.repo, tag)
+				readme = match Registry.kept_readme!(key) {
+					Ok(Show(r)) => r
+					Ok(Wait) => Registry.wait_readme!(key)
+					Err(_) => {
+						r = Registry.ask_readme!(ctx, key)
+						match Readme.keep_for(r) {
+							Ok(seconds) => Registry.keep_readme!(key, Done(r), seconds)
+							Err(_) => {}
+						}
+						r
+					}
+				}
+				Readme.for_package(readme, ctx.prefixed)
+			}
+		}
+	}
+
+	## A text that does not decode is a miss.
+	kept_readme! : Str => Try([Show(Api.Readme), Wait], [Nothing])
+	kept_readme! = |key| {
+		res = Cache.default.get!(key).map_err(|_| Nothing)?
+		text = res.text!().map_err(|_| Nothing)?
+		parsed : Try(Readme.Kept, _)
+		parsed = Json.parse(text)
+		kept = parsed.map_err(|_| Nothing)?
+		Ok(Readme.seen(kept, Time.now_ms!()))
+	}
+
+	## `Cache.put!`, not `put_after!`: the second one runs only for the response that `fetch!` gives. The put is complete when this returns.
+	keep_readme! : Str, Readme.Kept, U64 => {}
+	keep_readme! = |key, kept, seconds| match Cache.default.put!(key, Response.from_json(200, kept).with_header("cache-control", "max-age=${seconds.to_str()}")) {
+		Ok(_) => {}
+		Err(e) => Log.error!("readme", { why: "${key}: ${Str.inspect(e)}" })
+	}
+
+	## 4.6: another request parses this README. The cache again each 100 ms, 5 times, then `Loading`.
+	wait_readme! : Str => Api.Readme
+	wait_readme! = |key| {
+		var $left = 5
+		while $left > 0 {
+			$left = $left - 1
+			Time.sleep!(100)
+			match Registry.kept_readme!(key) {
+				Ok(Show(r)) => return r
+				_ => {}
+			}
+		}
+		Loading
+	}
+
+	readme_base! : () => Str
+	readme_base! = || Env.var!("README_BASE") ?? "https://raw.githubusercontent.com"
+
+	## One GET, with no token. 4.6: the marker is in the cache before the parse, so a parse that kills its request is not tried again at each view.
+	ask_readme! : Readme.Ctx, Str => Api.Readme
+	ask_readme! = |ctx, key| {
+		url = Readme.source_url(Registry.readme_base!(), ctx.owner, ctx.repo, ctx.tag)
+		failed! = |why| {
+			Log.error!("readme", { why: "${url}: ${why}" })
+			Failed
+		}
+		match Http.send_with!(Request.get(url).with_header("user-agent", "talon-site"), { timeout_ms: 5_000, max_bytes: Readme.max_bytes }) {
+			Err(Infra(TooLarge)) => TooBig
+			Err(e) => failed!(Str.inspect(e))
+			Ok(res) => match res.bytes!() {
+				Err(e) => failed!(Str.inspect(e))
+				Ok(body) => match Readme.outcome(res.status(), body) {
+					Parse(text) => {
+						Registry.keep_readme!(key, Started(Time.now_ms!()), Readme.marker_seconds)
+						Readme.parsed(text, ctx)
+					}
+					Absent => Absent
+					TooBig => TooBig
+					Failed => failed!("status ${res.status().to_str()}, or the body is not UTF-8")
 				}
 			}
 		}

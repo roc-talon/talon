@@ -1,0 +1,88 @@
+para lines a                     page  180ms 8M | 770ms 9M | 2750ms 17M | stop
+para lines 60 bytes              page  0ms 8M | 0ms 8M | 0ms 8M | 20ms 8M | 60ms 8M | 240ms 8M
+fence lines                      page  10ms 8M | 40ms 8M | 160ms 8M | 640ms 8M | 2640ms 8M | stop
+fence blank lines                page  20ms 8M | 150ms 8M | 630ms 8M | 1620ms 8M | stop
+indented lines                   page  0ms 8M | 0ms 8M | 30ms 8M | 110ms 8M | 420ms 8M | 1370ms 8M
+indented blanks                  page  20ms 8M | 90ms 8M | 440ms 8M | 1610ms 8M | stop
+html lines                       page  0ms 8M | 20ms 8M | 150ms 8M | 380ms 8M | 1660ms 8M | stop
+pre blank lines                  page  30ms 8M | 130ms 8M | 470ms 8M | 1750ms 8M | stop
+table rows 1 col                 page  50ms 8M | 90ms 8M | 250ms 8M | 700ms 12M | 2860ms 23M | stop
+lazy lines in quotes             page  20ms 8M | 60ms 9M | 230ms 17M | 740ms 34M | 2010ms 67M | stop
+item lines                       page  50ms 8M | 240ms 8M | 730ms 9M | 4010ms 17M
+CR LF lines                      page  120ms 8M | 310ms 8M | 1810ms 12M | stop
+CR only                          page  0ms 8M | 0ms 8M | 10ms 8M | 30ms 8M | 40ms 8M | 120ms 8M
+setext after long para           page  170ms 8M | 1000ms 9M | stop
+defs in one para                 page  260ms 8M | 900ms 8M | stop
+one def, 1 KB refs, then lines   page  FAIL 124 4990ms 8M
+def with long dest               page  0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 20ms 8M | 30ms 8M
+def, long title, lines           page  170ms 8M | 700ms 8M | 4160ms 8M
+many defs, many uses             page  10ms 8M | 30ms 8M | 90ms 8M | 280ms 8M | 900ms 9M | stop
+long dest x uses                 page  10ms 8M | 50ms 8M | 140ms 8M | 420ms 8M | 1300ms 11M | stop
+long title x uses                page  20ms 8M | 40ms 8M | 100ms 8M | 210ms 8M | 1030ms 11M | stop
+rules                            page  10ms 8M | 60ms 8M | 250ms 8M | 920ms 8M | stop
+items                            page  30ms 8M | 140ms 8M | 370ms 8M | 1590ms 13M | stop
+paras                            page  50ms 8M | 170ms 8M | 640ms 8M | 2760ms 16M | stop
+html blocks                      page  20ms 8M | 70ms 8M | 260ms 7M | 1060ms 8M | stop
+fences                           page  40ms 8M | 80ms 8M | 210ms 15M | 620ms 29M | 1660ms 44M | stop
+equal headings                   page  210ms 8M | 760ms 8M | 2930ms 8M | stop
+equal headings 60 b              page  0ms 8M | 0ms 7M | 20ms 8M | 70ms 8M | 250ms 8M | 980ms 8M
+setext                           page  290ms 8M | 850ms 8M | 2650ms 8M | stop
+new list each line               page  50ms 8M | 140ms 8M | 480ms 9M | 2670ms 17M | stop
+html start lines                 page  140ms 8M | 510ms 8M | 1820ms 12M | stop
+quotes in one line               page  FAIL 1 250ms 11M
+items in one line                page  FAIL 1 270ms 11M
+deep item, blank lines           page  260ms 8M | FAIL 1 1220ms 11M
+quotes 100 x lines               page  10ms 8M | 30ms 8M | 60ms 8M | 120ms 8M | 230ms 8M | 400ms 8M
+quotes 100 x blank quotes        page  10ms 8M | 10ms 8M | 40ms 8M | 90ms 8M | 150ms 8M | 320ms 8M
+nested stars                     page  0ms 8M | 0ms 8M | FAIL 1 0ms 10M
+nested images                    page  0ms 8M | 30ms 8M | 120ms 8M | FAIL 1 510ms 13M
+escapes                          page  0ms 8M | 10ms 8M | 20ms 8M | 40ms 14M | 70ms 27M | 150ms 53M
+escapes, then ]                  page  110ms 8M | 450ms 8M | 1640ms 10M | stop
+escapes, then [a]                page  70ms 8M | 310ms 8M | 2190ms 12M | stop
+escapes, then a*                 page  120ms 8M | 500ms 8M | 2410ms 15M | stop
+escapes, then *a*                page  50ms 8M | 220ms 8M | 1130ms 15M | stop
+escaped ticks                    page  20ms 8M | 70ms 8M | 290ms 10M | 980ms 19M | stop
+open comments                    page  40ms 8M | 180ms 8M | 710ms 8M | 2590ms 7M | stop
+open <?                          page  90ms 8M | 380ms 8M | 1120ms 8M | stop
+open <!A                         page  30ms 7M | 160ms 8M | 800ms 8M | 3180ms 8M
+open cdata                       page  10ms 8M | 60ms 8M | 210ms 8M | 900ms 11M | stop
+nested brackets around text      page  410ms 7M | 1670ms 8M | stop
+ticks of each length             page  0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 20ms 8M | 30ms 9M
+open attribute                   page  0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 20ms 8M | 30ms 8M
+many attributes                  page  0ms 7M | 0ms 7M | 0ms 8M | 0ms 7M | 0ms 8M | 10ms 12M
+dest parens                      page  30ms 7M | 170ms 8M | 530ms 8M | 2560ms 14M | stop
+links                            page  60ms 8M | 260ms 8M | 770ms 8M | 3460ms 15M
+title open                       page  0ms 8M | 30ms 8M | 100ms 8M | 450ms 7M | 1370ms 10M | stop
+long dest                        page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 10ms 8M
+long title                       page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 10ms 8M
+soft breaks spaces               page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 7M | 0ms 8M | 0ms 8M
+spaces                           page  0ms 8M | 10ms 8M | 20ms 8M | 40ms 8M | 80ms 8M | 160ms 8M
+one long word                    page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M
+unknown refs                     page  0ms 8M | 10ms 8M | 20ms 8M | 60ms 8M | 90ms 8M | 210ms 8M
+known refs                       page  10ms 8M | 10ms 8M | 40ms 8M | 70ms 8M | 110ms 10M | 260ms 21M
+long refs                        page  0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 20ms 8M | 40ms 8M
+www                              page  0ms 7M | 10ms 8M | 10ms 8M | 20ms 9M | 40ms 18M | 70ms 35M
+www bad domain                   page  0ms 8M | 0ms 8M | 10ms 8M | 20ms 11M | 30ms 21M | 70ms 41M
+emails                           page  10ms 8M | 20ms 8M | 10ms 8M | 20ms 11M | 40ms 22M | 100ms 44M
+at signs                         page  0ms 7M | 0ms 7M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M
+dots at                          page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M
+www then ;                       page  10ms 8M | 30ms 8M | 60ms 7M | 120ms 8M | 200ms 8M | 380ms 8M
+www then )                       page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M
+open parens                      page  0ms 8M | 10ms 8M | 20ms 8M | 30ms 8M | 60ms 8M | 130ms 8M
+angle uris                       page  0ms 8M | 0ms 8M | 10ms 8M | 20ms 8M | 50ms 15M | 100ms 29M
+table n x n                      page  120ms 23M | 350ms 74M | 1720ms 272M | stop
+cells                            page  20ms 8M | 50ms 8M | 70ms 8M | 120ms 9M | 230ms 14M | 530ms 26M
+b pairs                          page  0ms 8M | 30ms 8M | 50ms 8M | 50ms 14M | 120ms 27M | 280ms 52M
+open b                           page  0ms 7M | 10ms 8M | 20ms 7M | 50ms 11M | 100ms 21M | 100ms 42M
+pre: b pairs and blanks          page  0ms 8M | 20ms 8M | 50ms 8M | 100ms 8M | 390ms 16M | 1400ms 31M
+pre: h1 pairs                    page  0ms 8M | 10ms 8M | 30ms 8M | 60ms 8M | 140ms 11M | 390ms 19M
+pre: img                         page  10ms 8M | 10ms 8M | 10ms 8M | 50ms 8M | 120ms 10M | 350ms 20M
+div: many attributes             page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 10ms 13M
+div: open comments               page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M
+div: open quote                  page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 7M | 10ms 8M
+div: script                      page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M
+div: refs                        page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M
+div: &                           page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 10ms 8M | 30ms 8M
+images                           page  20ms 8M | 70ms 8M | 300ms 8M | 840ms 12M | 4290ms 25M
+control bytes                    page  0ms 7M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M
+quotes                           page  0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M | 0ms 8M

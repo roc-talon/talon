@@ -11,6 +11,8 @@ REGISTRY_URL = "https://registry.roc-talon.org"
 SITE_URL = "https://roc-talon.org"
 # "no": robots.txt refuses all, and each answer has X-Robots-Tag: noindex. Production: "yes".
 INDEXABLE = "no"
+# The host of the README files: <README_BASE>/<owner>/<repo>/<tag>/README.md (S-92).
+README_BASE = "https://raw.githubusercontent.com"
 
 # The catalogue. `wrangler kv namespace create CATALOG` gives the id: put it here before the first deploy.
 [[kv_namespaces]]
@@ -40,6 +42,7 @@ routes = [{ pattern = "roc-talon.org/*", zone_name = "roc-talon.org" }]
 REGISTRY_URL = "https://registry.roc-talon.org"
 SITE_URL = "https://roc-talon.org"
 INDEXABLE = "yes"
+README_BASE = "https://raw.githubusercontent.com"
 
 # A separate catalogue. `wrangler kv namespace create CATALOG --env production` gives the id.
 [[env.production.kv_namespaces]]

@@ -280,16 +280,19 @@ expect Catalog.from_json("{\"entries\":[]}").is_err()
 expect Catalog.from_json("{\"schema\":1}").is_err()
 
 # S-14: the text fields are Missing today.
-expect Fx.in_built(bp).meta == { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] }
+expect {
+	m = Fx.in_built(bp).meta
+	(m.description, m.tags, m.license, m.ratings) == (Err(Missing), [], Err(Missing), [])
+}
 
 # S-14: when the fields are present they survive the JSON form.
 expect (
 	{
 		p = Fx.in_built("roc-lang/path")
-		full = { ..p, meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0"), ratings: [] } }
+		full = { ..p, meta: { ..Catalog.no_meta, description: Ok("Paths"), license: Ok("UPL-1.0") } }
 		data = { entries: [full] }
 		Catalog.from_json(Catalog.to_json(data))
-	} == Ok({ entries: [{ ..Fx.in_built("roc-lang/path"), meta: { description: Ok("Paths"), tags: [], readme: Ok("# Path\nText"), examples: Ok("x = 1"), license: Ok("UPL-1.0"), ratings: [] } }] })
+	} == Ok({ entries: [{ ..Fx.in_built("roc-lang/path"), meta: { ..Catalog.no_meta, description: Ok("Paths"), license: Ok("UPL-1.0") } }] })
 )
 
 # ---- S-17, S-18, S-19: dependencies and used by ----
@@ -401,14 +404,6 @@ expect {
 	data.entries.map(|p| (p.key, p.meta.description, p.meta.tags)) == about_data.entries.map(|p| (p.key, Err(Missing), []))
 }
 
-# S-61: `readme` and `examples` do not change.
-expect {
-	one = Fx.get(about_data, "acme/sql")
-	filled = { entries: [{ ..one, meta: { ..one.meta, readme: Ok("R"), examples: Ok("E") } }] }
-	data = Catalog.apply_about(filled, Ok([about_item("acme/sql", Ok("A"), ["a"], Ok("MIT"))]))
-	Catalog.find(data, "acme/sql").map_ok(|p| (p.meta.readme, p.meta.examples)) == Ok((Ok("R"), Ok("E")))
-}
-
 # S-61: nothing is added (an item of no package) and nothing is dropped; the order stays.
 expect {
 	data = Catalog.apply_about(about_data, Ok([about_item("zed/new", Ok("Not in the catalogue"), [], Err(None)), about_item("acme/sql", Ok("A"), [], Err(None))]))
@@ -452,6 +447,25 @@ expect match Catalog.from_json(old_text) {
 	Ok(d) => d.entries.map(|p| (p.key, p.meta.description, p.meta.tags, p.meta.license)) == [("a/b", Ok("Old text"), [], Ok("MIT"))]
 	Err(OtherSchema(_)) => Bool.True
 	Err(BadJson(_)) => Bool.False
+}
+
+# S-91 (slice 325): the catalogue keeps no README and no examples. `old_text` has both members (empty): it is read and the new text has neither.
+expect match Catalog.from_json(old_text) {
+	Ok(d) => {
+		new = Catalog.to_json(d)
+		!new.contains("\"readme\"") and !new.contains("\"examples\"") and new.contains("Old text")
+	}
+	Err(_) => Bool.False
+}
+
+# S-91: an old text with a README and examples that are not empty is read; the members are ignored.
+old_readme_text = old_text.replace_each("\"readme\":[],\"examples\":[]", "\"readme\":[\"# Old README\"],\"examples\":[\"old = 1\"]")
+expect match Catalog.from_json(old_readme_text) {
+	Ok(d) => {
+		new = Catalog.to_json(d)
+		d.entries.map(|p| (p.key, p.meta.description, p.meta.license)) == [("a/b", Ok("Old text"), Ok("MIT"))] and !new.contains("Old README") and !new.contains("old = 1")
+	}
+	Err(_) => Bool.False
 }
 
 # ---- S-67, S-78 (slice 321): the ratings of the repository ----

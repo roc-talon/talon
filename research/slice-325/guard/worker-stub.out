@@ -1,0 +1,9 @@
+memory, view 1                             503    232ms       18B readme -, GETs of the README 1 ▲ [WARNING] grow denied: budget 80.0 MB (live) + 0.1 MB is over 80.0 MB ; ▲ [WARNING] fetch: trap: out of memory
+memory, view 2                             200     62ms     3494B readme TooBig, GETs of the README 0 
+memory, view 3                             200     55ms     3494B readme TooBig, GETs of the README 0 
+stack, view 1                              500     50ms       46B readme -, GETs of the README 1 ▲ [WARNING] fetch: trap: RuntimeError: memory access out of bounds ; [wrangler:info] GET /api/packages/niclas-ahden/roc-xml 500 Internal Server Error (44
+stack, view 2                              200     59ms     2603B readme TooBig, GETs of the README 0 
+stack, view 3                              200     38ms     2603B readme TooBig, GETs of the README 0 
+slow, first view                           200    971ms     3849B readme Shown 
+slow, second view at 300 ms                200    707ms     3849B readme Shown 
+slow, view after                           200     43ms     3849B readme Shown 

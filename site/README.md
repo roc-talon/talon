@@ -8,10 +8,26 @@ A search page for the packages, platforms and tools in the Talon registry. One R
 | Pure logic | `lib/` (catalogue, search, paths, words), `Make.roc`, `Head.roc`, `Look.roc` |
 | Browser | `app.roc`, `Load.roc`, `shell/site.js` |
 | Worker | `server.roc`, `Registry.roc`, `Shell.roc` |
+| README of a package | `Readme.roc`, `ReadmeHtml.roc` (Worker only, pure), `ReadmeDoc.roc` (the data), `ReadmeView.roc` (the view) |
 | Styles | `styles/site.css` (Tailwind) |
 | Tests | `tests/unit/`, `checks.roc`, `tests/e2e/` |
 
 Data: only the public registry API (`REGISTRY_URL`). A cron reads it every 5 minutes and writes the catalogue to KV (`CATALOG`) when it changed. One run reads at most 100 new artifacts, so a new site needs some runs before all its packages show.
+
+## README (package page)
+
+The Worker gets `README.md` at the tag of the shown version from `<README_BASE>/<owner>/<repo>/<tag>/README.md` and keeps the result for 24 h in the Cache API (a failure is not kept). Before the parse it puts a marker in the cache: other views wait for at least 500 ms, then show "will load in about a minute", and a marker of 60 s shows "too large" (section 4.6 of the slice). `README_BASE` is a var, default `https://raw.githubusercontent.com`. Rules: S-91 to S-103 in `docs/slices/325-readme.md`.
+
+| Step | Where |
+|---|---|
+| The GET and the cache | `Registry.readme!` |
+| Status, size and the guard before the parse; the URL rules, the HTML allow-list, the budget | `Readme.roc`, `ReadmeHtml.roc` |
+| The parser | the package `roc-boink-markdown` (`md`). Only the Worker and the tests import it: no module that `app.roc` reaches may import `md` or `Readme` |
+| The page | `{@render ReadmeView.view(doc)}` in `Package.boink` |
+
+The guard is an estimate with measured weights. After an upgrade of Boink or of the compiler, run `cal.mjs` and `worst.mjs` in `research/slice-325/guard/` again.
+
+A change of these rules or of `ReadmeDoc` needs a new `Readme.rules_version` (a part of the cache key).
 
 ## Search orders
 
@@ -62,12 +78,15 @@ Set the variables also for `npm run check`.
 
 ```
 npm run check                  # the unit tests
-npm run dev                    # in one terminal: http://localhost:8799
-TMPDIR=$PWD/.tmp npm test      # in another: needs google-chrome
+node tests/e2e/fake-readme.mjs 8805                          # in one terminal: the README host of the tests
+npm run dev -- --var README_BASE:http://127.0.0.1:8805       # in another: http://localhost:8799
+TMPDIR=$PWD/.tmp npm test      # in a third: needs google-chrome
 TMPDIR=$PWD/.tmp npm run shots
 ```
 
 `npm test` needs data. On an empty local KV, the first page builds a part of the catalogue. Open `http://localhost:8799/__scheduled?cron=*/5+*+*+*+*` until the log says `left: 0`.
+
+The sections `repo_text`, `app_bare` and `readme` need fake servers: see the top of `tests/e2e/fake-registry.mjs` and `tests/e2e/fake-readme.mjs`. The section `readme_marker` also needs a test build with no guard: see `tests/e2e/test-build.mjs`.
 
 ## Deploy (staging)
 

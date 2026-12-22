@@ -1,0 +1,9 @@
+READMEs 53 pass 53
+bytes   largest 74458 44228 27464 25556 median 4482 limit 131072 margin 1.8x
+work    largest 23627219 18877049 7532325 5137987 median 933725 limit 50000000 margin 2.1x
+depth   largest 22 10 10 8 median 4 limit 100 margin 4.5x
+cells   largest 1463 853 628 536 median 104 limit 100000 margin 68.4x
+lines   largest 702 521 450 357 median 93 
+starts  largest 287 117 114 87 median 18 
+page    largest 40 20 10 10 median 0 
+guard   largest 0 0 0 0 median 0 

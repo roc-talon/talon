@@ -1,0 +1,12 @@
+table 4,000 x 4,000                        503    209ms       18B then 503 25ms, good again after 1255ms ▲ [WARNING] grow denied: budget 80.0 MB (live) + 0.1 MB is over 80.0 MB ; ▲ [WARNING]
+depth items 1000                           200     84ms    29770B then 200 75ms 
+depth items 1200                           200     81ms    29770B then 200 73ms 
+depth items 1400                           200     59ms    29770B then 200 67ms 
+depth items 1600                           500     57ms       46B then 200 62ms ▲ [WARNING] fetch: trap: RuntimeError: memory access out of bounds ; [wrangler:info] GET /packages/niclas-ahde
+depth quotes 3000                          500     50ms       46B then 200 58ms ▲ [WARNING] fetch: trap: RuntimeError: memory access out of bounds ; [wrangler:info] GET /packages/niclas-ahde
+depth quotes 6000                          500     56ms       46B then 200 55ms ▲ [WARNING] fetch: trap: RuntimeError: memory access out of bounds ; [wrangler:info] GET /packages/niclas-ahde
+depth quotes 12000                         500     66ms       46B then 200 82ms ▲ [WARNING] fetch: trap: RuntimeError: memory access out of bounds ; [wrangler:info] GET /packages/niclas-ahde
+depth quotes 25000                         500     80ms       46B then 200 86ms ▲ [WARNING] fetch: trap: RuntimeError: memory access out of bounds ; [wrangler:info] GET /packages/niclas-ahde
+definition with 100 references, 900 lines   200   2109ms    31942B then 200 77ms 
+200 nested [ ] around 20 KB                200    428ms    69144B then 200 96ms 
+10 runs of 1,000 links                     200   1578ms    28446B then 200 80ms 

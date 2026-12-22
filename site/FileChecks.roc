@@ -13,7 +13,7 @@ facts : Catalog.Facts
 facts = { kind: Package, exposed: ["Random", "Bad Name"], target_names: [], size: 0, deps: [], about: Catalog.no_file, derived: Unchecked }
 
 base : Catalog.Package
-base = { key: "roc-lang/basic-cli", name: "roc-lang/basic-cli", owner: "roc-lang", repo: "basic-cli", shown: Err(None), prefix: "", kind: Package, newest: Ok("0.29.0"), moved: Err(None), published_at: 10, modules: ["Random", "Bad Name"], target_names: [], size: 0, siblings: [], versions: [{ version: "0.30.0", hash: "h3", published_at: 12, state: Yanked("bad"), facts: Ok(facts) }, { version: "0.29.0", hash: "h2", published_at: 10, state: Ok, facts: Ok(facts) }], meta: { description: Ok("Repo text"), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] } }
+base = { key: "roc-lang/basic-cli", name: "roc-lang/basic-cli", owner: "roc-lang", repo: "basic-cli", shown: Err(None), prefix: "", kind: Package, newest: Ok("0.29.0"), moved: Err(None), published_at: 10, modules: ["Random", "Bad Name"], target_names: [], size: 0, siblings: [], versions: [{ version: "0.30.0", hash: "h3", published_at: 12, state: Yanked("bad"), facts: Ok(facts) }, { version: "0.29.0", hash: "h2", published_at: 10, state: Ok, facts: Ok(facts) }], meta: { ..Catalog.no_meta, description: Ok("Repo text") } }
 
 # The package with this file on its shown version (0.29.0) and another file on the yanked 0.30.0.
 with_file : About.File -> Catalog.Package
@@ -25,7 +25,7 @@ with_file = |file| {
 page : About.File -> Api.Pkg
 page = |file| {
 	p = with_file(file)
-	Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested })
+	Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested, readme: Absent })
 }
 
 no_file = Catalog.no_file
@@ -70,7 +70,7 @@ derived_page : About.File, Docs.Derived -> Api.Pkg
 derived_page = |file, derived| {
 	data = Catalog.apply_docs(Catalog.apply_files({ entries: [base] }, [{ hash: "h2", about: file }]), [{ hash: "h2", derived }])
 	p = Catalog.find(data, "roc-lang/basic-cli") ?? base
-	Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested })
+	Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested, readme: Absent })
 }
 
 cli_found = Found({ homepage: "https://roc-lang.github.io/basic-cli/", template: "https://roc-lang.github.io/basic-cli/{version}/{module}/", at: 1 })

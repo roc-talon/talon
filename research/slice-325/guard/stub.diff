@@ -1,0 +1,24 @@
+441c441
+< 						r = Registry.ask_readme!(ctx)
+---
+> 						r = Registry.ask_readme!(ctx, key)
+470,471c470,471
+< 	ask_readme! : Readme.Ctx => Api.Readme
+< 	ask_readme! = |ctx| {
+---
+> 	ask_readme! : Readme.Ctx, Str => Api.Readme
+> 	ask_readme! = |ctx, key| {
+482c482,492
+< 				Ok(body) => match Readme.answer(res.status(), body, ctx) {
+---
+> 				Ok(body) => match {
+> 					match Readme.outcome(res.status(), body) {
+> 						Parse(_) => {
+> 							stub : Api.Readme
+> 							stub = TooBig
+> 							_ = Cache.default.put!(key, Response.from_json(200, stub).with_header("cache-control", "max-age=600"))
+> 						}
+> 						_ => {}
+> 					}
+> 					Readme.answer(res.status(), body, ctx)
+> 				} {

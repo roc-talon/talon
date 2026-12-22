@@ -1,0 +1,12 @@
+2,000 equal headings                           8002B passes 920ms 8M
+2,000 items with 2 lines                      15219B passes 170ms 8M
+1,000 definitions in a run                     7000B passes 750ms 8M
+3 runs of 1,000 definitions                   21003B passes 2140ms 8M
+definition with 100 references, 900 lines      2106B passes 1970ms 8M
+200 nested [ ] around 20 KB                   20400B passes 1050ms 8M
+1,000 nested [ ] around 6 KB                   8000B passes 1100ms 8M
+10 runs of 1,000 links                        69950B passes 1530ms 9M
+1,999 <? before 100 KB                       103999B passes 3900ms 8M
+30,000 escapes, then 2,000 ]                  62000B passes 1580ms 26M
+4,000 quote marks                              4002B passes FAIL 1 (124: over 5 s, 1: crash) 290ms
+2,000 item marks in a line                     8002B passes FAIL 1 (124: over 5 s, 1: crash) 870ms

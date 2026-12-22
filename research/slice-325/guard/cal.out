@@ -1,0 +1,152 @@
+T^2 links                    3500 B   1000000    40ms     40.0 ns/unit 8M 
+T^2 images                   2664 B   1000000    10ms     10.0 ns/unit 8M 
+T^2 *a*                      2000 B   1000000    20ms     20.0 ns/unit 8M 
+T^2 **a*                     1332 B   1000000    10ms     10.0 ns/unit 8M 
+T^2 a*b_                     2500 B   1000000    20ms     20.0 ns/unit 8M 
+T^2 a* closers               2000 B   1000000    40ms     40.0 ns/unit 8M 
+T^2 esc then ]               1500 B   1000000     0ms      0.0 ns/unit 8M 
+T^2 esc then [a]             1750 B   1000000    10ms     10.0 ns/unit 8M 
+T^2 esc then [a](b)          2500 B   1000000    20ms     20.0 ns/unit 8M 
+T^2 esc then *a*             2000 B   1000000    10ms     10.0 ns/unit 8M 
+T^2 *a then a*               3000 B   1000000    30ms     30.0 ns/unit 8M 
+T^2 <b>                      3000 B   1000000     0ms      0.0 ns/unit 8M 
+T^2 [ then *a*               1500 B   1000000    10ms     10.0 ns/unit 8M 
+T^2 ` pairs                  2000 B   1000000     0ms      0.0 ns/unit 8M 
+T^2 &lt;                     5000 B   1000000    10ms     10.0 ns/unit 8M 
+T^2 links                    7000 B   4000000   150ms     37.5 ns/unit 8M 
+T^2 images                   5328 B   4000000    40ms     10.0 ns/unit 8M 
+T^2 *a*                      4000 B   4000000    70ms     17.5 ns/unit 8M 
+T^2 **a*                     2664 B   4000000    40ms     10.0 ns/unit 8M 
+T^2 a*b_                     5000 B   4000000    70ms     17.5 ns/unit 8M 
+T^2 a* closers               4000 B   4000000   160ms     40.0 ns/unit 8M 
+T^2 esc then ]               3000 B   4000000    30ms      7.5 ns/unit 8M 
+T^2 esc then [a]             3500 B   4000000    40ms     10.0 ns/unit 8M 
+T^2 esc then [a](b)          5000 B   4000000    70ms     17.5 ns/unit 8M 
+T^2 esc then *a*             4000 B   4000000    40ms     10.0 ns/unit 8M 
+T^2 *a then a*               6000 B   4000000   100ms     25.0 ns/unit 8M 
+T^2 <b>                      6000 B   4000000     0ms      0.0 ns/unit 8M 
+T^2 [ then *a*               3000 B   4000000    50ms     12.5 ns/unit 8M 
+T^2 ` pairs                  4000 B   4000000    10ms      2.5 ns/unit 8M 
+T^2 &lt;                    10000 B   4000000    20ms      5.0 ns/unit 8M 
+T^2 links                   10500 B   9000000   480ms     53.3 ns/unit 8M 
+T^2 images                   8000 B   9000000    90ms     10.0 ns/unit 8M 
+T^2 *a*                      6000 B   9000000   170ms     18.9 ns/unit 7M 
+T^2 **a*                     4000 B   9000000    70ms      7.8 ns/unit 8M 
+T^2 a*b_                     7500 B   9000000   190ms     21.1 ns/unit 8M 
+T^2 a* closers               6000 B   9000000   340ms     37.8 ns/unit 8M 
+T^2 esc then ]               4500 B   9000000    90ms     10.0 ns/unit 8M 
+T^2 esc then [a]             5250 B   9000000   120ms     13.3 ns/unit 8M 
+T^2 esc then [a](b)          7500 B   9000000   160ms     17.8 ns/unit 8M 
+T^2 esc then *a*             6000 B   9000000    80ms      8.9 ns/unit 8M 
+T^2 *a then a*               9000 B   9000000   370ms     41.1 ns/unit 10M 
+T^2 <b>                      9000 B   9000000    10ms      1.1 ns/unit 7M 
+T^2 [ then *a*               4500 B   9000000    80ms      8.9 ns/unit 8M 
+T^2 ` pairs                  6000 B   9000000    20ms      2.2 ns/unit 8M 
+T^2 &lt;                    15000 B   9000000    30ms      3.3 ns/unit 7M 
+K*B nested [ ]             100400 B  20000000  3350ms    167.5 ns/unit 14M 
+K*B nested [ ], one word   100400 B  20000000  1150ms     57.5 ns/unit 8M 
+K*B ](                     100401 B  20000000     0ms      0.0 ns/unit 8M 
+K*B [](, long              100800 B  20000000    60ms      3.0 ns/unit 8M 
+K*B [](b "                 101600 B  20000000     0ms      0.0 ns/unit 8M 
+O*B <!--                   100801 B  20000000   310ms     15.5 ns/unit 8M 
+O*B <?                     100401 B  20000000   390ms     19.5 ns/unit 8M 
+O*B <!A                    100601 B  20000000   400ms     20.0 ns/unit 8M 
+O*B <![CDATA[              101801 B  20000000   420ms     21.0 ns/unit 8M 
+O*B <a b="                 101201 B  20000000     0ms      0.0 ns/unit 8M 
+O*B <a:                    100801 B  20000000     0ms      0.0 ns/unit 7M 
+G*B \``                    100600 B  20000000   150ms      7.5 ns/unit 8M 
+K*B nested [ ]              22000 B  20000000  4180ms    209.0 ns/unit 8M 
+K*B nested [ ], one word    22000 B  20000000  1290ms     64.5 ns/unit 8M 
+K*B ](                      22001 B  20000000    20ms      1.0 ns/unit 8M 
+K*B [](, long               24000 B  20000000   120ms      6.0 ns/unit 8M 
+K*B [](b "                  28000 B  20000000    40ms      2.0 ns/unit 8M 
+O*B <!--                    24001 B  20000000   470ms     23.5 ns/unit 8M 
+O*B <?                      22001 B  20000000   510ms     25.5 ns/unit 8M 
+O*B <!A                     23001 B  20000000   450ms     22.5 ns/unit 7M 
+O*B <![CDATA[               29001 B  20000000   480ms     24.0 ns/unit 8M 
+O*B <a b="                  26001 B  20000000     0ms      0.0 ns/unit 8M 
+O*B <a:                     24001 B  20000000     0ms      0.0 ns/unit 8M 
+G*B \``                     23000 B  20000000   170ms      8.5 ns/unit 8M 
+L^2 a                        1000 B    250000    10ms     40.0 ns/unit 8M 
+L^2 a CRLF                   1500 B    250000    10ms     40.0 ns/unit 8M 
+L^2 items                    2000 B    250000    10ms     40.0 ns/unit 7M 
+L^2 item lines               2000 B    250000    10ms     40.0 ns/unit 8M 
+L^2 new lists                2000 B    250000    20ms     80.0 ns/unit 8M 
+L^2 <a                       1502 B    250000    20ms     80.0 ns/unit 8M 
+L^2 setext                   1000 B    250000    20ms     80.0 ns/unit 8M 
+L^2 fence blanks              504 B    250000     0ms      0.0 ns/unit 8M 
+L^2 pre blanks                506 B    250000     0ms      0.0 ns/unit 8M 
+L^2 fences                   2000 B    250000    10ms     40.0 ns/unit 8M 
+L^2 quotes                   1250 B    250000     0ms      0.0 ns/unit 8M 
+L^2 table                    1008 B    250000     0ms      0.0 ns/unit 8M 
+L^2 paras                     750 B    250000     0ms      0.0 ns/unit 8M 
+L^2 deep items, blanks        602 B    250000     0ms      0.0 ns/unit 8M 
+L^2 quotes x50              25500 B    250000    30ms    120.0 ns/unit 8M 
+L^2 deep items, lines       25602 B     62500    10ms    160.0 ns/unit 8M 
+H^2 headings                 2000 B    250000    70ms    280.0 ns/unit 8M 
+H^2 headings 60             30500 B    250000    70ms    280.0 ns/unit 8M 
+H^2 -                        1000 B     62500    10ms    160.0 ns/unit 8M 
+L^2 a                        2000 B   1000000    50ms     50.0 ns/unit 8M 
+L^2 a CRLF                   3000 B   1000000    40ms     40.0 ns/unit 8M 
+L^2 items                    4000 B   1000000    30ms     30.0 ns/unit 8M 
+L^2 item lines               4000 B   1000000    50ms     50.0 ns/unit 8M 
+L^2 new lists                4000 B   1000000    40ms     40.0 ns/unit 8M 
+L^2 <a                       3002 B   1000000    40ms     40.0 ns/unit 8M 
+L^2 setext                   2000 B   1000000    70ms     70.0 ns/unit 8M 
+L^2 fence blanks             1004 B   1000000     0ms      0.0 ns/unit 8M 
+L^2 pre blanks               1006 B   1000000     0ms      0.0 ns/unit 8M 
+L^2 fences                   4000 B   1000000    50ms     50.0 ns/unit 8M 
+L^2 quotes                   2500 B   1000000    10ms     10.0 ns/unit 8M 
+L^2 table                    2008 B   1000000    20ms     20.0 ns/unit 8M 
+L^2 paras                    1500 B   1000000    10ms     10.0 ns/unit 8M 
+L^2 deep items, blanks       1102 B   1000000     0ms      0.0 ns/unit 8M 
+L^2 quotes x50              51000 B   1000000    80ms     80.0 ns/unit 8M 
+L^2 deep items, lines       51102 B    250000    20ms     80.0 ns/unit 8M 
+H^2 headings                 4000 B   1000000   210ms    210.0 ns/unit 8M 
+H^2 headings 60             61000 B   1000000   250ms    250.0 ns/unit 8M 
+H^2 -                        2000 B    250000    60ms    240.0 ns/unit 8M 
+L^2 a                        4000 B   4000000   160ms     40.0 ns/unit 8M 
+L^2 a CRLF                   6000 B   4000000   210ms     52.5 ns/unit 8M 
+L^2 items                    8000 B   4000000   140ms     35.0 ns/unit 8M 
+L^2 item lines               8000 B   4000000   220ms     55.0 ns/unit 8M 
+L^2 new lists                8000 B   4000000   160ms     40.0 ns/unit 8M 
+L^2 <a                       6002 B   4000000   170ms     42.5 ns/unit 8M 
+L^2 setext                   4000 B   4000000   300ms     75.0 ns/unit 8M 
+L^2 fence blanks             2004 B   4000000    10ms      2.5 ns/unit 8M 
+L^2 pre blanks               2006 B   4000000     0ms      0.0 ns/unit 8M 
+L^2 fences                   8000 B   4000000   120ms     30.0 ns/unit 8M 
+L^2 quotes                   5000 B   4000000    40ms     10.0 ns/unit 7M 
+L^2 table                    4008 B   4000000    40ms     10.0 ns/unit 8M 
+L^2 paras                    3000 B   4000000    30ms      7.5 ns/unit 8M 
+L^2 deep items, blanks       2102 B   4000000     0ms      0.0 ns/unit 8M 
+L^2 quotes x50             102000 B   4000000   170ms     42.5 ns/unit 8M 
+L^2 deep items, lines      102102 B   1000000    80ms     80.0 ns/unit 8M 
+H^2 headings                 8000 B   4000000   790ms    197.5 ns/unit 8M 
+H^2 headings 60            122000 B   4000000   990ms    247.5 ns/unit 8M 
+H^2 -                        4000 B   1000000   150ms    150.0 ns/unit 8M 
+D defs                       3500 B   1750000   110ms     62.9 ns/unit 8M 
+D defs <b> "c"               6500 B   3250000   200ms     61.5 ns/unit 8M 
+D long label                 1986 B    992500   120ms    120.9 ns/unit 8M 
+D long dest                  4006 B   2000000   220ms    110.0 ns/unit 8M 
+D long title                 4010 B   2000000   160ms     80.0 ns/unit 8M 
+D title lines                1011 B    500000    10ms     20.0 ns/unit 8M 
+D escapes                    4006 B   2000000   110ms     55.0 ns/unit 8M 
+D defs                       7000 B   7000000   700ms    100.0 ns/unit 8M 
+D defs <b> "c"              13000 B  13000000   640ms     49.2 ns/unit 8M 
+D long label                 2986 B   2985000   220ms     73.7 ns/unit 8M 
+D long dest                  5006 B   5000000   470ms     94.0 ns/unit 8M 
+D long title                 5010 B   5000000   430ms     86.0 ns/unit 8M 
+D title lines                2011 B   2000000    40ms     20.0 ns/unit 8M 
+D escapes                    5006 B   5000000   270ms     54.0 ns/unit 8M 
+D*A &zzzz;                   1126 B     10000   150ms  15000.0 ns/unit 8M 
+D*A &a;                      1066 B     10000   130ms  13000.0 ns/unit 8M 
+A &a;                       60001 B     20000   250ms  12500.0 ns/unit 7M 
+A &a; in html               60005 B     20000    90ms   4500.0 ns/unit 8M 
+A in title                  60009 B     20000   330ms  16500.0 ns/unit 8M 
+O file^2                    47006 B 100000000   110ms      1.1 ns/unit 13M 
+O file^2 img               122006 B 100000000   330ms      3.3 ns/unit 17M 
+O file^2 b in b             37006 B 100000000    90ms      0.9 ns/unit 8M 
+O file^2 h1                 57006 B 100000000   120ms      1.2 ns/unit 10M 
+cells                        3201 B    100000    50ms    500.0 ns/unit 8M 
+cells wide                  60011 B    100000    30ms    300.0 ns/unit 8M 
+cells full                  22044 B     10000    50ms   5000.0 ns/unit 8M 

@@ -28,13 +28,14 @@ import Docs
 ## | S-11 | A release whose artifact facts are missing does not drop the package. Its `facts` is `Err(Missing)`, and a package whose newest version has no facts has kind `Unknown`, no modules, no target names and size 0. |
 ## | S-12 | `missing_hashes` gives the hashes of the given releases that no version of the old catalogue has. No duplicates, in the order of the releases. The Worker records facts only for a 200 answer, so a failed fetch is not in `fetched` and its hash is asked again at the next run. A hash that is in the old catalogue with `Err(Missing)` is not asked again. |
 ## | S-13 | The JSON form is `{"schema":1,"entries":[...]}` (`to_json`). It has a schema number. `from_json` of another number, or of bad JSON, is `Err`. Then the cron builds the catalogue again. `from_json(to_json(c)) == Ok(c)`. |
-## | S-14 | `description`, `readme`, `examples` and `license` are `Try(Str, [Missing])`. They are `Err(Missing)` today, and they survive the JSON form when present. |
+## | S-14 | `description` and `license` are `Try(Str, [Missing])`. They are `Err(Missing)` today, and they survive the JSON form when present. |
+## | S-91 | (slice 325) The catalogue keeps no README and no examples. An old text (schema 1) with the members `readme` and `examples` is read, and they are ignored. The README of a page comes from GitHub (`Registry.readme!`, S-92). |
 ## | S-15 | A release with `repo = Err(None)` (another host) is ignored: it makes no package and does not change another. |
 ## | S-16 | `build` keeps the facts of an old version, and takes the facts of a hash from `fetched` first. |
 ## | S-17 | `Facts.deps` are the deps of the artifact: `name` is the name of the dep as S-1 and S-2 give it from the dep group (`owner/repo[/shown]`, the letter case of the URL), `version` the dep version ("" for none). |
 ## | S-18 | `dependencies` are the deps of the newest version (a Gone package: its highest version), in the order of the artifact. `link` is the page path of the package in the catalogue (any state; `Paths.package_path` of its `name`), else `Err(NoPage)`: then the page shows the name with no link. A package that S-112 drops has no page, so its dep link is `Err(NoPage)` (slice 333). |
 ## | S-60 | `Meta.tags` are the tags of the repository (Registry R-MD1, G4), `[]` for none. `description` and `license` come from the same place. |
-## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `readme` and `examples` do not change. `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
+## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
 ## | S-62 | `about_after(page)` is the `after` of the next request of `GET /v1/repos` (R-AP84): `Ok(name of the last item)` when `more` is true, else `Err(Done)`. A page with `more` and no item is `Err(Done)` (no endless loop). |
 ## | S-63 | An old catalogue text (schema 1, saved before `tags`) with no `tags` member: `from_json` gives `Ok` with `tags = []` for each package, or `Err(OtherSchema(_))` (the cron then builds it again). It is never a bad page and never `Err(BadJson(_))`. `from_json(to_json(c)) == Ok(c)` also for `tags`. |
 ## | S-67 | (slice 321) `Meta.ratings` are the ratings of the repository (Registry `ratings` of `GET /v1/repos`): the count of likes for each provider, `[]` for none. `apply_about` fills it as the texts (S-61): `Ok(items)` is the truth (no item: `[]`), `Err(Failed)` changes nothing. A prefixed package has the ratings of its repository. The JSON form keeps it; an old catalogue text with no `ratings` is read with `[]` (as S-63). |
@@ -66,7 +67,7 @@ Catalog :: [].{
 	Version : { version : Str, hash : Str, published_at : U64, state : Catalog.State, facts : Try(Catalog.Facts, [Missing]) }
 
 	## S-14: the text fields of the package page. All are `Err(Missing)` today.
-	Meta : { description : Try(Str, [Missing]), tags : List(Str), readme : Try(Str, [Missing]), examples : Try(Str, [Missing]), license : Try(Str, [Missing]), ratings : List(About.Rating) }
+	Meta : { description : Try(Str, [Missing]), tags : List(Str), license : Try(Str, [Missing]), ratings : List(About.Rating) }
 
 	Package : {
 		key : Str,
@@ -209,7 +210,7 @@ Catalog :: [].{
 	Context : { fetched : Dict(Str, Catalog.Facts), old : Dict(Str, Catalog.Facts), moved : Dict(Str, Str), metas : Dict(Str, Catalog.Meta) }
 
 	no_meta : Catalog.Meta
-	no_meta = { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] }
+	no_meta = { description: Err(Missing), tags: [], license: Err(Missing), ratings: [] }
 
 	## S-16: the facts of a hash from `fetched` first, then from the old catalogue.
 	facts_for : Catalog.Context, Str -> Try(Catalog.Facts, [Missing])
@@ -686,8 +687,6 @@ Catalog :: [].{
 		versions : List(Catalog.VersionWire),
 		description : List(Str),
 		tags : List(Str) ?? [],
-		readme : List(Str),
-		examples : List(Str),
 		license : List(Str),
 		ratings : List(About.Rating) ?? [],
 	}.{
@@ -792,8 +791,6 @@ Catalog :: [].{
 		versions: p.versions.map(Catalog.version_to_wire),
 		description: Catalog.opt(p.meta.description),
 		tags: p.meta.tags,
-		readme: Catalog.opt(p.meta.readme),
-		examples: Catalog.opt(p.meta.examples),
 		license: Catalog.opt(p.meta.license),
 		ratings: p.meta.ratings,
 	}
@@ -821,8 +818,6 @@ Catalog :: [].{
 			meta: {
 				description: Catalog.unopt(w.description),
 				tags: w.tags,
-				readme: Catalog.unopt(w.readme),
-				examples: Catalog.unopt(w.examples),
 				license: Catalog.unopt(w.license),
 				ratings: w.ratings,
 			},

@@ -1,0 +1,76 @@
+words                                      200     52ms    28446B then 200 41ms 
+spaces                                     200     83ms    28446B then 200 47ms 
+emails                                     200    106ms    28446B then 200 52ms 
+www                                        200     66ms    28446B then 200 45ms 
+open parens                                200     78ms    28446B then 200 36ms 
+control bytes                              200     45ms    28446B then 200 49ms 
+links, 1 paragraph                         200     78ms   195865B then 200 32ms 
+links, 10 a paragraph                      200     94ms   247129B then 200 40ms 
+links, 200 a paragraph                     200     96ms   216553B then 200 51ms 
+a* 1 paragraph                             200    127ms   119272B then 200 40ms 
+*a then a*                                 200    146ms    40854B then 200 50ms 
+a* 100 a paragraph                         200    163ms   143300B then 200 55ms 
+images                                     200     90ms   212228B then 200 58ms 
+escapes then links                         200     95ms   127346B then 200 41ms 
+nested [ ]                                 200    119ms    38736B then 200 56ms 
+nested [ ], long                           200    166ms    99620B then 200 39ms 
+nested [ ], many                           200    112ms   148136B then 200 40ms 
+<!A                                        200    164ms    67766B then 200 51ms 
+<? many                                    200     85ms    53222B then 200 57ms 
+\``                                        200     48ms    87480B then 200 46ms 
+ticks of each length, long                 200     53ms    28446B then 200 48ms 
+para lines                                 200    215ms    36810B then 200 65ms 
+para lines CRLF                            200    155ms    36786B then 200 48ms 
+item lines                                 200    200ms    36912B then 200 51ms 
+items                                      200    111ms   142049B then 200 62ms 
+ordered items                              200     73ms   141875B then 200 34ms 
+nested item each line                      200     66ms   215063B then 200 55ms 
+setext                                     200    112ms   187219B then 200 48ms 
+headings                                   200    176ms   253351B then 200 45ms 
+headings, empty                            200     78ms   196245B then 200 56ms 
+headings, long                             200    178ms   167001B then 200 50ms 
+headings in items                          200    195ms   328243B then 200 66ms 
+rules                                      200     51ms    54009B then 200 50ms 
+paras                                      200     62ms   118562B then 200 38ms 
+fences                                     200     67ms   220057B then 200 41ms 
+fence lines                                200     45ms    45696B then 200 56ms 
+<a lines                                   200     99ms    44852B then 200 47ms 
+<p> blocks                                 200     60ms    28284B then 200 44ms 
+indented blanks                            200     43ms    47265B then 200 42ms 
+pre blanks                                 200     40ms    28284B then 200 41ms 
+quote paras                                200     74ms   187519B then 200 45ms 
+defs                                       200    132ms    28284B then 200 55ms 
+def, lines                                 200    272ms    31906B then 200 56ms 
+defs apart                                 200     54ms    28284B then 200 41ms 
+defs, uses                                 200     67ms   117101B then 200 44ms 
+long dest, uses                            200    178ms    31542B then 200 45ms 
+def with refs, lines                       200    170ms    28742B then 200 45ms 
+open [ and lines                           200     48ms    67936B then 200 42ms 
+[a a] and lines                            200    146ms    34446B then 200 49ms 
+[a a] twice                                200    207ms    34107B then 200 52ms 
+def title lines                            200     77ms    28284B then 200 51ms 
+refs                                       200     85ms    58036B then 200 43ms 
+refs, paragraphs                           200    207ms   201036B then 200 50ms 
+refs, html                                 200     44ms    58014B then 200 47ms 
+cells                                      200     71ms   317045B then 200 50ms 
+cells, 5 rows                              200     51ms    28446B then 200 39ms 
+cells, full                                200     98ms   233014B then 200 58ms 
+cells, 2 tables                            200     68ms   316695B then 200 42ms 
+<b> in pre                                 200     60ms    28446B then 200 56ms 
+<img> in pre                               200     75ms    28446B then 200 40ms 
+<b> in 1 pre line                          200     62ms    70178B then 200 51ms 
+attributes                                 200     54ms    28284B then 200 56ms 
+quotes x100                                200     52ms    29012B then 200 38ms 
+quotes x100, text                          200     72ms    33250B then 200 52ms 
+items x60, lines                           200    102ms    34062B then 200 43ms 
+items x60, blanks                          200     52ms    29770B then 200 49ms 
+items x60, each line                       200    172ms   509749B then 200 64ms 
+thematic scan                              200    101ms    28446B then 200 58ms 
+stars nested                               200     57ms    28378B then 200 61ms 
+images nested                              200     53ms    28612B then 200 34ms 
+mix: headings, links                       200    110ms   292213B then 200 51ms 
+mix: items with links                      200     57ms   149540B then 200 56ms 
+mix: defs, headings, words                 200     54ms    97725B then 200 52ms 
+mix: cells, emails                         200     82ms   316695B then 200 54ms 
+mix: 1/4 each                              200    160ms   246966B then 200 59ms 
+mix: nested [ ], items, cells              200     85ms   203028B then 200 47ms 

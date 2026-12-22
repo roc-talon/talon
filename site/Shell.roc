@@ -3,18 +3,6 @@
 ## text and attribute values) and through the flags element, which `script_json` makes safe.
 Shell :: [].{
 
-	## The cap on the encoded flags, in bytes. The request head is capped at 32 KiB by the
-	## host, so only data the server adds can pass it: that is a server error (500).
-	limit : U64
-	limit = 64 * 1024
-
-	## The flags string, or `FlagsTooBig` with its size.
-	check_size : Str -> Try(Str, [FlagsTooBig(U64)])
-	check_size = |s| {
-		n = s.count_utf8_bytes()
-		if (n > limit) Err(FlagsTooBig(n)) else Ok(s)
-	}
-
 	## A JSON string literal that is safe in a `<script>` element: every `<` becomes the
 	## six characters backslash, u, 0, 0, 3, c, so the text holds no `</script` and no
 	## `<!--`. `JSON.parse` in boot.js gives the exact string back.
@@ -64,10 +52,10 @@ Shell :: [].{
 		with_title(shell, p.title).replace_first("<!--page-->", p.head).replace_first(slot, "<script type=\"application/json\" id=\"boink-flags\">${script_json(p.flags)}</script>\n${open}${p.body}</div>")
 	}
 
-	## The Content-Security-Policy of every page: this origin only. `wasm-unsafe-eval` is for `WebAssembly.compile` of app.wasm.
+	## The Content-Security-Policy of every page: this origin only, but images come from each https host (S-102, the README). `wasm-unsafe-eval` is for `WebAssembly.compile` of app.wasm.
 	## The hash is for the one style attribute that the router writes on its root element: `display: contents`.
 	csp : Str
-	csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+	csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='; img-src 'self' https:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 }
 
 attack : Str
@@ -103,7 +91,5 @@ expect !page_of("<p>x</p>", "t", "").contains("<script type=\"module\">")
 expect Shell.escape_text("a&b<c>\"") == "a&amp;b&lt;c&gt;\""
 expect page_of("<p>x</p>", "a</title><b>", "").contains("<title>a&lt;/title&gt;&lt;b&gt;</title>")
 expect !page_of("<p>x</p>", "T", "").contains("<title>app</title>")
-expect Shell.check_size("x".repeat(64 * 1024)) == Ok("x".repeat(64 * 1024))
-expect Shell.check_size("x".repeat(64 * 1024 + 1)) == Err(FlagsTooBig(64 * 1024 + 1))
 expect Shell.csp.contains("script-src 'self' 'wasm-unsafe-eval'") and !Shell.csp.contains("unsafe-inline")
 expect page_of("<p>x</p>", "t", "").contains("<meta name=\"x\">") and !page_of("<p>x</p>", "t", "").contains("<!--page-->")

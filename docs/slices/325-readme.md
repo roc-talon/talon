@@ -1,6 +1,6 @@
 # Slice 325: the README of each package on the website, loaded from GitHub
 
-Status: design, version 3 (2026-12-22), on Boink 0.0.7. Approved by the user, 2026-12-22 (Design Q731 (8)). No code and no tests yet. Not deployed. Prototype: `research/slice-325/proto-render-0.0.7/`.
+Status: design, version 3 (2026-12-22), on Boink 0.0.7. Approved by the user, 2026-12-22 (Design Q731 (8)). Done (code green, 2026-12-22): checks.roc 454, w0.roc 628, e2e 207 + 79 + 12 (marker) + 23 + 14, all mutants caught. Not tested: a put of the marker that fails. Waits for deploy. Prototype: `research/slice-325/proto-render-0.0.7/`.
 
 Version 2 had a vendored parser and a flat tree of fixed depth with 6 components. Boink 0.0.7 (tag `0.0.7`, commit d65d5d0d) has the package `roc-boink-markdown` and `{@render e}`, so both go away.
 
@@ -105,8 +105,8 @@ The ids S-91 to S-104 belong to this slice. S-105 to S-112 are in use on main (s
 | Id | Rule |
 | --- | --- |
 | S-91 | The catalogue keeps no README and no examples: `Catalog.Meta` loses `readme` and `examples` (S-14 and S-61 change). An old catalogue text with these members is read; the members are ignored. `Make.light` does not touch them |
-| S-92 | `Registry.readme!(site, p, urls)`: the source is `<README_BASE>/<owner>/<repo>/<tag>/README.md`; `README_BASE` is a var, default `https://raw.githubusercontent.com`. `tag` is the tag of the shown version (S-84), from its asset URL; no URL: `Absent`. One GET, timeout 5 s, no token, the site `user-agent`. Cache API key `<site>/_readme/<owner>/<repo>/<tag>/<Readme.rules_version>`. `Shown`, `Absent` and `TooBig` are kept 24 h with `Cache.put!` (not `put_after!`, F16); `Failed` is not kept. A cached text that does not decode is a miss. An error never fails the page |
-| S-93 | `Readme.outcome(status, body)`: 200 with a body that passes the guard gives the parse; 404 gives `Absent`; any other status, no answer, a timeout or a body that is not UTF-8 gives `Failed`. The guard `Readme.fits(text)`, before the parse (4.3): at most 128 KiB, at most 2,000 block lines, at most 2,000 marks in one paragraph, at most 20,000 marks in the file. Else `TooBig`. A body over the limit of the GET is also `TooBig` |
+| S-92 | `Registry.readme!(site, p, urls)`: the source is `<README_BASE>/<owner>/<repo>/<tag>/README.md`; `README_BASE` is a var, default `https://raw.githubusercontent.com`. `tag` is the tag of the shown version (S-84), from its asset URL; no URL: `Absent`. One GET, timeout 5 s, no token, the site `user-agent`. Cache API key `<site>/_readme/<owner>/<repo>/<tag>/<Readme.rules_version>`. `Shown`, `Absent` and `TooBig` are kept 24 h with `Cache.put!` (not `put_after!`, F16); `Failed` and `Loading` are not kept. A cached text that does not decode is a miss. An error never fails the page. The marker of a parse that is not complete: 4.6 |
+| S-93 | `Readme.outcome(status, body)`: 200 with a body that passes the guard gives the parse; 404 gives `Absent`; any other status, no answer, a timeout or a body that is not UTF-8 gives `Failed`. The guard `Readme.fits(text)`, before the parse (4.3): at most 128 KiB, and of `Readme.measure(text)` a depth of at most 100, at most 100,000 cells and at most 50,000,000 units of work. Else `TooBig`. A body over the limit of the GET is also `TooBig` |
 | S-94 | `Readme.of_blocks(blocks, ctx)` with `ctx = { owner, repo, tag, prefixed }` takes the blocks of `Md.parse(text, { tables: Bool.True, autolinks: Bool.True, ids: Bool.True, max_depth: 8 })` and gives `ReadmeDoc.Doc` (4.1). A `Soft` is a space. Adjacent texts are one `Text`; an empty `Text` is left out. A carriage return in a text is a space (F12). A style inside the same style adds no element, and **a link inside a link gives only its content** (F12), also for HTML pairs and autolinks |
 | S-95 | Links (`Readme.link(ctx, dest)`). `https://`, `http://` and `mailto:` stay (the scheme compared with no ASCII case; `https:x` with no `//` is refused). `#frag` becomes `#readme-<frag>`; `#` alone is no link. A relative path (no `:` in its first segment, not `//`) becomes `https://github.com/<owner>/<repo>/blob/<tag>/<path>`; `.` and `..` (also written `%2e`) are resolved from the repository root and never go above it; the query and the fragment stay. No link, the text stays: every other form, an empty value, a space, a control character, a backslash, more than 2,000 bytes |
 | S-96 | Images (`Readme.image(ctx, src, alt)`): a relative path becomes `https://raw.githubusercontent.com/<owner>/<repo>/<tag>/<path>` (path rules of S-95). `https://github.com/<o>/<r>/raw/<ref>/<path>` and `.../blob/<ref>/<path>?raw=true` become the raw form. Any other `https://` URL stays and loads (Q731 (3)). `http:` and every other form: the alt text, with a link when S-95 accepts the URL. An image in a link keeps the link |
@@ -114,7 +114,7 @@ The ids S-91 to S-104 belong to this slice. S-105 to S-112 are in use on main (s
 | S-98 | Raw HTML, never copied as HTML (`ReadmeHtml.tokens`). Inline: `<br>` is a line break; `<img>` with `src`, `alt`, `width`, `height` (1 to 4 digits) is an image (S-96); the pairs `<a href>`, `<strong>`/`<b>`, `<em>`/`<i>`, `<code>` set the style up to the closing tag or the end of the paragraph (S-95 for `href`); every other tag is dropped and the text around it stays. An HTML block: the same scan over its text; `<h1>` to `<h6>` give a heading (S-97); the rest gives one paragraph for each part between headings; the content of `script`, `style`, `iframe`, `template`, `textarea`, `title`, `noscript`, `svg`, `math`, `object` and of comments is dropped. In a Markdown paragraph the text between two such inline tags is text and stays, as text. Attribute values and block text: HTML quote rules; the references `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp`, `copy` and the numeric ones are decoded **before** S-95 and S-96, another one stays as written. Every other attribute (`on*`, `style`, `class`, `align`) is dropped |
 | S-99 | Shape and budget. Containers nest as the parser gives them (at most 8, `max_depth`). A list in a quote, a quote in a list or a quote, and a heading in a list or a quote stay what they are. Budget: 48 KiB of text (texts, code, alt texts, URLs) and 6,000 nodes (each block, item, row, cell and inline is one). A paragraph, a heading and a code block are whole; a list stops between items, a table between rows, a quote between blocks. At the end of the budget the tree stops and `cut` is true |
 | S-100 | Code blocks: `<pre><code>` with the text as it is, no highlighting, the first word of `info` as a small label, and the Copy button: a `<button type="button" data-copy={text}>` with the inner `data-copy-label` span of `CopyButton.boink`, in a wrapper `hidden live:block`. No Boink handler (4.4) |
-| S-101 | Layout. Hero: the install command, then "In the app header" (the header line with Copy, Q731 (6)). Main column: the README block (`id="readme"`, no title), "Modules", "Dependencies" with "Used by". `Shown`: the view; `prefixed` adds above it "From the README of the repository <o>/<r>"; `cut` adds below it "The README continues on GitHub" (link `source`). `Absent`, `TooBig`, `Failed`: the description (when there is one), then the stub with the link to the README on GitHub (`Failed`: "The README could not be loaded"). Tabs: "README", "Modules" (when there are modules), "Dependencies", "Versions". The facts column gets "Tags" after "Repository" |
+| S-101 | Layout. Hero: the install command, then "In the app header" (the header line with Copy, Q731 (6)). Main column: the README block (`id="readme"`, no title), "Modules", "Dependencies" with "Used by". `Shown`: the view; `prefixed` adds above it "From the README of the repository <o>/<r>"; `cut` adds below it "The README continues on GitHub" (link `source`). `Absent`, `TooBig`, `Failed`: the description (when there is one), then the stub with the link to the README on GitHub (`Failed`: "The README could not be loaded"; `TooBig`: "The README is too large to show here"; `Loading`: "The README will load in about a minute. Refresh the page to see it."). Tabs: "README", "Modules" (when there are modules), "Dependencies", "Versions". The facts column gets "Tags" after "Repository" |
 | S-102 | `Shell.csp`: `img-src 'self' https:`. Nothing else in the CSP changes. README links get `rel="nofollow ugc noopener"`. README images get `loading="lazy"` and `referrerpolicy="no-referrer"`, both before `src` |
 | S-103 | README text and URLs reach the page only through `Html.text` and the values of `Html.attr` in `ReadmeView`. Each tag, attribute name and class there is a literal. No README value is put in `style`, `on*`, `srcdoc`, or in a `script` or `style` element. The heading level comes from a `match` on 2 to 6, not from a tag name in the data |
 | S-104 | **Dropped** (it was the vendored copy). The id is not used again |
@@ -144,7 +144,7 @@ ReadmeDoc :: [].{
 	].{ is_eq : _, encoder_for : _, parser_for : _ }
 	Doc : { blocks : List(Block), cut : Bool, prefixed : Bool, source : Str }   # source: the GitHub blob URL
 }
-Api.Readme : [Shown(ReadmeDoc.Doc), Absent, TooBig, Failed]
+Api.Readme : [Shown(ReadmeDoc.Doc), Absent, TooBig, Failed, Loading]
 ```
 
 (In the file the names are qualified, `ReadmeDoc.Block`, as in the prototype.)
@@ -173,14 +173,34 @@ Api.Readme : [Shown(ReadmeDoc.Doc), Absent, TooBig, Failed]
 | Table rows and columns | No own limit (was 100 and 12, with no notice to the reader) | The two budgets are enough, and the page now says when a table is cut |
 | Input | 128 KiB (was 512 KiB), and the guard | F13: a hostile README of 512 KiB can use all the CPU time of the request, and a request that dies is not kept, so each view does it again. The largest real README is 74.5 KB |
 
-Guard terms. A mark is one of the bytes `[ ] * _ ! < &` or a backtick. A block line is a line whose first byte after spaces and tabs is `- + * # > | _ =` or a digit. A paragraph ends at a line with only white space. The guard counts more than the parser would (for example in code blocks), never less.
+**The guard (Q-325-23).** The parser has many costs that are products (lines x bytes, tokens x tokens), and they add up over the paragraphs. Plain limits do not close them (`research/slice-325/guard/proposed.out`: a 2 KB text takes 2.0 s, 4,000 `>` crash the parser). `Readme.measure : Str -> { work : U64, depth : U64, cells : U64 }` counts in one pass over the bytes. Each count is at least what the parser counts. One unit of work is about 10 ns of the native probe.
 
-| Check of the guard (native, `limits.out`) | |
+A **run** is the lines between two blank lines (a blank line has only spaces and tabs, and then maybe one CR). `/` is a whole-number division.
+
+| Count | Rule |
 | --- | --- |
-| Real READMEs that pass | 53 of 53 |
-| 10 paragraphs of 1,000 emphases | 361 ms |
-| 2,000 equal headings | 230 ms |
-| All limits near their end in one file | 524 ms |
+| Depth of a line | In the start of the line (white space, digits, `>`, `-`, `+`, `*`, `.`, `)`): 1 for each `>`; 1 for each list marker with white space or the line end after it; 0.5 for each column of white space (a tab is 4 columns). The start ends at two marker bytes with no space between them. The depth of the file is the largest one |
+| Cells | The sum over the runs of: lines x (the most `\|` in one line + 1) |
+| Work of a run | 5 x T x T, where T is the count of `[ ] * _ ! < & \`, backticks and line ends; plus bytes x (3 x the count of `<`, + the count of `]`, + the count of backticks after a backslash, + the smaller of the count of backticks and 80); plus 20 x the sum, for each `]`, of the distance back to the first `[` of the run; plus, when a line of the run starts with `[` (after container markers), 12 x lines x (bytes + 300 x the count of `&`) |
+| Work of the file | The sum of the runs; plus 6 x lines x lines; plus 22 x S x S, where S is the count of lines whose first byte after spaces and tabs is `- + * # > \| _ =` or a digit; plus A x A / 2, where A is the count of `<`; plus 1,600 x the count of `&`; plus 500 x the count of `\|`; plus 50 x cells; plus 130 x bytes |
+
+`research/slice-325/guard/Guard.roc` is the form that was measured, and the code does what it does. Where the table is not exact:
+
+| Case | Rule |
+| --- | --- |
+| A line end at the end of the text | One more line begins there, also in the last run (`"a\n"`: 2 lines, 2 cells, work 389) |
+| An empty text | One run of one line (1 cell, work 56) |
+| White space on a blank line | It counts in the bytes of the run before it, and in the depth |
+| Half a depth | Rounded down after the largest one is found |
+| A list marker at the end of the text | It does not count in the depth |
+
+| Check (`worst.out`, `worker-final.out`, `real.out`) | |
+| --- | --- |
+| Real READMEs that pass | 53 of 53. The largest: work 23.6 M, depth 22, cells 1,463, 74,458 bytes |
+| 76 hostile patterns at the largest size that passes, native | At most 370 ms |
+| The same texts, a page in the local Worker | At most 272 ms, no 503 |
+
+The weights are fitted to Boink 0.0.7 and nightly 12-16. **After an upgrade of one of them, run `cal.mjs` and `worst.mjs` again.** Not measured: the CPU time on Cloudflare.
 
 ### 4.4 The Copy button
 
@@ -214,6 +234,36 @@ The 21 KB of the Boink docs is only the first `{@render e}`. The larger part is 
 Version 2 said "the flags stay under about 70 KB": this is not true for the largest README. Hydration in the prototype: about 30 ms for a small README, 144 ms for the slowest of the 53 (check build, wasm start included).
 
 `Shell.limit` and `Shell.check_size` (64 KiB) have no caller. Remove them with their two `expect`s (accepted in version 2, Q-325-6).
+
+### 4.6 A parse that does not end (Q-325-24)
+
+The guard is an estimate. A README that passes it and still kills its request (CPU time, memory, stack) must not do that at each view.
+
+`Readme.Kept : [Done(Api.Readme), Started(U64)]` is the value in the Cache API. `Started` has the time in ms.
+
+```
+ GET of the README, guard passes
+   -> put Started(now), max-age 600 s, and wait for the put
+   -> parse and map (the request waits until the end)
+   -> put Done(Shown(..)), max-age 24 h      (it replaces the marker)
+```
+
+`Readme.seen : Readme.Kept, U64 -> [Show(Api.Readme), Wait]` (the second value is the time now, in ms):
+
+| Kept value | Result | Reason |
+| --- | --- | --- |
+| `Done(r)` | `Show(r)` | |
+| `Started(at)`, less than 60 s old, or `at` is later than now | `Wait` | Another request parses now |
+| `Started(at)`, 60 s old or more | `Show(TooBig)` | A request has at most 30 s of CPU time (the default of Workers), so the parse died |
+| No value (also after 600 s) | A new GET and a new parse | One new try each 10 minutes for each data centre |
+
+| Point | Rule |
+| --- | --- |
+| The view that parses | It waits for the end of the parse. Roc code cannot be stopped after a time, and the guard keeps the parse at about 0.5 s |
+| A view with `Wait` | It reads the Cache API again each 100 ms, for at least 500 ms. A `Done` in that time is shown. After that: `Loading` |
+| The marker | Only when `outcome` gives `Parse`. 404, `TooBig` of the guard and `Failed` write no marker |
+| A page or an `/api` answer with `Loading` | `cache-control: no-store`, so that a refresh asks the server |
+| "The README is too large to show here" | Only for a README that the guard refuses, and for a parse that died |
 
 ## 5. Security
 
@@ -263,7 +313,8 @@ Talon does not test the parser: Boink has its own tests for CommonMark, the text
 | `Readme.tag_of(asset_url)` | S-92 | A normal URL; a tag with `/`; not a release URL |
 | `Readme.cache_key`, `Readme.keep_for(outcome)` | S-92 | 24 h for `Shown`, `Absent`, `TooBig`; none for `Failed`; the rules version in the key |
 | `Readme.outcome(status, body)` | S-93 | 200; 404; 403; 500; not UTF-8; each limit of the guard at its value and one over |
-| `Readme.fits(text)` | S-93 | 128 KiB and one byte more; 2,000 and 2,001 block lines; 2,000 and 2,001 marks in one paragraph; the same marks in two paragraphs (fits); 20,000 and 20,001 marks in all; a line of only spaces ends a paragraph; CRLF |
+| `Readme.measure(text)`, `Readme.fits(text)` | S-93, 4.3 | Each count on small texts, computed by hand from the table; each weight; a line of only spaces ends a run; CRLF; no line end at the end of the text; each limit at its value and one over; the hostile texts of `guard/proposed.out` and `guard/worker-holes.out` do not fit |
+| `Readme.seen(kept, now)` | 4.6 | `Done`; 59,999 ms and 60,000 ms; a time later than now |
 | `Readme.link(ctx, dest)` | S-95 | `JavaScript:alert(1)`; a leading space or tab; `java\tscript:`; `data:`; `vbscript:`; `ftp://`; `//evil.example`; `\\evil.example`; `https:evil`; `x:y`; `../../x` (clamped); `a/%2E%2e/%2e%2E/b`; `./docs/a.md#b`; `docs/a b.md` (no link); `#Install`; `#`; `mailto:`; `HTTP://`; 2,000 and 2,001 bytes |
 | `Readme.image(ctx, src, alt)` | S-96 | Relative; `raw.githubusercontent.com`; `github.com/.../raw/...`; `.../blob/...?raw=true`; another https host; `http://` (alt text with a link); `data:image/png` (text); an image inside a link |
 | `ReadmeHtml.tokens`, and `Readme.of_blocks` on HTML | S-98 | `<img src=x onerror=alert(1)>`; `<a href="javascript:x">t</a>`; `<a href="&#106;avascript:x">`; `<a href="?a=1&amp;b=2">`; `<b>t</b>`; an `<em>` with no closing tag; a closing tag with no opening tag; `<b><i>x</b></i>`; `<script>x</script>` as a block (dropped) and inline (text `x`); `<p align="center"><img src="logo.png" width="200"></p>`; a comment, open and closed; `<h1>T</h1>` with text before and after; an attribute with `&quot;`; `width="99999"`; `<a` at the end of the text |
@@ -292,6 +343,7 @@ Files (proposal): `site/tests/unit/ReadmeTest.roc`, `ReadmeLinkTest.roc`, `Readm
 | E9 | The CSP has `img-src 'self' https:`; an https image of another host is an `<img>` with `referrerpolicy="no-referrer"`; an `http:` image is a link |
 | E10 | The second view sends no request to the fake host; after a 500 the next view does |
 | E11 | The Copy button of a code block copies the exact code and says "Copied" |
+| E13 | A marker that is new: after at least 500 ms the page has "will load in about a minute", status 200, `no-store`. A marker of 60 s: "too large". A marker that is replaced in the wait: the README. A parse that dies (a test build with no guard, or a kept marker): the next view is 200 |
 | E12 | axe: no new violation, light and dark. Screenshots for the review |
 
 ### 7.3 Mutants (filtered run)
@@ -304,10 +356,13 @@ Files (proposal): `site/tests/unit/ReadmeTest.roc`, `ReadmeLinkTest.roc`, `Readm
 | 4 | References decoded after S-95 | `&#106;avascript:` |
 | 5 | The link-in-link rule removed | `Readme.of_blocks` |
 | 6 | `>` for `>=` in the text or the node budget | The two edges |
-| 7 | The paragraph count of the guard not set to 0 at a blank line | Two paragraphs that fit |
+| 7 | The run of the guard not ended at a blank line | `Readme.measure` of two paragraphs |
 | 8 | `Failed` kept 24 h | `Readme.keep_for` |
 | 9 | `put!` changed to a dropped `put_after!` | E10 |
-| 10 | `tbody` removed | `ReadmeView`, E4 |
+| 10 | The marker shown as `TooBig` at once | `Readme.seen` |
+| 11 | No marker before the parse | E13 |
+
+(`tbody` removed is not a mutant now: Boink 0.0.7 adds a missing `tbody` itself.)
 
 ## 8. For other owners (not part of this slice)
 
@@ -349,8 +404,28 @@ Accepted as recommended by the user, 2026-12-22:
 | Id | Question | Accepted answer |
 | --- | --- | --- |
 | Q-325-14 | Q731 (4) says "nested lists to 3 levels". That was a limit of the flat tree. May lists nest to 8 levels (`max_depth`), and may a quote in a quote, a heading in a list and a table of any size stay as written, inside the budget? | Yes. No real README of the 53 nests deeper than 2, so the page is the same today, and the code has no special case |
-| Q-325-15 | The released parser is slow on hostile text (F13). May Talon refuse such a README before the parse (S-93: 128 KiB, 2,000 block lines, 2,000 marks in one paragraph, 20,000 in all) and show the stub with the GitHub link? Or does the slice wait for a faster Boink release? | Add the guard now and do not wait. Send the finding to Boink. After a fix, only the numbers change |
+| Q-325-15 | The released parser is slow on hostile text (F13). May Talon refuse such a README before the parse (S-93: 128 KiB, 2,000 block lines, 2,000 marks in one paragraph, 20,000 in all) and show the stub with the GitHub link? Or does the slice wait for a faster Boink release? | Add the guard now and do not wait. Send the finding to Boink. (The limits of this row are replaced: Q-325-23) |
 | Q-325-16 | The README adds 46.6 KB gzip (22 %) to the client wasm. Variant B adds 25.2 KB, but needs a codec by hand of about 150 lines and more tests (4.5) | Variant A, the typed recursive tree. The wasm is cached for a year, and B can come later with only a new `rules_version` |
+
+Gaps that the test agent found; the answers are accepted by the user, 2026-12-22:
+
+| Id | Rule | Answer |
+| --- | --- | --- |
+| Q-325-17 | S-92, S-95, S-96 | `tag_of` percent-decodes the tag of the asset URL one time. Each URL that Talon makes with a tag (README source, link, image, `source`) percent-encodes it again. `/` stays as it is |
+| Q-325-18 | S-98 | In the text of an HTML block, each run of white space (line ends too) is one space, and there is none at the start or the end of a paragraph or a heading. A part of only white space gives no paragraph |
+| Q-325-19 | S-96 | An image that is not shown and has an empty alt text gives nothing (no empty link) |
+| Q-325-20 | S-99 | The ids of headings (as S-97 defines them, with `readme-`) and the labels of code blocks count as text. The table, its head row and each list item are one node each |
+| Q-325-21 | S-98 | A tag that is still open at the end of the text is dropped. The text before it stays |
+| Q-325-22 | S-93, S-101 | A timeout, no answer, and the texts of the page (subfolder line, "continues on GitHub", "could not be loaded") have no pure function. The e2e checks E6 to E8 cover them |
+
+From the code step; decided by the user, 2026-12-22:
+
+| Id | Question | Answer |
+| --- | --- | --- |
+| Q-325-23 | The marker limits of S-93 let slow texts through. A new guard? | Yes: the work estimate, depth 100, 100,000 cells, 128 KiB (4.3) |
+| Q-325-24 | What do other views show when a parse is not complete, or died? | Changed by the user: while it is not complete, "will load in about a minute, refresh"; "too large" only when the parse died. The server waits at least 500 ms before it shows the first text (4.6) |
+| Q-325-25 | Must `Make.pkg` always get `readme`? | Yes, a required field |
+| Q-325-26 | The text of `TooBig`; keyboard scroll of code and tables (`tabindex="0"`); `talon-site` as the user agent; `prefixed` set for each package after the cache read | Accepted |
 
 ## 11. Risks
 
@@ -358,7 +433,7 @@ Accepted as recommended by the user, 2026-12-22:
 | --- | --- |
 | `raw.githubusercontent.com` gives 429 to Cloudflare egress IPs | 24 h cache for each tag; `Failed` shows the stub; a log line. If frequent: a registry proxy with the app token (a later slice) |
 | A new Boink release changes the tree | The contract test (7.1); the type is Talon's own; `rules_version` in the cache key |
-| A legal README fails the guard | 53 of 53 pass; the largest use is 27 % of a limit (542 of 2,000 marks) but for the size (57 %). The stub links to GitHub |
+| A legal README fails the guard | 53 of 53 pass; the largest use is 47 % of the work and 57 % of the size. The stub links to GitHub |
 | A Markdown edge case gives a bad tree | The tree is typed and escaped: wrong layout at worst, never script |
 
 ## 12. Research files

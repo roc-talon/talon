@@ -2,6 +2,7 @@
 @source "../routes/**/*.boink";
 @source "../*.boink";
 @source "../lib/Facet.roc";
+@source "../ReadmeView.roc";
 @source "../shell/index.html";
 
 @font-face {
@@ -121,6 +122,10 @@
 @layer base {
   #app > div:first-child:last-child {
     @apply contents;
+  }
+  /* Tailwind sets `height: auto` on each image, which removes the `height` of an image of a README with no `width` (S-98). */
+  .readme img[height]:not([width]) {
+    height: revert-layer;
   }
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),

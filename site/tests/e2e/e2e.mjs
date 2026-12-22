@@ -2,6 +2,7 @@
 // The server: `wrangler dev --local` with the data of the registry (read only). The tests read what is there, so they do not name versions.
 import { readFileSync } from 'node:fs';
 import { launch, sleep } from './browser.mjs';
+import { CODE } from './fake-readme.mjs';
 
 const [base = 'http://localhost:8799', filter = ''] = process.argv.slice(2);
 const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
@@ -474,6 +475,184 @@ const tests = {
     ok('head: no description: the text of today', /<meta name="description" content="roc-lang\/path [^"]* for the Roc language\./.test(plain) || /<meta name="description" content="roc-lang\/path [^"]*Package/.test(plain), (/<meta name="description"[^>]*>/.exec(plain) ?? [''])[0]);
     // The seed in the page: the hostile text cannot close the script (R-MD1, hostile text).
     ok('hydrate: the page with a hostile description hydrates', await (async () => { const q2 = await chrome.page(); const up = await q2.open(PARSER); await sleep(250); const good = up?.hydrated === true && !(up.repairs > 0); await q2.close(); return good; })());
+  },
+  // Slice 325 (docs/slices/325-readme.md 7.2, E1 to E12): the README of a package. Needs the 2 fakes and a new `--persist-to` directory, see the top of fake-readme.mjs:
+  //   FAKE_REGISTRY=1 FAKE_APPS=1 FAKE_README=http://127.0.0.1:8805 node tests/e2e/e2e.mjs http://localhost:8799 readme
+  // No check loads an outside host: the browser blocks each https URL, and the checks read `src` and `href`.
+  async readme() {
+    const fake = process.env.FAKE_README;
+    if (!fake || !process.env.FAKE_REGISTRY || !process.env.FAKE_APPS) { console.log('     skipped: set FAKE_README=<url of fake-readme.mjs> FAKE_REGISTRY=1 FAKE_APPS=1'); return; }
+    const FULL = '/packages/roc-lang/basic-cli', IMAGES = '/packages/fake-owner/fake-yanked/fake-yanked', HOSTILE = '/packages/fake-owner/fake-solo/fake-solo', LONG = '/packages/niclas-ahden/roc-pg', FAILS = '/packages/niclas-ahden/roc-zip';
+    const asked = async (pkg) => (await (await fetch(`${fake}/__log`)).json()).filter((u) => u.toLowerCase().startsWith(`/${pkg.split('/').slice(2, 4).join('/')}/`.toLowerCase()));
+    const view = async (pkg) => { const r = await fetch(base + pkg); return { status: r.status, csp: r.headers.get('content-security-policy') ?? '', html: await r.text() }; };
+    const blocked = (x) => x.includes('BLOCKED');
+    const page = async (o) => { const p = await chrome.page(o); await p.send('Network.setBlockedURLs', { urls: ['https://*'] }); return p; };
+    const text = "document.querySelector('#readme').innerText";
+
+    // E10: the Cache API keeps an answer, and does not keep a failure.
+    await view(IMAGES);
+    const once = (await asked(IMAGES)).length;
+    await view(IMAGES); await view(IMAGES);
+    ok('E10: the second view sends no request to the host', once >= 1 && (await asked(IMAGES)).length === once, `${once} then ${(await asked(IMAGES)).length}`);
+    await view(PKG);
+    const none = (await asked(PKG)).length;
+    await view(PKG);
+    ok('E10: a 404 is kept too', none >= 1 && (await asked(PKG)).length === none, `${none} then ${(await asked(PKG)).length}`);
+    const before = (await asked(FAILS)).length;
+    await view(FAILS); await view(FAILS);
+    ok('E10: after a 500 the next view asks again', (await asked(FAILS)).length === before + 2, `${before} then ${(await asked(FAILS)).length}`);
+
+    // E4: the hydration keeps the nodes of the server. E1, E2: the README and the layout.
+    let p = await page();
+    await p.send('Page.addScriptToEvaluateOnNewDocument', { source: "new MutationObserver((_, o) => { const e = document.querySelector('#readme .readme'); if (e) { window.first = e; window.table = e.querySelector('table'); if (window.table) o.disconnect(); } }).observe(document, { childList: true, subtree: true });" });
+    const up = await p.open(FULL); await sleep(250);
+    ok('E4: hydrated with no repair', up?.hydrated === true && !(up.repairs > 0), JSON.stringify(up));
+    ok('E4: the README nodes of the server are still there', await p.ev("!!window.first && document.querySelector('#readme .readme') === first && !!window.table && document.querySelector('#readme table') === table"));
+    const tag = (await asked(FULL))[0].split('/')[3];
+    ok('E1: the headings, one level down, with `readme-` ids', await p.ev("[...document.querySelectorAll('#readme :is(h1, h2, h3, h4, h5, h6)')].map((h) => h.localName + ' ' + h.id).join()") === 'h2 readme-sample-platform,h3 readme-install,h3 readme-install-1,h3 ', await p.ev("[...document.querySelectorAll('#readme :is(h1, h2, h3, h4, h5, h6)')].map((h) => h.localName + ' ' + h.id).join()"));
+    ok('E1: a table with a head and a padded row', await p.ev("document.querySelectorAll('#readme thead th').length === 2 && document.querySelectorAll('#readme tbody tr').length === 2 && document.querySelectorAll('#readme tbody td').length === 4"));
+    ok('E1: a list of 4 levels, and a list that starts at 3', await p.ev("document.querySelector('#readme ul ul ul ul > li')?.textContent === 'level four' && document.querySelector('#readme ol').start === 3"));
+    const hrefs = await p.ev("[...document.querySelectorAll('#readme .readme a')].map((a) => a.getAttribute('href'))");
+    const blob = `https://github.com/roc-lang/basic-cli/blob/${tag}`;
+    ok('E1: a relative link goes to the file at the tag', [`${blob}/docs/a.md#x`, `${blob}/x.md`, `${blob}/LICENSE`, `${blob}/docs/x.md`, '#readme-install', 'https://example.com/a_(b)'].every((h) => hrefs.includes(h)), hrefs.join(' '));
+    ok('S-102: each link of the README has the rel', await p.ev("[...document.querySelectorAll('#readme .readme a')].every((a) => a.getAttribute('rel') === 'nofollow ugc noopener')"));
+    ok('E2: no heading Overview', await p.ev("![...document.querySelectorAll('h1, h2, h3')].some((h) => h.textContent.trim() === 'Overview') && !document.querySelector('#overview')"));
+    const tabs = await p.ev("[...document.querySelectorAll('nav[aria-label=\"On this page\"] a')].map((a) => a.childNodes[0].textContent + ' ' + a.getAttribute('href')).join()");
+    ok('E2: the tabs', tabs === 'README #readme,Modules #modules,Dependencies #dependencies,Versions #versions', tabs);
+    ok('E2: README, Modules, Dependencies in this order', await p.ev("(() => { const at = ['readme', 'modules', 'dependencies'].map((i) => document.getElementById(i)); return at.every((e, i) => e && (i === 0 || (at[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) && at[i - 1].parentElement === e.parentElement)); })()"));
+    ok('E2: the tags are in the facts, after the repository', await p.ev("[...document.querySelectorAll('aside dt')].map((d) => d.textContent).slice(0, 2).join() === 'Repository,Tags' && [...document.querySelectorAll('aside [aria-label=\"Tags\"] a')].map((a) => a.textContent).join() === 'cli,platform' && document.querySelectorAll('[aria-label=\"Tags\"]').length === 1"), await p.ev("[...document.querySelectorAll('aside dt')].map((d) => d.textContent).join()"));
+    ok('E2: the header line is in the hero, after the install command', await p.ev("(() => { const h = [...document.querySelectorAll('main h2')].filter((x) => x.textContent === 'In the app header'); const hero = document.querySelector('main > div'); const line = hero.querySelector('pre'); return h.length === 1 && hero.contains(h[0]) && line.textContent.startsWith('pf: platform \"https://github.com/') && hero.querySelector('code').textContent.startsWith('tln ') && !!(hero.querySelector('code').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && hero.querySelectorAll('[data-copy]').length === 2; })()"));
+    ok('E2: with a README the description is not on the page', !(await p.ev("document.querySelector('main').innerText")).includes('Command-line platform for Roc'));
+    // E11
+    await p.ev("navigator.clipboard.writeText = async (t) => { window.copied = t; }; document.querySelector('#readme [data-copy]').click(); 1");
+    ok('E11: Copy copies the exact code and says Copied', await p.until(`window.copied === ${JSON.stringify(CODE)} && document.querySelector('#readme [data-copy-label]').textContent === 'Copied'`), await p.ev('window.copied'));
+    ok('E11: the button shows, and the code has the same text', await p.ev(`document.querySelector('#readme [data-copy]').checkVisibility() && document.querySelector('#readme pre code').textContent === ${JSON.stringify(CODE)}`));
+    clean('E1', p);
+    await p.close();
+
+    // E9, and the images of E1
+    ok('E9: the policy', (await view(IMAGES)).csp.includes("img-src 'self' https:;"));
+    p = await page();
+    await p.open(IMAGES); await sleep(250);
+    const imgs = await p.ev("[...document.querySelectorAll('#readme img')].map((i) => ({ src: i.getAttribute('src'), alt: i.alt, width: i.getAttribute('width'), lazy: i.getAttribute('loading'), policy: i.getAttribute('referrerpolicy') }))");
+    const raw = `https://raw.githubusercontent.com/fake-owner/fake-yanked/${(await asked(IMAGES))[0].split('/')[3]}`;
+    ok('E1: a relative image is the raw file at the tag', imgs[0]?.src === `${raw}/img/a%20b.png` && imgs[2]?.src === `${raw}/logo.png` && imgs[2].width === '200' && imgs[2].alt === 'Logo', JSON.stringify(imgs));
+    ok('E9: an https image of another host is an image with no referrer', imgs[1]?.src === 'https://img.example/b.svg?a=1&b=2' && imgs.length === 5 && imgs.every((i) => i.policy === 'no-referrer' && i.lazy === 'lazy'));
+    ok('E9: an http image is a link', await p.ev("[...document.querySelectorAll('#readme a')].some((a) => a.getAttribute('href') === 'http://img.example/c.png' && a.textContent === 'plain')"));
+    ok('E9: an image in a link keeps the link', await p.ev("document.querySelector('#readme a[href=\"https://ci.example/\"] > img')?.alt === 'badge'"));
+    ok('E9: the browser sends no request to an http host', !p.requests().some((u) => u.startsWith('http://img.example')));
+    clean('E9', p, blocked);
+    await p.close();
+
+    // E3
+    p = await page();
+    let dialogs = 0;
+    p.on('Page.javascriptDialogOpening', () => { dialogs++; p.send('Page.handleJavaScriptDialog', { accept: true }); });
+    const evil = await p.open(HOSTILE); await sleep(400);
+    ok('E3: hydrated with no repair', evil?.hydrated === true && !(evil.repairs > 0), JSON.stringify(evil));
+    const found = await p.ev("[...document.querySelectorAll('#readme .readme *')].filter((e) => ['script', 'iframe', 'style', 'svg', 'plaintext', 'object'].includes(e.localName) || e.getAttributeNames().some((n) => n.startsWith('on') || n === 'style' || n === 'srcdoc') || ['href', 'src'].some((n) => e.hasAttribute(n) && !/^(https:\\/\\/|http:\\/\\/|mailto:|#readme-)/i.test(e.getAttribute(n)))).map((e) => e.outerHTML)");
+    ok('E3: no script, no handler, no other scheme', found.length === 0 && await p.ev("document.querySelectorAll('#readme .readme *').length > 20"), found.join(' '));
+    ok('E3: no dialog, the page is whole', dialogs === 0 && await p.ev("getComputedStyle(document.body).display !== 'none' && !!document.querySelector('#versions') && !document.querySelector('#readme #dependencies')"), dialogs);
+    ok('E3: no link in a link', await p.ev("!document.querySelector('#readme a a') && document.querySelectorAll('#readme .readme a').length > 0"));
+    clean('E3', p, blocked);
+    await p.close();
+
+    // E5
+    p = await page();
+    await p.open('/search?q=basic-cli');
+    await p.ev(`window.mark = 1; document.querySelector('#results a[href="${FULL}"]').click(); 1`);
+    ok('E5: a search result opens the page with its README, in the same document', await p.until("location.pathname === '" + FULL + "' && document.querySelector('#readme .readme table') && document.querySelector('#readme-install')") && (await p.ev('window.mark')) === 1 && p.requests('Document').length === 1);
+    clean('E5', p);
+    await p.close();
+
+    // E6
+    const shows = async (name, pkg, wants, not = []) => {
+      const { status } = await view(pkg);
+      const q2 = await page();
+      const u = await q2.open(pkg);
+      const t = await q2.ev(text);
+      ok(name, status === 200 && u?.hydrated === true && !(u.repairs > 0) && wants.every((w) => t.includes(w)) && not.every((w) => !t.includes(w)) && await q2.ev("!!document.querySelector('#dependencies') && !!document.querySelector('#versions')"), `${status} ${t.slice(0, 200).replace(/\n/g, ' / ')}`);
+      const link = await q2.ev("[...document.querySelectorAll('#readme a')].at(-1)?.getAttribute('href')");
+      await q2.close();
+      return link;
+    };
+    const to = (pkg) => `https://github.com${pkg.replace('/packages', '')}`;
+    ok('E6: the stub links to the README on GitHub', (await shows('E6: 404: the description and the stub', PKG, ['Parser combinators', 'No README yet', 'README on GitHub'], ['could not be loaded'])) === `${to(PKG)}#readme`);
+    await shows('E6: 500: the README could not be loaded', FAILS, ['The README could not be loaded', 'README on GitHub']);
+    const start = Date.now();
+    const late = await view('/packages/niclas-ahden/roc-vcr');
+    ok('E6: an answer after 6 s: the page comes before it, with the stub', late.status === 200 && Date.now() - start < 5900 && late.html.includes('The README could not be loaded') && late.html.includes('id="versions"'), `${Date.now() - start} ms`);
+
+    // E7
+    const link = await shows('E7: over the budget: the README continues on GitHub', LONG, ['Some words of a long text.', 'The README continues on GitHub']);
+    ok('E7: the link goes to the file at the tag', link === `${to(LONG)}/blob/${(await asked(LONG))[0].split('/')[3]}/README.md`, link);
+    for (const [name, pkg] of [['work', 'roc-url'], ['bytes', 'roc-xml'], ['depth', 'roc-md5'], ['cells', 'roc-crc32']]) await shows(`E7: over the guard (${name}): the stub`, `/packages/niclas-ahden/${pkg}`, ['The README is too large to show here', 'README on GitHub'], ['continues on GitHub', 'will load']);
+    await shows('E7: at the limit of the guard the README is parsed', '/packages/niclas-ahden/roc-xlsx', ['a!!!!!!!!'], ['too large', 'continues on GitHub']);
+    // 4.6: only `Loading` is `no-store`.
+    for (const u of [FULL, PKG, FAILS, '/packages/niclas-ahden/roc-url']) for (const path of [u, `/api${u}`]) { const c = (await fetch(base + path)).headers.get('cache-control'); ok(`4.6: the cache-control of ${path} is as before`, c === 'public, max-age=60, stale-while-revalidate=600', c); }
+
+    // E8: 2 packages of one repository and one tag have one answer in the cache, in the two orders of the requests.
+    const JOY = '/packages/fake-owner/fake-joy', FROM = 'From the README of the repository fake-owner/fake-joy';
+    await shows('E8: a package with no prefix has no such line', JOY, ['The text of the repository.'], [FROM]);
+    await shows('E8: a prefixed package names the repository', `${JOY}/fake-joy`, [FROM, 'The text of the repository.']);
+    await shows('E8: and the package with no prefix still has no such line', JOY, ['The text of the repository.'], [FROM]);
+
+    // E12
+    for (const dark of [false, true]) for (const u of [FULL, IMAGES, HOSTILE, LONG, `${JOY}/fake-joy`, FAILS]) {
+      p = await page({ dark, width: dark ? 360 : 1280 });
+      await p.open(u); await p.ev('document.fonts.ready.then(() => 1)');
+      ok(`E12: ${u} is not wider than the window`, (await p.ev('document.documentElement.scrollWidth')) <= (dark ? 360 : 1280), await p.ev('document.documentElement.scrollWidth'));
+      await p.ev(axe + ';1');
+      const r = await p.ev("axe.run({ resultTypes: ['violations'] }).then((r) => r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} ${v.nodes[0].target} ${v.nodes[0].failureSummary.slice(0, 160)}`))");
+      ok(`E12: axe ${dark ? 'dark 360' : 'light 1280'} ${u}`, r.length === 0, r.join('\n     '));
+      await p.close();
+    }
+  },
+  // Slice 325, 4.6 and E13: a parse that is not complete, and one that kills its request. Needs a test build with no guard, made in a copy of site/ with test-build.mjs, and the fakes as `readme`:
+  //   FAKE_TEST_BUILD=1 FAKE_README=http://127.0.0.1:8805 node tests/e2e/e2e.mjs http://localhost:8799 readme_marker
+  // The marker of 60 s is a real one: the check waits 61 s after the request that dies.
+  async readme_marker() {
+    const fake = process.env.FAKE_README;
+    if (!fake || !process.env.FAKE_TEST_BUILD) { console.log('     skipped: set FAKE_README=<url of fake-readme.mjs> FAKE_TEST_BUILD=1 (needs a build of test-build.mjs)'); return; }
+    const LOADING = 'The README will load in about a minute. Refresh the page to see it.', LARGE = 'The README is too large to show here';
+    const SLOW = '/packages/niclas-ahden/roc-hmac', SOON = '/packages/niclas-ahden/roc-prng', DIES = '/packages/niclas-ahden/roc-md5';
+    const asked = async (pkg) => (await (await fetch(`${fake}/__log`)).json()).filter((u) => u.startsWith(pkg.replace('/packages', '') + '/')).length;
+    const view = async (path) => { const t = performance.now(); const r = await fetch(base + path); const html = await r.text(); return { status: r.status, cache: r.headers.get('cache-control'), html, ms: Math.round(performance.now() - t) }; };
+    const say = (r) => `${r.status} ${r.ms} ms ${r.cache}`;
+    // The first view of a package, and its marker is in the cache: a short time after the GET of the README.
+    const started = async (pkg) => { const box = {}; const first = view(pkg).then((r) => { box.done = true; return r; }); while (!(await asked(pkg))) await sleep(10); await sleep(100); return { first, box }; };
+
+    // A new marker.
+    const slow = await started(SLOW);
+    const [page, api] = await Promise.all([view(SLOW), view(`/api${SLOW}`)]);
+    ok('E13: a new marker: the page says that the README will load, after 500 ms', page.status === 200 && page.ms >= 500 && page.html.includes(LOADING) && !page.html.includes(LARGE) && page.html.includes('id="versions"') && !slow.box.done, say(page));
+    ok('E13: the page is no-store', page.cache === 'no-store', page.cache);
+    ok('E13: the /api answer too', api.status === 200 && api.ms >= 500 && api.cache === 'no-store' && JSON.parse(api.html).readme === 'Loading', say(api));
+    const p = await chrome.page();
+    const up = await p.open(SLOW);
+    ok('E13: the text and the link in the browser, hydrated with no repair', up?.hydrated === true && !(up.repairs > 0) && await p.ev(`document.querySelector('#readme').innerText.includes('${LOADING}') && document.querySelector('#readme a').getAttribute('href') === 'https://github.com/niclas-ahden/roc-hmac#readme'`), await p.ev("document.querySelector('#readme').innerText"));
+    clean('E13', p);
+    await p.close();
+    const first = await slow.first;
+    ok('E13: the view that parses waits and shows the README', first.status === 200 && first.html.includes('id="readme-slow"') && first.cache.includes('max-age=60'), say(first));
+    const later = await view(SLOW);
+    ok('E13: then each view shows it, from one GET', later.html.includes('id="readme-slow"') && later.cache.includes('max-age=60') && (await asked(SLOW)) === 1, `${say(later)}, ${await asked(SLOW)} GET`);
+
+    // A marker that is replaced in the wait.
+    const soon = await started(SOON);
+    const second = await view(SOON);
+    ok('E13: a marker that is replaced in the wait: the README', second.status === 200 && second.html.includes('id="readme-slow"') && second.cache.includes('max-age=60') && (await asked(SOON)) === 1, `${say(second)}, ${await asked(SOON)} GET`);
+    ok('E13: and the first view has it', (await soon.first).html.includes('id="readme-slow"'));
+
+    // A parse that dies.
+    const dead = await view(DIES);
+    const died = Date.now();
+    ok('E13: the README kills its request (the test build has no guard)', dead.status >= 500, say(dead));
+    const next = await view(DIES);
+    ok('E13: the next view is 200 and says that the README will load', next.status === 200 && next.html.includes(LOADING) && next.cache === 'no-store' && next.html.includes('id="versions"') && (await asked(DIES)) === 1, `${say(next)}, ${await asked(DIES)} GET`);
+    await sleep(Math.max(0, died + 61_000 - Date.now()));
+    const old = await view(DIES);
+    ok('E13: a marker of 60 s: too large', old.status === 200 && old.html.includes(LARGE) && !old.html.includes(LOADING) && old.cache.includes('max-age=60') && (await asked(DIES)) === 1, `${say(old)}, ${await asked(DIES)} GET`);
   },
   async axe() {
     for (const dark of [false, true]) for (const u of ['/', '/about', '/search?q=roc', '/search?q=zzzz', PKG, '/packages/roc-lang/basic-cli', '/nope']) {

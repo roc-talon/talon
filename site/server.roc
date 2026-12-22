@@ -2,6 +2,7 @@ app [event!] {
 	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
 	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
 	lib: "lib/main.roc",
+	md: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-markdown-791iNqybrSg7j7CS2HrzKN1b6QMTAx8p6VgAvcNiqFpZ.tar.zst",
 	pf: platform "https://github.com/Karakatiza666/roc-cloudflare-workers/releases/download/0.0.13/Azj1xPoWJ9diRSuaPwhchcx1M1sHxtnbaH8M1CYam3NV.tar.zst",
 	records: "../packages/records/main.roc",
 	roc: "nightly-2026-12-16-0107675",
@@ -84,6 +85,13 @@ answer! = |req, site| {
 ## The data of one page. `stamp` is "" when the answer can change with the same catalogue (the test results).
 Data : { part : Api.Part, stamp : Str, now : U64 }
 
+## A page whose README is not ready is not kept, so a refresh asks the Worker (slice 325, 4.6).
+cache_of : Data -> Str
+cache_of = |d| match d.part {
+	PkgPart(p) if p.readme == Loading => "no-store"
+	_ => short_cache
+}
+
 none : Api.Problem, U64 -> Data
 none = |why, now| { part: ProblemPart(why), stamp: "", now }
 
@@ -106,7 +114,9 @@ pkg! = |path, site, now| match find!(path) {
 	Err(NoCatalogue) => none(Broken, now)
 	Ok({ data, p }) => {
 		compat = Registry.compat!(site.url, p)
-		{ part: PkgPart(Make.pkg(data, p, { now, urls: Registry.urls!(), compat })), stamp: "", now }
+		urls = Registry.urls!()
+		readme = Registry.readme!(site.url, p, urls)
+		{ part: PkgPart(Make.pkg(data, p, { now, urls, compat, readme })), stamp: "", now }
 	}
 }
 
@@ -163,7 +173,7 @@ api! = |req, path, query, site| {
 }
 
 json : Request, Data, Str, Response -> Response
-json = |req, d, url, res| tagged(req, d, url, res.with_header("cache-control", short_cache))
+json = |req, d, url, res| tagged(req, d, url, res.with_header("cache-control", cache_of(d)))
 
 problem : U16, Str -> Response
 problem = |status, text| Response.from_json(status, { error: text }).with_header("cache-control", "no-store")
@@ -218,7 +228,7 @@ render = |req, site, url, key, d| {
 		.with_headers([])
 		.with_header("content-type", "text/html; charset=utf-8")
 		.with_header("content-security-policy", Shell.csp)
-	if (status == 200) tagged(req, d, url, res.with_header("cache-control", short_cache)) else res.with_header("cache-control", "no-store")
+	if (status == 200) tagged(req, d, url, res.with_header("cache-control", cache_of(d))) else res.with_header("cache-control", "no-store")
 }
 
 ## The path and the query of an absolute URL.

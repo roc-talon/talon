@@ -13,17 +13,17 @@ AboutChecks :: [].{}
 hostile = "<script>alert(1)</script> \"q\" 'a' {x} &amp; </p>"
 
 text_meta : Str -> Catalog.Meta
-text_meta = |description| { description: Ok(description), tags: ["sql", "web-framework"], readme: Err(Missing), examples: Err(Missing), license: Ok("MIT"), ratings: [] }
+text_meta = |description| { ..Catalog.no_meta, description: Ok(description), tags: ["sql", "web-framework"], license: Ok("MIT") }
 
 base : Catalog.Package
-base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] } }
+base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: Catalog.no_meta }
 
 with_description : Str -> Catalog.Package
 with_description = |d| { ..base, meta: text_meta(d) }
 
 found_texts = |p, q| Make.found({ entries: [p] }, { ..Search.default_query, q }, 20).items.map(|c| (c.description, c.module_text))
 
-pkg_of = |p| Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested })
+pkg_of = |p| Make.pkg({ entries: [p] }, p, { now: 20, urls: Dict.empty(), compat: NothingTested, readme: Absent })
 
 # R-MD1: the card shows the description of the repository. The text is kept as it is: the escape is the work of the template and of `Head.escape`.
 expect Make.card(with_description("A database."), 20).description == Ok("A database.")

@@ -12,6 +12,7 @@ import MiniRow
 import Section
 import Fact
 import VersionList
+import ReadmeView
 
 Props : { p : Api.Pkg }
 
@@ -23,10 +24,19 @@ Tab : { id : Str, text : Str, number : Str }
 tabs : Api.Pkg -> List(Tab)
 tabs = |p| {
 	mods = if (p.modules.is_empty()) [] else [{ id: "modules", text: "Modules", number: p.modules.len().to_str() }]
-	[{ id: "overview", text: "Overview", number: "" }].concat(mods).concat([
+	[{ id: "readme", text: "README", number: "" }].concat(mods).concat([
 		{ id: "dependencies", text: "Dependencies", number: p.deps.len().to_str() },
 		{ id: "versions", text: "Versions", number: p.versions.len().to_str() },
 	])
+}
+
+# Why there is no README (S-101).
+stub_title : Api.Pkg -> Str
+stub_title = |p| match p.readme {
+	Failed => "The README could not be loaded"
+	TooBig => "The README is too large to show here"
+	Loading => "The README will load in about a minute. Refresh the page to see it."
+	_ => if (p.card.description.is_ok()) "No README yet" else "No description yet"
 }
 
 shown_docs : Str -> Str
@@ -51,14 +61,21 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 					<p class="mt-6 max-w-lg border-l-4 border-amber bg-page px-5 py-4">All releases of this package are yanked or withdrawn. Do not use it in new code.</p>
 				{/if}
 			</div>
-			{#if p.install.is_ok() and !p.gone}
-				<div class="mt-8 max-w-lg max-sm:pb-20 lg:max-w-2xl"><div class="flex items-stretch bg-ink text-white dark:bg-hollow">
-					<code class="min-w-0 grow self-center px-5 py-4 font-mono text-sm break-words sm:text-base">{p.install ?? ""}</code>
-					<CopyButton text={p.install ?? ""} what="the install command" look="btn btn-accent min-h-14 w-24 not-live:invisible" />
-				</div></div>
-			{:else}
-				<div class="max-sm:pb-20"></div>
-			{/if}
+			<div class="max-w-lg max-sm:pb-20 lg:max-w-2xl">
+				{#if p.install.is_ok() and !p.gone}
+					<div class="mt-8 flex items-stretch bg-ink text-white dark:bg-hollow">
+						<code class="min-w-0 grow self-center px-5 py-4 font-mono text-sm break-words sm:text-base">{p.install ?? ""}</code>
+						<CopyButton text={p.install ?? ""} what="the install command" look="btn btn-accent min-h-14 w-24 not-live:invisible" />
+					</div>
+				{/if}
+				{#if p.header_line.is_ok()}
+					<div>
+						<h2 class="mt-8 font-title text-xl font-bold">In the app header</h2>
+						<p class="mb-3 text-muted">The command writes this line for you.</p>
+						<div class="flex flex-col items-start bg-page sm:flex-row"><pre class="w-full min-w-0 grow px-5 py-4 font-mono text-sm leading-6 break-all whitespace-pre-wrap">{p.header_line ?? ""}</pre><div class="hidden p-1 live:block"><CopyButton text={p.header_line ?? ""} what="the header line" look="btn btn-quiet" /></div></div>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</div>
 	<nav aria-label="On this page" class="sticky top-0 z-20 border-b border-rule bg-page">
@@ -66,24 +83,21 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 	</nav>
 	<div class="mx-auto w-full max-w-7xl px-4 sm:px-8 grid gap-x-16 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]">
 		<div class="min-w-0">
-			<Section id="overview" title="Overview">
-				<div class="grid gap-4">
-					{#if p.card.description.is_ok()}<p class="max-w-prose text-lg">{p.card.description ?? ""}</p>{/if}
-					{#if !p.tags.is_empty()}<ul aria-label="Tags" class="flex flex-wrap gap-2">{#each p.tags as t (t)}<li class="max-w-full"><a href={Look.tag_path(t)} class="focus-ring inline-flex min-h-11 max-w-full items-center bg-sheet px-4 break-all hover:bg-hollow hover:underline">{t}</a></li>{/each}</ul>{/if}
-					{#if p.readme.is_ok()}
-						<div class="max-w-prose bg-sheet p-6 break-words whitespace-pre-wrap sm:p-8">{p.readme ?? ""}</div>
-					{:else}
-						<Stub title={if (p.card.description.is_ok()) "No README yet" else "No description yet"}>The registry does not hold READMEs yet. Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
-					{/if}
-				</div>
-				{#if p.header_line.is_ok()}
-					<div>
-						<h3 class="mt-10 mb-2 font-title text-xl font-bold">In the app header</h3>
-						<p class="mb-4 max-w-prose text-muted">The command writes this line for you.</p>
-						<div class="flex flex-col items-start bg-sheet sm:flex-row"><pre class="w-full min-w-0 grow px-5 py-4 font-mono text-sm leading-6 break-all whitespace-pre-wrap">{p.header_line ?? ""}</pre><div class="hidden p-1 live:block"><CopyButton text={p.header_line ?? ""} what="the header line" look="btn btn-quiet" /></div></div>
-					</div>
-				{/if}
-			</Section>
+			<section id="readme" aria-label="README" class="scroll-mt-16 pt-12">
+				{#match p.readme}
+					{:case Shown(doc)}
+						<div>
+							{#if doc.prefixed}<p class="mb-6 text-muted">From the README of the repository <a href={p.repo_url} class="link">{p.card.owner}/{p.card.repo}</a></p>{/if}
+							{@render ReadmeView.view(doc)}
+							{#if doc.cut}<p class="mt-8 border-t border-rule pt-4"><a href={doc.source} class="link">The README continues on GitHub</a></p>{/if}
+						</div>
+					{:case _}
+						<div class="grid gap-4">
+							{#if p.card.description.is_ok()}<p class="max-w-prose text-lg">{p.card.description ?? ""}</p>{/if}
+							<Stub title={stub_title(p)}>Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
+						</div>
+				{/match}
+			</section>
 			{#if !p.modules.is_empty()}
 				<Section id="modules" title="Modules"><ul class="grid grid-cols-2 gap-1 sm:grid-cols-3">{#each p.modules as m (m.name)}<li class="bg-sheet font-mono text-[0.9375rem] break-words">{#if m.url.is_ok()}<a href={m.url ?? ""} rel="external" class="link focus-ring flex min-h-11 items-center px-4 py-3">{m.name}</a>{:else}<span class="block px-4 py-3">{m.name}</span>{/if}</li>{/each}</ul></Section>
 			{/if}
@@ -96,6 +110,7 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 		<aside aria-label="Facts" class="pt-12 lg:pt-14">
 			<dl>
 				<Fact term="Repository"><a href={p.repo_url} class="link">{p.card.owner}/{p.card.repo}</a></Fact>
+				{#if !p.tags.is_empty()}<Fact term="Tags"><ul aria-label="Tags" class="flex flex-wrap gap-2 pt-1">{#each p.tags as t (t)}<li class="max-w-full"><a href={Look.tag_path(t)} class="focus-ring inline-flex min-h-11 max-w-full items-center bg-sheet px-4 break-all hover:bg-hollow hover:underline">{t}</a></li>{/each}</ul></Fact>{/if}
 				{#if p.docs.is_ok()}<Fact term="Docs"><a href={p.docs ?? ""} rel="external" class="link break-all">{shown_docs(p.docs ?? "")}</a></Fact>{/if}
 				{#if p.card.rating.is_ok()}<Fact term="Rating">{p.card.rating ?? ""}</Fact>{/if}
 				{#if !p.runs_on.is_empty()}<Fact term="Runs on"><ul>{#each p.runs_on as t (t)}<li>{t}</li>{/each}</ul></Fact>{/if}

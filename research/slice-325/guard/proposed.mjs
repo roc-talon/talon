@@ -1,0 +1,9 @@
+// proposed.mjs: READMEs that pass the plain limits of the code agent (128 KiB, 4,000 lines, 1,000 lines in a run, 100,000 cells, and today's 2,000 starts, 2,000 marks in a run, 20,000 in the file), and their time.
+import { run, size, text } from './run.mjs';
+const w = 'a ';
+const passes = (t) => { const ls = t.split('\n'); let run = 0, marks = 0, all = 0, cells = 0, bars = 0, ok = t.length <= 131072 && ls.length <= 4001 && ls.filter((l) => /^[ \t]*[-+*#>|_=0-9]/.test(l)).length <= 2000;
+  for (const l of [...ls, '']) { if (/^[ \t]*\r?$/.test(l)) { cells += run * (bars + 1); run = marks = bars = 0; continue; } const m = (l.match(/[[\]*_!<&`]/g) ?? []).length; run++; marks += m; all += m; bars = Math.max(bars, (l.match(/\|/g) ?? []).length); ok &&= run <= 1000 && marks <= 2000; }
+  return ok && all <= 20000 && cells <= 100000; };
+const cases = { '2,000 equal headings': [['# a\n'.repeat(1000) + '\n', 2]], '2,000 items with 2 lines': [['- a\n  b\n'.repeat(100) + '\n', 19]], '1,000 definitions in a run': [['[a]: b\n', 1000]], '3 runs of 1,000 definitions': [['[a]: b\n'.repeat(1000) + '\n', 3]],
+  'definition with 100 references, 900 lines': [['[a]: '], ['&a;', 100], ['\n'], ['b\n', 900]], '200 nested [ ] around 20 KB': [['[', 200], [w, 10000], [']', 200]], '1,000 nested [ ] around 6 KB': [['[', 1000], [w, 3000], [']', 1000]], '10 runs of 1,000 links': [[('[a](b) '.repeat(999) + '\n\n'), 10]], '1,999 <? before 100 KB': [['a'], ['<?', 1999], ['a', 100000]], '30,000 escapes, then 2,000 ]': [['\\(', 30000], [']', 2000]], '4,000 quote marks': [['>', 4000], ['a\n']], '2,000 item marks in a line': [['- ', 4000], ['a\n']] };
+for (const [k, p] of Object.entries(cases)) { const r = run('page', p); console.log(k.padEnd(44), String(size(p)).padStart(6) + 'B', passes(text(p)) ? 'passes' : 'refused', r.ok ? `${r.ms}ms ${r.mb}M` : `FAIL ${r.code} (124: over 5 s, 1: crash) ${r.ms}ms`); }

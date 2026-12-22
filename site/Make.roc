@@ -173,8 +173,8 @@ Make :: [].{
 	alias : Str -> Str
 	alias = |name| name.drop_prefix("roc-").replace_each("-", "_").replace_each(".", "_").with_ascii_lowercased()
 
-	## `urls`: the download URL of each release (`url_key`). `compat`: made apart, it can fail.
-	pkg : Catalog.Data, Catalog.Package, { now : U64, urls : Dict(Str, Str), compat : Api.Compat } -> Api.Pkg
+	## `urls`: the download URL of each release (`url_key`). `compat` and `readme`: made apart, they can fail.
+	pkg : Catalog.Data, Catalog.Package, { now : U64, urls : Dict(Str, Str), compat : Api.Compat, readme : Api.Readme } -> Api.Pkg
 	pkg = |data, p, o| {
 		version = Make.version_of(p)
 		url_of = |v| Make.safe_url(o.urls.get(Make.url_key({ name: p.name, version: v.version, hash: v.hash })))
@@ -198,7 +198,7 @@ Make :: [].{
 			moved,
 			install: Make.to_missing(Words.install_command(p.kind, p.name)),
 			header_line: Make.header_line(p, url),
-			readme: p.meta.readme,
+			readme: o.readme,
 			docs: Make.https_url(file.docs),
 			license: p.meta.license,
 			tags: p.meta.tags,
@@ -273,7 +273,7 @@ Make :: [].{
 
 	## The catalogue without the versions: what the home page and the search need. It is small, so each request reads it fast.
 	light : Catalog.Data -> Catalog.Data
-	light = |data| { entries: data.entries.map(|p| { ..p, versions: p.versions.take_first(0), siblings: [], meta: { ..p.meta, readme: Err(Missing), examples: Err(Missing) } }) }
+	light = |data| { entries: data.entries.map(|p| { ..p, versions: p.versions.take_first(0), siblings: [] }) }
 
 	## The releases in the order of the fetches of the facts: first the newest release of each group, then the others, newest first.
 	## So the first run of an empty catalogue has the newest version of each package.
@@ -310,7 +310,7 @@ expect Make.runs_of("h", "{\"runs\":[{\"from\":\"a\",\"to\":\"b\",\"result\":\"o
 # (`Fx` is not in reach of this file, so the hand-made package is built here.)
 expect {
 	base : Catalog.Package
-	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: { description: Err(Missing), tags: [], readme: Err(Missing), examples: Err(Missing), license: Err(Missing), ratings: [] } }
+	base = { key: "a/db", name: "a/db", owner: "a", repo: "db", shown: Err(None), prefix: "", kind: Package, newest: Ok("1.0.0"), moved: Err(None), published_at: 10, modules: ["Sqlite", "SqlMigration", "Other"], target_names: [], size: 0, siblings: [], versions: [], meta: Catalog.no_meta }
 	texts = |p, q| Make.found({ entries: [p] }, { ..Search.default_query, q }, 20).items.map(|c| c.module_text)
 	named = { ..base, key: "a/sql", name: "a/sql", repo: "sql" }
 	described = { ..base, meta: { ..base.meta, description: Ok("A database.") } }

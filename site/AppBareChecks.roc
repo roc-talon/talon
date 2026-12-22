@@ -12,10 +12,10 @@ import Make
 AppBareChecks :: [].{}
 
 row : U64, Str, Str, Str -> Release.Row
-row = |log_index, group, version, hash| {
+row = |log_index, group_url, version, hash| {
 	log_index,
 	hash,
-	group,
+	group: group_url,
 	series: "0.35",
 	version,
 	url: "https://github.com/niclas-ahden/joy/releases/download/${version}/${hash}.tar.zst",
@@ -55,7 +55,7 @@ app_of = |data| Catalog.find(data, "niclas-ahden/joy/joy") ?? crash "no app"
 
 plat_of = |data| Catalog.find(data, "niclas-ahden/joy") ?? crash "no platform"
 
-pkg_of = |data, p| Make.pkg(data, p, { now: 2_000_000, urls: Dict.empty(), compat: NothingTested })
+pkg_of = |data, p| Make.pkg(data, p, { now: 2_000_000, urls: Dict.empty(), compat: NothingTested, readme: Absent })
 
 # The install line of the app is the line of a tool with a file prefix: the full name (S-55). `tln tool install owner/repo` is not shown (question Q3 of the slice file).
 expect pkg_of(pair, app_of(pair)).install == Ok("tln tool install niclas-ahden/joy/joy")
@@ -97,5 +97,5 @@ expect Catalog.build({ old: Catalog.empty, releases: Catalog.page_rows({ release
 # The download links are for packages only: the `urls` of an app have no effect on its page (no header line, no link).
 expect {
 	urls = Dict.empty().insert(Make.url_key({ name: "niclas-ahden/joy/joy", version: "0.35.0", hash: "AppHash" }), "https://github.com/niclas-ahden/joy/releases/download/0.35.0/AppHash.tar.zst")
-	Make.pkg(pair, app_of(pair), { now: 2_000_000, urls, compat: NothingTested }).header_line == Err(Missing)
+	Make.pkg(pair, app_of(pair), { now: 2_000_000, urls, compat: NothingTested, readme: Absent }).header_line == Err(Missing)
 }

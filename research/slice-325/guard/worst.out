@@ -1,0 +1,77 @@
+words                          n   8192 131072B counted  170ms took   30ms 8M 0.18  depth 0 cells 1
+spaces                         n 131070 131072B counted  170ms took  170ms 8M 1.00  depth 0 cells 1
+emails                         n  21845 131070B counted  170ms took   90ms 43M 0.53  depth 0 cells 1
+www                            n  16384 131072B counted  170ms took   70ms 35M 0.41  depth 0 cells 1
+open parens                    n 131072 131072B counted  170ms took  140ms 7M 0.82  depth 0 cells 1
+control bytes                  n 131072 131072B counted  170ms took    0ms 8M 0.00  depth 0 cells 1
+links, 1 paragraph             n    713   4991B counted  500ms took   90ms 8M 0.18  depth 0 cells 1
+links, 10 a paragraph          n   1087  78264B counted  500ms took  100ms 9M 0.20  depth 0 cells 1088
+links, 200 a paragraph         n     12  16824B counted  489ms took   80ms 8M 0.16  depth 0 cells 13
+a* 1 paragraph                 n   3136   6272B counted  500ms took  230ms 8M 0.46  depth 0 cells 1
+*a then a*                     n   1561   9366B counted  500ms took  220ms 10M 0.44  depth 0 cells 1
+a* 100 a paragraph             n    551 111302B counted  499ms took  310ms 18M 0.62  depth 0 cells 552
+images                         n    609   4872B counted  499ms took   20ms 8M 0.04  depth 0 cells 1
+escapes then links             n   1761   6162B counted  500ms took   70ms 8M 0.14  depth 0 cells 1
+nested [ ]                     n    433   5196B counted  499ms took  240ms 8M 0.48  depth 0 cells 1
+nested [ ], long               n  17759  35638B counted  500ms took  370ms 8M 0.74  depth 0 cells 1
+nested [ ], many               n    522  74124B counted  500ms took  240ms 8M 0.48  depth 0 cells 523
+<!A                            n    730  16791B counted  499ms took  160ms 8M 0.32  depth 0 cells 1
+<? many                        n   2073   4147B counted  500ms took   70ms 7M 0.14  depth 0 cells 1
+\``                            n    704  30272B counted  500ms took  100ms 8M 0.20  depth 0 cells 1
+ticks of each length, long     n   2212  91034B counted  500ms took   30ms 8M 0.06  depth 0 cells 1
+para lines                     n   2117   4234B counted  500ms took  180ms 8M 0.36  depth 0 cells 2118
+para lines CRLF                n   2111   6333B counted  500ms took  210ms 8M 0.42  depth 0 cells 2112
+item lines                     n   2104   8420B counted  500ms took  210ms 8M 0.42  depth 1 cells 2106
+items                          n   1222   4888B counted  500ms took   40ms 8M 0.08  depth 1 cells 1223
+ordered items                  n   1220   6100B counted  500ms took   50ms 7M 0.10  depth 1 cells 1221
+nested item each line          n    610   6100B counted  500ms took   30ms 8M 0.06  depth 2 cells 1221
+setext                         n    865   3460B counted  499ms took  120ms 8M 0.24  depth 0 cells 1731
+headings                       n   1222   4888B counted  500ms took  220ms 8M 0.44  depth 0 cells 1223
+headings, empty                n   1226   2452B counted  500ms took   30ms 8M 0.06  depth 0 cells 1227
+headings, long                 n   1060  98580B counted  500ms took  210ms 8M 0.42  depth 0 cells 1061
+headings in items              n   1218   7308B counted  500ms took  210ms 8M 0.42  depth 1 cells 1219
+rules                          n    677   2708B counted  499ms took    0ms 8M 0.00  depth 0 cells 678
+paras                          n   1433   4299B counted  500ms took   40ms 8M 0.08  depth 0 cells 1434
+fences                         n    757   3028B counted  500ms took   10ms 8M 0.02  depth 0 cells 758
+fence lines                    n   2114   4232B counted  500ms took    0ms 8M 0.00  depth 0 cells 2116
+<a lines                       n   1179   3539B counted  499ms took   70ms 8M 0.14  depth 0 cells 1181
+<p> blocks                     n   1413   7065B counted  500ms took   50ms 8M 0.10  depth 0 cells 1414
+indented blanks                n   1422   9954B counted  499ms took   10ms 8M 0.02  depth 2 cells 1423
+pre blanks                     n   2873   2879B counted  500ms took   10ms 8M 0.02  depth 0 cells 2
+quote paras                    n   1034   5170B counted  499ms took   40ms 8M 0.08  depth 1 cells 1035
+defs                           n    483   3381B counted  500ms took  120ms 8M 0.24  depth 0 cells 484
+def, lines                     n    891   3788B counted  499ms took  230ms 7M 0.46  depth 0 cells 893
+defs apart                     n   1416  11328B counted  499ms took   30ms 8M 0.06  depth 0 cells 1417
+defs, uses                     n    698   8505B counted  500ms took   50ms 8M 0.10  depth 0 cells 350
+long dest, uses                n    800  63207B counted  500ms took  150ms 8M 0.30  depth 0 cells 2
+def with refs, lines           n    132    602B counted  498ms took  120ms 8M 0.24  depth 0 cells 102
+open [ and lines               n    196  19797B counted  498ms took    0ms 8M 0.00  depth 0 cells 197
+[a a] and lines                n   1029   3052B counted  499ms took  150ms 8M 0.30  depth 0 cells 1031
+[a a] twice                    n    892   3773B counted  500ms took  260ms 8M 0.52  depth 0 cells 895
+def title lines                n    560   6731B counted  499ms took   10ms 8M 0.02  depth 0 cells 563
+refs                           n   2969   8908B counted  500ms took   30ms 8M 0.06  depth 0 cells 1
+refs, paragraphs               n   1073  34336B counted  500ms took  120ms 8M 0.24  depth 0 cells 1074
+refs, html                     n   2967   8904B counted  500ms took    0ms 8M 0.00  depth 0 cells 1
+cells                          n    627   2194B counted   62ms took   30ms 8M 0.49  depth 0 cells 99852
+cells, 5 rows                  n  12499  37508B counted  224ms took   20ms 8M 0.09  depth 0 cells 100000
+cells, full                    n   1156  13896B counted  500ms took   40ms 8M 0.08  depth 0 cells 8113
+cells, 2 tables                n      3   3306B counted   67ms took   30ms 8M 0.45  depth 0 cells 92107
+<b> in pre                     n    768  36102B counted  499ms took   70ms 9M 0.14  depth 0 cells 770
+<img> in pre                   n   1050  65106B counted  500ms took  120ms 9M 0.24  depth 0 cells 1052
+<b> in 1 pre line              n    837   6701B counted  500ms took   10ms 8M 0.02  depth 0 cells 1
+attributes                     n  65534 131071B counted  174ms took   10ms 12M 0.06  depth 0 cells 1
+quotes x100                    n   1047 105747B counted  500ms took  200ms 8M 0.40  depth 100 cells 1048
+quotes x100, text              n   1045 106590B counted  500ms took  230ms 8M 0.46  depth 100 cells 1046
+items x60, lines               n   1073 131028B counted  298ms took   70ms 8M 0.23  depth 90 cells 1075
+items x60, blanks              n   2873   2995B counted  500ms took   10ms 8M 0.02  depth 90 cells 2
+items x60, each line           n   1013 123586B counted  500ms took  310ms 36M 0.62  depth 90 cells 1014
+thematic scan                  n  65476 131072B counted  170ms took   70ms 8M 0.41  depth 90 cells 1
+stars nested                   n   1574   3149B counted  500ms took    0ms 8M 0.00  depth 0 cells 1
+images nested                  n    614   3685B counted  498ms took    0ms 8M 0.00  depth 0 cells 1
+mix: headings, links           n    778  20228B counted  499ms took  130ms 8M 0.26  depth 0 cells 1557
+mix: items with links          n    271   4607B counted  498ms took   10ms 8M 0.02  depth 1 cells 272
+mix: defs, headings, words     n    102  37434B counted  495ms took   30ms 8M 0.06  depth 0 cells 2245
+mix: cells, emails             n  21588 131070B counted  233ms took   70ms 25M 0.30  depth 0 cells 96923
+mix: 1/4 each                  n    522  52900B counted  499ms took  110ms 8M 0.22  depth 0 cells 698
+mix: nested [ ], items, cells  n    594  12971B counted  499ms took   50ms 8M 0.10  depth 1 cells 3011
+largest time 370 ms
