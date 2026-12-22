@@ -288,5 +288,5 @@ package
 		records: "../../packages/records/main.roc",
 		resolve: "../../packages/resolve/main.roc",
 		semver: "https://github.com/Karakatiza666/roc-semver/releases/download/0.2.1/6BPnjRNpioc4pS8vxuiYDV3kNi13wMC6emA4qiPHK75L.tar.zst",
-		toml: "https://github.com/Karakatiza666/roc-toml/releases/download/0.2.0/2jDX3pSSC7cpPb3iuoemnX1BkYJfsxQTHB2p2vBsUzz7.tar.zst",
+		toml: "https://github.com/Karakatiza666/roc-toml/releases/download/0.2.1/Gw3Z665NfjzPr7LqCYiwyTmaLLEJu9K9m7W39ZYNQyKw.tar.zst",
 	}
