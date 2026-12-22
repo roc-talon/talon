@@ -1,0 +1,15 @@
+#!/bin/sh
+# The fake compiler n12 of the case init/q736-stub-functions-real-roc (slice 331, as in init/it1-platform-version). It logs one line for each run to $TALON_TEST_DIR/prog.log: its id and the command.
+# The nightly list has n12, so it must be installed (else R-IN10 downloads it, and the network is off). It fails the check of the platform acme/multi 0.1.0 (the dir USxhd...): a type error. So the newest nightly that passes is n11 (R-IN10 (2)).
+id=$(basename "$(dirname "$0")")
+here=$(basename "$PWD")
+printf '%s %s\n' "$id" "$1" >> "$TALON_TEST_DIR/prog.log"
+if [ "$1" = check ] && [ "$here" = USxhdMQhkMoYC52vEK6giwuQeu2F5SWuXeqS3EeyidB ]; then
+    printf '%s\n\nThe body.\n\n%s\n' '── ✗ type mismatch ─────────────────────────── main.roc:3:1' '── 1 error and 0 warnings ───────────────────────────── main.roc' >&2
+    exit 1
+fi
+case "$1" in
+check) echo "No errors found in 1ms for $2" ;;
+build) printf '0 errors and 0 warnings found in 1ms while successfully building:\n\n    %s\n' "${3#--output=}" ;;
+esac
+exit 0

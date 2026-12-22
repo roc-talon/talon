@@ -227,7 +227,8 @@ expect {
 }
 
 # R-SM2: the smoke app. It is the app of `init --platform` (`InitStub.app_text`, R-IN8) with the body `crash "talon smoke test"` for each stub: a lambda with one `_` for each argument (`()` has none), a record of stubs, `Alias : {}` for each alias, and the app exposes each alias and each name.
-# A value of another type (a constant would crash when roc compiles it), a clause with 2 or more entries, and a text that is no platform have no smoke build.
+# A value of another type (a constant would crash when roc compiles it), a clause with 2 or more entries where an entry is not a function type, and a text that is no platform have no smoke build.
+# Slice 331 (Design Q736): a clause with 2 or more entries where each entry is a function type has a smoke app: the aliases of all entries, then the names, and one stub block for each entry, in source order.
 expect {
 	url = "https://github.com/acme/pf/releases/download/0.1.0/h.tar.zst"
 	hdr = |clause| "platform \"acme\"\n\trequires ${clause}\n\texposes [Std]\n\tpackages {}\n\tprovides [main_for_host!]\n"
@@ -248,7 +249,14 @@ expect {
 		),
 		("a value of another type", view_app("{ name : Str }"), "no smoke"),
 		("a record with a field of another type", view_app("{ main! : { go! : () => {}, port : U16 } }"), "no smoke"),
-		("a clause with 2 entries", view_app("{} { main! : () => {}, helper! : Str => {}, }"), "no smoke"),
+		("a clause with 2 entries, both functions (slice 331)", view_app("{} { main! : () => {}, helper! : Str => {}, }"), smoke_app("main!, helper!", "main! = || ${crashes}\n\nhelper! = |_| ${crashes}\n")),
+		(
+			"3 functions and an alias (slice 331)",
+			view_app("{\n\t\t[Model : model] for init! : () => model,\n\t\tupdate! : Str, U64 => {},\n\t\trender! : Str => Str,\n\t}"),
+			smoke_app("Model, init!, update!, render!", "Model : {}\n\ninit! = || ${crashes}\n\nupdate! = |_, _| ${crashes}\n\nrender! = |_| ${crashes}\n"),
+		),
+		("a clause with 2 entries, one not a function (slice 331)", view_app("{} { main! : () => {}, helper : Str }"), "no smoke"),
+		("a clause with 2 entries, one a record of functions (slice 331)", view_app("{ program : { init! : () => {} }, main! : () => {} }"), "no smoke"),
 		("no platform: a package header", view_text("package [Lib] {}\n"), "no smoke"),
 	]
 	wrong(cases) == []

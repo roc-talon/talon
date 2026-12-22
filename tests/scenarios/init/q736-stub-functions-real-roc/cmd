@@ -1,0 +1,25 @@
+# R-IN8 R-SM2 R-IN2 R-IN7 (slice 331, Design Q736): `tln init --platform acme/multi` end to end with the real Fx, the fake release server and 2 fake compilers (n11, the default-roc of config.toml, and n12, which fails the check of the platform, so R-IN10 (2) picks n11 and downloads nothing), from init/it1-platform-version.
+# The platform acme/multi 0.1.0 is in the cache of the home (a github.com URL is pre-filled, TESTING.md 3.1). Its `requires` clause has 3 entries, each a function type: `[Model : model] for init! : () => model`,
+# `update! : Str, U64 => {}` and `render! : Str => Str`. So `main.roc` has a stub for each entry (R-SM2, Q736). The L2 case init/q736-stub-functions fixes the calls; this case checks the stub against the REAL roc.
+# The real roc ($TALON_TEST_REAL_ROC, the pinned compiler of the tests, as in compilers/px11-fetch-user-unbundler) checks a copy of main.roc without the `roc:` pin line (the real roc is not the pinned nightly of the app, and it
+# warns on a pin of another version), with a copy of the platform dir in a roc cache outside home/ (so the tree diff has no file of the real roc). The network is off: the real roc reads the platform from that cache.
+# The platform main.roc passes the real roc check (it gives each required value to the host: research done for slice 331, roc 0.1.0). The tln output is in a file: the case shows only its exit code (L2 fixes the text).
+export TALON_NOW=2026-10-15T12:00:00Z
+D=$TALON_TEST_DIR
+H=USxhdMQhkMoYC52vEK6giwuQeu2F5SWuXeqS3EeyidB
+chmod +x $HOME/.cache/roc/toolchains/*/roc
+
+echo "-- 1: init: main.roc has a stub for each of the 3 functions, the alias first (R-SM2, Q736)"
+mkdir r1 && cd r1
+if tln init --platform acme/multi > $D/i.out 2> $D/i.err; then echo "init: exit 0"; else echo "init: exit $?"; cat $D/i.err; fi
+echo "-- files"
+find . -type f | sort
+echo "-- main.roc"
+cat main.roc
+
+echo "-- 2: the real roc checks the stub app"
+mkdir -p $D/real/roc/packages $D/stub
+cp -R $HOME/.cache/roc/packages/$H $D/real/roc/packages/
+grep -v '^	roc: ' main.roc > $D/stub/main.roc
+cd $D/stub
+if XDG_CACHE_HOME=$D/real ROC_CACHE_DIR=$D/real/roc "$TALON_TEST_REAL_ROC" check main.roc > $D/c.out 2>&1; then echo "roc check: exit 0"; else echo "roc check: exit $?"; cat $D/c.out; fi

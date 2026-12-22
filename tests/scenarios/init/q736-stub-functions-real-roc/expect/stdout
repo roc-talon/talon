@@ -1,0 +1,20 @@
+-- 1: init: main.roc has a stub for each of the 3 functions, the alias first (R-SM2, Q736)
+init: exit 0
+-- files
+./.github/workflows/ci.yml
+./main.roc
+-- main.roc
+app [Model, init!, update!, render!] {
+	pf: platform "https://github.com/acme/multi/releases/download/0.1.0/USxhdMQhkMoYC52vEK6giwuQeu2F5SWuXeqS3EeyidB.tar.zst",
+	roc: "nightly-2026-10-11-1f1f1f1",
+}
+
+Model : {}
+
+init! = || crash "write the app"
+
+update! = |_, _| crash "write the app"
+
+render! = |_| crash "write the app"
+-- 2: the real roc checks the stub app
+roc check: exit 0

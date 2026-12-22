@@ -1,0 +1,10 @@
+#!/bin/sh
+# The fake compiler of the case init/q736-stub-functions-real-roc (slice 331, from init/it1-platform-version). It logs one line for each run to $TALON_TEST_DIR/prog.log: its id (the name of its dir) and the command.
+# Each check and build passes. The real roc checks the stub app after `tln init` (the cmd of the case).
+id=$(basename "$(dirname "$0")")
+printf '%s %s\n' "$id" "$1" >> "$TALON_TEST_DIR/prog.log"
+case "$1" in
+check) echo "No errors found in 1ms for $2" ;;
+build) printf '0 errors and 0 warnings found in 1ms while successfully building:\n\n    %s\n' "${3#--output=}" ;;
+esac
+exit 0

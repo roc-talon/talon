@@ -139,7 +139,7 @@ expect {
 
 # R-IN8 R-SM2 (answer OP8, a proposal for the layout, TW24): the stub app of `init --platform`. The app gives the platform each value of its `requires` clause, with the body `crash "write the app"`: a lambda with one `_` for each argument of a
 # function type (`()` has none), a record of stubs for a record type (a tab more for each level), `Alias : {}` for each alias of `[Alias : var] for name : ...`, and the app exposes each alias and each name. A type of another form
-# (`Str`, `U16`, `List(Str)`, a tag union) has no stub: exit 2, the message names the first such type in source order, also one in a record field (R-SM2 "any other type"). A clause with 2 or more entries is also exit 2 (answer Q6). The reading of the clause (comments, strings, the old form
+# (`Str`, `U16`, `List(Str)`, a tag union) has no stub: exit 2, the message names the first such type in source order, also one in a record field (R-SM2 "any other type"). A clause with 2 or more entries is exit 2 (answer Q6) only when an entry is not a function type (slice 331, Design Q736). The reading of the clause (comments, strings, the old form
 # `requires {} { ... }`, entries) is in the doc of `InitStub.app_text`.
 expect {
 	url = "https://github.com/acme/pf/releases/download/0.1.0/h.tar.zst"
@@ -152,7 +152,7 @@ expect {
 	crashes = "crash \"write the app\""
 	no_clause = "tln: error[usage]: acme/pf has no requires clause: it is not a platform (R-IN8)"
 	no_stub = |value, type_text| "tln: error[usage]: cannot make the stub app for acme/pf: the value ${value} of its requires clause has the type ${type_text}, and R-SM2 has no stub for that type (R-IN8). Nothing was written."
-	many = |n, text| "tln: error[usage]: cannot make the stub app for acme/pf: its requires clause has ${n} values (${text}), and R-SM2 gives a stub for one value only (R-IN8). Nothing was written."
+	many = |n, value, type_text| "tln: error[usage]: cannot make the stub app for acme/pf: its requires clause has ${n} values, and the value ${value} has the type ${type_text}. With 2 or more values, R-SM2 gives a stub only when each value is a function (R-IN8). Nothing was written."
 	rows = [
 		# a function of one argument (the new form, a doc comment with `{`, `:` and `,`, a return type with commas and `..`)
 		(view("{\n\t\t## the args { and the result: a comment, with : and , in it\n\t\tmain! : List([Utf8(Str), UnixBytes(List(U8))]) => Try({}, [Exit(I32), ..])\n\t}", ""), stub_app("main!", "main! = |_| ${crashes}\n")),
@@ -186,10 +186,13 @@ expect {
 		(view("{ main! : { go! : () => {}, port : U16 } }", ""), no_stub("main!", "U16")),
 		(view("{ main : { run! : () => {}, level : List(U8) } }", ""), no_stub("main", "List(U8)")),
 		(view("{ a : { x : Str, y : U8 } }", ""), no_stub("a", "Str")),
-		# answer Q6: a clause with 2 or more entries is a form that R-SM2 does not give: exit 2, like a type with no stub (a comma and `name :`, or a comma and `[`, starts an entry)
-		(view("{} { main! : () => {}, helper! : Str => {}, }", ""), many("2", "main! : () => {}, helper! : Str => {}")),
-		(view("{ main! : () => {}, [A : a] for other : () => A }", ""), many("2", "main! : () => {}, [A : a] for other : () => A")),
-		(view("{ a : () => {},\n\t\tb : () => {}, c : () => {} }", ""), many("3", "a : () => {}, b : () => {}, c : () => {}")),
+		# answer Q6, changed by slice 331 (Design Q736): a clause with 2 or more entries gives a stub for each entry when each entry is a function type (a comma and `name :`, or a comma and `[`, starts an entry).
+		# The aliases of all entries come first in the app list, then the names, in source order; then one block for each alias, then one block for each entry (R-SM2). The slice 331 expect below has more rows.
+		(view("{} { main! : () => {}, helper! : Str => {}, }", ""), stub_app("main!, helper!", "main! = || ${crashes}\n\nhelper! = |_| ${crashes}\n")),
+		(view("{ main! : () => {}, [A : a] for other : () => A }", ""), stub_app("A, main!, other", "A : {}\n\nmain! = || ${crashes}\n\nother = || ${crashes}\n")),
+		(view("{ a : () => {},\n\t\tb : () => {}, c : () => {} }", ""), stub_app("a, b, c", "a = || ${crashes}\n\nb = || ${crashes}\n\nc = || ${crashes}\n")),
+		# slice 331 (Design Q736): 2 or more entries with one that is not a function type keep exit 2 (the message is in the slice 331 expect below)
+		(view("{ main! : () => {}, name : Str }", ""), many("2", "name", "Str")),
 		(view("{ [M : m] for p : { start : M, go! : () => {} } }", ""), no_stub("p", "M")),
 		(view("{ mode : [Dev, Prod,\n\t\t\tTest] }", ""), no_stub("mode", "[Dev, Prod, Test]")),
 		(view("{ n : Try(U8, [Bad]) }", ""), no_stub("n", "Try(U8, [Bad])")),
@@ -198,6 +201,68 @@ expect {
 		(view("{ main! }", ""), no_clause),
 		(view("{ [A : a] main! : () => {} }", ""), no_clause),
 		(view("{ main! : () => {}, \"x, helper! : Str\" }", ""), stub_app("main!", "main! = || ${crashes}\n")),
+	]
+	bad = rows.keep_if(|(got, want)| got != want)
+	dbg bad
+	bad == []
+}
+
+# R-IN8 R-SM2 R-EC2 (slice 331, Design Q736, a proposal for the layout and the message, TW24): a `requires` clause with 2 or more entries, where each entry is a function type, gives a stub for each entry. The app list has the aliases of
+# all entries first, then the names, in source order. The body has one block `Alias : {}` for each alias, then one block `<name> = <lambda>` for each entry, in source order, with one empty line between blocks. One entry keeps the rows of
+# the expect above (a record type stays a stub there). With 2 or more entries, an entry that is not a function type (any other type, also a record type, also a record of functions) is exit 2: the message names the first such entry in
+# source order and its type (the text of the type with white space as one space), and nothing is written.
+expect {
+	url = "https://github.com/acme/pf/releases/download/0.1.0/h.tar.zst"
+	hdr = |clause| "platform \"acme\"\n\trequires ${clause}\n\texposes [Std]\n\tpackages {}\n\tprovides [main_for_host!]\n"
+	view = |clause| match InitStub.app_text({ name: "acme/pf", url, text: hdr(clause) }) {
+		Ok(text) => text
+		Err(f) => Fail.line(f)
+	}
+	stub_app = |names, body| "app [${names}] {\n\tpf: platform \"${url}\",\n}\n\n${body}"
+	crashes = "crash \"write the app\""
+	mixed = |n, value, type_text| "tln: error[usage]: cannot make the stub app for acme/pf: its requires clause has ${n} values, and the value ${value} has the type ${type_text}. With 2 or more values, R-SM2 gives a stub only when each value is a function (R-IN8). Nothing was written."
+	rows = [
+		# 2 functions, the new form, a last comma, `->` and `=>`
+		(view("{ init! : () => {}, render : Str -> Str, }"), stub_app("init!, render", "init! = || ${crashes}\n\nrender = |_| ${crashes}\n")),
+		# 3 functions on 3 lines (the form of the L2 case init/it7 and the L3 case init/it2), an alias on the first entry: the alias is first in the list and first in the body
+		(
+			view("{\n\t\t[Model : model] for init! : () => model,\n\t\tupdate! : Str, U64 => {},\n\t\trender! : Str => Str,\n\t}"),
+			stub_app("Model, init!, update!, render!", "Model : {}\n\ninit! = || ${crashes}\n\nupdate! = |_, _| ${crashes}\n\nrender! = |_| ${crashes}\n"),
+		),
+		# aliases on 2 entries (one of them with 2 aliases): all aliases first, in source order, then all names
+		(
+			view("{ [Model : model] for init! : () => Model, update! : Str => {}, [Msg : msg, Out : out] for step! : Model, Msg => Out }"),
+			stub_app("Model, Msg, Out, init!, update!, step!", "Model : {}\n\nMsg : {}\n\nOut : {}\n\ninit! = || ${crashes}\n\nupdate! = |_| ${crashes}\n\nstep! = |_, _| ${crashes}\n"),
+		),
+		# Q736-3 (answered by the user, 2026-12-22): an alias that 2 entries name gets one block `Alias : {}` and one item in the app list, at its first place (2 blocks would be a duplicate definition).
+		# Note: roc 0.1.0 refuses such a platform ("type alias Model is being redeclared"), so the rows fix only what Talon writes.
+		(
+			view("{ [Model : model] for init! : () => Model, render! : Str => Str, [Model : model] for update! : Model => Model }"),
+			stub_app("Model, init!, render!, update!", "Model : {}\n\ninit! = || ${crashes}\n\nrender! = |_| ${crashes}\n\nupdate! = |_| ${crashes}\n"),
+		),
+		(
+			view("{ [Model : model, Msg : msg] for step! : Model, Msg => Model, render! : Str => Str, [Msg : msg, Out : out] for emit! : Msg => Out }"),
+			stub_app("Model, Msg, Out, step!, render!, emit!", "Model : {}\n\nMsg : {}\n\nOut : {}\n\nstep! = |_, _| ${crashes}\n\nrender! = |_| ${crashes}\n\nemit! = |_| ${crashes}\n"),
+		),
+		# the old form with 2 groups; arguments with a tuple, a record and a call are counted at depth 0 only
+		(
+			view("{} { f! : (a, b), { x : U8, y : U8 }, List(Str) => {}, g : Dict(Str, U8) -> Try(U8, [Bad]) }"),
+			stub_app("f!, g", "f! = |_, _, _| ${crashes}\n\ng = |_| ${crashes}\n"),
+		),
+		# a comment between the entries with `,`, `:` and `{` in it is no token
+		(
+			view("{\n\t\t## the first: { a, b : c }\n\t\ta! : () => {},\n\t\t# b! : Str, x : U8\n\t\tb! : Str => {},\n\t}"),
+			stub_app("a!, b!", "a! = || ${crashes}\n\nb! = |_| ${crashes}\n"),
+		),
+		# 2 or more entries with one that is not a function type: exit 2, the first such entry in source order
+		(view("{ main! : () => {}, name : Str }"), mixed("2", "name", "Str")),
+		(view("{ port : U16, main! : () => {} }"), mixed("2", "port", "U16")),
+		(view("{ a! : () => {}, b : List(U8), c : Str }"), mixed("3", "b", "List(U8)")),
+		(view("{ main! : () => {}, mode : [Dev, Prod,\n\t\tTest] }"), mixed("2", "mode", "[Dev, Prod, Test]")),
+		# a record type is not a function type, also a record of functions: with 2 or more entries it is exit 2 (one entry with a record type gives a stub, as above)
+		(view("{ program : { init! : () => {} }, main! : () => {} }"), mixed("2", "program", "{ init! : () => {} }")),
+		(view("{ [C : c] for program : { init! : () => C, respond! : Str, C => Str }, main! : () => {} }"), mixed("2", "program", "{ init! : () => C, respond! : Str, C => Str }")),
+		(view("{} { main! : () => {}, z : {} }"), mixed("2", "z", "{}")),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)
 	dbg bad

@@ -1,0 +1,6 @@
+R-IN8 R-SM2 R-IN1 R-IN2 R-TG1 R-EC2 (slice 331, Design Q736; the world of init/pc13-platform-prefixed, only the platform header changed): `tln init --platform acme/mpf/engine`.
+The platform release 0.1.0 (in the package cache of `home2`) has a `requires` clause with 3 entries, each a function type: `[Model : model] for init! : () => model`, `update! : Str, U64 => {}` and `render! : Str => Str`.
+R-SM2 (Q736): each entry is a function type, so `main.roc` has a stub for each entry. The app list is `Model, init!, update!, render!` (the aliases first, then the names, in source order); the body is `Model : {}`, then
+`init! = || crash "write the app"`, `update! = |_, _| crash "write the app"` and `render! = |_| crash "write the app"`, one empty line between blocks (the layout is a proposal, TW24). The calls, the ladder, stdout and the CI file are those of pc13.
+The L3 case init/q736-stub-functions-real-roc checks the same stub with the real roc.
+Red before slice 331: `InitStub.app_text` refuses a clause with 2 or more entries: exit 2, `its requires clause has 3 values (...)`, nothing written.

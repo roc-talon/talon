@@ -1,5 +1,5 @@
 platform "acme"
-	requires {} { main! : () => {}, helper! : Str => {} }
+	requires {} { main! : () => {}, helper : Str }
 	exposes [Std]
 	packages {}
 	provides [main_for_host!]

@@ -10,7 +10,7 @@ InitStub :: [].{
 	## | Item | Reading |
 	## | --- | --- |
 	## | The clause | The group after the word `requires` at depth 0. The old form `requires {} { ... }` has two groups: the values are in the second. Comments (`#`, `##`) and strings are no tokens. |
-	## | An entry | `name : <type>` or `[Alias : var, ...] for name : <type>`. R-SM2 gives the stub of one value. A clause with 2 or more entries (a comma at depth 0 that is followed by `name :` or by `[`) is a form that R-SM2 does not give: exit 2, like a type with no stub (answer Q6). A last comma is allowed. |
+	## | An entry | `name : <type>` or `[Alias : var, ...] for name : <type>`. A comma at depth 0 that is followed by `name :` or by `[` starts the next entry. A last comma is allowed. One entry gets the stub of its type by the rows below. 2 or more entries get a stub for each entry only when each entry is a function type; a record type (also a record of functions) and any other type are exit 2 (slice 331, Design Q736). |
 	## | A function type (a `=>` or `->` at depth 0 of the type) | A lambda: `\|_, _\| crash "write the app"`, one `_` for each argument (the commas of the part before the arrow at depth 0, plus one). The argument part `()` has no argument: `\|\| crash "write the app"`. |
 	## | A record type `{ f : T, ... }` | A record with one field for each `f`, with the stub of `T`: one field and one tab more for each level. `{}` is `{}`. |
 	## | Any other type (`Str`, `U16`, `List(Str)`, a tag union, ...) | No stub (R-SM2 "any other type"). The first one, in source order, also in a record field: the text of the type. |
@@ -22,7 +22,7 @@ InitStub :: [].{
 	## <tab>pf: platform "<url>",
 	## }
 	##
-	## <Alias> : {}                (one block for each alias)
+	## <Alias> : {}                (one block for each alias; an alias that 2 entries name has one block and one list item, at its first place)
 	##
 	## <name> = <stub>             (one block for each entry)
 	## ```
@@ -31,7 +31,7 @@ InitStub :: [].{
 	##
 	## | Case | Message |
 	## | --- | --- |
-	## | A clause with 2 or more entries | `cannot make the stub app for <name>: its requires clause has <n> values (<text>), and R-SM2 gives a stub for one value only (R-IN8). Nothing was written.` `<text>` is the clause as in `<type>` below, without a last comma |
+	## | A clause with 2 or more entries, one not a function type | `cannot make the stub app for <name>: its requires clause has <n> values, and the value <value> has the type <type>. With 2 or more values, R-SM2 gives a stub only when each value is a function (R-IN8). Nothing was written.` `<value>` is the first such entry in source order |
 	## | A type that has no stub | `cannot make the stub app for <name>: the value <value> of its requires clause has the type <type>, and R-SM2 has no stub for that type (R-IN8). Nothing was written.` |
 	## | The header is no platform, or has no `requires` clause (question Q2, not tested) | `<name> has no requires clause: it is not a platform (R-IN8)` |
 	app_text : { name : Str, url : Str, text : Str } -> Try(Str, Fail)
@@ -331,26 +331,71 @@ parse_entry = |part| {
 no_clause : Str -> Fail
 no_clause = |name| Fail.new(Usage, "${name} has no requires clause: it is not a platform (R-IN8)")
 
-# The app for the entries of the clause (answer Q6: one entry only).
+# The app for the entries of the clause. One entry: the stub of its type (R-SM2). 2 or more entries: a lambda for each entry, when each entry is a function type (slice 331, Design Q736).
 entries_app : { name : Str, url : Str, text : Str }, List(List(Tok)) -> Try(Str, Fail)
 entries_app = |x, parts| match parts {
 	[part] => match parse_entry(part) {
 		Ok(entry) => match stub_of(entry.type, 0) {
-			Ok(stub) => Ok(app_of(x.url, entry, stub))
+			Ok(stub) => Ok(app_of(x.url, [{ entry, stub }]))
 			Err(type_text) => Err(Fail.new(Usage, "cannot make the stub app for ${x.name}: the value ${entry.name} of its requires clause has the type ${type_text}, and R-SM2 has no stub for that type (R-IN8). Nothing was written."))
 		}
 		Err(Bad) => Err(no_clause(x.name))
 	}
 	[] => Err(no_clause(x.name))
-	_ => Err(Fail.new(Usage, "cannot make the stub app for ${x.name}: its requires clause has ${parts.len().to_str()} values (${Str.join_with(parts.map(join_text), ", ")}), and R-SM2 gives a stub for one value only (R-IN8). Nothing was written."))
+	_ => match parse_entries(parts) {
+		Ok(entries) => match function_stubs(entries) {
+			Ok(items) => Ok(app_of(x.url, items))
+			Err(NotFunction(entry)) => Err(Fail.new(Usage, "cannot make the stub app for ${x.name}: its requires clause has ${parts.len().to_str()} values, and the value ${entry.name} has the type ${join_text(entry.type)}. With 2 or more values, R-SM2 gives a stub only when each value is a function (R-IN8). Nothing was written."))
+		}
+		Err(Bad) => Err(no_clause(x.name))
+	}
 }
 
-# R-IN8: the text of the app, the layout of the doc of `app_text`.
-app_of : Str, Entry, Str -> Str
-app_of = |url, entry, stub| {
-	exposed = Str.join_with(entry.aliases.append(entry.name), ", ")
-	alias_blocks = entry.aliases.map(|alias| "${alias} : {}\n\n")
-	"app [${exposed}] {\n\tpf: platform \"${url}\",\n}\n\n${Str.join_with(alias_blocks, "")}${entry.name} = ${stub}\n"
+Item : { entry : Entry, stub : Str }
+
+no_entries : List(Entry)
+no_entries = []
+
+no_items : List(Item)
+no_items = []
+
+# Each part as an entry. `Bad` when one part is of no known form.
+parse_entries : List(List(Tok)) -> Try(List(Entry), [Bad])
+parse_entries = |parts| {
+	var $entries = no_entries
+	for part in parts {
+		match parse_entry(part) {
+			Ok(entry) => {
+				$entries = $entries.append(entry)
+			}
+			Err(Bad) => return Err(Bad)
+		}
+	}
+	Ok($entries)
+}
+
+# Slice 331 (Design Q736): with 2 or more entries, a lambda for each entry. `NotFunction` has the first entry in source order with no arrow at depth 0 of its type (a record type too).
+function_stubs : List(Entry) -> Try(List(Item), [NotFunction(Entry)])
+function_stubs = |entries| {
+	var $items = no_items
+	for entry in entries {
+		match arrow_at(entry.type) {
+			Ok(at_arrow) => {
+				$items = $items.append({ entry, stub: lambda(arg_count(entry.type.take_first(at_arrow))) })
+			}
+			Err(NoArrow) => return Err(NotFunction(entry))
+		}
+	}
+	Ok($items)
+}
+
+# R-IN8, R-SM2: the text of the app, the layout of the doc of `app_text`. The aliases of all entries (each alias once, at its first place, Q736-3), then the names; one block for each alias, then one block for each entry.
+app_of : Str, List(Item) -> Str
+app_of = |url, items| {
+	aliases = items.join_map(|item| item.entry.aliases).fold(no_lines, |found, alias| if (found.contains(alias)) found else found.append(alias))
+	exposed = Str.join_with(aliases.concat(items.map(|item| item.entry.name)), ", ")
+	blocks = aliases.map(|alias| "${alias} : {}").concat(items.map(|item| "${item.entry.name} = ${item.stub}"))
+	"app [${exposed}] {\n\tpf: platform \"${url}\",\n}\n\n${Str.join_with(blocks, "\n\n")}\n"
 }
 
 # The index of the first arrow (`=>` or `->`) at depth 0.

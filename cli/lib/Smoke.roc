@@ -106,7 +106,7 @@ Smoke :: [].{
 	}
 
 	## R-SM2: the text of `main.roc` of the smoke app of a platform. `text` is the text of the `main.roc` of the platform release (the header), `url` the URL of the platform. The text is the one of `InitStub.app_text` (`tln init --platform`, R-IN8), with one change:
-	## the body of each stub is `crash "talon smoke test"` (`crash "write the app"` in `init`). `NoSmoke`: a `requires` clause that R-SM2 gives no smoke app for (a value of another type, a clause with 2 or more entries, the text is no platform header).
+	## the body of each stub is `crash "talon smoke test"` (`crash "write the app"` in `init`). `NoSmoke`: a `requires` clause that R-SM2 gives no smoke app for (a value of another type, a clause with 2 or more entries where one entry is not a function type, the text is no platform header; slice 331).
 	app_text : { url : Str, text : Str } -> Try(Str, [NoSmoke])
 	app_text = |x| match InitStub.app_text({ name: "", url: x.url, text: x.text }) {
 		Ok(text) => Ok(text.replace_each("crash \"write the app\"", "crash \"talon smoke test\""))

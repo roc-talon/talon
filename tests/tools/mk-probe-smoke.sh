@@ -141,7 +141,7 @@ echo commands > $CASES/sm7-no-smoke-app/entry
 PFQ=CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA
 PFQ_URL=https://github.com/acme/pfq/releases/download/0.6.0/$PFQ.tar.zst
 mkdir -p $CASES/sm7-no-smoke-app/given/home/.cache/roc/packages/$PFQ
-platform_header x64musl arm64musl | sed 's/requires {} { main! : () => {} }/requires {} { main! : () => {}, helper! : Str => {} }/' > $CASES/sm7-no-smoke-app/given/home/.cache/roc/packages/$PFQ/main.roc
+platform_header x64musl arm64musl | sed 's/requires {} { main! : () => {} }/requires {} { main! : () => {}, helper : Str }/' > $CASES/sm7-no-smoke-app/given/home/.cache/roc/packages/$PFQ/main.roc
 printf 'probe --smoke %s --json\nprobe --smoke %s --target arm64musl\n' "$PFQ_URL" "$PFQ_URL" > $CASES/sm7-no-smoke-app/fx/commands
 
 # sm8: no compiler is selected (no ROC_TOOLCHAIN, no default-roc, nothing installed, no roc on PATH): R-SO14 (1) with the platform of the URL as the package (Q597). Run 1: no flag and no prompt: exit 13, no download. Run 2: TALON_AUTO_INSTALL=yes: the latest compiler of the channel is downloaded, set as default-roc, and the smoke build runs with it.
