@@ -251,7 +251,8 @@ if [ ${#CASES[@]} -eq 0 ]; then echo "scenarios: no case matches"; exit 1; fi
 mkdir -p "$CASEROOT"
 # macOS: the GNU tools for the cases (tests/lib.sh make_gnu_shim). The cases run in the children of xargs, which get the variable.
 GNU_SHIM=
-if [ "$(uname -s)" = Darwin ]; then GNU_SHIM=$WORK/gnu; make_gnu_shim "$GNU_SHIM"; fi
+# Slice 339: a dir of its own for each run ($$), because make_gnu_shim does rm -rf. Two runs with one $WORK (l3 and selftest) must not delete the links of each other.
+if [ "$(uname -s)" = Darwin ]; then GNU_SHIM=$WORK/gnu.$$; trap 'rm -rf "$GNU_SHIM"' EXIT; make_gnu_shim "$GNU_SHIM"; fi
 export GNU_SHIM
 RESULTS=$(mktemp -d)
 printf '%s\0' "${CASES[@]}" |
