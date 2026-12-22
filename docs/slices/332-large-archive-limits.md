@@ -1,6 +1,6 @@
 # 332 Large archive limits (Design Q737)
 
-Phase: P2. Status: done (code green, 2026-12-21); waits for the bench re-measure (section 6) and deploy.
+Phase: P2. Status: done (code green, 2026-12-21); bench re-measure passed (2026-12-22, archive read only); waits for deploy.
 
 Rules: Registry R-PU38 (intro, rows 5, 6, 9, 15), R-PU34 row 3, Design Q106, Q441 (history rows), Q734 (last sentence).
 
@@ -228,3 +228,17 @@ Code agent, 2026-12-21. Worker compiler `nightly-2026-12-16-0107675` (`.work/nig
 | Revert 1: `max_unpacked_bytes = 268435456` | W0 fails: 2 tests (`ArchiveReadTest.roc:119`, `:444`). |
 | Revert 2: no zero check after the end | W0 fails: 1 test (`ArchiveReadTest.roc:556`). |
 | Revert 3: after-end bytes to `tar_push` | W0 passes (1626), W2 `archive/` passes (12). As expected: only the speed differs (TW15). |
+
+## Bench re-measure (2026-12-22, platform session)
+
+Build: 0f769f763, nightly-2026-12-16-0107675, platform 0.0.13, `--opt=speed`, `cpu_ms = 60000`. Worker: `archive-test.roc` on talon-registry-bench (rolled back after the run). Raw data: `.tmp/lararoc-bench2/` (not in the repository).
+
+| # | Case | Status | CPU ms | Wall s | livePeak MB |
+| --- | --- | --- | --- | --- | --- |
+| 1 | lararoc 0.4.1, 5 runs (the CPU of 2 runs is not known) | 200 | 5,143; 4,587; 5,999 | 3.5 to 7.0 | 9.4; 9.4; 17.3 |
+| 2 | Zeros after the tar end, 536,870,912 bytes decoded | 200 | 656 (it was about 29,000) | 1.1 | 9.0 |
+| 3 | The same and 1 byte more | 422 | 551 | 1.0 | 9.0 |
+| 4 | A member that declares 2 GiB | 422 | 4 | 0.33 | 0.6 |
+| 5 | 99 MB of random bytes | 200 | 3,607 | 5.2 | 9.2 |
+
+Pass lines: CPU under 15 s (largest 6.0 s), livePeak under 40 MB (largest 17.3 MB), no error 1102. All pass. Not run: the full route `POST /v1/releases` (case 6); it needs the GitHub App key and a D1 with all migrations on the bench.
