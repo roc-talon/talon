@@ -1,0 +1,5 @@
+downloading nightly-2026-10-18-5349569 (73.0 MB), the default compiler
+trying 1 installed compiler release
+platform https://github.com/roc-lang/basic-cli/releases/download/0.25.0/CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA.tar.zst (hash CZsY7tYZwR3rj9kYbpaCfxki2yVAaRL8bBwMLvB2xkbA)
+building acme/x 1.0.0 with nightly-2026-10-18-5349569
+built with nightly-2026-10-18-5349569 (the app has no roc: pin)

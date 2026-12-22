@@ -107,8 +107,10 @@ picked! : Fx, Request, Prepared => Try({ start : Prepared, request : Request }, 
 picked! = |fx, request, start| match start.decision.held {
 	Ok(_) => Ok({ start, request })
 	Err(NoCompiler) => if will_probe(request, start) {
-		loaded = ResolveLoad.with_pick(start.loaded, HeldRoc.picked!(fx, request, start.loaded)?)
-		Ok({ start: { ..start, loaded, decision: ResolveLoad.decide(request, loaded, Lock)? }, request: ResolveBase.listed(request) })
+		got = HeldRoc.picked_noted!(fx, request, start.loaded)?
+		loaded = ResolveLoad.with_pick(start.loaded, got.id)
+		# Slice 338 (Q742 item 2): the first probe prints the note of the pick after its download.
+		Ok({ start: { ..start, loaded, decision: ResolveLoad.decide(request, loaded, Lock)? }, request: { ..ResolveBase.listed(request), hidden: got.hidden } })
 	} else {
 		Ok({ start, request })
 	}

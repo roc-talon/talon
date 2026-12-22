@@ -362,8 +362,9 @@ ToolsStep :: [].{
 				Err(NotApp) => return Err(ToolInstall.no_candidate({ name: facts.name, newest: Ok(run.rel.version), branch: Err(None) }))
 			}
 		}
-		ToolFlow.platform_for!(fx, ctx.args, facts, bundle)?
-		chosen = match ToolFlow.choose_for!(fx, ctx.args, { roc: Auto, flag: ctx.flag }, facts, bundle) {
+		# Slice 338 (Q742 item 1): `checked` has the compiler that the fetch of the platform downloaded, if any.
+		checked = ToolFlow.platform_bundle_for!(fx, ctx.args, facts, bundle)?
+		chosen = match ToolFlow.choose_for!(fx, ctx.args, { roc: Auto, flag: ctx.flag }, facts, checked) {
 			Ok(found) => found
 			Err(fail) => return Err(ToolsPlan.compiler_stop(fail))
 		}

@@ -1,8 +1,10 @@
 downloading nightly-2026-10-14-38a3029 (454 B)
+note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-5349569, released 18h ago. It is not used yet.
 downloading nightly-2026-10-09-258ab27 (453 B)
 nightly-2026-10-14-38a3029 is the newest
 note: the project $PROJECT/main.roc pins nightly-2026-10-09-258ab27, so it stays on that compiler. To move it with a check, run: tln upgrade roc
 downloading nightly-2026-10-14-38a3029 (454 B)
+note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-5349569, released 18h ago. It is not used yet.
 tln: error[network]: no cached list of compilers and --offline is set
 tln: error[no_tuple]: no compiler release is known, and nightly is false (set by TALON_NIGHTLY)
 tln: error[usage]: nightly-2026-10-14-38a3029 is not a channel name. A name is a-z, 0-9 and -, starts with a letter, has 2 to 24 characters and does not end with -.

@@ -32,7 +32,7 @@ Start :: [].{
 	## Slice 206e2 (R-CV1, R-IX4, R-CV5): `list` is the source of the compiler list of the offer (`RocInstall.offer!`). Left out: `Direct`.
 	## Slice 277b2 (Q277-6 (a), Q277b2-1 (a), Q277b-3 (b)): `safe` is `Mapped` when the setting `safe-roc` mapped the held compiler of the command to its twin: `source` is where the setting comes from, `text` the source text of the held id (`Base.rank_text`).
 	## A twin that is not installed is then a required download as any compiler: the refusal is `Consent.mapped_refused`, and the offer asks the twin by its tag (`SafeRoc.no_twin`, exit 10, when no twin is there). Left out: `Off`.
-	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool }, progress ?: [Auto, Line, Off], look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] }
+	Downloads : { auto : [Ask, Yes, No], allow : Try(Answer, [NoFlag]), yes : Bool, mode : Mode, quiet : Bool, offline : Bool, env : List((Str, Str)), list ?: Nightlies.Source, downloader ?: [Auto, Curl, Wget, Bad(Str)], safe ?: [Off, Mapped({ source : SafeRoc.Source, text : Str })], lines ?: Bool, wait ?: { quiet : Bool, json : Bool, bird : Bool }, progress ?: [Auto, Line, Off], look ?: [Unknown, Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })], hidden ?: Try(Str, [None]) }
 
 	## `id` is the compiler that runs. `installed` has the ids of `<cache>/toolchains` (also the id of a download), so `Ladder` writes `.last-use` for it (R-CC9). `downloads` is 1 after a download, else 0.
 	## Slice 294 (R-DA11, R-HF1): `look` is the look of the waits when the start asked the terminal for its download (`Unknown`: not asked), so the waits after it (the probe rounds) ask no second time.
@@ -118,6 +118,10 @@ offered! = |fx, run, listed, how| {
 			# Slice 294 (R-DA11, R-HF1): the look is known before the download, and the result keeps it for the waits after the start.
 			known = WaitFlow.resolve!(seen.fx, seen.look)
 			done = RocInstall.install_offer!(known.fx, { ..offer, ctx: { ..offer.ctx, for_run: how.picked or offer.ctx.for_run, look: known.look } })?
+			# Slice 338 (R-SO14, R-C7, Q742 item 2): the download of the pick prints the note of the compilers that `min-release-age` hides from it (`hidden`, from `NoRank.pick_noted!`).
+			if how.picked {
+				RocInstall.print_note!(fx, facts.quiet, facts.?hidden ?? Err(None))
+			}
 			look = match known.look {
 				Line(style) => Line(style)
 				Off => Off

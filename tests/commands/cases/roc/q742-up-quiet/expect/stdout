@@ -1,0 +1,2 @@
+== env:CI=true roc update --quiet
+exit 0

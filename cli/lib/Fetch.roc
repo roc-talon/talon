@@ -166,7 +166,12 @@ Fetch :: [].{
 	## Slice 294 (R-DA11, R-DA13, R-DA14): `wait` (`WaitFlow.Flags`) lets the downloads draw one display for all the packages (`WaitFlow.look_read!`, only when a download is pending). The final line comes after the downloads, before
 	## `roc unbundle`; a failed download erases the row. Left out: no drawing.
 	packages! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)], wait ?: { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } } => List(Try([Present, Fetched], Fail))
-	packages! = |fx, facts| {
+	packages! = |fx, facts| Fetch.packages_with!(fx, facts).results
+
+	## Slice 338 (R-FE4, R-SO24 case 3, Design Q742 item 1): `packages!` with the compiler that `NoRank.ensure!` downloaded for `roc unbundle` (`Choose` with `none: Download`). It became `default-roc` (R-SO14).
+	## `Err(None)` when no compiler was downloaded. The calls are those of `packages!`.
+	packages_with! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)], wait ?: { quiet : Bool, json : Bool, bird : Bool, env : List((Str, Str)) } } => { results : List(Try([Present, Fetched], Fail)), unpacked : Try(Str, [None]) }
+	packages_with! = |fx, facts| {
 		hex = Temp.hex(fx.random!())
 		listing = match fx.list_dirs!([facts.roots.pkgs]) {
 			[Ok(entries)] => entries
@@ -174,7 +179,7 @@ Fetch :: [].{
 		}
 		start = facts.urls.map(|url| start_state(Fetch.plan({ roots: facts.roots, url, hex }), listing, facts.offline))
 		done = if pending_plans(start).is_empty() {
-			start
+			{ states: start, unpacked: Err(None) }
 		} else {
 			look = match facts.?wait {
 				Ok(given) => WaitFlow.look_read!(fx, given, facts.roots)
@@ -182,7 +187,7 @@ Fetch :: [].{
 			}
 			run!(fx, { roots: facts.roots, urls: facts.urls, offline: facts.offline, unbundler: facts.unbundler, downloader: facts.downloader }, start, look)
 		}
-		done.map(final_result)
+		{ results: done.states.map(final_result), unpacked: done.unpacked }
 	}
 }
 
@@ -260,19 +265,23 @@ fail_pending = |states, fail| states.map(
 )
 
 # Steps 4 to 8 of `packages!`: the program, the temp dirs, the downloads, the unbundles, the renames, the cleanup.
-run! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] }, List(State), [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] => List(State)
+# Slice 338: `unpacked` is the compiler that `program_of!` downloaded.
+run! : Fx, { roots : Roots, urls : List(Str), offline : Bool, unbundler : Fetch.Unbundler, downloader : [Auto, Curl, Wget, Bad(Str)] }, List(State), [Off, Line({ ascii : Bool, color : Bool, width : U64, strips : Bool })] => { states : List(State), unpacked : Try(Str, [None]) }
 run! = |fx, facts, states, look| {
 	found = match fx.programs!(["curl", "wget"]) {
 		[curl, wget] => { curl, wget }
 		_ => { curl: Bool.False, wget: Bool.False }
 	}
 	match Download.choose({ want: facts.downloader, curl: found.curl, wget: found.wget }) {
-		Err(fail) => fail_pending(states, fail)
+		Err(fail) => { states: fail_pending(states, fail), unpacked: Err(None) }
 		Ok(program) => {
 			plans = pending_plans(states)
 			result = match fx.make_dirs!(plans.map(|p| p.temp)) {
-				Err(err) => fail_pending(states, Fail.new(Environment, "cannot make the temp dirs in ${facts.roots.pkgs}: ${Str.inspect(err)}"))
-				Ok(_) => states |> download!(fx, program, plans, look) |> unbundle!(fx, { roots: facts.roots, unbundler: facts.unbundler }) |> rename!(fx)
+				Err(err) => { states: fail_pending(states, Fail.new(Environment, "cannot make the temp dirs in ${facts.roots.pkgs}: ${Str.inspect(err)}")), unpacked: Err(None) }
+				Ok(_) => {
+					unbundled = states |> download!(fx, program, plans, look) |> unbundle!(fx, { roots: facts.roots, unbundler: facts.unbundler })
+					{ states: rename!(unbundled.states, fx), unpacked: unbundled.unpacked }
+				}
 			}
 			_ = fx.delete!(plans.map(|p| p.temp))
 			result
@@ -312,15 +321,15 @@ download! = |states, fx, program, plans, look| {
 }
 
 # Step 6: the program (`Choose`: `Launch.toolchains!`, and only with no installed nightly or release `OnPath.file!`), then one `spawn_all!` with `roc unbundle` for each URL that was downloaded.
-unbundle! : List(State), Fx, { roots : Roots, unbundler : Fetch.Unbundler } => List(State)
+unbundle! : List(State), Fx, { roots : Roots, unbundler : Fetch.Unbundler } => { states : List(State), unpacked : Try(Str, [None]) }
 unbundle! = |states, fx, facts| {
 	plans = pending_plans(states)
 	if plans.is_empty() {
-		states
+		{ states, unpacked: Err(None) }
 	} else {
 		match program_of!(fx, facts) {
-			Err(fail) => fail_pending(states, fail)
-			Ok(roc) => {
+			Err(fail) => { states: fail_pending(states, fail), unpacked: Err(None) }
+			Ok({ roc, unpacked }) => {
 				jobs = plans.map(|p| { argv: [roc, "unbundle", "${p.hash}.tar.zst"], cwd: Ok(p.temp) })
 				results = fx.spawn_all!({ jobs, limit: 8, watch: Err(None) })
 				news = plans.map2(
@@ -330,17 +339,17 @@ unbundle! = |states, fx, facts| {
 						ended => Failed(Fetch.unbundle_failed({ plan: p, ended, last_line: r.stderr_last }))
 					},
 				)
-				fill(states, news)
+				{ states: fill(states, news), unpacked }
 			}
 		}
 	}
 }
 
 # R-FE4 (slice 060): the program for `roc unbundle`. `Program` is the program as it is. `Choose` lists the installed compilers, looks at `PATH` only when no nightly or release is installed,
-# chooses the id (`Fetch.unbundler`) and gives its program (`Launch.program!`: a `link-` id reads its `.talon.json`).
-program_of! : Fx, { roots : Roots, unbundler : Fetch.Unbundler } => Try(Str, Fail)
+# chooses the id (`Fetch.unbundler`) and gives its program (`Launch.program!`: a `link-` id reads its `.talon.json`). Slice 338: `unpacked` is the id that `NoRank.ensure!` downloaded.
+program_of! : Fx, { roots : Roots, unbundler : Fetch.Unbundler } => Try({ roc : Str, unpacked : Try(Str, [None]) }, Fail)
 program_of! = |fx, facts| match facts.unbundler {
-	Program(roc) => Ok(roc)
+	Program(roc) => Ok({ roc, unpacked: Err(None) })
 	Choose({ selected, none }) => {
 		installed = Launch.toolchains_all!(fx, facts.roots)
 		# Slice 304 (R-FE4 row 1, R-SO7): an installed selected compiler (also a user-channel build) decides, so `PATH` is not read.
@@ -348,12 +357,13 @@ program_of! = |fx, facts| match facts.unbundler {
 		# Slice 269c3 (B12, Q269c3-3 (a)): the times only for 2 installed nightlies of one day, and only when the selected compiler is not installed (row 1 needs no order).
 		times = if (installed.contains(selected)) [] else Launch.newest_times!(fx, facts.roots, installed)
 		match Fetch.unbundler({ selected, installed, path, times }) {
-			Ok(id) => Launch.program!(fx, { roots: facts.roots, id, installed, path })
+			Ok(id) => Launch.program!(fx, { roots: facts.roots, id, installed, path }).map_ok(|roc| { roc, unpacked: Err(None) })
 			Err(NoCompiler) => match none {
 				Stop => Err(Compiler.failure(NoCompiler))
 				Download(run) => {
 					got = NoRank.ensure!(fx, { roots: facts.roots, run, listed: installed })?
-					Launch.program!(fx, { roots: facts.roots, id: got.id, installed: got.installed, path })
+					roc = Launch.program!(fx, { roots: facts.roots, id: got.id, installed: got.installed, path })?
+					Ok({ roc, unpacked: Ok(got.id) })
 				}
 			}
 		}

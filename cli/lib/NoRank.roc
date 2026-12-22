@@ -109,7 +109,12 @@ NoRank :: [].{
 	## Slice 086: `toml` comes before `config.toml` for the age (R-C7, R-LY4) and the switch (R-NS9). The environment comes first for the switch (R-NS8).
 	## Slice 206e2 (R-CV1, R-SO23, R-CV5): `list` is the source of the list (`Nightlies.list_of!`). Left out: `Direct`.
 	offer! : Fx, { env : List((Str, Str)), offline : Bool, scope : NoRank.Scope, exclude : List(Str), toml : NoRank.Toml, list ?: Nightlies.Source } => Try(RocInstall.Offer, Fail)
-	offer! = |fx, run| {
+	offer! = |fx, run| NoRank.offer_noted!(fx, run).map_ok(|got| got.offer)
+
+	## Slice 338 (R-SO14, R-C7, Design Q742 item 2): `offer!` with the note of the compilers that `min-release-age` hides from the pick (`Toolchain.hidden_note`, no `note: ` prefix). The caller prints it after the download of a
+	## `Download` offer only. `Present` has no note. The calls are those of `offer!`.
+	offer_noted! : Fx, { env : List((Str, Str)), offline : Bool, scope : NoRank.Scope, exclude : List(Str), toml : NoRank.Toml, list ?: Nightlies.Source } => Try({ offer : RocInstall.Offer, hidden : Try(Str, [None]) }, Fail)
+	offer_noted! = |fx, run| {
 		roots = Roots.of_run!(fx, run.env)?
 		real = fx.clock!()
 		now = match Clock.now({ talon_now: RocInstall.env_var(run.env, "TALON_NOW"), real }) {
@@ -147,7 +152,7 @@ NoRank :: [].{
 			Ok(picked) => picked
 			Err(Empty) => return Err(Toolchain.pick_failed({ error: Empty, releases: found.releases, host: system, switch }))
 		}
-		if (RocInstall.has_dir(entries, id)) return Ok(Present({ id: id }))
+		if (RocInstall.has_dir(entries, id)) return Ok({ offer: Present({ id: id }), hidden: Err(None) })
 		asset = RocInstall.asset_of(found.releases, id)?
 		sha = Toolchain.require_digest({ id, asset })?
 		if (run.offline) return Err(Toolchain.offline_missing(id))
@@ -159,7 +164,8 @@ NoRank :: [].{
 		RocInstall.log_check!(fx, { via: found.via, rows: found.rows, id, system, roots, offline: run.offline, env: run.env, log_key: config.log_key })?
 		item = Roots.item(roots, Item.Toolchain(id))
 		ctx = { roots, net: Net.from_env(run.env), now, published_at: RocInstall.published_of(found.releases, id), typed: id, id, item, asset, sha, system, source: Nightlies.digest_source(found.via), first_seen: Err(None), github: Bool.False, for_run: Bool.False, progress: config.progress, look: Off }
-		Ok(Download({ id, size: asset.size, ctx }))
+		hidden = Toolchain.hidden_note({ id, releases: found.releases, now, min_age, exclude, yanked: found.yanked })
+		Ok({ offer: Download({ id, size: asset.size, ctx }), hidden })
 	}
 
 	## R-SO14, R-DL1 to R-DL6, R-NI5, R-SO15, R-CC4: the compiler of a fetch when nothing is installed. `listed` is the list of `<cache>/toolchains` that the caller read. The calls, in order (the L2 cases `fetch/fe-flow` run 13 and
@@ -185,8 +191,8 @@ NoRank :: [].{
 			Go => {}
 		}
 		# Slice 269d2 (B6, F-D2-1): the list of the run.
-		offer = NoRank.offer!(fx, { env: consent.env, offline: consent.offline, scope: facts.run.scope, exclude: facts.run.exclude, toml: facts.run.?toml ?? NoRank.no_toml, list: consent.?list ?? Direct })?
-		match offer {
+		noted = NoRank.offer_noted!(fx, { env: consent.env, offline: consent.offline, scope: facts.run.scope, exclude: facts.run.exclude, toml: facts.run.?toml ?? NoRank.no_toml, list: consent.?list ?? Direct })?
+		match noted.offer {
 			Present(found) => Ok({ id: found.id, installed: facts.listed.append(found.id) })
 			Download(download) => {
 				mode = consented!(fx, consent, { id: download.id, size: download.size })?
@@ -196,6 +202,8 @@ NoRank :: [].{
 				asked = Prompt.ask!(seen.fx, seen.prompt, { mode: mode.mode, yes: consent.yes, quiet: consent.quiet, flag })?
 				if (asked.answer != Yes) return Err(Roots.stop_at!(fx, facts.roots, consent.env, Consent.command_declined(download.id)))
 				done = RocInstall.install_offer!(seen.fx, { ..download, ctx: { ..download.ctx, look: seen.look } })?
+				# Slice 338 (R-SO14, R-C7, Q742 item 2): the note of the newer compilers that `min-release-age` hides, once, after the download line.
+				RocInstall.print_note!(fx, consent.quiet, noted.hidden)
 				Ok({ id: done.id, installed: facts.listed.append(done.id) })
 			}
 		}
@@ -205,9 +213,16 @@ NoRank :: [].{
 	## `listed` is the list of `<cache>/toolchains` that the caller read (empty by R-SO24: no compiler is selected only when nothing is installed). Slice 080: there is no installed-first step, so the only calls are those of `offer!` (the id of `Present` or of `Download`).
 	## Slice 206e2: `list` as in `offer!`.
 	pick_id! : Fx, { roots : Roots, env : List((Str, Str)), offline : Bool, scope : NoRank.Scope, exclude : List(Str), toml : NoRank.Toml, listed : List(Str), list ?: Nightlies.Source } => Try(Str, Fail)
-	pick_id! = |fx, facts| match NoRank.offer!(fx, { env: facts.env, offline: facts.offline, scope: facts.scope, exclude: facts.exclude, toml: facts.toml, list: facts.?list ?? Direct })? {
-		Present(found) => Ok(found.id)
-		Download(offer) => Ok(offer.id)
+	pick_id! = |fx, facts| NoRank.pick_noted!(fx, facts).map_ok(|got| got.id)
+
+	## Slice 338 (R-SO14, R-SO22, R-C7, Design Q742 item 2): `pick_id!` with the note of `offer_noted!` (`Err(None)` when the pick is installed). The first probe prints it after the download (`Start.run_picked!`, `Start.Downloads` `hidden`).
+	pick_noted! : Fx, { roots : Roots, env : List((Str, Str)), offline : Bool, scope : NoRank.Scope, exclude : List(Str), toml : NoRank.Toml, listed : List(Str), list ?: Nightlies.Source } => Try({ id : Str, hidden : Try(Str, [None]) }, Fail)
+	pick_noted! = |fx, facts| {
+		noted = NoRank.offer_noted!(fx, { env: facts.env, offline: facts.offline, scope: facts.scope, exclude: facts.exclude, toml: facts.toml, list: facts.?list ?? Direct })?
+		match noted.offer {
+			Present(found) => Ok({ id: found.id, hidden: Err(None) })
+			Download(offer) => Ok({ id: offer.id, hidden: noted.hidden })
+		}
 	}
 }
 

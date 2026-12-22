@@ -1,0 +1,2 @@
+# R-FL4 R-SO14 R-RU1 R-C7 (slice 338, Design Q742 (5)): CI, HOME is home, no pattern, TALON_NOW 2026-10-19T15:00:00Z. The age hides nightly-2026-10-18-5349569; nightly-2026-10-17 is downloaded. --quiet hides the note of hidden newer compilers.
+env:CI=true roc update --quiet

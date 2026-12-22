@@ -201,6 +201,8 @@ latest_default! = |fx, args, facts, config| match RocInstall.latest!(fx, { env: 
 		RocInstall.print_note!(fx, args.quiet, latest.note)
 		# Slice 269d2 (RQ6 (c), Q651 (F)): a nightly while the list has a release.
 		RocInstall.print_note!(fx, args.quiet, latest.start)
+		# Slice 338 (R-ST16, R-SO14, R-C7, Q742): the note of the newer compilers that `min-release-age` hides from the latest one.
+		RocInstall.print_note!(fx, args.quiet, latest.hidden)
 		match RocInstall.first_default!(fx, facts.roots, latest.id)? {
 			Set => Ok(Set(latest.id))
 			Kept => Ok(Kept(latest.id))

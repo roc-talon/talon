@@ -232,8 +232,9 @@ build! = |fx, args, plan, run| {
 	bundle = ToolFlow.first_app_of!(fx, args, facts, { order: run.picked.order, git: run.git })?
 	# Slice 261d (R-LV1, Q261d-1): the log check of the release of the first app, before the platform fetch and the build.
 	ToolFlow.log_check_for!(fx, args, facts, run.log, bundle.url)?
-	ToolFlow.platform_for!(fx, args, facts, bundle)?
-	chosen = ToolFlow.choose_for!(fx, args, { roc: plan.roc, flag: Yes }, facts, bundle)?
+	# Slice 338 (Q742 item 1): `checked` has the compiler that the fetch of the platform downloaded, if any.
+	checked = ToolFlow.platform_bundle_for!(fx, args, facts, bundle)?
+	chosen = ToolFlow.choose_for!(fx, args, { roc: plan.roc, flag: Yes }, facts, checked)?
 	attempt = ToolBuild.built!(fx, args, facts, bundle, chosen)?
 	match attempt.class {
 		Pass => {

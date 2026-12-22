@@ -374,6 +374,8 @@ update_fetch! = |fx, args, facts, safe| {
 				RocInstall.print_note!(fx, args.quiet, noted.note)
 				said = RocInstall.ask_download!(fx, args, facts.env, { id: offer.id, size: offer.size, look: offer.ctx.look })?
 				done = RocInstall.install_offer!(said.fx, { ..offer, ctx: { ..offer.ctx, for_run: safe != Off, look: said.look } })?
+				# Slice 338 (R-RU1, R-SO14, R-C7, Q742): the note of the newer compilers that `min-release-age` hides from the pick, after the download.
+				RocInstall.print_note!(fx, args.quiet, noted.hidden)
 				Ok(Got({ id: done.id, installed: done.how == Installed, compat: done.compat, defaulted: done.default == Set }))
 			}
 		}

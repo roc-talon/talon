@@ -1,0 +1,2 @@
+== tool install acme/x --quiet env:TALON_AUTO_INSTALL=yes
+exit 0

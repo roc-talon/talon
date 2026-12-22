@@ -64,9 +64,13 @@ RemoveFlow :: [].{
 		})
 		first = decide(loaded)?
 		# R-SO19, R-SO23 (slice 072e): no compiler is selected and the check runs: the compiler is picked as an id, before any write. The first probe downloads it.
-		picked = match first.held {
-			Ok(_) => loaded
-			Err(NoCompiler) => if (skip_check) loaded else ResolveLoad.with_pick(loaded, HeldRoc.picked!(fx, request, loaded)?)
+		# Slice 338 (Q742 item 2): `hidden` is the note of the pick; the first probe prints it after its download.
+		(picked, hidden) = match first.held {
+			Ok(_) => (loaded, Err(None))
+			Err(NoCompiler) => if (skip_check) (loaded, Err(None)) else {
+				got = HeldRoc.picked_noted!(fx, request, loaded)?
+				(ResolveLoad.with_pick(loaded, got.id), got.hidden)
+			}
 		}
 		decision = decide(picked)?
 		ResolveBase.check_pin(picked, settings, decision, if (skip_check) LockNoCheck else Lock)?
@@ -85,7 +89,7 @@ RemoveFlow :: [].{
 			if (request.no_check) fx.out!("check: skipped\n")
 			{ probes: 0, downloads: 0, check: Skipped, build: Skipped, notes: [] }
 		} else {
-			removal_ladder!(fx, { ..request, selected: Fetch.selected({ held: first.held ?? "", default: loaded.config.default_roc ?? "" }) }, picked, member, { aliases, ops, decision })?
+			removal_ladder!(fx, { ..request, selected: Fetch.selected({ held: first.held ?? "", default: loaded.config.default_roc ?? "" }), hidden }, picked, member, { aliases, ops, decision })?
 		}
 		keys = plans.join_map(|p| p.plan.keys)
 		toml = member_toml(loaded, member)

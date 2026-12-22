@@ -135,6 +135,33 @@ Toolchain :: [].{
 		Err(_) => Err(None)
 	}
 
+	## Slice 338 (R-SO14, R-C7, R-NS1, R-NS2, R-C15, Design Q742 item 2; the text is a proposal, TW24): the note after the download of the R-SO14 pick `id`, with no `note: ` prefix and no line end.
+	## The hidden compilers are the candidates of `releases` on the host that `min-release-age` hides (not in `Nightlies.visible`), that are not yanked, that an automatic choice can take (no twin, no prerelease,
+	## no version over the limits) and that are newer than `id` in its line (`Pin.order` gives `After`). None: `Err(None)`. `<age>` is the age of the newest hidden one (0 when it is published after `now`).
+	hidden_note : { id : Str, releases : List(Nightlies.Release), now : U64, min_age : U64, exclude : List(Str), yanked : List(Str) } -> Try(Str, [None])
+	hidden_note = |facts| {
+		found = Nightlies.candidates(facts.releases)
+		shown = Nightlies.visible({ list: found, now: facts.now, min_age: facts.min_age, snapshot: Err(None), keep: [], exclude: facts.exclude }).map(|r| r.id)
+		times = facts.releases.map(|r| { id: r.id, published_at: r.published_at })
+		chosen = |id| PinOrder.plain_of(id).is_err() and !PinOrder.is_prerelease(id) and !PinOrder.over_limit(id) and !Nightlies.is_yanked(facts.yanked, id)
+		newer = |a, b| Pin.order({ a, b, times }) == After
+		hidden = found.keep_if(|r| !shown.contains(r.id) and chosen(r.id) and newer(r.id, facts.id))
+		match hidden {
+			[] => Err(None)
+			[first, .. as rest] => {
+				newest = rest.fold(first, |best, r| if (newer(r.id, best.id)) r else best)
+				age = Age.age_text(facts.now.minus_saturated(newest.published_at))
+				m = Age.setting_text(facts.min_age)
+				count = hidden.len()
+				if count == 1 {
+					Ok("1 newer compiler is hidden by min-release-age (${m}). It is ${newest.id}, released ${age} ago. It is not used yet.")
+				} else {
+					Ok("${count.to_str()} newer compilers are hidden by min-release-age (${m}). The newest is ${newest.id}, released ${age} ago. It is not used yet.")
+				}
+			}
+		}
+	}
+
 	## R-SO13, R-NS1, R-NS3, R-NS7, R-C7 (slice 025b): the compiler that rank 4 downloads when no installed compiler is in the range of `[toolchain] roc`: the newest compiler of the list that the range, the
 	## `nightly` switch, `min-release-age` and the snapshot allow. `releases` is the list of the host (`Nightlies.list!`). `now` and `min_age` are in seconds. `snapshot` is the time form of `--snapshot` (`Err(None)` when
 	## it is not set). The candidates are the releases with one asset for the host (`Nightlies.candidates`), then:

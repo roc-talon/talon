@@ -26,11 +26,15 @@ HeldRoc :: [].{
 	## (`NoRank.pick_id!`). The download is at the first probe (R-SO22), and it makes the default (R-SO24, `Start.run_picked!`). The caller calls it only when a probe will run: a run with nothing to check picks nothing.
 	## Slice 206e2 (R-CV1, R-SO23): with a registry (`ResolveBase.list_first`) the pick is from the registry list.
 	picked! : Fx, ResolveBase.Request, ResolveBase.Loaded => Try(Str, Fail)
-	picked! = |fx, request, loaded| match ResolveBase.no_rank(request, loaded) {
+	picked! = |fx, request, loaded| HeldRoc.picked_noted!(fx, request, loaded).map_ok(|got| got.id)
+
+	## Slice 338 (R-SO14, R-C7, Design Q742 item 2): `picked!` with the note of the compilers that `min-release-age` hides from the pick (`NoRank.pick_noted!`). The caller puts it in `request.hidden` for the first probe.
+	picked_noted! : Fx, ResolveBase.Request, ResolveBase.Loaded => Try({ id : Str, hidden : Try(Str, [None]) }, Fail)
+	picked_noted! = |fx, request, loaded| match ResolveBase.no_rank(request, loaded) {
 		Stop => Err(Compiler.failure(NoCompiler))
 		Download(run) => {
 			listed = Launch.toolchains!(fx, request.roots)
-			NoRank.pick_id!(fx, { roots: request.roots, env: run.downloads.env, offline: run.downloads.offline, scope: run.scope, exclude: run.exclude, toml: run.?toml ?? NoRank.no_toml, listed, list: ResolveBase.list_first(request) })
+			NoRank.pick_noted!(fx, { roots: request.roots, env: run.downloads.env, offline: run.downloads.offline, scope: run.scope, exclude: run.exclude, toml: run.?toml ?? NoRank.no_toml, listed, list: ResolveBase.list_first(request) })
 		}
 	}
 }

@@ -220,6 +220,11 @@ ToolCompiler :: [].{
 		facts.path ?? ""
 	}
 
+	## Slice 338 (R-SO24 case 3, R-SO15, R-FE4, Design Q742 item 1): the `default-roc` that rank 6 of a tool command reads after the unpack step. `default` is `default-roc` before the unpack (`""`: not set).
+	## `unpacked` is the compiler that the unpack downloaded (R-SO14: it became `default-roc`). A set default stays (R-SO15). Else the downloaded compiler. Else `""`.
+	selected_after_unpack : { default : Str, unpacked : Try(Str, [None]) } -> Str
+	selected_after_unpack = |facts| if (facts.default.is_empty()) (facts.unpacked ?? "") else facts.default
+
 	## R-T30 (4), R-SO14, R-SO15, R-SO23 (slice 079): does a download of step 4 become `default-roc`? Yes when no compiler is selected (`selected` is `""`) and no default is set now (`default_now` is `""`: the unpack of the app bundle can have set it, R-FE4, so the flow reads `config.toml` again before step 4).
 	## The same test decides the prompt line `It becomes the default compiler.` (the default itself is set by the install, slice 080, R-SO24). `tool update` and `tool rebuild` use it too (R-NI17: the first compiler that they download).
 	sets_default : { selected : Str, default_now : Str } -> Bool

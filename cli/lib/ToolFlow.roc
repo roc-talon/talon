@@ -162,7 +162,11 @@ ToolFlow :: [].{
 	no_app = |facts| ToolInstall.no_candidate({ name: facts.name, newest: ToolInstall.newest_tag(facts.list), branch: Err(None) })
 
 	platform_for! : Fx, Args, ToolBuild.Facts, ToolBuild.Bundle => Try({}, Fail)
-	platform_for! = |fx, args, facts, bundle| check_platform!(fx, args, facts, bundle)
+	platform_for! = |fx, args, facts, bundle| check_platform!(fx, args, facts, bundle).map_ok(|_| {})
+
+	## Slice 338 (R-FE4, R-SO24 case 3, Design Q742 item 1): `platform_for!` that gives the bundle again, with `unpacked` set when the fetch of the platform downloaded the compiler for `roc unbundle`.
+	platform_bundle_for! : Fx, Args, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolBuild.Bundle, Fail)
+	platform_bundle_for! = |fx, args, facts, bundle| check_platform!(fx, args, facts, bundle)
 
 	compile_for! : Fx, Args, ToolInstall.Plan, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolBuild.Done, Fail)
 	compile_for! = |fx, args, plan, facts, bundle| compile!(fx, args, plan, facts, bundle)
@@ -171,7 +175,7 @@ ToolFlow :: [].{
 	bundle_for! = |fx, args, facts, rel| read_bundle!(fx, args, facts, rel)
 
 	package_text_for! : Fx, Args, ToolBuild.Facts, { url : Str, hash : Str } => Try(Str, Fail)
-	package_text_for! = |fx, args, facts, pkg| package_text!(fx, args, facts, pkg)
+	package_text_for! = |fx, args, facts, pkg| package_text!(fx, args, facts, pkg).map_ok(|got| got.text)
 }
 
 log_base : Args, ToolBuild.Facts, Try({ text : Str, at : Str }, [Unset]) -> Try(Str, [None])
@@ -251,9 +255,9 @@ flow! = |fx, args, plan| {
 	bundle = first_app!(fx, args, facts, { order: picked.order, git: typed.name })?
 	# Slice 261d (Q261d-1): the log check of the release of the first app, before the platform fetch, the build and any write.
 	ToolFlow.log_check_for!(fx, args, facts, { registry: gathered.registry, log_key: gathered.log_key, rows: log_rows }, bundle.url)?
-	check_platform!(fx, args, facts, bundle)?
+	checked = check_platform!(fx, args, facts, bundle)?
 	# Slice 296 (R-T30 step 2, R-AP4): the registry of the compat read of the app hash.
-	compile!(fx, args, plan, { ..facts, origin: ToolFlow.origin_for(args, facts, gathered.registry) }, bundle)
+	compile!(fx, args, plan, { ..facts, origin: ToolFlow.origin_for(args, facts, gathered.registry) }, checked)
 }
 
 # Steps 2 to 5: the machine, `tools.json`, `config.toml`, the full name, the binary name.
@@ -481,25 +485,26 @@ read_app! = |fx, args, facts, cand| read_bundle!(fx, args, facts, { version: can
 # The bundle of one release: fetched when its dir is missing, its `main.roc` read as an app header. `dir` is the package dir, the source is the release, there is no `--path`.
 read_bundle! : Fx, Args, ToolBuild.Facts, { version : Str, url : Str, hash : Str } => Try(Try(ToolBuild.Bundle, [NotApp]), Fail)
 read_bundle! = |fx, args, facts, rel| {
-	text = package_text!(fx, args, facts, { url: rel.url, hash: rel.hash })?
+	got = package_text!(fx, args, facts, { url: rel.url, hash: rel.hash })?
 	dir = Roots.item(facts.roots, Item.Package(rel.hash))
-	match ToolBuild.app_header({ path: Text.join(dir, "main.roc"), text })? {
-		Ok(header) => Ok(Ok({ version: rel.version, url: rel.url, hash: rel.hash, dir, source: Release({ version: rel.version, url: rel.url }), path: Err(None), pin: header.pin, pf: header.pf, hashes: header.hashes }))
+	match ToolBuild.app_header({ path: Text.join(dir, "main.roc"), text: got.text })? {
+		Ok(header) => Ok(Ok({ version: rel.version, url: rel.url, hash: rel.hash, dir, source: Release({ version: rel.version, url: rel.url }), path: Err(None), pin: header.pin, pf: header.pf, hashes: header.hashes, unpacked: got.unpacked }))
 		Err(NotApp) => Ok(Err(NotApp))
 	}
 }
 
-# The text of the `main.roc` of a package that is fetched when its dir is missing (R-FE2, R-FE7).
-package_text! : Fx, Args, ToolBuild.Facts, { url : Str, hash : Str } => Try(Str, Fail)
+# The text of the `main.roc` of a package that is fetched when its dir is missing (R-FE2, R-FE7). Slice 338: `unpacked` is the compiler that the fetch downloaded for `roc unbundle` (`Fetch.packages_with!`).
+package_text! : Fx, Args, ToolBuild.Facts, { url : Str, hash : Str } => Try({ text : Str, unpacked : Try(Str, [None]) }, Fail)
 package_text! = |fx, args, facts, pkg| {
-	match Fetch.packages!(fx, { roots: facts.roots, urls: [pkg.url], offline: args.offline, unbundler: Choose({ selected: facts.selected, none: Download({ scope: Outside, exclude: [], downloads: downloads_of(args, facts) }) }), downloader: facts.net.downloader }) {
+	fetched = Fetch.packages_with!(fx, { roots: facts.roots, urls: [pkg.url], offline: args.offline, unbundler: Choose({ selected: facts.selected, none: Download({ scope: Outside, exclude: [], downloads: downloads_of(args, facts) }) }), downloader: facts.net.downloader })
+	match fetched.results {
 		[Ok(_)] => {}
 		[Err(fail)] => return Err(fail)
 		_ => return Err(Fail.new(Internal, "the fetch of ${pkg.url} gave no answer"))
 	}
 	path = Text.join(Roots.item(facts.roots, Item.Package(pkg.hash)), "main.roc")
 	match fx.read_files!([path]) {
-		[Ok(text)] => Ok(text)
+		[Ok(text)] => Ok({ text, unpacked: fetched.unpacked })
 		_ => Err(Fail.new(Environment, "cannot read ${path}"))
 	}
 }
@@ -517,15 +522,21 @@ downloads_of = |args, facts| {
 }
 
 # Step 8b (R-T2): the platform of the app must make a native executable. A path entry and a header with no `targets` are admitted.
-check_platform! : Fx, Args, ToolBuild.Facts, ToolBuild.Bundle => Try({}, Fail)
+# Slice 338: the result is the bundle, with `unpacked` set when the fetch of the platform downloaded the compiler.
+check_platform! : Fx, Args, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolBuild.Bundle, Fail)
 check_platform! = |fx, args, facts, bundle| match bundle.pf {
-	Err(None) => Ok({})
+	Err(None) => Ok(bundle)
 	Ok(url) => match Ident.of_url(url) {
-		Err(Foreign) => Ok({})
+		Err(Foreign) => Ok(bundle)
 		Ok(ident) => {
-			text = package_text!(fx, args, facts, { url, hash: ident.hash })?
-			match ToolInstall.native(BuildTarget.targets_of(text)) {
-				Native => Ok({})
+			got = package_text!(fx, args, facts, { url, hash: ident.hash })?
+			match ToolInstall.native(BuildTarget.targets_of(got.text)) {
+				Native => Ok(
+					match got.unpacked {
+						Ok(id) => { ..bundle, unpacked: Ok(id) }
+						Err(None) => bundle
+					},
+				)
 				WasmOnly(names) => Err(ToolInstall.not_native({ name: facts.name, version: bundle.version, hash: ident.hash, names }))
 			}
 		}
@@ -555,7 +566,8 @@ choose! = |fx, args, plan, facts, bundle| {
 		hashes: bundle.hashes,
 		roc: plan.roc,
 		timeout: facts.probe_timeout,
-		selected: ToolFlow.selected_for!(fx, facts),
+		# Slice 338 (R-SO24 case 3, Q742 item 1): the compiler that the unpack downloaded is `default-roc` now, so it is the selected compiler (rank 6) and no note of case 3 is printed.
+		selected: ToolFlow.selected_for!(fx, { ..facts, selected: ToolCompiler.selected_after_unpack({ default: facts.selected, unpacked: bundle.?unpacked ?? Err(None) }) }),
 		origin: facts.?origin ?? Err(None),
 		dir: bundle.dir,
 		flag: plan.flag,

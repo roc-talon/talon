@@ -123,8 +123,9 @@ flow! = |fx, args, plan| {
 # Step 9 (R-T2, R-T11 to R-T21): the platform, then the compiler and the build of slice 047.
 build! : Fx, Args, ToolGit.Plan, ToolBuild.Facts, ToolBuild.Bundle => Try(ToolBuild.Done, Fail)
 build! = |fx, args, plan, facts, bundle| {
-	ToolFlow.platform_for!(fx, args, facts, bundle)?
-	ToolFlow.compile_for!(fx, args, { ref: plan.ref, as_name: plan.as_name, roc: plan.roc }, facts, bundle)
+	# Slice 338 (Q742 item 1): `checked` has the compiler that the fetch of the platform downloaded, if any.
+	checked = ToolFlow.platform_bundle_for!(fx, args, facts, bundle)?
+	ToolFlow.compile_for!(fx, args, { ref: plan.ref, as_name: plan.as_name, roc: plan.roc }, facts, checked)
 }
 
 # Step 8 (R-T23, R-R3, R-R7, R-SE12): curl to the archive (the full commit), tar into `src`, then `main.roc` of the app dir.

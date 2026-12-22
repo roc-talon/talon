@@ -39,7 +39,8 @@ ToolBuild :: [].{
 
 	# The app that step 8 chose (slice 048: a release bundle or a git source). `version` is the text of the reports (`1.1.0`, `git main@dd03c09e`), `url` the bundle (for a git source the archive), `hash` the closure of the evidence (the hash of the bundle, or the commit),
 	# `dir` the dir that the build runs in, `source` and `path` what `tools.json` records, then the `roc:` pin, the platform entry and the hashes of the release URL entries of the header (D13).
-	Bundle : { version : Str, url : Str, hash : Str, dir : Str, source : ToolsJson.Source, path : Try(Str, [None]), pin : Try(Str, [NoPin]), pf : Try(Str, [None]), hashes : List(Str) }
+	# Slice 338 (R-FE4, R-SO24 case 3, Design Q742 item 1): `unpacked` is the compiler that the fetch of the bundle or of its platform downloaded for `roc unbundle` (it became `default-roc`). Left out: none.
+	Bundle : { version : Str, url : Str, hash : Str, dir : Str, source : ToolsJson.Source, path : Try(Str, [None]), pin : Try(Str, [NoPin]), pf : Try(Str, [None]), hashes : List(Str), unpacked ?: Try(Str, [None]) }
 
 	# Step 10: one build attempt in its own temp dir. A build that does not pass, or a failed call, deletes the temp dir (R-CC2). The passed attempt keeps it for the install.
 	attempt! : Fx, Args, Facts, Bundle, { id : Str, first : Bool } => Try(ToolCompiler.Attempt, Fail)

@@ -1,3 +1,4 @@
+note: 1 newer compiler is hidden by min-release-age (2d). It is 0.1.2, released 1d ago. It is not used yet.
 
 To start a project, run:
   tln init my-app

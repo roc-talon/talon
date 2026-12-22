@@ -1,7 +1,9 @@
 downloading nightly-2026-10-14-38a3029 (454 B)
+note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-5349569, released 1d ago. It is not used yet.
 note: nightly-2026-10-21-5349569 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: roc-lang/nightlies
 downloading nightly-2026-10-21-5349569 (456 B)
 downloading nightly-2026-10-14-38a3029 (454 B)
+note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-5349569, released 1d ago. It is not used yet.
 note: nightly-2026-10-21-5349569 was released 1d ago, less than min-release-age (2d) ago. It is not hidden by min-release-age-exclude: Roc-Lang/*
 downloading nightly-2026-10-21-5349569 (456 B)
 installed nightly-2026-10-21-5349569

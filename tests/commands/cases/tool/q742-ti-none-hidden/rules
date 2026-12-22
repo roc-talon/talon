@@ -1,0 +1,8 @@
+R-SO14 R-C7 R-SO24 R-SO15 R-FE4 R-T30 (slice 338, Design Q742, red until the code lands). The world of `np7-u6-nothing-installed` (no compiler, no `default-roc`, no `roc` on `PATH`, `TALON_AUTO_INSTALL=yes`, the nightly list up to nightly-2026-10-18-5349569), but `TALON_NOW=2026-10-21T12:00:00Z`: every nightly of the list is at least 2 days old, so `min-release-age` hides no compiler.
+
+| Run | Words | Result | Rules |
+| --- | --- | --- | --- |
+| 1 | `tool install acme/x env:TALON_AUTO_INSTALL=yes` | The unpack download takes the latest of the channel, nightly-2026-10-18-5349569, and it becomes `default-roc`. No newer compiler is hidden, so there is no `hidden by min-release-age` note (guard of Q742 item 2). After the download the downloaded compiler is the selected compiler (rank 6), so there is no `default-roc is not set` note and no second `list_dirs` of `<cache>/toolchains` for rank 6 (Q742 item 1, R-SO24 case 3). Then the same steps as `np7-u6-nothing-installed` with that compiler | R-SO14, R-C7, R-SO24, R-SO15, R-FE4, R-T30 |
+
+Made from `np7-u6-nothing-installed` with a prototype of the code in a scratch copy (UPDATE=1 there, new case only), then the 2 lines of item 1 removed by hand (the note and the `list_dirs`), then read line by line. The `.talon.json` of the compiler has `"compat":null`: `fx/jobs` has no compat row for nightly-2026-10-18-5349569 (not part of this case).
+Red today: stderr has the false note `note: default-roc is not set, so nightly-2026-10-18-5349569, ...`, and calls.log has one more `list_dirs $HOME/.cache/roc/toolchains`.

@@ -2,9 +2,11 @@ note: nightly-2026-10-21-601b54c was released 1d ago, less than min-release-age 
 
 To start a project, run:
   tln init my-app
+note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-601b54c, released 1d ago. It is not used yet.
 
 To start a project, run:
   tln init my-app
+note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-601b54c, released 1d ago. It is not used yet.
 
 To start a project, run:
   tln init my-app

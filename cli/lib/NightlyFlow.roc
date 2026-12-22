@@ -163,6 +163,10 @@ known! = |fx_in, request, ctx, run| {
 				if done.how == Installed {
 					$installed = $installed + 1
 				}
+				# Slice 338 (R-SO14, R-C7, Q742 item 2): the download of the pick (H) prints the note of the compilers that `min-release-age` hides from it.
+				if no_rank and Pin.same_id(d.id, run.held) {
+					RocInstall.print_note!(fx, request.prompt.quiet, request.?hidden ?? Err(None))
+				}
 			}
 			Present(_) => {}
 		}
@@ -193,6 +197,10 @@ stays! = |fx, request, run| {
 					done = RocInstall.install_offer!(seen.fx, d)?
 					if done.how == Installed {
 						$installed = $installed + 1
+					}
+					# Slice 338 (R-SO14, R-C7, Q742 item 2): the download of the pick prints the note of the compilers that `min-release-age` hides from it.
+					if request.selected == "" {
+						RocInstall.print_note!(seen.fx, request.prompt.quiet, request.?hidden ?? Err(None))
 					}
 				}
 				Present(_) => {}

@@ -3,6 +3,7 @@
 # The time is fixed to 2026-10-22T12:00:00Z (TALON_NOW): the nightly of 2026-10-21 is 36 hours old (1d), so min-release-age (2 days) hides it. The newest nightly that the age allows is nightly-2026-10-14-38a3029.
 # Slice 262b (R-RU5, R-RU3, Q262-5, Q262-6, Design Q642): the current directory is a project pinned to nightly-2026-10-09-258ab27, so each run prints line A of the project hint after its lines (stderr with --json, none with --quiet), and --json has the member project.
 # The runner has CI=true, so no run has a person: a download that the command names starts with no prompt (R-DL4). Each run has its own store and config dir.
+# Slice 338 (Design Q742, R-RU1, R-SO14, R-C7; hand edit of expect/stderr, predicted from a prototype, red until the code lands): the 2 runs that download nightly-2026-10-14-38a3029 while the age hides nightly-2026-10-21-5349569 (1d) print the note of hidden newer compilers after the download line: `note: 1 newer compiler is hidden by min-release-age (2d). It is nightly-2026-10-21-5349569, released <age> ago. It is not used yet.`
 export TALON_NOW=2026-10-22T12:00:00Z
 st() { if "$@"; then echo "exit 0"; else echo "exit $?"; fi; }
 store() { export ROC_CACHE_DIR=$PWD/$1/roc XDG_CACHE_HOME=$PWD/$1 XDG_CONFIG_HOME=$PWD/cfg-$1; T=$XDG_CACHE_HOME/roc/toolchains; C=$XDG_CONFIG_HOME/talon/config.toml; mkdir -p $XDG_CONFIG_HOME/talon; }

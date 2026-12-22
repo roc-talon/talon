@@ -117,6 +117,9 @@ ResolveBase :: [].{
 
 		## Slice 328 (R-C20, Design Q733): the word that the user typed for `install` (`add` or `install`), for the fix line of R-C20. Not set: `install`.
 		typed ?: Str,
+
+		## Slice 338 (R-SO14, R-C7, Design Q742 item 2): the note of the compilers that `min-release-age` hides from the pick of `HeldRoc.picked_noted!`. The first probe prints it after the download (`ladder_downloads`). Not set: none.
+		hidden ?: Try(Str, [None]),
 	}
 
 	## R-UP6, R-UP12, R-SP9: is the nightly free in this run? `upgrade` with no names, or with the name `roc` (`NightlyPlan.scope`), and not held by the compiler part of slice 308 (`roc_held`).
@@ -156,6 +159,7 @@ ResolveBase :: [].{
 		lines: request.?lines ?? Bool.False,
 		wait: request.?wait ?? { quiet: Bool.True, json: Bool.False, bird: Bool.False },
 		look: request.?look ?? Unknown,
+		hidden: request.?hidden ?? Err(None),
 	}
 
 	## Slice 269c3 (B13, RQ14 (a)): the request after the rank 4 pick of a `*` range (`loaded.selected.from` is `Range`, `[toolchain] roc` is `*`) in `direct` mode: `lines` is true. Other requests stay.
