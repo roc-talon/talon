@@ -1279,3 +1279,8 @@ run,time,nightly,hash,repo,target,result,wall_ms,cpu_ms,rss_kb
 50799564627,2026-12-21T12:42:22Z,nightly-2026-12-20-01b1412,J75zfZxPJQwSG7sQJFnZHVAbJj55L3myvst2WcDWcEaZ,lukewilliamboswell/roc-ansi,any,fail,100,40,80548
 50799564627,2026-12-21T12:42:22Z,nightly-2026-12-20-01b1412,JA7jQ7etuP66H6FYkfwVGnormsSscVFze9iGhdyRvTm5,pixelsprout/rocco-engine,any,pass,130,40,65480
 50799564627,2026-12-21T12:42:22Z,nightly-2026-12-20-01b1412,JAu7BjP134pU5oHivjg6HEc46wFFS5arKE5fKeGAi9xJ,lukewilliamboswell/roc-signals,any,pass,2810,3530,448672
+51053441263,2026-12-22T12:26:29Z,nightly-2026-12-19-dec9103,43d75dC7FnDEyYLGwrxPtasPnCm1WPnrjhvZxxQW7ohH,karakatiza666/roc-basic-cli-websocket,any,pass,3620,3620,173740
+51053441263,2026-12-22T12:26:29Z,nightly-2026-12-19-dec9103,6x7K92Jb2rHE9oVei1DSqTwfjNm9UBwzF2ewEkpBKH62,karakatiza666/roc-websocket,any,pass,150,160,106804
+51053441263,2026-12-22T12:26:29Z,nightly-2026-12-19-dec9103,7c51Mq2B72T3iDhMbEXPgEso3r7AG2XRwLRm6CqDwqWq,karakatiza666/roc-websocket,any,pass,160,190,104808
+51053441263,2026-12-22T12:26:29Z,nightly-2026-12-19-dec9103,CSrgmPyKrtAVbFCLM9FLYdrymu8ZCHRhD4dXtNYftw1U,karakatiza666/roc-cloudflare-workers-websocket,any,pass,1960,1900,311428
+51053441263,2026-12-22T12:26:29Z,nightly-2026-12-19-dec9103,GR7DcNdqpY9yPqhNY2tbZe9XH2xmAR87G7Mt1MxdvLMw,karakatiza666/roc-basic-webserver-websocket,any,pass,4470,3960,159492
