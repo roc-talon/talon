@@ -1,6 +1,8 @@
 // A fake registry for the checks of slice 312b (description, tags, licence): node fake-registry.mjs <port> [page size]
 // It gives `GET /v1/repos` (Registry R-AP84, G8) from the fixtures below, 2 items to a page, and passes every other GET to the live registry.
 // The live registry has no `/v1/repos` yet. `FAIL=404|500|json` makes the route fail, for the check of the keep-the-texts rule.
+// It removes the member `about` (R-AP2) from each live artifact: the `package.toml` of a live release wins over the fixtures (R-MD1) and would change with each release.
+// The site keeps `about` in its catalogue, so use a `--persist-to` directory that has no catalogue from another registry.
 // Slice 314c3 (Design Q724): `APPS=1` adds 3 fake repositories to `GET /v1/releases?after=`: an app in a bare file is in the member `apps`, never in `releases`. See `FAKE_APPS` below.
 // Use: node tests/e2e/fake-registry.mjs 8801
 //      REGISTRY_URL=http://localhost:8801 wrangler dev --local --test-scheduled --port 8799 --persist-to .tmp/wrangler-fake --var REGISTRY_URL:http://localhost:8801
@@ -79,6 +81,11 @@ createServer(async (req, res) => {
     return res.end(JSON.stringify({ repos: page, more: rest.length > page.length }));
   }
   const r = await fetch(LIVE + req.url, { method: req.method, headers: { accept: req.headers.accept ?? '*/*' } });
+  if (r.status === 200 && /^\/v1\/artifacts\/[^/]+$/.test(url.pathname)) {
+    const { about, ...body } = await r.json();
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'max-age=0' });
+    return res.end(JSON.stringify(body));
+  }
   res.writeHead(r.status, { 'content-type': r.headers.get('content-type') ?? 'application/json' });
   res.end(Buffer.from(await r.arrayBuffer()));
 }).listen(Number(port), () => console.log(`fake registry on ${port}`));
