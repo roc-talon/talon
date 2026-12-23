@@ -1,6 +1,6 @@
 # 332 Large archive limits (Design Q737)
 
-Phase: P2. Status: done (code green, 2026-12-21); bench re-measure passed (2026-12-22, archive read and full route); waits for deploy.
+Phase: P2. Status: done (code green, 2026-12-21); bench re-measure passed (2026-12-22, archive read and full route); live since 2026-12-22. The poll indexed the 6 platform releases of lararoc (log 1073 to 1078) after the deploy, so Q737-5 needed no ingest.
 
 Rules: Registry R-PU38 (intro, rows 5, 6, 9, 15), R-PU34 row 3, Design Q106, Q441 (history rows), Q734 (last sentence).
 

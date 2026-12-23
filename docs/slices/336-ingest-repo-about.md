@@ -1,6 +1,6 @@
 # 336 First ingest writes `repo_about` (Design Q740)
 
-Phase: P2. Status: done (code green, 2026-12-21); waits for deploy.
+Phase: P2. Status: done (code green, 2026-12-21); live since 2026-12-22.
 
 Source: a request from the session "Roc websocket package.toml metadata", 2026-12-21. That session reports a user decision (option A below). The user confirms it at the design review of this slice.
 

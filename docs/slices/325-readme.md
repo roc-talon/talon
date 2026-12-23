@@ -1,6 +1,6 @@
 # Slice 325: the README of each package on the website, loaded from GitHub
 
-Status: design, version 3 (2026-12-22), on Boink 0.0.7. Approved by the user, 2026-12-22 (Design Q731 (8)). Done (code green, 2026-12-22): checks.roc 454, w0.roc 628, e2e 207 + 79 + 12 (marker) + 23 + 14, all mutants caught. Not tested: a put of the marker that fails. Waits for deploy. Prototype: `research/slice-325/proto-render-0.0.7/`.
+Status: design, version 3 (2026-12-22), on Boink 0.0.7. Approved by the user, 2026-12-22 (Design Q731 (8)). Done (code green, 2026-12-22): checks.roc 454, w0.roc 628, e2e 207 + 79 + 12 (marker) + 23 + 14, all mutants caught. Not tested: a put of the marker that fails. Live on roc-talon.org since 2026-12-22. Prototype: `research/slice-325/proto-render-0.0.7/`.
 
 Version 2 had a vendored parser and a flat tree of fixed depth with 6 components. Boink 0.0.7 (tag `0.0.7`, commit d65d5d0d) has the package `roc-boink-markdown` and `{@render e}`, so both go away.
 

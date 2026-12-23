@@ -1,6 +1,6 @@
 # 340 The test results of a package are kept in the Cache API
 
-Phase: site. Status: tests approved and code written (2026-12-22). Not on production. The user approved the slice on 2026-12-22 ("start the slice for the compatibility cache bug").
+Phase: site. Status: tests approved and code written (2026-12-22). Live on roc-talon.org since 2026-12-22. The user approved the slice on 2026-12-22 ("start the slice for the compatibility cache bug").
 
 ## The fault
 
