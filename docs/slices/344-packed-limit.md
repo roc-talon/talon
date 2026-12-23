@@ -1,6 +1,6 @@
 # Slice 344: the packed size limit is 256 MiB
 
-Phase: registry. Status: done on 2026-12-23 (tests approved by the user). Not live yet. The user decided the limit (Design Q745).
+Phase: registry. Status: done on 2026-12-23 (tests approved by the user). Live since 2026-12-23 (Worker f8b2e52c). The user decided the limit (Design Q745).
 
 The user, 2026-12-23: "Raise our limit to 128 MB to fit roc-gui", then "switch to 256 MiB if the timing is OK".
 
@@ -43,4 +43,11 @@ workerd uses about 122 MiB before the request. Not measured: the download from G
 
 ## 5. After the deploy
 
-Ingest roc-gui 0.2.0 again, look at its name and kind, then 0.1.0.
+Done on 2026-12-23: roc-gui 0.2.0 (log 1095) and 0.1.0 (log 1096), one group, kind platform.
+
+| Live ingest | Answer | CPU | Wall time of the Worker |
+| --- | --- | --- | --- |
+| roc-gui 0.2.0 | 7.2 s | 4.2 s | 7.9 s |
+| roc-gui 0.1.0 | 7.8 s | not read | not read |
+
+The live CPU time is about 2.4 times the local one. So the worst case (256 MiB packed, 512 MiB decoded) can take about 10 s of CPU and 15 to 20 s in all (Guess), near the 20 s that the client waits (Q420).
