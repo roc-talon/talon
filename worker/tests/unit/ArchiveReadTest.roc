@@ -114,9 +114,9 @@ with_extra = |extra| pkg_members.concat(extra).concat(end2)
 
 # ---- constants (R-PU38 rows 2, 3, 5, 7) ----
 
-# R-PU38 rows 2 and 15 (100 MB = 10^8 bytes), row 3 (8 MiB, the hard limit of Native.ZstdStream), row 5 (512 MiB, 10,000 members, 255 bytes, 1 MiB), row 7 (main.roc)
+# R-PU38 rows 2 and 15 (256 MiB = 268,435,456 bytes, Q745), row 3 (8 MiB, the hard limit of Native.ZstdStream), row 5 (512 MiB, 10,000 members, 255 bytes, 1 MiB), row 7 (main.roc)
 # Q737: the member sum limit and the decoded limit are both 512 MiB = 536,870,912 bytes, the limit of roc (`base.max_bundle_expanded_bytes`).
-expect [ArchiveRead.max_packed_bytes, ArchiveRead.max_window_bytes, ArchiveRead.max_unpacked_bytes, ArchiveRead.max_members, ArchiveRead.max_path_bytes, ArchiveRead.max_header_bytes] == [100000000, 8388608, 536870912, 10000, 255, 1048576]
+expect [ArchiveRead.max_packed_bytes, ArchiveRead.max_window_bytes, ArchiveRead.max_unpacked_bytes, ArchiveRead.max_members, ArchiveRead.max_path_bytes, ArchiveRead.max_header_bytes] == [268435456, 8388608, 536870912, 10000, 255, 1048576]
 
 # R-PU38 rows 5, 15, Q441, Q737: the decoded limit is 512 MiB (no "+ 16 MiB"), equal to the limit of the members.
 expect ArchiveRead.max_decoded_bytes == 536870912
@@ -139,25 +139,25 @@ expect
 
 # ---- size: Content-Length and the byte count (R-PU38 row 2) ----
 
-# R-PU38 row 2: Content-Length before the read. No header passes (the count still applies). Exactly 100,000,000 passes.
+# R-PU38 row 2: Content-Length before the read. No header passes (the count still applies). Exactly 268,435,456 passes.
 expect
-	[Err(NotFound), Ok("0"), Ok("8270"), Ok("100000000"), Ok("100000001"), Ok("2147483648")].map(ArchiveRead.check_length)
-		== [Ok({}), Ok({}), Ok({}), Ok({}), Err(TooLarge({ bytes: 100000001, from: ContentLength })), Err(TooLarge({ bytes: 2147483648, from: ContentLength }))]
+	[Err(NotFound), Ok("0"), Ok("8270"), Ok("268435456"), Ok("268435457"), Ok("2147483648")].map(ArchiveRead.check_length)
+		== [Ok({}), Ok({}), Ok({}), Ok({}), Err(TooLarge({ bytes: 268435457, from: ContentLength })), Err(TooLarge({ bytes: 2147483648, from: ContentLength }))]
 
 # R-PU38 row 2: a Content-Length over the U64 range is over the limit; the `detail` shows the header text as sent, not a number (proposal, slice file 7.3)
 expect
 	ArchiveRead.check_length(Ok("99999999999999999999")).map_err(ArchiveRead.problem)
-		== Err(Problem.new(NotACandidate, "the asset has more than 100000000 bytes (Content-Length 99999999999999999999)"))
+		== Err(Problem.new(NotACandidate, "the asset has more than 268435456 bytes (Content-Length 99999999999999999999)"))
 
-# R-PU38 rows 2, 9, 15: the count of the bytes read, over all chunks: exactly 100,000,000 passes, one byte more is refused with the new total.
+# R-PU38 rows 2, 9, 15: the count of the bytes read, over all chunks: exactly 268,435,456 passes, one byte more is refused with the new total.
 expect {
-	s1 = ArchiveRead.empty().count(60000000) ?? crash "count 1"
-	s2 = s1.count(40000000)
+	s1 = ArchiveRead.empty().count(134217728) ?? crash "count 1"
+	s2 = s1.count(134217728)
 	s3 = (s2 ?? crash "count 2").count(1)
-	(s2.is_ok(), s3.map_ok(|_| {})) == (Bool.True, Err(TooLarge({ bytes: 100000001, from: Count })))
+	(s2.is_ok(), s3.map_ok(|_| {})) == (Bool.True, Err(TooLarge({ bytes: 268435457, from: Count })))
 }
 
-expect ArchiveRead.empty().count(100000001).map_ok(|_| {}) == Err(TooLarge({ bytes: 100000001, from: Count }))
+expect ArchiveRead.empty().count(268435457).map_ok(|_| {}) == Err(TooLarge({ bytes: 268435457, from: Count }))
 
 # R-RE1: `size` is the packed byte count of `count` (the bytes of the asset), not the unpacked size.
 expect {
@@ -627,8 +627,8 @@ nac = |detail| Problem.new(NotACandidate, detail)
 
 expect
 	[
-		TooLarge({ bytes: 100000001, from: ContentLength }),
-		TooLarge({ bytes: 100003038, from: Count }),
+		TooLarge({ bytes: 268435457, from: ContentLength }),
+		TooLarge({ bytes: 268438494, from: Count }),
 		WindowTooLarge,
 		BadZstd(BadFrame),
 		BadZstd(Truncated),
@@ -651,8 +651,8 @@ expect
 		HashMismatch({ expected: wrong, actual: "BzgH68Q1yBkg7F1ZpFsiEg73ZwkaBrFdcLpX2pUkay9i" }),
 	].map(ArchiveRead.problem)
 		== [
-			nac("the asset has 100000001 bytes (Content-Length), more than the limit of 100000000 bytes"),
-			nac("the asset has more than the limit of 100000000 bytes (the read stopped at 100003038 bytes)"),
+			nac("the asset has 268435457 bytes (Content-Length), more than the limit of 268435456 bytes"),
+			nac("the asset has more than the limit of 268435456 bytes (the read stopped at 268438494 bytes)"),
 			nac("the zstd window of the asset is larger than 8388608 bytes"),
 			nac("the asset is not a valid zstd stream: a damaged frame"),
 			nac("the asset is not a valid zstd stream: the stream ends inside a frame"),

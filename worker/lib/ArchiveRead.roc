@@ -65,9 +65,9 @@ ArchiveRead :: {
 	meta : List(U8),
 }.{
 
-	## Row 2: the most bytes of the `.tar.zst` asset. 100 MB is 100,000,000 bytes (row 15).
+	## Row 2: the most bytes of the `.tar.zst` asset: 256 MiB (row 15, Design Q745).
 	max_packed_bytes : U64
-	max_packed_bytes = 100000000
+	max_packed_bytes = 268435456
 
 	## Row 3: the largest zstd window, the hard limit of `Native.ZstdStream` (its default). `Archive.read!` opens the stream with `open!` (the default limit).
 	max_window_bytes : U64

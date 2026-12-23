@@ -66,7 +66,7 @@ class Case {
   releaseById(tag, names, id = 9001) { this.put(api(`repos/${FULL}/releases/${id}`), releaseJson(tag, names, id)); }
   bundle(tag, b) { this.put(dl(tag, b.file), b.bytes); }
   badBundle(tag, file, meta) { this.put(dl(tag, file), Buffer.from('x'), meta); }
-  tooLarge(tag, file) { this.put(dl(tag, file), ''); this.put(`${dl(tag, file)}.gen.json`, JSON.stringify({ kind: 'zeros', bytes: 100000001, content_length: 100000001 })); }
+  tooLarge(tag, file) { this.put(dl(tag, file), ''); this.put(`${dl(tag, file)}.gen.json`, JSON.stringify({ kind: 'zeros', bytes: 268435457, content_length: 268435457 })); }
   noRocVersion(tag) { this.put(`https://raw.githubusercontent.com/${FULL}/${tag}/.roc-version`, 'Not Found', { status: 404 }); }
   post(url, exp, calls, extra = {}) { this.reqs.push({ method: 'POST', path: '/v1/releases', json: { url }, now: NOW, ...extra }); this.exp.push(exp); this.calls.push(calls); }
   line(req, exp) { this.reqs.push(req); if (exp) { this.exp.push(exp); this.calls.push('-'); } }
@@ -205,7 +205,7 @@ for (const [name, a, b, what] of [['a313-ingest-two-packages', pkg, pkg2, '2 pac
   c.write();
 }
 {
-  const c = new Case('ingest', 'a313-ingest-other-too-large', `${RULES_I} J3 J15 J17`, `Slice 313 section 3: the other bundle has a Content-Length of 100000001 bytes (R-PU38 row 2). No candidate: 422 not-a-candidate, no write.`);
+  const c = new Case('ingest', 'a313-ingest-other-too-large', `${RULES_I} J3 J15 J17`, `Slice 313 section 3: the other bundle has a Content-Length of 268435457 bytes (R-PU38 row 2). No candidate: 422 not-a-candidate, no write.`);
   const big = `${WRONG_H}.tar.zst`;
   c.repo(); c.release(T, [plat.file, big]); c.bundle(T, plat); c.tooLarge(T, big); c.noRocVersion(T);
   c.post(dl(T, plat.file), nac(), 1);

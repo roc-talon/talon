@@ -70,7 +70,7 @@ class Case {
   releaseById(tag, names, id = 9001) { this.put(api(`repos/${FULL}/releases/${id}`), releaseJson(tag, names, id)); }
   bundle(tag, b) { this.put(dl(tag, b.file), b.bytes); }
   badBundle(tag, file, meta) { this.put(dl(tag, file), Buffer.from('x'), meta); }
-  tooLarge(tag, file) { this.put(dl(tag, file), ''); this.put(`${dl(tag, file)}.gen.json`, JSON.stringify({ kind: 'zeros', bytes: 100000001, content_length: 100000001 })); }
+  tooLarge(tag, file) { this.put(dl(tag, file), ''); this.put(`${dl(tag, file)}.gen.json`, JSON.stringify({ kind: 'zeros', bytes: 268435457, content_length: 268435457 })); }
   noRocVersion(tag) { this.put(`https://raw.githubusercontent.com/${FULL}/${tag}/.roc-version`, 'Not Found', { status: 404 }); }
   post(url, exp, calls, extra = {}) { this.reqs.push({ method: 'POST', path: '/v1/releases', json: { url }, now: NOW, ...extra }); this.exp.push(exp); this.calls.push(calls); }
   line(req, exp) { this.reqs.push(req); if (exp) { this.exp.push(exp); this.calls.push('-'); } }

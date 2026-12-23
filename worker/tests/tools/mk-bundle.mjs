@@ -267,18 +267,18 @@ function cases() {
     ],
   });
 
-  // Size cases (row 2). The bodies are made by run.mjs (gen.json), so 100 MB is not tracked.
+  // Size cases (row 2). The bodies are made by run.mjs (gen.json), so 256 MiB is not tracked.
   out.push({
     name: 'pu38-size',
     rules: 'R-PU38 R-AP21',
     items: [
-      // # R-PU38 row 2: Content-Length over 100 MB: refused before the read (the body is never read: zeros would give another refusal)
-      { gen: { kind: 'zeros', bytes: 100000001, content_length: 100000001 }, url: gh('big', '1.0.0', wrong), expect: refused('the asset has 100000001 bytes (Content-Length), more than the limit of 100000000 bytes') },
-      // # R-PU38 row 2: no Content-Length (a chunked answer), and a valid bundle of 100,002,295 bytes under its own hash: the byte count stops the read (with no count it is a good package).
+      // # R-PU38 row 2: Content-Length over 256 MiB: refused before the read (the body is never read: zeros would give another refusal)
+      { gen: { kind: 'zeros', bytes: 268435457, content_length: 268435457 }, url: gh('big', '1.0.0', wrong), expect: refused('the asset has 268435457 bytes (Content-Length), more than the limit of 268435456 bytes') },
+      // # R-PU38 row 2: no Content-Length (a chunked answer), and a valid bundle of 268,441,606 bytes under its own hash: the byte count stops the read (with no count it is a good package).
       // The detail has the count at the stop, which depends on the chunks, so only the type is checked.
-      { gen: { kind: 'raw-pkg', content: 100000000 }, url: gh('big', '1.0.1', 'RAWPKG100M'), expect: refused() },
-      // # R-PU38 row 2: Content-Length of exactly 100 MB passes the check, so the Worker reads the body (zeros, so not the hash of the URL)
-      { gen: { kind: 'zeros', bytes: 100000000, content_length: 100000000 }, url: gh('big', '1.0.2', wrong), expect: refused(`the BLAKE3 hash of the asset is ${'ZEROS100M'}, not the hash ${wrong} of the URL`) },
+      { gen: { kind: 'raw-pkg', content: 268435456 }, url: gh('big', '1.0.1', 'RAWPKG256M'), expect: refused() },
+      // # R-PU38 row 2: Content-Length of exactly 256 MiB passes the check, so the Worker reads the body (zeros, so not the hash of the URL)
+      { gen: { kind: 'zeros', bytes: 268435456, content_length: 268435456 }, url: gh('big', '1.0.2', wrong), expect: refused(`the BLAKE3 hash of the asset is ${'ZEROS256M'}, not the hash ${wrong} of the URL`) },
     ],
   });
 
@@ -336,9 +336,9 @@ function cases() {
   return out;
 }
 
-// The hash of 100,000,000 zero bytes (the third size case), computed once.
+// The hash of 268,435,456 zero bytes (the third size case), computed once.
 function zerosHash() {
-  return rocHash(Buffer.alloc(100000000));
+  return rocHash(Buffer.alloc(268435456));
 }
 
 function realBundle(dir, hash, served) {
@@ -362,7 +362,7 @@ function main() {
     rmSync(dir, { recursive: true, force: true });
     const reqs = [], exps = [], log = [];
     for (const it of c.items) {
-      if (it.url.includes('RAWPKG100M')) it.url = it.url.replace('RAWPKG100M', rocHash(rawPkgBuffer(it.gen.content)));
+      if (it.url.includes('RAWPKG256M')) it.url = it.url.replace('RAWPKG256M', rocHash(rawPkgBuffer(it.gen.content)));
       reqs.push(JSON.stringify({ method: 'GET', path: `/archive?url=${encodeURIComponent(it.url)}` }));
       log.push(`GET ${it.url}`);
       const f = fileOf(dir, it.url);
@@ -388,7 +388,7 @@ function main() {
         write(`${f}.meta.json`, `${JSON.stringify({ status: 404 })}\n`);
       }
       let e = JSON.stringify(it.expect);
-      if (e.includes('ZEROS100M')) { zh ??= zerosHash(); e = e.replace('ZEROS100M', zh); }
+      if (e.includes('ZEROS256M')) { zh ??= zerosHash(); e = e.replace('ZEROS256M', zh); }
       exps.push(e);
     }
     write(join(dir, 'requests.jsonl'), `${reqs.join('\n')}\n`);
