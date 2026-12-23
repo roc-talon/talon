@@ -166,7 +166,7 @@ PickFlow :: [].{
 			Ok(c) => { looped: c, moves: [], found: ready.found }
 			Err(stuck) => {
 				# Slice 328 (R-C17 to R-C21, Design Q733): the releases that `min-release-age` hid, for the search that failed last.
-				aged! = |fail, input, setup, last| age_hidden!(fx, request, fail, PickLoop.step_of(request.now, input, setup, { facts: last.facts, paths: last.paths, probed: last.probed }))
+				aged! = |fail, input, setup, last| age_hidden!(fx, request, { ready, setup, probed: last.probed }, fail, PickLoop.step_of(request.now, input, setup, { facts: last.facts, paths: last.paths, probed: last.probed }))
 				if (!PickMoves.second_wanted(stuck.fail, ready.scoped)) return Err(aged!(failed(stuck.fail), ready.input, ready.setup, stuck))
 				# R-SP16, R-DI1: the second search of a held move. The index of the movable groups is read once, in the order of the slots. The facts of the first search stay (R-AL8).
 				moved = second_index!(fx, request, ready, stuck.probed.second)?
@@ -278,15 +278,20 @@ no_told = []
 
 # Slice 328 (R-C17, Design Q733): only a failure of the solver (`Pick.step`: `no tuple works: ...`) names the releases that the age hid. A failure of the ladder (a probe, R-AL15) is not a failure of the facts that the rerun has.
 # Before `NoTupleAge.explain`, a rerun with the age off that needs facts gets the facts that Talon has with no download and no network read (`PickLoop.known_facts!`), at most 8 rounds. A fact that Talon does not have stays unknown (case 2 of R-C18).
-# The compiler slot of a free nightly is not in the rerun (an open point of slice 328): `compilers` is empty here.
-age_hidden! : Fx, ResolveBase.Request, Fail, OracleBase.Input => Fail
-age_hidden! = |fx, request, fail, step| {
+# Slice 343 (R-C17, R-C18, Design Q744): the rerun uses the recorded unit facts of the search (`probed.checks`, `NoTupleAge.rerun`). A free compiler slot (`setup.free`, not the movable nightly of the second search: Q733 (15b)) is a slot of the rerun:
+# each compiler of its domain that the age alone hides (`NightlyFlow.hidden`, over the list that the command read; no read here) fits when the rerun with that compiler finds a tuple. The probe verdict of the packages is on the newest compiler that fits, else on the held compiler.
+age_hidden! : Fx, ResolveBase.Request, { ready : PickFlow.Ready, setup : PickLoop.Setup, probed : ResolveBase.Probed }, Fail, OracleBase.Input => Fail
+age_hidden! = |fx, request, run, fail, step| {
 	command = match request.command {
 		Install => if ((request.?typed ?? "install") == "add") Add else Install
 		Update => Update
 		Upgrade => Upgrade
 	}
-	if fail.kind == NoTuple and fail.message.starts_with("no tuple works: ") and !Pick.hidden(step).is_empty() {
+	young = match (run.setup.free, run.setup.movable, run.probed.listed) {
+		(Ok(_), Err(None), Ok(releases)) => NightlyFlow.hidden(request, { loaded: run.ready.loaded, settings: run.ready.settings }, { held: SafeRoc.written(run.setup.held ?? ""), snapshot: run.ready.snapshot, releases })
+		_ => []
+	}
+	if fail.kind == NoTuple and fail.message.starts_with("no tuple works: ") and (!Pick.hidden(step).is_empty() or !young.is_empty()) {
 		var $step = step
 		var $round = 0.U64
 		while $round < 8 {
@@ -305,7 +310,20 @@ age_hidden! = |fx, request, fail, step| {
 				}
 			}
 		}
-		NoTupleAge.explain({ step: $step, command, fail, compilers: [] })
+		checks = run.probed.checks
+		rerun = $step
+		compilers = young.map(
+			|r| match NoTupleAge.rerun(rerun, { compiler: Ok(r.id), checks }) {
+				Fits(fit) => { id: r.id, published_at: r.published_at, fits: Bool.True, probed: fit.probed }
+				ProbeFailed(_) => { id: r.id, published_at: r.published_at, fits: Bool.False, probed: Bool.True }
+				NotChecked => { id: r.id, published_at: r.published_at, fits: Bool.False, probed: Bool.False }
+			},
+		)
+		compiler = match compilers.find_first(|c| c.fits) {
+			Ok(c) => Ok(c.id)
+			Err(_) => run.probed.compiler
+		}
+		NoTupleAge.explain({ step: rerun, command, fail, compilers, verdicts: { compiler, checks } })
 	} else {
 		fail
 	}

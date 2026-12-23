@@ -2,7 +2,7 @@ tln: error[usage]: 'nosuch' is not in the project
 tln: error[no_tuple]: no tuple works: json has no release that satisfies ^4 (4 releases, 4 outside the ranges, 0 too new)
 tln: error[no_tuple]: no tuple works: json has no release that satisfies ^2.3 (5 releases, 5 outside the ranges, 0 too new) Close versions: 3.0.0, 2.2.0, 2.1.0.
 tln: error[no_tuple]: no tuple works: json has no release that satisfies =2.2.0 (5 releases, 4 outside the ranges, 1 too new (1 hidden by min-release-age, 0 after the snapshot)) Close versions: 3.0.0, 2.2.0, 2.1.0.
-  json 2.2.0 fits, but it was released 1d ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 12:00 UTC.
+  json 2.2.0 should fit (not probed), but it was released 1d ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 12:00 UTC.
   fix: tln update json@2.2.0
        or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
        or add acme/json to min-release-age-exclude (R-C11)

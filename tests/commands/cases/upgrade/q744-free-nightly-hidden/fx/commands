@@ -1,0 +1,6 @@
+upgrade roc --file p1/main.roc
+env:HOME={w}/home2 upgrade roc --json --file p1/main.roc
+env:HOME={w}/home3 upgrade roc --snapshot 2026-10-14T00:00:00Z --file p1/main.roc
+env:HOME={w}/home4 upgrade --file p1/main.roc
+env:HOME={w}/home5 upgrade roc --no-probe --file p1/main.roc
+env:HOME={w}/home6 upgrade roc --file p1/main.roc

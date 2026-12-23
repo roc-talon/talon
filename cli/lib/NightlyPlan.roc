@@ -89,6 +89,16 @@ NightlyPlan :: [].{
 		{ ids: listed.map(|r| r.id), sizes: listed.keep_oks(|r| r.asset.map_ok(|asset| { id: r.id, size: asset.size })) }
 	}
 
+	## Slice 343 (R-C17, Design Q744 (2)): the compilers of a free nightly that `min-release-age` alone hides: the compilers of the line (as `pick_in`) that `Toolchain.range_allowed` allows with the age off and not with the age.
+	## The range, the switch, `min-release-age-exclude` and the snapshot stay (R-C15, R-C19). A compiler that is not installed counts too (the domain of a free nightly is the list, R-EP11). A compiler older than H is not counted. In the order of `releases`.
+	hidden_in : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str), held : Str, installed : List(Str) }, [Own, Releases] -> List(Nightlies.Release)
+	hidden_in = |whole, line| {
+		f = in_line(whole, line)
+		times = f.releases.map(|r| { id: r.id, published_at: r.published_at })
+		visible = Toolchain.range_allowed({ releases: f.releases, req: f.req, now: f.now, min_age: f.min_age, snapshot: f.snapshot, nightly: f.nightly, exclude: f.exclude }).map(|r| r.id)
+		Toolchain.range_allowed({ releases: f.releases, req: f.req, now: f.now, min_age: 0, snapshot: f.snapshot, nightly: f.nightly, exclude: f.exclude }).keep_if(|r| !visible.contains(r.id) and not_older(f.held, r.id, times))
+	}
+
 	## R-RP4, R-SP23, R-SP24, R-UP1, R-C7, R-C9 (slice 039c): the values of the movable compiler of `tln upgrade X` (the nightly is held, and a held move can include it). `releases`, `req`, `nightly`, `min_age`, `snapshot`, `held` and `installed` are the facts of `pick`.
 	## The values are the compilers that the second search may move the nightly to: the allowed compilers (`Toolchain.range_allowed`: the range, the switch, `min-release-age`, the snapshot) that are installed, and H itself (R-C9: it stays a value, also when it is outside the range or too young).
 	## A compiler older than H (`Pin.order`) is no value: `upgrade` moves up (D2 of slice 039, question Q2 of slice 039c). The order is the order of `releases`. A compiler that is not installed is no value: a held move makes no download (question Q1 of slice 039c). The id of the other tag form of H is H (`Pin.same_id`).

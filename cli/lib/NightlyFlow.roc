@@ -73,6 +73,17 @@ NightlyFlow :: [].{
 		official.concat(newer.keep_if(|id| !official.contains(id)))
 	}
 
+	## Slice 343 (R-C17, Design Q744 (2)): the compilers of the free nightly that `min-release-age` alone hides (`NightlyPlan.hidden_in` in the line of `plan!`). `releases` is the list that the command read. `Stays` (no free nightly) gives none.
+	hidden : ResolveBase.Request, { loaded : ResolveBase.Loaded, settings : ResolveBase.Settings }, { held : Str, snapshot : Try(U64, [None]), releases : List(Nightlies.Release) } -> List(Nightlies.Release)
+	hidden = |request, ctx, run| {
+		facts = { releases: run.releases, req: ctx.loaded.intent.toolchain.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed: [] }
+		match NightlyPlan.switch_line({ held: run.held, nightly: ctx.settings.nightly, source: ctx.settings.nightly_from }) {
+			Stays => []
+			Releases => NightlyPlan.hidden_in(facts, Releases)
+			Own => NightlyPlan.hidden_in(facts, Own)
+		}
+	}
+
 	## `held` is H, the compiler of the header (`Pin.Decision.held`). `snapshot` is the time of `--snapshot` (R-C7). The steps and the prompt table are in the comment above.
 	plan! : Fx, ResolveBase.Request, ResolveBase.Loaded, ResolveBase.Settings, { held : Str, snapshot : Try(U64, [None]) } => Try(NightlyFlow.Plan, Fail)
 

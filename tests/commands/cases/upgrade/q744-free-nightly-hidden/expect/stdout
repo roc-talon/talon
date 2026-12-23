@@ -1,0 +1,13 @@
+== upgrade roc --file p1/main.roc
+exit 10
+== env:HOME={w}/home2 upgrade roc --json --file p1/main.roc
+{"schema":1,"command":"upgrade","ok":false,"data":null,"error":{"kind":"no_tuple","code":10,"message":"no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)\n  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1\n  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2\n  nightly-2026-10-14-4c4c4c4 fits, but it was released 21h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 15:00 UTC.\n  fix: tln roc use nightly-2026-10-14-4c4c4c4, then run the command again\n       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)\n       or add roc-lang/nightlies to min-release-age-exclude (R-C11)","details":{"compiler":"nightly-2026-10-09-9d9d9d9","causes":[{"release":"acme/lib 1.0.0","kind":"fail","modules":[],"from":"nightly-2026-10-09-9d9d9d9","to":"nightly-2026-10-11-1f1f1f1","inferred":[]},{"release":"the platform acme/pfx 0.1.0","kind":"fail","modules":[],"from":"nightly-2026-10-12-2a2a2a2","to":"nightly-2026-10-12-2a2a2a2","inferred":[]}],"hint":"nightly-2026-10-14-4c4c4c4","hidden_by_age":[{"id":"nightly-2026-10-14-4c4c4c4","version":null,"published_at":"2026-10-14T15:00:00Z","old_enough_at":"2026-10-16T15:00:00Z","fits":true,"probed":true}],"min_release_age":"2d","fix":["tln roc use nightly-2026-10-14-4c4c4c4, then run the command again","set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)","add roc-lang/nightlies to min-release-age-exclude (R-C11)"]}}}
+exit 10
+== env:HOME={w}/home3 upgrade roc --snapshot 2026-10-14T00:00:00Z --file p1/main.roc
+exit 10
+== env:HOME={w}/home4 upgrade --file p1/main.roc
+exit 10
+== env:HOME={w}/home5 upgrade roc --no-probe --file p1/main.roc
+exit 10
+== env:HOME={w}/home6 upgrade roc --file p1/main.roc
+exit 10

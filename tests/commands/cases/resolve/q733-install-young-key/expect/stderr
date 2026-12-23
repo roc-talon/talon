@@ -1,5 +1,5 @@
 tln: error[no_tuple]: no tuple works: parser has no release that satisfies ^1 (1 releases, 0 outside the ranges, 1 too new (1 hidden by min-release-age, 0 after the snapshot))
-  parser 1.2.0 fits, but it was released 1d ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 12:00 UTC.
+  parser 1.2.0 should fit (not probed), but it was released 1d ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 12:00 UTC.
   fix: tln install acme/parser@1.2.0
        or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
        or add acme/parser to min-release-age-exclude (R-C11)

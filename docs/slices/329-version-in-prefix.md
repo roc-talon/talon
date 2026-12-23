@@ -1,6 +1,6 @@
 # Slice 329: a file prefix that holds the version
 
-Status: 329a and 329b are live. 329c (V8, names of deps on the site) is done on 2026-12-23; it is live since 2026-12-23. Design question: Q735 (accepted).
+Status: 329a and 329b are live. 329c (V8, names of deps on the site) is done on 2026-12-23; it goes live with the next site deploy. Design question: Q735 (accepted).
 
 Parts:
 

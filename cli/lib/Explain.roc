@@ -41,6 +41,18 @@ Explain :: [].{
 		Update => Other
 	}
 
+	## Slice 343 (R-C20, R-AL12, Design Q744): the lines of a fix block with the options `options` (no `fix: ` or `or ` prefix): `  fix: <option>`, then `       or <option>` for each next option. No option gives no line.
+	fix_block : List(Str) -> List(Str)
+	fix_block = |options| options.map_with_index(|text, i| if (i == 0) "  fix: ${text}" else "       or ${text}")
+
+	## Slice 343 (R-C20, Design Q744): the reverse of `fix_block` for a message. `head` are the lines before the first `  fix: ` line, `options` are the options of the fix block (with no prefix). A message with no fix block has all its lines in `head` and no option.
+	split_fix : Str -> { head : List(Str), options : List(Str) }
+	split_fix = |message| {
+		all = message.split_on("\n")
+		cut = all.find_first_index(|line| line.starts_with("  fix: ")) ?? all.len()
+		{ head: all.take_first(cut), options: all.drop_first(cut).map(|line| line.drop_prefix("  fix: ").drop_prefix("       or ")) }
+	}
+
 	## The `error.details` of the failure (the table above). `held` is the id of H.
 	details : { held : Str, causes : List(Explain.Cause), hint : Try(Str, [None]) } -> JsonDoc
 	details = |x| JsonDoc.Obj([
@@ -81,10 +93,9 @@ fix_lines = |hint, causes, failed| {
 	}
 	upgrade = match failed {
 		UpgradeRoc => []
-		Other => ["or tln upgrade roc"]
+		Other => ["tln upgrade roc"]
 	}
-	options = ["fix: ${first}"].concat(upgrade).concat(stops(causes).map(|s| "or ${s}"))
-	options.map_with_index(|text, i| if (i == 0) "  ${text}" else "       ${text}")
+	Explain.fix_block([first].concat(upgrade).concat(stops(causes)))
 }
 
 stops : List(Explain.Cause) -> List(Str)

@@ -9,6 +9,8 @@ NotupleageTest :: [].{}
 # test agent, the code agent may dispute the name and the place) takes the input of the failed step, the command, and the `Fail` of the step. It runs the search again with the age off (the same facts, the same
 # ranges, the same snapshot, the same held values, R-C17), and gives the `Fail` with the lines of R-C18, the fix block of R-C20, and the details of R-C21. The kind stays `no_tuple` (exit code 10). With no
 # hidden release the `Fail` is returned as it is. The texts and the fields are a proposal (TW24).
+# Slice 343 (Design Q744, R-C18 case 1a and 1b, R-C21 `probed`): `explain` takes one more field, `verdicts : { compiler : Try(Str, [None]), checks : List(Db.Fact) }` (a proposal of the test agent: the compiler of the
+# tuple and the rows of `compat.db`), and each hidden compiler of the caller has one more field, `probed : Bool`. With these the line of case 1 says `fits` (1a) or `should fit (not probed)` (1b).
 #
 # The world: `now` is 2026-10-15 12:00 UTC. `min-release-age` is 2d (172800 s) unless a row says else. json is `someone/roc-json`, the platform is `roc-lang/basic-cli`.
 
@@ -56,13 +58,26 @@ two_days = 172800
 
 no_snap = Err(None)
 
+## Slice 343 (Design Q744 (1), R-C18 case 1): the probe facts of the run, for the probe verdict of the tuple of the rerun. `compiler` is the compiler of the tuple (the held nightly; `Err(None)` with `--no-check`),
+## `checks` are the rows of `compat.db` (real facts, rank 1 of R-EF1). The tuple has a probe verdict when each release of the tuple (the packages and the platform) has a row `pass` on that compiler.
+## `all_pass`: each hash of this world (json, the platform) has a `pass` on the held nightly. So the rows of slice 328 keep the word `fits` (case 1a).
+held = "nightly-2026-10-14-38a3029"
+
+pass_row = |hash, nightly| { hash, nightly, target: "any", outcome: Pass, modules: [], closure: "" }
+
+all_pass = { compiler: Ok(held), checks: [pass_row(h_a, held), pass_row(h_c, held)] }
+
 ## The failure of the step, then the failure after `explain`: the exit code, the message, the details as one line of JSON (`none` for no details).
 explained = |step_in, command| explained_with(step_in, command, [])
 
 ## The same, with the hidden compilers of the compiler slot (R-C17, Design Q733 (12), (14)): `compilers` are the compilers in the ranges that the age hides (after `min-release-age-exclude` and the snapshot), in the order of the list: the id, `published_at`, and `fits`, the verdict of the caller's search with the age off (`True`: the compiler is in the tuple that it found, case 1; `False`: not checked, case 2).
-explained_with = |step_in, command, compilers| match Oracle.step(step_in) {
+## Slice 343 (Design Q744): and `probed`, the probe verdict of the tuple that the caller found (`True`: case 1a, `fits`; `False`: case 1b, `should fit (not probed)`, and each row of case 2).
+explained_with = |step_in, command, compilers| explained_verdicts(step_in, command, compilers, all_pass)
+
+## The same, with the probe facts `verdicts` of the run (slice 343).
+explained_verdicts = |step_in, command, compilers, verdicts| match Oracle.step(step_in) {
 	Fail(fail) => {
-		out = NoTupleAge.explain({ step: step_in, command, fail, compilers })
+		out = NoTupleAge.explain({ step: step_in, command, fail, compilers, verdicts })
 		details = match out.details {
 			Ok(doc) => doc.render()
 			Err(NoDetails) => "none"
@@ -96,7 +111,7 @@ expect {
 	slots = [new_json(["^2"], [cand(json_url("2.3.0"), 15), cand(json_url("2.2.0"), 720)]), held_pf]
 	facts = [json_fact("2.3.0", Ok(pf_url("0.25.0"))), json_fact("2.2.0", Ok(pf_url("0.24.0"))), pf_fact("0.25.0")]
 	run = input(slots, facts, two_days, no_snap, [], Bool.False)
-	hidden = "{\"id\":\"json\",\"version\":\"2.3.0\",\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":true}"
+	hidden = "{\"id\":\"json\",\"version\":\"2.3.0\",\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":true,\"probed\":true}"
 	details = |fix| "{\"hidden_by_age\":[${hidden}],\"min_release_age\":\"2d\",\"fix\":[${fix}]}"
 	line = "  json 2.3.0 fits, but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC."
 	want = |fix_command| (
@@ -157,7 +172,7 @@ expect {
 	slots = [new_json(["^2"], young), held_pf]
 	facts = young.map(|c| { url: c.url, release: { kind: Package, pf: Ok(pf_url("0.24.0")), deps: [] } }).append(pf_fact("0.25.0"))
 	run = input(slots, facts, two_days, no_snap, [], Bool.False)
-	row = |version, published, old_enough| "{\"id\":\"json\",\"version\":\"${version}\",\"published_at\":\"${published}\",\"old_enough_at\":\"${old_enough}\",\"fits\":\"not checked\"}"
+	row = |version, published, old_enough| "{\"id\":\"json\",\"version\":\"${version}\",\"published_at\":\"${published}\",\"old_enough_at\":\"${old_enough}\",\"fits\":\"not checked\",\"probed\":false}"
 	rows = [
 		row("2.6.0", "2026-10-15T11:00:00Z", "2026-10-17T11:00:00Z"),
 		row("2.5.0", "2026-10-15T09:00:00Z", "2026-10-17T09:00:00Z"),
@@ -195,7 +210,7 @@ expect {
 			"  fix: ${settings_line}",
 			"       or ${exclude_line("someone/roc-json")}",
 		]),
-		"{\"hidden_by_age\":[{\"id\":\"json\",\"version\":\"2.3.0\",\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":\"not checked\"}],\"min_release_age\":\"2d\",\"fix\":[\"${settings_line}\",\"${exclude_line("someone/roc-json")}\"]}",
+		"{\"hidden_by_age\":[{\"id\":\"json\",\"version\":\"2.3.0\",\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":\"not checked\",\"probed\":false}],\"min_release_age\":\"2d\",\"fix\":[\"${settings_line}\",\"${exclude_line("someone/roc-json")}\"]}",
 	)
 	explained(run, Add) == want
 }
@@ -325,7 +340,7 @@ expect {
 explained_compiler = |command, compilers| {
 	step_in = input([new_json(["^2"], [cand(json_url("2.2.0"), 720)]), held_pf], [json_fact("2.2.0", Ok(pf_url("0.25.0"))), pf_fact("0.25.0")], two_days, no_snap, [], Bool.False)
 	fail = Fail.new(NoTuple, "no compiler release is in [toolchain] roc (>=nightly-2026-10-14-0000000)")
-	out = NoTupleAge.explain({ step: step_in, command, fail, compilers })
+	out = NoTupleAge.explain({ step: step_in, command, fail, compilers, verdicts: all_pass })
 	details = match out.details {
 		Ok(doc) => doc.render()
 		Err(NoDetails) => "none"
@@ -339,8 +354,8 @@ compiler_first = "no compiler release is in [toolchain] roc (>=nightly-2026-10-1
 # `tln roc use <id>, then run the command again`, for each of `add`, `install`, `update` and `upgrade`. The exclude line has the pattern of R-C15: `roc-lang/nightlies` for a nightly, `roc-lang/roc` for a release.
 # `--json`: `version` is `null`, `id` is the compiler id. The first line is the line of the caller.
 expect {
-	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 15 * hour, fits: Bool.True }
-	release = { id: "0.1.1", published_at: now - 28 * hour, fits: Bool.True }
+	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 15 * hour, fits: Bool.True, probed: Bool.True }
+	release = { id: "0.1.1", published_at: now - 28 * hour, fits: Bool.True, probed: Bool.True }
 	nightly_want = (
 		"10",
 		lines([
@@ -350,7 +365,7 @@ expect {
 			"       or ${settings_line}",
 			"       or ${exclude_line("roc-lang/nightlies")}",
 		]),
-		"{\"hidden_by_age\":[{\"id\":\"nightly-2026-10-14-9b8a7c6\",\"version\":null,\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":true}],\"min_release_age\":\"2d\",\"fix\":[\"tln roc use nightly-2026-10-14-9b8a7c6, then run the command again\",\"${settings_line}\",\"${exclude_line("roc-lang/nightlies")}\"]}",
+		"{\"hidden_by_age\":[{\"id\":\"nightly-2026-10-14-9b8a7c6\",\"version\":null,\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":true,\"probed\":true}],\"min_release_age\":\"2d\",\"fix\":[\"tln roc use nightly-2026-10-14-9b8a7c6, then run the command again\",\"${settings_line}\",\"${exclude_line("roc-lang/nightlies")}\"]}",
 	)
 	release_want = (
 		"10",
@@ -361,7 +376,7 @@ expect {
 			"       or ${settings_line}",
 			"       or ${exclude_line("roc-lang/roc")}",
 		]),
-		"{\"hidden_by_age\":[{\"id\":\"0.1.1\",\"version\":null,\"published_at\":\"2026-10-14T08:00:00Z\",\"old_enough_at\":\"2026-10-16T08:00:00Z\",\"fits\":true}],\"min_release_age\":\"2d\",\"fix\":[\"tln roc use 0.1.1, then run the command again\",\"${settings_line}\",\"${exclude_line("roc-lang/roc")}\"]}",
+		"{\"hidden_by_age\":[{\"id\":\"0.1.1\",\"version\":null,\"published_at\":\"2026-10-14T08:00:00Z\",\"old_enough_at\":\"2026-10-16T08:00:00Z\",\"fits\":true,\"probed\":true}],\"min_release_age\":\"2d\",\"fix\":[\"tln roc use 0.1.1, then run the command again\",\"${settings_line}\",\"${exclude_line("roc-lang/roc")}\"]}",
 	)
 	commands = [Add, Install, Update, Upgrade]
 	bad_nightly = commands.keep_if(|c| explained_compiler(c, [nightly]) != nightly_want)
@@ -372,7 +387,7 @@ expect {
 
 # R-C17 R-C18 R-C20 R-C21 Q733 (12), (14): a hidden compiler that is not checked (case 2) gets no command line, as a package. Only the 2 settings lines, the exclude pattern of the compiler, and `"fits":"not checked"`.
 expect {
-	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 15 * hour, fits: Bool.False }
+	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 15 * hour, fits: Bool.False, probed: Bool.False }
 	want = (
 		"10",
 		lines([
@@ -381,7 +396,7 @@ expect {
 			"  fix: ${settings_line}",
 			"       or ${exclude_line("roc-lang/nightlies")}",
 		]),
-		"{\"hidden_by_age\":[{\"id\":\"nightly-2026-10-14-9b8a7c6\",\"version\":null,\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":\"not checked\"}],\"min_release_age\":\"2d\",\"fix\":[\"${settings_line}\",\"${exclude_line("roc-lang/nightlies")}\"]}",
+		"{\"hidden_by_age\":[{\"id\":\"nightly-2026-10-14-9b8a7c6\",\"version\":null,\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":\"not checked\",\"probed\":false}],\"min_release_age\":\"2d\",\"fix\":[\"${settings_line}\",\"${exclude_line("roc-lang/nightlies")}\"]}",
 	)
 	explained_compiler(Update, [nightly]) == want
 }
@@ -391,7 +406,7 @@ expect {
 expect {
 	slots = [new_json(["^2"], [cand(json_url("2.3.0"), 15), cand(json_url("2.2.0"), 720)]), held_pf]
 	facts = [json_fact("2.3.0", Ok(pf_url("0.25.0"))), json_fact("2.2.0", Ok(pf_url("0.24.0"))), pf_fact("0.25.0")]
-	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 3 * hour, fits: Bool.True }
+	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 3 * hour, fits: Bool.True, probed: Bool.True }
 	want = lines([
 		no_fit,
 		"  json 2.3.0 fits, but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC.",
@@ -411,4 +426,142 @@ expect {
 # input; this row checks that an empty list changes nothing.)
 expect {
 	explained_compiler(Add, []) == ("10", compiler_first, "none")
+}
+
+# Slice 343 (Design Q744 (1), R-C18 case 1b, R-C20, R-C21): the ldap3-roc world of the first row (json 2.3.0 is 15 hours old and fits with the held platform when the age is off), with no probe verdict.
+# `--no-check`: the run has no compiler for the tuple (`compiler` is `Err(None)`), so no pair has a verdict, also when `compat.db` has rows. The line says `should fit (not probed)` in place of `fits`.
+# Case 1b gets the same fix block as case 1a (the version line, then the 2 settings lines). `--json`: `fits` stays `true`, and `probed` is `false`. The texts are a proposal (TW24).
+expect {
+	slots = [new_json(["^2"], [cand(json_url("2.3.0"), 15), cand(json_url("2.2.0"), 720)]), held_pf]
+	facts = [json_fact("2.3.0", Ok(pf_url("0.25.0"))), json_fact("2.2.0", Ok(pf_url("0.24.0"))), pf_fact("0.25.0")]
+	run = input(slots, facts, two_days, no_snap, [], Bool.False)
+	no_check = { compiler: Err(None), checks: all_pass.checks }
+	line = "  json 2.3.0 should fit (not probed), but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC."
+	fix_command = "tln add someone/roc-json@2.3.0"
+	hidden = "{\"id\":\"json\",\"version\":\"2.3.0\",\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":true,\"probed\":false}"
+	want = (
+		"10",
+		lines([no_fit, line, "  fix: ${fix_command}", "       or ${settings_line}", "       or ${exclude_line("someone/roc-json")}"]),
+		"{\"hidden_by_age\":[${hidden}],\"min_release_age\":\"2d\",\"fix\":[\"${fix_command}\",\"${settings_line}\",\"${exclude_line("someone/roc-json")}\"]}",
+	)
+	dbg explained_verdicts(run, Add, [], no_check)
+	explained_verdicts(run, Add, [], no_check) == want
+}
+
+# Slice 343 (Design Q744 (1), R-C18 case 1a and 1b, R-EF1, R-EP8): the probe verdict of the tuple (json 2.3.0, pf 0.25.0) on the held nightly. A verdict needs a real `pass` row of each release of the tuple on the
+# compiler of the tuple. (a) Both rows `pass` on the held nightly: `fits`. (b) No row of the hidden release json 2.3.0 (a unit with no fact): `should fit (not probed)`. (c) The rows are of another nightly only: no
+# verdict on the held nightly. (d) No row at all. Each case of (b), (c), (d) has no real `pass` of the pair of the hidden release, so the whole-tuple reading and the hidden-release reading of Q343-1 agree.
+expect {
+	slots = [new_json(["^2"], [cand(json_url("2.3.0"), 15), cand(json_url("2.2.0"), 720)]), held_pf]
+	facts = [json_fact("2.3.0", Ok(pf_url("0.25.0"))), json_fact("2.2.0", Ok(pf_url("0.24.0"))), pf_fact("0.25.0")]
+	run = input(slots, facts, two_days, no_snap, [], Bool.False)
+	other = "nightly-2026-10-12-2a2a2a2"
+	word = |verdicts| match explained_verdicts(run, Update, [], verdicts) {
+		(_, message, details) => {
+			second = message.split_on("\n").get(1) ?? ""
+			if second.starts_with("  json 2.3.0 fits, but it was released 15h ago") and details.contains("\"fits\":true,\"probed\":true}") {
+				"fits"
+			} else if second.starts_with("  json 2.3.0 should fit (not probed), but it was released 15h ago") and details.contains("\"fits\":true,\"probed\":false}") {
+				"not probed"
+			} else {
+				"other: ${message} ${details}"
+			}
+		}
+	}
+	rows = [
+		("both pass", word(all_pass), "fits"),
+		("no row of json", word({ compiler: Ok(held), checks: [pass_row(h_c, held)] }), "not probed"),
+		("another nightly", word({ compiler: Ok(held), checks: [pass_row(h_a, other), pass_row(h_c, other)] }), "not probed"),
+		("no row", word({ compiler: Ok(held), checks: [] }), "not probed"),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, _)| "${label}: ${got}")
+	dbg bad
+	bad == []
+}
+
+# Slice 343 (Design Q744 (1), (2), R-C18 case 1b, R-C20, R-C21): a hidden compiler that fits with no probe verdict (`probed: False`, for example `--no-check`, or a pair on it with no fact). The compiler form of
+# case 1b has no version: `  <id> should fit (not probed), but it was released ...`. The fix line `tln roc use <id>, then run the command again` stays (case 1), then the 2 settings lines with `roc-lang/nightlies`.
+# `--json`: `fits` is `true`, `probed` is `false`.
+expect {
+	nightly = { id: "nightly-2026-10-14-9b8a7c6", published_at: now - 15 * hour, fits: Bool.True, probed: Bool.False }
+	use_line = "tln roc use nightly-2026-10-14-9b8a7c6, then run the command again"
+	want = (
+		"10",
+		lines([
+			compiler_first,
+			"  nightly-2026-10-14-9b8a7c6 should fit (not probed), but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC.",
+			"  fix: ${use_line}",
+			"       or ${settings_line}",
+			"       or ${exclude_line("roc-lang/nightlies")}",
+		]),
+		"{\"hidden_by_age\":[{\"id\":\"nightly-2026-10-14-9b8a7c6\",\"version\":null,\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":true,\"probed\":false}],\"min_release_age\":\"2d\",\"fix\":[\"${use_line}\",\"${settings_line}\",\"${exclude_line("roc-lang/nightlies")}\"]}",
+	)
+	dbg explained_compiler(Upgrade, [nightly])
+	explained_compiler(Upgrade, [nightly]) == want and explained_compiler(Update, [nightly]) == want
+}
+
+# Slice 343 (Design Q744 (1), R-C18): `explain_compilers` (the compiler slot alone, the `[toolchain] roc` path of registry/q733-compiler-hidden) takes the probe verdict of the caller (`probed`). With
+# `probed: False` the line is case 1b; with `probed: True` it is case 1a. The rest of the text is the same.
+expect {
+	fail = Fail.new(NoTuple, compiler_first)
+	line_of = |probed| {
+		out = NoTupleAge.explain_compilers({ now, min_age: two_days, fail, compilers: [{ id: "nightly-2026-10-14-9b8a7c6", published_at: now - 15 * hour, fits: Bool.True, probed }] })
+		out.message.split_on("\n").get(1) ?? ""
+	}
+	tail = "but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC."
+	line_of(Bool.False) == "  nightly-2026-10-14-9b8a7c6 should fit (not probed), ${tail}" and line_of(Bool.True) == "  nightly-2026-10-14-9b8a7c6 fits, ${tail}"
+}
+
+## Slice 343, after the review (Design Q744 (5), R-C17): a json release with a hash of its own, so a probe row of it does not touch the other json releases (h_a).
+h_b = "7nSfgZRxD962BZE1AZZuYbyCJD5SgeG4HtEDLe355p8A"
+
+json_url_b = |version| "https://github.com/someone/roc-json/releases/download/${version}/${h_b}.tar.zst"
+
+probe_row = |hash, nightly, outcome| { hash, nightly, target: "any", outcome, modules: [], closure: "" }
+
+# Slice 343 (Design Q744 (5), (6), R-C17, R-C18 case 2f, R-C21, R-EP9, R-EF1): the rerun with the age off uses the recorded unit facts. json 2.3.0 (15 hours old, its own hash h_b) names the held platform 0.25.0; json 2.2.0
+# conflicts with the platform. So the only tuple with the hidden release is (json 2.3.0, pf 0.25.0). (a) A recorded `fail` of json 2.3.0 on the held nightly, (b) a `hang`, (b2) a `crash`, (c) a `fail` of the platform: the tuple is
+# not fit, the rerun finds no tuple, and the rerun on the header facts alone finds it: json 2.3.0 gets case 2f (`It does not fit (a probe failed).`, no version line, `"fits":false,"probed":true`). Never `fits`,
+# never `should fit`, never `It is not checked.` (d) A `fail` on another nightly only does not count on the held nightly: the tuple is found, and with no `pass` of json 2.3.0 on the held nightly it is case 1b.
+expect {
+	slots = [new_json(["^2"], [cand(json_url_b("2.3.0"), 15), cand(json_url("2.2.0"), 720)]), held_pf]
+	facts = [{ url: json_url_b("2.3.0"), release: { kind: Package, pf: Ok(pf_url("0.25.0")), deps: [] } }, json_fact("2.2.0", Ok(pf_url("0.24.0"))), pf_fact("0.25.0")]
+	run = input(slots, facts, two_days, no_snap, [], Bool.False)
+	other = "nightly-2026-10-12-2a2a2a2"
+	no_fit_probe = (
+		"10",
+		lines([
+			no_fit,
+			"  json 2.3.0 was released 15h ago, less than min-release-age (2d) ago. It does not fit (a probe failed).",
+			"  fix: ${settings_line}",
+			"       or ${exclude_line("someone/roc-json")}",
+		]),
+		"{\"hidden_by_age\":[{\"id\":\"json\",\"version\":\"2.3.0\",\"published_at\":\"2026-10-14T21:00:00Z\",\"old_enough_at\":\"2026-10-16T21:00:00Z\",\"fits\":false,\"probed\":true}],\"min_release_age\":\"2d\",\"fix\":[\"${settings_line}\",\"${exclude_line("someone/roc-json")}\"]}",
+	)
+	got = |checks| explained_verdicts(run, Add, [], { compiler: Ok(held), checks })
+	second_line = |checks| match got(checks) {
+		(_, message, _) => message.split_on("\n").get(1) ?? ""
+	}
+	rows = [
+		("fail of json", got([probe_row(h_b, held, Fail), pass_row(h_c, held)]) == no_fit_probe),
+		("hang of json", got([probe_row(h_b, held, Hang), pass_row(h_c, held)]) == no_fit_probe),
+		("crash of json", got([probe_row(h_b, held, Crash), pass_row(h_c, held)]) == no_fit_probe),
+		("fail of the platform", got([pass_row(h_b, held), probe_row(h_c, held, Fail)]) == no_fit_probe),
+		("fail on another nightly", second_line([probe_row(h_b, other, Fail), pass_row(h_c, held)]).starts_with("  json 2.3.0 should fit (not probed), but it was released 15h ago")),
+		("both pass", second_line([pass_row(h_b, held), pass_row(h_c, held)]).starts_with("  json 2.3.0 fits, but it was released 15h ago")),
+	]
+	bad = rows.keep_if(|(_, ok)| !ok).map(|(label, _)| label)
+	dbg bad
+	bad == []
+}
+
+# Slice 343 (Design Q744 (4) (a), answer of Q343-1, R-C18 case 1): the probe verdict is of the whole tuple. json 2.3.0 (the hidden release) has a `pass` on the held nightly, but the held platform 0.25.0 (not hidden)
+# has no row on it. A pair of the tuple has no real `pass`, so the line is `should fit (not probed)`, not `fits`, and `probed` is `false`.
+expect {
+	slots = [new_json(["^2"], [cand(json_url_b("2.3.0"), 15), cand(json_url("2.2.0"), 720)]), held_pf]
+	facts = [{ url: json_url_b("2.3.0"), release: { kind: Package, pf: Ok(pf_url("0.25.0")), deps: [] } }, json_fact("2.2.0", Ok(pf_url("0.24.0"))), pf_fact("0.25.0")]
+	run = input(slots, facts, two_days, no_snap, [], Bool.False)
+	match explained_verdicts(run, Update, [], { compiler: Ok(held), checks: [pass_row(h_b, held)] }) {
+		(code, message, details) => code == "10" and message.split_on("\n").get(1) == Ok("  json 2.3.0 should fit (not probed), but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC.") and details.contains("\"fits\":true,\"probed\":false}")
+	}
 }

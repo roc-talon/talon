@@ -1,6 +1,6 @@
 # Slices 341 and 342: an open tab survives a deploy, and the page does not wait for the README
 
-Phase: site. Status: done on 2026-12-23 (tests, texts and a correction of the e2e tests approved by the user). Live since 2026-12-23 (site version 8b213946). Design question: Q743 (section 6, accepted by the user on 2026-12-23).
+Phase: site. Status: done on 2026-12-23 (tests, texts and a correction of the e2e tests approved by the user). Not live yet. Design question: Q743 (section 6, accepted by the user on 2026-12-23).
 
 The user, 2026-12-23: "all of the package's page except the README should render normally if the README is not rendered into HTML yet, and the rendered readme should load in when it's done".
 

@@ -434,7 +434,8 @@ RocInstall :: [].{
 		visible = Toolchain.range_allowed({ releases: facts.releases, req: facts.req, now: facts.now, min_age: facts.min_age, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude }).map(|r| r.id)
 		hidden = Toolchain.range_allowed({ releases: facts.releases, req: facts.req, now: facts.now, min_age: 0, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude }).keep_if(|r| !visible.contains(r.id))
 		fit = Toolchain.range_pick({ releases: facts.releases, req: facts.req, now: facts.now, min_age: 0, snapshot: facts.snapshot, nightly: facts.nightly, exclude: facts.exclude, held: facts.held })
-		compilers = hidden.map(|r| { id: r.id, published_at: r.published_at, fits: fit == Ok(r.id) })
+		# Slice 343 (Design Q744 (1)): the compiler slot alone has no tuple of packages, so no probe verdict (case 1b).
+		compilers = hidden.map(|r| { id: r.id, published_at: r.published_at, fits: fit == Ok(r.id), probed: Bool.False })
 		NoTupleAge.explain_compilers({ now: facts.now, min_age: facts.min_age, fail: failed, compilers })
 	}
 

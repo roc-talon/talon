@@ -1,0 +1,41 @@
+tln: error[no_tuple]: no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)
+  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1
+  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2
+  nightly-2026-10-14-4c4c4c4 fits, but it was released 21h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 15:00 UTC.
+  fix: tln roc use nightly-2026-10-14-4c4c4c4, then run the command again
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)
+tln: error[no_tuple]: no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)
+  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1
+  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2
+  nightly-2026-10-14-4c4c4c4 fits, but it was released 21h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 15:00 UTC.
+  fix: tln roc use nightly-2026-10-14-4c4c4c4, then run the command again
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)
+tln: error[no_tuple]: no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)
+  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1
+  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2
+  fix: tln roc use nightly-2026-10-14-4c4c4c4 (the oldest nightly that works)
+tln: error[no_tuple]: no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.1.0 (no module is named); acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)
+  acme/lib 1.1.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-12-2a2a2a2
+  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1
+  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2
+  nightly-2026-10-14-4c4c4c4 should fit (not probed), but it was released 21h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 15:00 UTC.
+  fix: tln roc use nightly-2026-10-14-4c4c4c4, then run the command again
+       or tln upgrade roc
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)
+tln: error[no_tuple]: no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)
+  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1
+  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2
+  nightly-2026-10-14-4c4c4c4 fits, but it was released 21h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 15:00 UTC.
+  fix: tln roc use nightly-2026-10-14-4c4c4c4, then run the command again
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)
+tln: error[no_tuple]: no tuple works: the unit check on nightly-2026-10-09-9d9d9d9 fails for acme/lib 1.0.0 (no module is named); the platform acme/pfx 0.1.0 (no module is named)
+  acme/lib 1.0.0 fails on nightly-2026-10-09-9d9d9d9 .. nightly-2026-10-11-1f1f1f1
+  the platform acme/pfx 0.1.0 fails on nightly-2026-10-12-2a2a2a2 .. nightly-2026-10-14-4c4c4c4
+  nightly-2026-10-14-4c4c4c4 was released 21h ago, less than min-release-age (2d) ago. It does not fit (a probe failed).
+  fix: tln roc use <id>
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)

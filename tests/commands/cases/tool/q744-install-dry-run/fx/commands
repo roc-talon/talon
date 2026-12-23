@@ -1,0 +1,4 @@
+# R-FL7: `tool install` is no resolve command: --dry-run is not for it (Args.allows). Exit 2 before any other Fx call.
+tool install acme/x --dry-run
+# R-FL7 R-J1: the same with --json: the envelope on stdout, the line on stderr.
+tool install acme/x --dry-run --json

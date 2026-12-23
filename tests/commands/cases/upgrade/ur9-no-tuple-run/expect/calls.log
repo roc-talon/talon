@@ -47,6 +47,7 @@ read_files $HOME/.cache/roc/packages/37yc1PAwHKVjr3QGrRBo5JuPS5AdbB7arxUqoBPYEGe
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
+read_files $HOME/.cache/roc/packages/7nSfgZRxD962BZE1AZZuYbyCJD5SgeG4HtEDLe355p8A/main.roc
 args
 env_all
 tty
@@ -96,3 +97,4 @@ read_files $HOME2/.cache/roc/packages/37yc1PAwHKVjr3QGrRBo5JuPS5AdbB7arxUqoBPYEG
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
 db_query $HOME2/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=1
+read_files $HOME2/.cache/roc/packages/7nSfgZRxD962BZE1AZZuYbyCJD5SgeG4HtEDLe355p8A/main.roc

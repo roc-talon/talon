@@ -1,0 +1,5 @@
+== tool install acme/x --dry-run
+exit 2
+== tool install acme/x --dry-run --json
+{"schema":1,"command":"tool install","ok":false,"data":null,"error":{"kind":"usage","code":2,"message":"flag '--dry-run' is not for 'tool install'"}}
+exit 2

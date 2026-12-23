@@ -60,7 +60,11 @@ Oracle :: [].{
 
 	## The step of slice 036: `step_probed` with no compiler.
 	step : OracleBase.Input -> [Need(List(Str)), Done(List(Pick.Chosen)), Fail(Fail)]
-	step = |input| match Oracle.step_probed(input, { compiler: Err(None), checks: [], looked: [], probes: Off, conflicts: [], used: [], domain: Err(NotRead), inferred: [], failed: Other }) {
+	step = |input| Oracle.step_given(input, [])
+
+	## Slice 343 (R-C17, Design Q744 (5)): `step` with the conflicts `conflicts` of the caller (a list of (place of a slot, release URL) for each: the releases cannot all be chosen). `NoTupleAge.rerun` uses it to stop the releases with a recorded unit fail.
+	step_given : OracleBase.Input, List(List({ at : U64, id : Str })) -> [Need(List(Str)), Done(List(Pick.Chosen)), Fail(Fail)]
+	step_given = |input, conflicts| match Oracle.step_probed(input, { compiler: Err(None), checks: [], looked: [], probes: Off, conflicts, used: [], domain: Err(NotRead), inferred: [], failed: Other }) {
 		Need(ids) => Need(ids)
 		Done(chosen) => Done(chosen)
 		Fail(fail) => Fail(fail)
