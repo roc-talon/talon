@@ -13,5 +13,6 @@ import FileTest
 import DocsTest
 import DocsCatalogTest
 import RetiredTest
+import DepPrefixTest
 
 main! = |_args| Ok({})

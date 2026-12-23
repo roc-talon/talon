@@ -6,6 +6,7 @@ import records.Closure
 import records.Index
 import records.Code
 import records.DerivedName
+import records.VersionPrefix
 import semver.Semver
 import Paths
 import Docs
@@ -32,7 +33,7 @@ import Docs
 ## | S-91 | (slice 325) The catalogue keeps no README and no examples. An old text (schema 1) with the members `readme` and `examples` is read, and they are ignored. The README of a page comes from GitHub (`Registry.readme!`, S-92). |
 ## | S-15 | A release with `repo = Err(None)` (another host) is ignored: it makes no package and does not change another. |
 ## | S-16 | `build` keeps the facts of an old version, and takes the facts of a hash from `fetched` first. |
-## | S-17 | `Facts.deps` are the deps of the artifact: `name` is the name of the dep as S-1 and S-2 give it from the dep group (`owner/repo[/shown]`, the letter case of the URL), `version` the dep version ("" for none). |
+## | S-17 | `Facts.deps` are the deps of the artifact: `name` is the name of the dep as S-1 and S-2 give it from the dep group (`owner/repo[/shown]`, the letter case of the URL), `version` the dep version ("" for none). Before S-2, the version segment of the file prefix is stripped with the version of the dep (slice 329c, Design Q735, V8; `VersionPrefix.strip`). |
 ## | S-18 | `dependencies` are the deps of the newest version (a Gone package: its highest version), in the order of the artifact. `link` is the page path of the package in the catalogue (any state; `Paths.package_path` of its `name`), else `Err(NoPage)`: then the page shows the name with no link. A package that S-112 drops has no page, so its dep link is `Err(NoPage)` (slice 333). |
 ## | S-60 | `Meta.tags` are the tags of the repository (Registry R-MD1, G4), `[]` for none. `description` and `license` come from the same place. |
 ## | S-61 | `apply_about(data, about)` fills `description`, `tags` and `license` of each package from the item of its repository (`owner/repo`, compared with no letter case): a package with a file prefix (`owner/repo/engine`) gets the text of its repository. `Ok(items)`: a repository with no item, and a field that is `None` in an item, give no text (`Err(Missing)`, `[]`). `Err(Failed)` (the route gave 404, 5xx or bad JSON): `data` does not change, so the texts that `build` took from the old catalogue stay. No package is added or dropped. |
@@ -121,10 +122,10 @@ Catalog :: [].{
 	name_of : Catalog.GroupParts -> Str
 	name_of = |g| if (g.prefix.is_empty()) "${g.owner}/${g.repo}" else "${g.owner}/${g.repo}/${Catalog.shown_of_prefix(g.prefix)}"
 
-	## S-17: the name of a dep as S-1 and S-2 give it. A group that is not GitHub stays as it is.
-	dep_name : Str -> Str
-	dep_name = |group| match Catalog.parse_group(group) {
-		Ok(g) => Catalog.name_of(g)
+	## S-17: the name of a dep as S-1 and S-2 give it, with the stable prefix for the version of the dep (V8). A group that is not GitHub stays as it is.
+	dep_name : Str, Str -> Str
+	dep_name = |group, version| match Catalog.parse_group(group) {
+		Ok(g) => Catalog.name_of({ ..g, prefix: VersionPrefix.strip({ prefix: g.prefix, version }) })
 		Err(_) => group
 	}
 
@@ -141,7 +142,7 @@ Catalog :: [].{
 		exposed: a.exposed,
 		target_names: a.target_names,
 		size: a.size,
-		deps: a.deps.map(|d| { name: Catalog.dep_name(d.group), version: d.version ?? "" }),
+		deps: a.deps.map(|d| { name: Catalog.dep_name(d.group, d.version ?? ""), version: d.version ?? "" }),
 		about: Catalog.no_file,
 		derived: Unchecked,
 	}

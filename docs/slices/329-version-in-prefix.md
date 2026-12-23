@@ -1,6 +1,6 @@
 # Slice 329: a file prefix that holds the version
 
-Status: scope (design only). Design question: Q735 (proposed text in section 12). No code, no tests, no D1, KV or Cloudflare write in this step.
+Status: 329a and 329b are live. 329c (V8, names of deps on the site) is done on 2026-12-23; it goes live with the next site deploy. Design question: Q735 (accepted).
 
 Parts:
 
@@ -120,7 +120,7 @@ VersionPrefix.strip : { prefix : Str, version : Str } -> Str
 
 `PackageUrl` (roc-app-header) does not change: it keeps the roc rule.
 
-V8, names of deps. `deps.form` stays the roc form (R-RE19, R-RE6). A reader that makes a name from a dep group (site S-17, `tln` output of deps) applies V2 with the dep version. So the dep of the `windows` app shows as `roc-native-windows/native-windows`.
+V8, names of deps. `deps.form` stays the roc form (R-RE19, R-RE6). A reader that makes a name from a dep group (site S-17, `tln` output of deps) applies V2 with the dep version. So a dep on `.../{v}/roc-native-windows-0_5_0-` with version 0.5.0 shows as `lukewilliamboswell/roc-native-windows/native-windows`. Measured on 2026-12-23 (live D1, 581 `deps` rows): no dep has a version segment in its file prefix, and no dep names `roc-native-windows` (the `windows` app has the deps `http`, `weaver` and `zip`). So 329c changes no page today. The site keeps the dep names of old facts (S-16); no stored name has a segment, so 329c needs no rebuild of the catalogue.
 
 V9, the log check (CLI R-LV2, **CLI part**). Today the row `url` must be `https://` + `grp`(`{v}` := version) + `hash` + `.tar.zst`. New exception, for packages and tools: the url can also have, in place of the file prefix `F` of `grp`, a raw prefix `P` with `VersionPrefix.strip({ prefix: P, version }) == F` and `P != F`. Nothing else may differ (host, owner, repo, tag, hash). Reason that this is safe: the leaf fixes (group, version, hash); the URL differs only in a version spelling that V1 allows, and the download checks the hash. The Q724 derived exception stays for tools; a derived tool URL can also have a stable-bare raw prefix (`0_5_0-<h>`).
 
