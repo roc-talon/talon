@@ -1,6 +1,6 @@
 # Slices 333 and 334: hide retired groups, and the operator remove (Design Q738, Q739)
 
-Status: design draft, 2026-12-21. Not decided. No code, no tests. Part D has the questions for the user.
+Status: slice 333 is live since 2026-12-22 (Q738). Slice 334 is not built (Q739, decided by the user on 2026-12-21): the rows stay in D1.
 
 Context: Design Q734 (2). On 2026-12-21 the operator yanked 4 releases that an asset rename left behind (live D1, `yanks` rows with `by` = operator, seq 1):
 

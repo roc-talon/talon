@@ -19,5 +19,6 @@ import tests/unit/ReadmeTest
 import tests/unit/ReadmeLinkTest
 import tests/unit/ReadmeHtmlTest
 import tests/unit/ReadmeViewTest
+import tests/unit/LoadTest
 
 main! = |_args| Ok({})

@@ -83,27 +83,46 @@ answer! = |req, site| {
 }
 
 ## The data of one page. `stamp` is "" when the answer can change with the same catalogue (the test results).
-Data : { part : Api.Part, stamp : Str, now : U64 }
+## `job`: the README to make after the response (S-119).
+Data : { part : Api.Part, stamp : Str, now : U64, job : Try(Registry.Job, [NoJob]) }
 
-## A page whose README is not ready is not kept, so a refresh asks the Worker (slice 325, 4.6).
 cache_of : Data -> Str
 cache_of = |d| match d.part {
-	PkgPart(p) if p.readme == Loading => "no-store"
+	PkgPart(p) => readme_cache(p.readme)
 	_ => short_cache
 }
 
+## S-118, S-121: an answer whose README is not ready is not kept.
+readme_cache : Api.Readme -> Str
+readme_cache = |readme| match readme {
+	Loading | Failed => "no-store"
+	Shown(_) | Absent | TooBig => short_cache
+}
+
+## S-119: the job runs after the response.
+with_job : Response, Try(Registry.Job, [NoJob]) -> Response
+with_job = |res, job| match job {
+	Ok(j) => res.after(
+		|| {
+			Registry.run_job!(j)
+			Ok({})
+		},
+	)
+	Err(NoJob) => res
+}
+
 none : Api.Problem, U64 -> Data
-none = |why, now| { part: ProblemPart(why), stamp: "", now }
+none = |why, now| { part: ProblemPart(why), stamp: "", now, job: Err(NoJob) }
 
 home! : U64 => Data
 home! = |now| match Registry.light!() {
-	Ok(l) => { part: HomePart(Make.home(l.data, now)), stamp: l.stamp, now }
+	Ok(l) => { part: HomePart(Make.home(l.data, now)), stamp: l.stamp, now, job: Err(NoJob) }
 	Err(_) => none(Broken, now)
 }
 
 found! : Str, U64 => Data
 found! = |query, now| match Registry.light!() {
-	Ok(l) => { part: FoundPart(Make.found(l.data, Search.parse(Look.pairs(query)), now)), stamp: l.stamp, now }
+	Ok(l) => { part: FoundPart(Make.found(l.data, Search.parse(Look.pairs(query)), now)), stamp: l.stamp, now, job: Err(NoJob) }
 	Err(_) => none(Broken, now)
 }
 
@@ -115,8 +134,8 @@ pkg! = |path, site, now| match find!(path) {
 	Ok({ data, p }) => {
 		compat = Registry.compat!(site.url, p)
 		urls = Registry.urls!()
-		readme = Registry.readme!(site.url, p, urls)
-		{ part: PkgPart(Make.pkg(data, p, { now, urls, compat, readme })), stamp: "", now }
+		{ readme, job } = Registry.page_readme!(site.url, p, urls)
+		{ part: PkgPart(Make.pkg(data, p, { now, urls, compat, readme })), stamp: "", now, job }
 	}
 }
 
@@ -156,6 +175,9 @@ tagged = |req, d, url, res|
 
 api! : Request, Str, Str, Site => Response
 api! = |req, path, query, site| {
+	if path.starts_with("/readme/packages/") {
+		return readme!(path.drop_prefix("/readme"), site)
+	}
 	now = Time.now_ms!()
 	d = match path {
 		"/home" => home!(now)
@@ -167,8 +189,19 @@ api! = |req, path, query, site| {
 		ProblemPart(_) => problem(503, "The catalogue is not ready.")
 		HomePart(h) => json(req, d, "/api${path}", Response.from_json(200, h))
 		FoundPart(f) => json(req, d, "/api${path}?${query}", Response.from_json(200, f))
-		PkgPart(p) => json(req, d, "/api${path}", Response.from_json(200, p))
+		PkgPart(p) => with_job(json(req, d, "/api${path}", Response.from_json(200, p)), d.job)
 		NoPart => problem(404, "There is no such route.")
+	}
+}
+
+## S-121: `GET /api/readme/packages/{owner}/{repo}[/{shown}]`. `path` is `/packages/...`.
+readme! : Str, Site => Response
+readme! = |path, site| match find!(path) {
+	Err(NotFound) => problem(404, "There is no such package or route.")
+	Err(NoCatalogue) => problem(503, "The catalogue is not ready.")
+	Ok({ p, .. }) => {
+		{ readme, job } = Registry.route_readme!(site.url, p, Registry.urls!())
+		with_job(Response.from_json(200, readme).with_header("cache-control", readme_cache(readme)), job)
 	}
 }
 
@@ -190,14 +223,15 @@ page! = |req, path, query, site| {
 			url = if (query == "") path else "${path}?${query}"
 			match Route.parse(url) {
 				Index => render(req, site, url, "home", home!(now))
-				About => render(req, site, url, "about", { part: NoPart, stamp: "", now })
+				About => render(req, site, url, "about", { part: NoPart, stamp: "", now, job: Err(NoJob) })
 				Search => render(req, site, url, RoutesLayout.key_of(RoutesLayout.query_of(url)), found!(query, now))
 				PackagesOwnerRepoShown(_) => {
 					d = pkg!(path, site, now)
-					match d.part {
+					res = match d.part {
 						PkgPart(p) if p.card.path != path => moved(p.card.path, "")
 						_ => render(req, site, url, path, d)
 					}
+					with_job(res, d.job)
 				}
 				_ => render(req, site, url, "", none(Absent, now))
 			}

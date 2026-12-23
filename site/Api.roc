@@ -52,7 +52,7 @@ Api :: [].{
 	## `NoAnswer`: the registry did not answer, so the page leaves the part out and says so.
 	Compat : [NoAnswer, NothingTested, Tested({ from : Str, to : Str, verdict : Try(Str, [Missing]), rows : List(Api.CompatRow) })]
 
-	## Slice 325, S-92 and S-93: the README of the package page. `Absent`, `TooBig`, `Failed` and `Loading` show the stub (S-101). `Loading`: another request parses it now (4.6).
+	## Slice 325, S-92 and S-93: the README of the package page. `Absent`, `TooBig`, `Failed` and `Loading` show the stub (S-101). `Loading`: it is not ready, so the browser asks `GET /api/readme/packages/...`, which gives a bare `Api.Readme` (S-118, S-121).
 	Readme : [Shown(ReadmeDoc.Doc), Absent, TooBig, Failed, Loading]
 
 	## `GET /api/packages/{owner}/{repo}[/{shown}]`.
@@ -89,7 +89,8 @@ Api :: [].{
 	}
 
 	## Why a page has no data. `Absent`: there is no such package.
-	Problem : [Offline, Broken, Absent]
+	## Only the browser makes `NewVersion` and `Outdated` (S-114, S-115): it cannot read the answer. `NewVersion`: the page loads again now.
+	Problem : [Offline, Broken, Absent, NewVersion, Outdated]
 
 	Part : [NoPart, HomePart(Api.Home), FoundPart(Api.Found), PkgPart(Api.Pkg), ProblemPart(Api.Problem)]
 

@@ -1,5 +1,5 @@
 <script lang="roc" component>
-# The page of one package.
+# The page of one package. The slot is the button that asks for the README again.
 import lib.Words
 import lib.Search
 import Look
@@ -14,7 +14,7 @@ import Fact
 import VersionList
 import ReadmeView
 
-Props : { p : Api.Pkg }
+Props : { p : Api.Pkg, readme : Api.Readme }
 
 last : Api.Card -> Str
 last = |c| if (c.shown == "") c.repo else "${c.repo}/${c.shown}"
@@ -31,12 +31,23 @@ tabs = |p| {
 }
 
 # Why there is no README (S-101).
-stub_title : Api.Pkg -> Str
-stub_title = |p| match p.readme {
+stub_title : Api.Pkg, Api.Readme -> Str
+stub_title = |p, readme| match readme {
 	Failed => "The README could not be loaded"
 	TooBig => "The README is too large to show here"
-	Loading => "The README will load in about a minute. Refresh the page to see it."
+	Loading => "The README is loading"
 	_ => if (p.card.description.is_ok()) "No README yet" else "No description yet"
+}
+
+# S-124: the text for a screen reader. "" when the README came with the page.
+status : Api.Pkg, Api.Readme -> Str
+status = |p, readme| if p.readme != Loading {
+	""
+} else {
+	match readme {
+		Shown(_) => "The README is loaded"
+		_ => stub_title(p, readme)
+	}
 }
 
 shown_docs : Str -> Str
@@ -83,8 +94,9 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 	</nav>
 	<div class="mx-auto w-full max-w-7xl px-4 sm:px-8 grid gap-x-16 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]">
 		<div class="min-w-0">
-			<section id="readme" aria-label="README" class="scroll-mt-16 pt-12">
-				{#match p.readme}
+			<p role="status" class="sr-only not-live:hidden">{status(p, readme)}</p>
+			<section id="readme" aria-label="README" class={if (readme == Loading) "scroll-mt-16 pt-12 live:min-h-dvh" else "scroll-mt-16 pt-12"}>
+				{#match readme}
 					{:case Shown(doc)}
 						<div>
 							{@render ReadmeView.view(doc)}
@@ -93,7 +105,9 @@ owner_search = |owner| Search.to_url({ ..Search.default_query, q: owner })
 					{:case _}
 						<div class="grid gap-4">
 							{#if p.card.description.is_ok()}<p class="max-w-prose text-lg">{p.card.description ?? ""}</p>{/if}
-							<Stub title={stub_title(p)}>Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub>
+							{#if readme == Loading}<div class="live:hidden"><Stub title="The README is not ready yet. Reload the page to see it.">Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub></div>{/if}
+							<div class={if (readme == Loading) "not-live:hidden" else ""}><Stub title={stub_title(p, readme)}>Read the <a href={"${p.repo_url}#readme"} class="link">README on GitHub</a>.</Stub></div>
+							{#if readme == Failed}<div>{@render children()}</div>{/if}
 						</div>
 				{/match}
 			</section>

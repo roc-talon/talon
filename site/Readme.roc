@@ -50,26 +50,32 @@ Readme :: [].{
 	cache_key : Str, Str, Str, Str -> Str
 	cache_key = |site, owner, repo, tag| "${site}/_readme/${place(owner, repo, tag)}/${Readme.rules_version}"
 
-	## S-92: the seconds in the cache.
+	## S-92, S-120: the seconds in the cache. `Failed` is kept a short time, so that waiting readers do not all ask GitHub again.
 	keep_for : Api.Readme -> Try(U64, [NoKeep])
 	keep_for = |readme|
 		match readme {
 			Shown(_) | Absent | TooBig => Ok(86_400)
-			Failed | Loading => Err(NoKeep)
+			Failed => Ok(10)
+			Loading => Err(NoKeep)
 		}
 
-	## 4.6: the value in the Cache API. `Started` has the time in ms: a parse began and is not complete.
-	Kept : [Done(Api.Readme), Started(U64)]
+	## 4.6, S-120: the value in the Cache API. The markers have the time in ms. `Fetching`: a job began. `Started`: its parse began.
+	Kept : [Done(Api.Readme), Fetching(U64), Started(U64)]
 
 	## 4.6: the seconds that a marker (`Started`) stays in the cache. After them a view tries again.
 	marker_seconds : U64
 	marker_seconds = 600
 
-	## 4.6: the second value is the time now, in ms. A request has at most 30 s of CPU time, so a parse that is not complete after 60 s died.
-	seen : Readme.Kept, U64 -> [Show(Api.Readme), Wait]
+	## S-120: the same for `Fetching`.
+	fetching_seconds : U64
+	fetching_seconds = 10
+
+	## 4.6, S-120: the second value is the time now, in ms. `Again`: a new job is allowed. A request has at most 30 s of CPU time, so a parse that is not complete after 60 s died.
+	seen : Readme.Kept, U64 -> [Show(Api.Readme), Wait, Again]
 	seen = |kept, now|
 		match kept {
 			Done(readme) => Show(readme)
+			Fetching(at) => if (now >= at + Readme.fetching_seconds * 1_000) Again else Wait
 			Started(at) => if (now >= at + 60_000) Show(TooBig) else Wait
 		}
 

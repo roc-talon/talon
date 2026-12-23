@@ -1,6 +1,9 @@
-// The browser and HTTP checks of the site: node e2e.mjs <base url> [filter]
+// The browser and HTTP checks of the site: node e2e.mjs <base url> [filter,filter]
+// One run has a limit of 280 s. The sections that wait for README jobs run alone, each in its own run: `readme`, `readme_later` (slice 342)
+// and `readme_marker`. See the comment of each section.
 // The server: `wrangler dev --local` with the data of the registry (read only). The tests read what is there, so they do not name versions.
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { launch, sleep } from './browser.mjs';
 import { CODE } from './fake-readme.mjs';
 
@@ -29,6 +32,22 @@ const cards = "document.querySelectorAll('#results > li').length";
 const frames = (p) => p.ev('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))');
 const at = 'location.pathname + location.search';
 const clean = (name, p, allow = () => false) => { const l = p.problems().filter((x) => !allow(x)); ok(`${name}: no console errors`, l.length === 0, l.join(' | ')); };
+
+// Slice 342, S-118: a page has a README only when the cache has it. The README route (S-121) starts the job and waits for it.
+async function warm(...pkgs) {
+  for (const u of pkgs) for (let i = 0; i < 30; i++) {
+    const r = await fetch(`${base}/api/readme${u}`);
+    if (r.status !== 200 || (await r.text()) !== '"Loading"') break;
+    await sleep(500);
+  }
+}
+// The texts of slice 342 (3.5): the first one shows with JavaScript, the second one with none.
+const LOADING = 'The README is loading', NOT_READY = 'The README is not ready yet. Reload the page to see it.';
+const inReadme = "document.querySelector('#readme').innerText";
+const loaded = `!${inReadme}.includes('${LOADING}')`;
+const SHORT = 'public, max-age=60, stale-while-revalidate=600';
+// Boink loads its router after the mount, so `open` can return first, and a click is then a full load. The router sets this when it listens.
+const routed = (p) => p.until("history.scrollRestoration === 'manual'");
 
 const tests = {
   async http() {
@@ -80,6 +99,8 @@ const tests = {
     ok('/api/home has only what the page needs', Object.keys(home).sort().join() === 'pkgs,plats,recent,tools' && home.recent.length === 6);
   },
   async hydrate() {
+    // S-118, S-122: with a cold README the browser asks /api/readme, so these pages are warm first.
+    await warm(PKG, '/packages/roc-lang/basic-cli', '/packages/Karakatiza666/roc-boink/boink', '/packages/lukewilliamboswell/roc-fuzz');
     for (const u of ['/', '/about', '/search', '/search?q=roc', '/search?q=zzzznothing', '/search?kind=tools&q=unicode', '/search?page=99', PKG, '/packages/roc-lang/basic-cli', '/packages/Karakatiza666/roc-boink/boink', '/packages/lukewilliamboswell/roc-fuzz', '/packages/no/such', '/a/b/c']) {
       const p = await chrome.page();
       const up = await p.open(u);
@@ -206,6 +227,7 @@ const tests = {
   async scroll() {
     const p = await chrome.page({ height: 700 });
     await p.open('/search?q=roc');
+    await routed(p);
     await p.ev("document.querySelectorAll('#results a')[17].scrollIntoView({ block: 'center' })");
     const y = await p.ev('scrollY');
     const href = await p.ev("document.querySelectorAll('#results a')[17].getAttribute('href')");
@@ -412,6 +434,7 @@ const tests = {
     await p.close();
     // A package with no text keeps the stub of today (null fields, R-MD1).
     p = await chrome.page();
+    await warm('/packages/roc-lang/path');
     await p.open('/packages/roc-lang/path');
     ok('null fields: the page still has its stubs', await p.ev("document.body.innerText.includes('No description yet')") && await p.ev("document.body.innerText.includes('Not known yet')"));
     await p.close();
@@ -462,6 +485,7 @@ const tests = {
     ok('page: the licence', await p.ev("[...document.querySelectorAll('dt')].some((dt) => dt.textContent.trim() === 'License' && dt.nextElementSibling?.textContent.trim() === 'UPL-1.0')"), await p.ev("document.querySelector('aside')?.innerText"));
     const tags = await p.ev("[...document.querySelectorAll('[aria-label=\"Tags\"] a')].map((a) => a.textContent.trim() + ' ' + a.getAttribute('href'))");
     ok('page: each tag links to the search for it', JSON.stringify(tags) === JSON.stringify(['parsing /search?q=parsing', 'combinators /search?q=combinators']), JSON.stringify(tags));
+    await routed(p);
     await p.ev("document.querySelector('[aria-label=\"Tags\"] a').click()");
     ok('page: a tag opens the search, which finds this package', await p.until(`${at} === '/search?q=parsing' && document.querySelectorAll('#results > li').length > 0`));
     clean('page', p);
@@ -490,17 +514,19 @@ const tests = {
     const text = "document.querySelector('#readme').innerText";
 
     // E10: the Cache API keeps an answer, and does not keep a failure.
-    await view(IMAGES);
+    await warm(IMAGES);
     const once = (await asked(IMAGES)).length;
     await view(IMAGES); await view(IMAGES);
     ok('E10: the second view sends no request to the host', once >= 1 && (await asked(IMAGES)).length === once, `${once} then ${(await asked(IMAGES)).length}`);
-    await view(PKG);
+    await warm(PKG);
     const none = (await asked(PKG)).length;
     await view(PKG);
     ok('E10: a 404 is kept too', none >= 1 && (await asked(PKG)).length === none, `${none} then ${(await asked(PKG)).length}`);
+    await warm(FAILS);
     const before = (await asked(FAILS)).length;
     await view(FAILS); await view(FAILS);
-    ok('E10: after a 500 the next view asks again', (await asked(FAILS)).length === before + 2, `${before} then ${(await asked(FAILS)).length}`);
+    ok('E10, S-120: a failure is kept: the views after a 500 send no request', before >= 1 && (await asked(FAILS)).length === before, `${before} then ${(await asked(FAILS)).length}`);
+    await warm(FULL, HOSTILE, LONG, '/packages/fake-owner/fake-joy', '/packages/fake-owner/fake-joy/fake-joy', ...['roc-url', 'roc-xml', 'roc-md5', 'roc-crc32', 'roc-xlsx'].map((n) => `/packages/niclas-ahden/${n}`));
 
     // E4: the hydration keeps the nodes of the server. E1, E2: the README and the layout.
     let p = await page();
@@ -560,6 +586,7 @@ const tests = {
     // E5
     p = await page();
     await p.open('/search?q=basic-cli');
+    await routed(p);
     await p.ev(`window.mark = 1; document.querySelector('#results a[href="${FULL}"]').click(); 1`);
     ok('E5: a search result opens the page with its README, in the same document', await p.until("location.pathname === '" + FULL + "' && document.querySelector('#readme .readme table') && document.querySelector('#readme-install')") && (await p.ev('window.mark')) === 1 && p.requests('Document').length === 1);
     clean('E5', p);
@@ -570,6 +597,7 @@ const tests = {
       const { status } = await view(pkg);
       const q2 = await page();
       const u = await q2.open(pkg);
+      await q2.until(loaded, 20000);
       const t = await q2.ev(text);
       ok(name, status === 200 && u?.hydrated === true && !(u.repairs > 0) && wants.every((w) => t.includes(w)) && not.every((w) => !t.includes(w)) && await q2.ev("!!document.querySelector('#dependencies') && !!document.querySelector('#versions')"), `${status} ${t.slice(0, 200).replace(/\n/g, ' / ')}`);
       const link = await q2.ev("[...document.querySelectorAll('#readme a')].at(-1)?.getAttribute('href')");
@@ -581,15 +609,20 @@ const tests = {
     await shows('E6: 500: the README could not be loaded', FAILS, ['The README could not be loaded', 'README on GitHub']);
     const start = Date.now();
     const late = await view('/packages/niclas-ahden/roc-vcr');
-    ok('E6: an answer after 6 s: the page comes before it, with the stub', late.status === 200 && Date.now() - start < 5900 && late.html.includes('The README could not be loaded') && late.html.includes('id="versions"'), `${Date.now() - start} ms`);
+    ok('E6, S-118: an answer after 6 s: the page does not wait for it', late.status === 200 && Date.now() - start < 2000 && late.html.includes(NOT_READY) && late.html.includes('id="versions"'), `${Date.now() - start} ms`);
+    const vcr = await page();
+    await vcr.open('/packages/niclas-ahden/roc-vcr');
+    ok('E6, S-122: then the open page says that the README could not be loaded', await vcr.until(`${loaded} && ${inReadme}.includes('The README could not be loaded')`, 20000), await vcr.ev(inReadme));
+    await vcr.close();
 
     // E7
     const link = await shows('E7: over the budget: the README continues on GitHub', LONG, ['Some words of a long text.', 'The README continues on GitHub']);
     ok('E7: the link goes to the file at the tag', link === `${to(LONG)}/blob/${(await asked(LONG))[0].split('/')[3]}/README.md`, link);
-    for (const [name, pkg] of [['work', 'roc-url'], ['bytes', 'roc-xml'], ['depth', 'roc-md5'], ['cells', 'roc-crc32']]) await shows(`E7: over the guard (${name}): the stub`, `/packages/niclas-ahden/${pkg}`, ['The README is too large to show here', 'README on GitHub'], ['continues on GitHub', 'will load']);
+    for (const [name, pkg] of [['work', 'roc-url'], ['bytes', 'roc-xml'], ['depth', 'roc-md5'], ['cells', 'roc-crc32']]) await shows(`E7: over the guard (${name}): the stub`, `/packages/niclas-ahden/${pkg}`, ['The README is too large to show here', 'README on GitHub'], ['continues on GitHub', LOADING]);
     await shows('E7: at the limit of the guard the README is parsed', '/packages/niclas-ahden/roc-xlsx', ['a!!!!!!!!'], ['too large', 'continues on GitHub']);
-    // 4.6: only `Loading` is `no-store`.
-    for (const u of [FULL, PKG, FAILS, '/packages/niclas-ahden/roc-url']) for (const path of [u, `/api${u}`]) { const c = (await fetch(base + path)).headers.get('cache-control'); ok(`4.6: the cache-control of ${path} is as before`, c === 'public, max-age=60, stale-while-revalidate=600', c); }
+    // 4.6, S-118: only `Loading` is `no-store`. A failure that is in the cache is `Loading` for the page.
+    await warm(FAILS);
+    for (const [u, want] of [[FULL, SHORT], [PKG, SHORT], ['/packages/niclas-ahden/roc-url', SHORT], [FAILS, 'no-store']]) for (const path of [u, `/api${u}`]) { const c = (await fetch(base + path)).headers.get('cache-control'); ok(`4.6, S-118: the cache-control of ${path} is ${want}`, c === want, c); }
 
     // E8: 2 packages of one repository and one tag show the README of the repository, with no line above it (the user, 2026-12-22).
     const JOY = '/packages/fake-owner/fake-joy', FROM = 'From the README of the repository';
@@ -598,7 +631,7 @@ const tests = {
     // E12
     for (const dark of [false, true]) for (const u of [FULL, IMAGES, HOSTILE, LONG, `${JOY}/fake-joy`, FAILS]) {
       p = await page({ dark, width: dark ? 360 : 1280 });
-      await p.open(u); await p.ev('document.fonts.ready.then(() => 1)');
+      await p.open(u); await p.ev('document.fonts.ready.then(() => 1)'); await p.until(loaded, 20000);
       ok(`E12: ${u} is not wider than the window`, (await p.ev('document.documentElement.scrollWidth')) <= (dark ? 360 : 1280), await p.ev('document.documentElement.scrollWidth'));
       await p.ev(axe + ';1');
       const r = await p.ev("axe.run({ resultTypes: ['violations'] }).then((r) => r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} ${v.nodes[0].target} ${v.nodes[0].failureSummary.slice(0, 160)}`))");
@@ -606,51 +639,179 @@ const tests = {
       await p.close();
     }
   },
-  // Slice 325, 4.6 and E13: a parse that is not complete, and one that kills its request. Needs a test build with no guard, made in a copy of site/ with test-build.mjs, and the fakes as `readme`:
+  // Slice 342 (docs/slices/341-342-readme-after-page.md 3): the README after the page. Run it alone, with a new `--persist-to` directory and a new fake-readme.mjs:
+  //   FAKE_README=http://127.0.0.1:8805 node tests/e2e/e2e.mjs http://localhost:8799 readme_later
+  // Each case uses a package that no other case uses, so its README is cold. The host of the tests answers after 3 or 4 s.
+  async readme_later() {
+    const fake = process.env.FAKE_README;
+    if (!fake || !filter.split(',').includes('readme_later')) { console.log('     skipped: set FAKE_README=<url of fake-readme.mjs> and run `readme_later` alone'); return; }
+    const COLD = '/packages/Hasnep/roc-ascii', CLIENT = '/packages/kili-ilo/roc-random', MANY = '/packages/imclerran/roc-isodate', MOVED = '/packages/niclas-ahden/roc-deflate';
+    const PLAIN = '/packages/lukewilliamboswell/weaver', FAILS = '/packages/lukewilliamboswell/roc-ansi', LEFT = '/packages/lukewilliamboswell/roc-pdf', PART = '/packages/lukewilliamboswell/plume';
+    const asked = async (pkg) => (await (await fetch(`${fake}/__log`)).json()).filter((u) => u.toLowerCase().startsWith(`${pkg.replace('/packages', '')}/`.toLowerCase())).length;
+    const view = async (path) => { const t = performance.now(); const r = await fetch(base + path, { redirect: 'manual' }); const body = await r.text(); return { status: r.status, cache: r.headers.get('cache-control'), body, ms: Math.round(performance.now() - t) }; };
+    const say = (r) => `${r.status} ${r.ms} ms ${r.cache} ${r.body.slice(0, 40)}`;
+    const shown = `!!document.querySelector('#readme .readme') && ${inReadme}.includes('The later text.')`;
+    const routes = (p) => p.requests().filter((u) => u.startsWith('/api/readme/')).length;
+    const blocked = async (o) => { const p = await chrome.page(o); await p.send('Network.setBlockedURLs', { urls: ['https://*'] }); return p; };
+    const axeOf = async (p) => { await p.ev(axe + ';1'); return p.ev("axe.run({ resultTypes: ['violations'] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes[0].target}`))"); };
+
+    // A cold page, and then the same page warm.
+    const one = await view(COLD);
+    ok('S-118: a cold page comes before the README host answers', one.status === 200 && one.ms < 2000 && one.body.includes(LOADING) && one.body.includes(NOT_READY) && one.body.includes('id="versions"') && one.body.includes('id="dependencies"'), say(one));
+    ok('S-118: a cold page is no-store', one.cache === 'no-store', one.cache);
+    const api = await view(`/api${COLD}`);
+    ok('S-118: /api/packages too: Loading, no-store, no wait', api.status === 200 && api.ms < 2000 && api.cache === 'no-store' && JSON.parse(api.body).readme === 'Loading', say(api));
+    let p = await blocked();
+    const up = await p.open(COLD);
+    await p.ev('window.mark = 1');
+    ok('S-118: the browser shows the page with the README still loading', up?.hydrated === true && !(up.repairs > 0) && await p.ev(`${inReadme}.includes('${LOADING}') && !${inReadme}.includes('not ready') && !!document.querySelector('#versions') && document.querySelector('#readme a[href$="#readme"]') !== null`), await p.ev(inReadme));
+    ok('S-122: the README then shows in the same document', await p.until(shown, 15000) && (await p.ev('window.mark')) === 1 && p.requests('Document').length === 1 && routes(p) >= 1, `${routes(p)} requests of the route`);
+    ok('S-119: one GET for the page, the API and the browser', (await asked(COLD)) === 1, await asked(COLD));
+    clean('S-122', p);
+    await p.close();
+    const warmed = await view(COLD);
+    p = await blocked();
+    await p.open(COLD); await sleep(700);
+    ok('S-118: a warm page has the README in the HTML, and the browser does not ask the route', warmed.cache === SHORT && warmed.body.includes('The later text.') && await p.ev(shown) && routes(p) === 0, `${say(warmed)}, ${routes(p)} requests`);
+    await p.close();
+
+    // Client navigation, with 2 errors of the route first: an error counts as `Loading`.
+    p = await blocked();
+    let errors = 2;
+    await route(p, (u) => u.startsWith('/api/readme/') && errors > 0 ? (errors--, { status: 503 }) : {});
+    await p.open('/search?q=roc-random');
+    await routed(p);
+    await p.ev(`window.mark = 1; document.querySelector('#results a[href="${CLIENT}"]').click(); 1`);
+    ok('S-118: client navigation shows the page before the README', await p.until(`location.pathname === '${CLIENT}' && !!document.querySelector('#versions') && ${inReadme}.includes('${LOADING}')`, 2000));
+    ok('S-122: and the README after 2 errors of the route, in the same document', await p.until(shown, 20000) && errors === 0 && (await p.ev('window.mark')) === 1 && p.requests('Document').length === 1, `${routes(p)} requests of the route`);
+    await p.close();
+
+    // The route, and many readers.
+    const cold = await view(`/api/readme${MANY}`);
+    ok('S-121: a cold route answers Loading at once, no-store', cold.status === 200 && cold.body === '"Loading"' && cold.cache === 'no-store' && cold.ms < 2000, say(cold));
+    const five = await Promise.all([0, 1, 2, 3, 4].map(() => view(MANY)));
+    ok('S-119: 5 views in the wait do not wait', five.every((r) => r.status === 200 && r.ms < 2000 && r.body.includes(NOT_READY)), five.map(say).join(' | '));
+    const waited = await view(`/api/readme${MANY}`);
+    ok('S-121: the route waits for the job and gives the README, with the cache-control of the page', waited.status === 200 && waited.body.includes('The later text.') && waited.cache === SHORT && waited.ms >= 500, say(waited));
+    ok('S-119: 1 GET for all of them', (await asked(MANY)) === 1, await asked(MANY));
+    const gone = await view('/api/readme/packages/no/such');
+    ok('S-121: no such package is 404', gone.status === 404, say(gone));
+
+    // A redirect carries its job.
+    const moved = await view('/packages/Niclas-Ahden/Roc-Deflate');
+    for (let i = 0; i < 40 && !(await asked(MOVED)); i++) await sleep(100);
+    ok('S-119: a redirect does not wait, and starts the job', moved.status === 301 && moved.ms < 2000 && (await asked(MOVED)) === 1, `${say(moved)}, ${await asked(MOVED)} GET`);
+
+    // No JavaScript.
+    p = await blocked({ js: false });
+    await p.goto(PLAIN);
+    ok('S-119: no JavaScript: the text says to reload', await p.until(`document.readyState === 'complete' && ${inReadme}.includes('${NOT_READY}')`, 2000) && await p.ev(`document.querySelector('#readme a[href$="#readme"]') !== null`), await p.ev(inReadme));
+    ok('S-124: no JavaScript: the section does not keep the height of a window', await p.ev("document.querySelector('#readme').getBoundingClientRect().height < innerHeight"));
+    await sleep(3500);
+    await p.goto(PLAIN);
+    ok('S-119: a reload has the README, from one GET', await p.until(shown, 2000) && (await asked(PLAIN)) === 1, `${await asked(PLAIN)} GET`);
+    await p.close();
+
+    // A failure of the host.
+    const first = await view(FAILS);
+    await warm(FAILS);
+    const failed = await view(`/api/readme${FAILS}`);
+    ok('S-120: the route gives Failed, no-store', first.status === 200 && failed.status === 200 && failed.body === '"Failed"' && failed.cache === 'no-store', say(failed));
+    const died = Date.now();
+    for (let i = 0; i < 3; i++) { await view(FAILS); await view(`/api/readme${FAILS}`); }
+    p = await blocked();
+    await p.open(FAILS);
+    const retry = `[...document.querySelectorAll('#readme button')].find((b) => b.textContent.trim() === 'Try again')`;
+    ok('S-120: the open page says that the README could not be loaded, with a button', await p.until(`${loaded} && ${inReadme}.includes('The README could not be loaded') && !!${retry}`), await p.ev(inReadme));
+    ok('S-120: one GET for all readers in 10 s', Date.now() - died < 10_000 && (await asked(FAILS)) === 1, `${await asked(FAILS)} GET, ${Date.now() - died} ms`);
+    const bad1 = await axeOf(p);
+    ok('S-124: axe on the failure', bad1.length === 0 && await p.ev(`!!${retry}`), bad1.join('\n     '));
+    await sleep(Math.max(0, died + 11_000 - Date.now()));
+    const had = await p.ev(`window.mark = 1; const b = ${retry}; b?.click(); !!b`);
+    ok('S-120: "Try again" after 10 s gets the README, in the same document', had && await p.until(shown, 15000) && (await p.ev('window.mark')) === 1 && (await asked(FAILS)) === 2, `${await asked(FAILS)} GET`);
+    await p.close();
+
+    // Leave in the load. The route says `Loading` until `hold` is false, so a task that is not canceled would ask again.
+    p = await blocked();
+    let hold = true;
+    await route(p, (u) => u.startsWith('/api/readme/') && hold ? { status: 200, body: '"Loading"' } : {});
+    await p.open(LEFT);
+    await p.ev('window.mark = 1');
+    for (let i = 0; i < 40 && routes(p) < 2; i++) await sleep(100);
+    const asking = routes(p) >= 2;
+    ok('S-122: the browser asks at once and again', asking, `${routes(p)} requests`);
+    await p.ev(`document.querySelector('a[href="/"]').click()`);
+    await p.until("location.pathname === '/' && !!document.querySelector('#recent')");
+    await sleep(200);
+    const after = routes(p);
+    await sleep(5000);
+    ok('S-123: after the visitor left: no more requests', asking && routes(p) === after, `${after} then ${routes(p)}`);
+    hold = false;
+    await p.ev('history.back()');
+    ok('S-123: back: it asks again and shows the README', await p.until(shown, 15000) && routes(p) > after && (await p.ev('window.mark')) === 1, `${after} then ${routes(p)}`);
+    clean('S-123', p);
+    await p.close();
+
+    // A link to a part of the README, on a cold page.
+    p = await blocked();
+    await p.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) shift += e.value; }).observe({ type: 'layout-shift', buffered: true });" });
+    await p.open(`${PART}#readme-install`);
+    const status = "[...document.querySelectorAll('[role=status]')]";
+    const keeps = await p.ev(`(() => { window.st = ${status}.find((e) => e.textContent === '${LOADING}'); const tab = document.querySelector('nav[aria-label="On this page"] a[href="#versions"]'); window.tab = tab; tab.focus({ preventScroll: true }); return ${inReadme}.includes('${LOADING}') && document.querySelector('#readme').getBoundingClientRect().height >= innerHeight && document.querySelector('#dependencies').getBoundingClientRect().top >= innerHeight; })()`);
+    ok('S-124: while it loads, the README section keeps the height of a window', keeps, await p.ev("document.querySelector('#readme').getBoundingClientRect().height"));
+    ok('S-124: a status element says that the README loads', await p.ev('!!window.st'), await p.ev(`${status}.map((e) => e.textContent).join(' | ')`));
+    const bad2 = await axeOf(p);
+    ok('S-124: axe while it loads', bad2.length === 0 && await p.ev(`${inReadme}.includes('${LOADING}')`), bad2.join('\n     '));
+    const inView = "(() => { const e = document.querySelector('#readme-install'); if (!e) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()";
+    ok('S-124: the part that the URL names is in view when the README comes', await p.until(inView, 15000), await p.ev('scrollY'));
+    ok('S-124: the same status element says that it is loaded', await p.until("window.st?.isConnected && st.textContent === 'The README is loaded'", 2000));
+    ok('S-124: the focus did not move', await p.ev('!!window.tab && document.activeElement === tab'), await p.ev('document.activeElement.outerHTML.slice(0, 80)'));
+    ok('S-124: the layout shift is below 0.1', (await p.ev('shift')) < 0.1, await p.ev('shift'));
+    await p.ev('scrollTo({ top: 0, behavior: "instant" })'); await sleep(1500);
+    ok('S-124: the page goes to the part one time', (await p.ev('scrollY')) === 0, await p.ev('scrollY'));
+    await p.close();
+  },
+  // Slice 325, 4.6 and E13, with slice 342 (S-118 to S-122): a parse that is not complete, and one that kills its job. Needs a test build with no guard, made in a copy of site/ with test-build.mjs, and the fakes as `readme`:
   //   FAKE_TEST_BUILD=1 FAKE_README=http://127.0.0.1:8805 node tests/e2e/e2e.mjs http://localhost:8799 readme_marker
-  // The marker of 60 s is a real one: the check waits 61 s after the request that dies.
+  // The marker of 60 s is a real one: the check waits for it.
   async readme_marker() {
     const fake = process.env.FAKE_README;
     if (!fake || !process.env.FAKE_TEST_BUILD) { console.log('     skipped: set FAKE_README=<url of fake-readme.mjs> FAKE_TEST_BUILD=1 (needs a build of test-build.mjs)'); return; }
-    const LOADING = 'The README will load in about a minute. Refresh the page to see it.', LARGE = 'The README is too large to show here';
-    const SLOW = '/packages/niclas-ahden/roc-hmac', SOON = '/packages/niclas-ahden/roc-prng', DIES = '/packages/niclas-ahden/roc-md5';
+    const LARGE = 'The README is too large to show here';
+    const SLOW = '/packages/niclas-ahden/roc-hmac', DIES = '/packages/niclas-ahden/roc-md5';
     const asked = async (pkg) => (await (await fetch(`${fake}/__log`)).json()).filter((u) => u.startsWith(pkg.replace('/packages', '') + '/')).length;
     const view = async (path) => { const t = performance.now(); const r = await fetch(base + path); const html = await r.text(); return { status: r.status, cache: r.headers.get('cache-control'), html, ms: Math.round(performance.now() - t) }; };
     const say = (r) => `${r.status} ${r.ms} ms ${r.cache}`;
-    // The first view of a package, and its marker is in the cache: a short time after the GET of the README.
-    const started = async (pkg) => { const box = {}; const first = view(pkg).then((r) => { box.done = true; return r; }); while (!(await asked(pkg))) await sleep(10); await sleep(100); return { first, box }; };
 
-    // A new marker.
-    const slow = await started(SLOW);
+    // A parse that takes 4 s, after the marker.
+    const first = await view(SLOW);
+    ok('E13, S-119: the view that starts the parse does not wait for it', first.status === 200 && first.ms < 2000 && first.html.includes(NOT_READY) && first.cache === 'no-store' && first.html.includes('id="versions"'), say(first));
+    await sleep(300);
     const [page, api] = await Promise.all([view(SLOW), view(`/api${SLOW}`)]);
-    ok('E13: a new marker: the page says that the README will load, after 500 ms', page.status === 200 && page.ms >= 500 && page.html.includes(LOADING) && !page.html.includes(LARGE) && page.html.includes('id="versions"') && !slow.box.done, say(page));
-    ok('E13: the page is no-store', page.cache === 'no-store', page.cache);
-    ok('E13: the /api answer too', api.status === 200 && api.ms >= 500 && api.cache === 'no-store' && JSON.parse(api.html).readme === 'Loading', say(api));
-    const p = await chrome.page();
+    ok('E13, S-118: a new marker: the page does not wait and says Loading', page.status === 200 && page.ms < 2000 && page.html.includes(NOT_READY) && !page.html.includes(LARGE) && page.cache === 'no-store', say(page));
+    ok('E13, S-118: the /api answer too', api.status === 200 && api.ms < 2000 && api.cache === 'no-store' && JSON.parse(api.html).readme === 'Loading', say(api));
+    let p = await chrome.page();
     const up = await p.open(SLOW);
-    ok('E13: the text and the link in the browser, hydrated with no repair', up?.hydrated === true && !(up.repairs > 0) && await p.ev(`document.querySelector('#readme').innerText.includes('${LOADING}') && document.querySelector('#readme a').getAttribute('href') === 'https://github.com/niclas-ahden/roc-hmac#readme'`), await p.ev("document.querySelector('#readme').innerText"));
+    ok('E13: the text and the link in the browser, hydrated with no repair', up?.hydrated === true && !(up.repairs > 0) && await p.ev(`${inReadme}.includes('${LOADING}') && document.querySelector('#readme a').getAttribute('href') === 'https://github.com/niclas-ahden/roc-hmac#readme'`), await p.ev(inReadme));
+    ok('E13, S-121: the open page gets the README when the parse ends', await p.until("!!document.querySelector('#readme-slow')", 15000) && p.requests('Document').length === 1);
     clean('E13', p);
     await p.close();
-    const first = await slow.first;
-    ok('E13: the view that parses waits and shows the README', first.status === 200 && first.html.includes('id="readme-slow"') && first.cache.includes('max-age=60'), say(first));
     const later = await view(SLOW);
-    ok('E13: then each view shows it, from one GET', later.html.includes('id="readme-slow"') && later.cache.includes('max-age=60') && (await asked(SLOW)) === 1, `${say(later)}, ${await asked(SLOW)} GET`);
-
-    // A marker that is replaced in the wait.
-    const soon = await started(SOON);
-    const second = await view(SOON);
-    ok('E13: a marker that is replaced in the wait: the README', second.status === 200 && second.html.includes('id="readme-slow"') && second.cache.includes('max-age=60') && (await asked(SOON)) === 1, `${say(second)}, ${await asked(SOON)} GET`);
-    ok('E13: and the first view has it', (await soon.first).html.includes('id="readme-slow"'));
+    ok('E13: then each view shows it, from one GET', later.html.includes('id="readme-slow"') && later.cache === SHORT && (await asked(SLOW)) === 1, `${say(later)}, ${await asked(SLOW)} GET`);
 
     // A parse that dies.
     const dead = await view(DIES);
-    const died = Date.now();
-    ok('E13: the README kills its request (the test build has no guard)', dead.status >= 500, say(dead));
+    ok('E13, S-119: a README that kills its job (no guard) does not hurt the page', dead.status === 200 && dead.html.includes(NOT_READY) && dead.html.includes('id="versions"') && dead.cache === 'no-store', say(dead));
+    await sleep(1000);
     const next = await view(DIES);
-    ok('E13: the next view is 200 and says that the README will load', next.status === 200 && next.html.includes(LOADING) && next.cache === 'no-store' && next.html.includes('id="versions"') && (await asked(DIES)) === 1, `${say(next)}, ${await asked(DIES)} GET`);
-    await sleep(Math.max(0, died + 61_000 - Date.now()));
+    ok('E13: the next view is 200, still Loading, with no second GET', next.status === 200 && next.html.includes(NOT_READY) && next.cache === 'no-store' && (await asked(DIES)) === 1, `${say(next)}, ${await asked(DIES)} GET`);
+    p = await chrome.page();
+    await p.open(DIES);
+    await p.ev('window.mark = 1');
+    ok('S-120, S-122: the open page says "too large" after about 60 s, with no reload', await p.until(`${inReadme}.includes('${LARGE}')`, 90_000) && (await p.ev('window.mark')) === 1 && p.requests('Document').length === 1, await p.ev(inReadme));
+    await p.close();
     const old = await view(DIES);
-    ok('E13: a marker of 60 s: too large', old.status === 200 && old.html.includes(LARGE) && !old.html.includes(LOADING) && old.cache.includes('max-age=60') && (await asked(DIES)) === 1, `${say(old)}, ${await asked(DIES)} GET`);
+    ok('E13: a marker of 60 s: too large', old.status === 200 && old.html.includes(LARGE) && !old.html.includes(NOT_READY) && old.cache === SHORT && (await asked(DIES)) === 1, `${say(old)}, ${await asked(DIES)} GET`);
   },
   // Slice 340: the test results stay in the Cache API (CC1 to CC3). Needs the fake registry of `fake-compat.mjs`, which counts the GETs for each path:
   //   node tests/e2e/fake-compat.mjs 8806, a site on it with a new `--persist-to` directory (see the top of fake-compat.mjs), the cron run until `left: 0`, then:
@@ -704,6 +865,7 @@ const tests = {
     ok('K3 the page view shows the results', page.status === 200 && page.rows > 0 && sum(seen) === page.rows, say(page, seen));
     const p = await chrome.page();
     await p.open('/search?q=roc-pg');
+    await routed(p);
     await reset();
     await p.ev(`document.querySelector('#results a[href="${CLIENT}"]').click()`);
     const shown = await p.until(`location.pathname === '${CLIENT}' && document.querySelectorAll('#versions .text-pass').length === ${page.rows}`);
@@ -713,6 +875,173 @@ const tests = {
     ok('K3 CC2: client navigation asks for none', nav.length === 0, `GETs ${nav.length ? nav.join() : 'none'}`);
     clean('K3', p);
     await p.close();
+  },
+  // Slice 341 (docs/slices/341-342-readme-after-page.md, S-113 to S-117): an open tab after a deploy. Each case has its own tab, so its own sessionStorage.
+  // Run alone: node tests/e2e/e2e.mjs <base url> new_version
+  async new_version() {
+    const CLI = '/packages/roc-lang/basic-cli', PG = '/packages/niclas-ahden/roc-pg';
+    const NEW = 'The site has a new version', OLD_TAB = 'This tab could not read the answer. Load the page again. If this text stays, try again in a minute.';
+    const BAD = { status: 200, body: '{"another":"shape"}' };
+    const alert = "(document.querySelector('[role=alert]')?.innerText ?? '')";
+    const wrongText = "document.body.innerText.includes('registry does not answer')";
+    const shows = (path) => `location.pathname === '${path}' && !!document.querySelector('#versions') && window.app?.hydration`;
+    // A click on a link: the router takes it.
+    const click = (p, href) => p.ev(`(() => { const a = document.createElement('a'); a.href = '${href}'; document.getElementById('app').append(a); a.click(); a.remove(); return 1; })()`);
+    const outdated = `${alert}.includes('${NEW}') && ${alert}.includes('${OLD_TAB}')`;
+    const press = (p) => p.ev("[...document.querySelectorAll('[role=alert] button')].find((b) => b.innerText.trim() === 'Load the page again')?.click() ?? 1");
+    // A tab with `answer(url)` for /api/. `asked(path)`: the count of the requests of the browser for that package or search.
+    const tab = async (answer, { start = '/about', script } = {}) => {
+      const p = await chrome.page();
+      const log = [];
+      if (script) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: script });
+      await route(p, (u) => { log.push(u); return answer(u); });
+      await p.open(start);
+      await routed(p);
+      await p.ev('window.mark = 1');
+      return { p, log, asked: (path) => log.filter((u) => u === `/api${path}`).length, docs: () => p.requests('Document').length };
+    };
+    const cases = {
+      // S-113.
+      async once() {
+        let n = 0;
+        const { p, asked, docs } = await tab((u) => u.startsWith('/api/packages/') && n++ === 0 ? BAD : {});
+        await click(p, PKG);
+        ok('S-113 bad one time, then good: the page shows', await p.until(shows(PKG), 4000));
+        ok('S-113 the same document, 2 requests', (await p.ev('window.mark')) === 1 && docs() === 1 && asked(PKG) === 2, `documents ${docs()}, requests ${asked(PKG)}`);
+        clean('S-113', p);
+        await p.close();
+      },
+      // S-114, S-115, S-117: always bad.
+      async always() {
+        const { p, asked, docs } = await tab((u) => u.startsWith('/api/') ? BAD : {});
+        // window.name stays through a load of the same tab: it keeps the last text of the alert before the load.
+        await p.ev("window.name = ''; new MutationObserver(() => { const a = document.querySelector('[role=alert]'); if (a) window.name = a.innerText; }).observe(document.body, { subtree: true, childList: true, characterData: true }); 1");
+        const entries = await p.ev('history.length'), t0 = Date.now();
+        await click(p, PKG);
+        const loaded = await p.until(`window.mark === undefined && ${shows(PKG)}`, 4000);
+        ok('S-114 always bad: a load of the target URL, and the page shows', loaded, await p.ev(`location.pathname + ' | ' + ${alert}`));
+        await sleep(500);
+        ok('S-113, S-114 exactly 1 new document after 2 requests, no new history entry', docs() === 2 && asked(PKG) === 2 && (await p.ev('history.length')) === entries + 1, `documents ${docs()}, requests ${asked(PKG)}, history ${entries} -> ${await p.ev('history.length')}`);
+        const before = await p.ev('window.name');
+        ok('S-117 before the load: the text of a new version', before.includes(NEW) && before.includes('The page loads again now.') && !before.includes('registry does not answer'), JSON.stringify(before));
+        const stored = await p.ev("Object.entries(sessionStorage).find(([k]) => k.endsWith('talon.reload')) ?? null");
+        ok('S-115 the time of the load is in sessionStorage (talon.reload)', stored !== null && Number(stored[1]) >= t0 && Number(stored[1]) <= Date.now(), JSON.stringify(stored));
+
+        // A second failure in 60 s.
+        await p.ev('window.mark = 2');
+        const d = docs();
+        await click(p, CLI);
+        ok('S-115, S-117 a second failure in 60 s: the text of an old tab', await p.until(outdated, 4000), await p.ev(alert));
+        await sleep(500);
+        ok('S-115 and no load', docs() === d && (await p.ev('window.mark')) === 2 && asked(CLI) === 2, `documents ${d} -> ${docs()}, requests ${asked(CLI)}`);
+        ok('S-117 no text that the registry does not answer', !(await p.ev(wrongText)));
+        await press(p);
+        ok('S-115 the button loads the page', await p.until(`window.mark === undefined && ${shows(CLI)}`, 4000) && docs() === d + 1, `documents ${d} -> ${docs()}`);
+
+        // The stored time is 61 s old.
+        await p.ev("(() => { const k = Object.keys(sessionStorage).find((k) => k.endsWith('talon.reload')); if (k) sessionStorage.setItem(k, String(Date.now() - 61000)); window.mark = 3; return 1; })()");
+        const e = docs();
+        await click(p, PG);
+        ok('S-115 after 60 s a load is allowed again', await p.until(`window.mark === undefined && ${shows(PG)}`, 4000) && docs() === e + 1, `documents ${e} -> ${docs()}`);
+        clean('S-114', p);
+        await p.close();
+      },
+      // S-114: the URL has a fragment. `location.assign` loads nothing then (F9).
+      async fragment() {
+        const { p, docs } = await tab((u) => u.startsWith('/api/') ? BAD : {});
+        await click(p, `${PKG}#versions`);
+        const loaded = await p.until(`window.mark === undefined && ${shows(PKG)}`, 4000);
+        ok('S-114 with #versions: a load happens and the # stays', loaded && docs() === 2 && (await p.ev('location.hash')) === '#versions', `documents ${docs()}, hash ${await p.ev('location.hash')}`);
+        await p.close();
+      },
+      // S-115: no storage, or a storage that refuses each write: no automatic load.
+      async blocked() {
+        const scripts = {
+          'sessionStorage blocked': "Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });",
+          'sessionStorage with no write': "{ const s = window.sessionStorage, no = () => { throw new DOMException('full', 'QuotaExceededError'); }; Object.defineProperty(window, 'sessionStorage', { get: () => new Proxy(s, { set: no, get: (t, k) => k === 'setItem' ? no : typeof t[k] === 'function' ? t[k].bind(t) : t[k] }) }); }",
+        };
+        for (const [name, script] of Object.entries(scripts)) {
+          const { p, asked, docs } = await tab((u) => u.startsWith('/api/') ? BAD : {}, { script });
+          await click(p, PKG);
+          ok(`S-115 ${name}: the text of an old tab`, await p.until(outdated, 4000), await p.ev(alert));
+          await sleep(500);
+          ok(`S-115 ${name}: no automatic load`, docs() === 1 && (await p.ev('window.mark')) === 1 && asked(PKG) === 2, `documents ${docs()}, requests ${asked(PKG)}`);
+          ok(`S-117 ${name}: no text that the registry does not answer`, !(await p.ev(wrongText)));
+          await press(p);
+          ok(`S-115 ${name}: the button loads the page`, await p.until(`window.mark === undefined && ${shows(PKG)}`, 4000) && docs() === 2, `documents ${docs()}`);
+          await p.close();
+        }
+      },
+      // S-116: the text goes on while the requests are in flight, with a key each 80 ms, so the pause of 200 ms never comes.
+      async search() {
+        const { p, docs } = await tab((u) => u.startsWith('/api/search') ? { ...BAD, ms: 600 } : {}, { start: '/search?q=roc' });
+        await p.ev(`${q}.focus(); ${q}.select()`);
+        await p.type('pd');
+        await p.until(`${at} === '/search?q=pd'`, 4000);
+        for (const c of 'abcdefghijklmnopqrstuvwxyzabcdefghij') {
+          if (docs() > 1) break;
+          await p.type(c); await sleep(80);
+        }
+        const loaded = await p.until('window.mark === undefined && window.app?.hydration', 4000);
+        await sleep(600);
+        const text = await p.ev("new URLSearchParams(location.search).get('q') ?? ''"), field = await p.ev(`${q}.value`);
+        ok('S-116 after the load, the URL and the field have the typed text', loaded && docs() === 2 && text.startsWith('pda') && field === text, `documents ${docs()}, URL ${text}, field ${field}`);
+        ok('S-117 search: no text that the registry does not answer', !(await p.ev(wrongText)));
+        await p.close();
+      },
+      // S-117, a guard: a status 503 has the old text, and no second request and no load.
+      async broken() {
+        const { p, asked, docs } = await tab((u) => u.startsWith('/api/') ? { status: 503 } : {});
+        await click(p, PKG);
+        ok('S-117 503: the registry does not answer', await p.until(`${alert}.includes('The registry does not answer')`, 4000), await p.ev(alert));
+        await sleep(300);
+        ok('S-117 503: 1 request, no load', asked(PKG) === 1 && docs() === 1, `documents ${docs()}, requests ${asked(PKG)}`);
+        await p.close();
+      },
+      // S-113: old JSON in the browser cache (F7). A server in front of the site gives the old shape with `max-age`, then the new one.
+      async cached() {
+        const API = `/api${PKG}`;
+        const real = await (await fetch(base + API)).json();
+        const { versions, ...old } = real;
+        let mode = 'old';
+        const hits = [];
+        const front = createServer(async (req, res) => {
+          const r = await fetch(base + req.url, { redirect: 'manual' });
+          const head = {};
+          for (const h of ['content-type', 'cache-control', 'content-security-policy', 'location']) if (r.headers.get(h)) head[h] = r.headers.get(h);
+          let body = Buffer.from(await r.arrayBuffer());
+          if (req.url === API) {
+            hits.push(req.headers['cache-control'] ?? '');
+            head['cache-control'] = 'public, max-age=60, stale-while-revalidate=600';
+            head['content-type'] = 'application/json';
+            body = Buffer.from(JSON.stringify(mode === 'old' ? old : real));
+          }
+          res.writeHead(r.status, head).end(body);
+        });
+        await new Promise((done) => front.listen(0, '127.0.0.1', done));
+        const p = await chrome.page();
+        try {
+          await p.send('Page.navigate', { url: `http://127.0.0.1:${front.address().port}/about` });
+          await p.until("location.pathname === '/about' && window.app?.hydration");
+          await routed(p);
+          const kept = `fetch('${API}').then((r) => r.json()).then((j) => 'versions' in j)`;
+          await p.ev(`window.mark = 1; ${kept}`);
+          mode = 'new';
+          ok('S-113 before the click, the browser cache has the old JSON', (await p.ev(kept)) === false && hits.length === 1, `${hits.length} requests to the server`);
+          await click(p, PKG);
+          ok('S-113 old JSON in the browser cache: the page shows, with no load', await p.until(shows(PKG), 4000) && (await p.ev('window.mark')) === 1, await p.ev(alert));
+          ok('S-113 1 request goes past the cache (cache: reload)', hits.length === 2 && hits[1] === 'no-cache', JSON.stringify(hits));
+          ok('S-113 and the new JSON replaces the old one', (await p.ev(kept)) === true);
+        } finally {
+          await p.close();
+          front.closeAllConnections();
+          front.close();
+        }
+      },
+    };
+    for (const [name, f] of Object.entries(cases)) {
+      try { await f(); } catch (e) { ok(`new_version ${name}`, false, e.stack); }
+    }
   },
   async axe() {
     for (const dark of [false, true]) for (const u of ['/', '/about', '/search?q=roc', '/search?q=zzzz', PKG, '/packages/roc-lang/basic-cli', '/nope']) {

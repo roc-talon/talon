@@ -9,6 +9,8 @@ import Look
 ## `pause`: the text that stood still for 200 ms: the search page goes to its URL.
 ## `sent`: the last URL that the field made. Another URL (a link, Back) ends `typed`.
 ## `page`: the last page number of the results, 0 for none: another number moves the focus to the heading.
+## `readmes`: the READMEs that came after their page, by the path of the page (S-122).
+## `awaited`: the path of the page that waits for its README, "" for none: when it comes, the page goes to the part that the URL names (S-124).
 ## `grid`: the key of the last results on the page: they stay while the next ones load.
 Model : {
 	typed : Try(Str, [FromUrl]),
@@ -19,6 +21,8 @@ Model : {
 	home : Query(Api.Home, Api.Problem),
 	found : Query(Api.Found, Api.Problem),
 	pkgs : Query(Api.Pkg, Api.Problem),
+	readmes : Query(Api.Readme, Api.Problem),
+	awaited : Str,
 }
 
 is_home : Route -> Bool
@@ -33,6 +37,17 @@ field = |typed, url| typed ?? RoutesLayout.query_of(url).q
 ## The URL of a new search: the filters stay when the search page is open.
 target : Str, Str -> Str
 target = |text, url| Search.to_url({ ..RoutesLayout.query_of(url), q: text.trim(), page: 1 })
+
+## S-114: the tab cannot read the data of its URL, and a load is allowed.
+new_version : Route, Str, Query(Api.Home, Api.Problem), Query(Api.Found, Api.Problem), Query(Api.Pkg, Api.Problem), Query(Api.Readme, Api.Problem) -> Bool
+new_version = |route, url, home, found, pkgs, readmes|
+	if is_home(route) {
+		home.get("home") == Failed(NewVersion)
+	} else if is_search(route) {
+		found.get(RoutesLayout.key_of(RoutesLayout.query_of(url))) == Failed(NewVersion)
+	} else {
+		pkgs.get(Router.path(url)) == Failed(NewVersion) or readmes.get(Router.path(url)) == Failed(NewVersion)
+	}
 
 nav_link : Str
 nav_link = "focus-ring-field min-h-11 items-center px-3 font-medium text-white underline-offset-6 hover:underline"
@@ -63,7 +78,7 @@ key_of = |query| "?${Search.to_query(query)}"
 ## The data of the Worker goes into the caches, so the first page asks for nothing.
 init : Str -> Model
 init = |seed| {
-	none = { typed: Err(FromUrl), pause: Err(Waiting), sent: "", grid: "", page: 0, home: Query.empty(1), found: Query.empty(20), pkgs: Query.empty(20) }
+	none = { typed: Err(FromUrl), pause: Err(Waiting), sent: "", grid: "", page: 0, home: Query.empty(1), found: Query.empty(20), pkgs: Query.empty(20), readmes: Query.empty(20), awaited: "" }
 	match Api.seed_of(seed) {
 		Err(_) => none
 		Ok(s) => match s.part {
@@ -88,6 +103,7 @@ init = |seed| {
 	<boink:effect key={"start"} on={|_, ctx| Router.start!(ctx, { base: "/", transitions: Bool.True, urls: Path })} />
 	<boink:effect key={nav.url} on={|_, ctx| if nav.url != sent { ctx.cancel!("typing"); typed = Err(FromUrl) }} />
 	<boink:effect key={pause ?? "\n"} on={|_, ctx| if pause.is_ok() and is_search(route) { sent = target(pause ?? "", nav.url); pause = Err(Waiting); Router.replace!(ctx, sent) }} />
+	<boink:effect key={if new_version(route, nav.url, home, found, pkgs, readmes) "reload" else ""} on={|_, ctx| if new_version(route, nav.url, home, found, pkgs, readmes) { if is_search(route) and typed.is_ok() { ctx.cancel!("typing"); sent = target(field(typed, nav.url), nav.url); Router.replace!(ctx, sent) }; ctx.port_send!("reload", "") }} />
 	<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4 focus:text-ink">Skip to content</a>
 	<header class={if (is_home(route)) "vt-field relative overflow-hidden bg-field" else "vt-field bg-field"}>
 		<div class={if (is_home(route)) "contents" else "mx-auto w-full max-w-7xl px-4 sm:px-8 flex flex-wrap items-center gap-x-6 gap-y-3 py-4"}>

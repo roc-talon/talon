@@ -426,31 +426,65 @@ Registry :: [].{
 		}
 	}
 
-	## S-92: the README of the repository at the tag of the shown version, from the Cache API, else from GitHub. An error is `Failed`, never a failed page.
-	readme! : Str, Catalog.Package, Dict(Str, Str) => Api.Readme
-	readme! = |site, p, urls| {
-		asset_url = match Catalog.shown_version(p) {
-			Ok(v) => urls.get(Make.url_key({ name: p.name, version: v.version, hash: v.hash })) ?? ""
-			Err(_) => ""
+	## S-119: the work that makes one README: its source and its key in the Cache API.
+	Job : { ctx : Readme.Ctx, key : Str }
+
+	## The job for the README of the repository at the tag of the shown version (S-92). `NoJob`: the release has no tag on GitHub.
+	readme_job : Str, Catalog.Package, Dict(Str, Str) -> Try(Registry.Job, [NoJob])
+	readme_job = |site, p, urls| {
+		v = Catalog.shown_version(p).map_err(|_| NoJob)?
+		asset_url = urls.get(Make.url_key({ name: p.name, version: v.version, hash: v.hash })) ?? ""
+		tag = Readme.tag_of(asset_url).map_err(|_| NoJob)?
+		Ok({ ctx: { owner: p.owner, repo: p.repo, tag }, key: Readme.cache_key(site, p.owner, p.repo, tag) })
+	}
+
+	## S-118: the README for a page: one read of the cache, no wait. The caller does the job after the response.
+	page_readme! : Str, Catalog.Package, Dict(Str, Str) => { readme : Api.Readme, job : Try(Registry.Job, [NoJob]) }
+	page_readme! = |site, p, urls| match Registry.readme_job(site, p, urls) {
+		Err(NoJob) => { readme: Absent, job: Err(NoJob) }
+		Ok(job) => match Registry.kept_readme!(job.key) {
+			Ok(Show(Failed)) | Ok(Wait) => { readme: Loading, job: Err(NoJob) }
+			Ok(Show(r)) => { readme: r, job: Err(NoJob) }
+			Err(Nothing) => Registry.start_readme!(job)
 		}
-		match Readme.tag_of(asset_url) {
-			Err(_) => Absent
-			Ok(tag) => {
-				ctx = { owner: p.owner, repo: p.repo, tag }
-				key = Readme.cache_key(site, p.owner, p.repo, tag)
-				match Registry.kept_readme!(key) {
-					Ok(Show(r)) => r
-					Ok(Wait) => Registry.wait_readme!(key)
-					Err(_) => {
-						r = Registry.ask_readme!(ctx, key)
-						match Readme.keep_for(r) {
-							Ok(seconds) => Registry.keep_readme!(key, Done(r), seconds)
-							Err(_) => {}
-						}
-						r
-					}
-				}
+	}
+
+	## S-121: the README for the README route. While a job runs: the cache each 250 ms, at most 20 times.
+	route_readme! : Str, Catalog.Package, Dict(Str, Str) => { readme : Api.Readme, job : Try(Registry.Job, [NoJob]) }
+	route_readme! = |site, p, urls| match Registry.readme_job(site, p, urls) {
+		Err(NoJob) => { readme: Absent, job: Err(NoJob) }
+		Ok(job) => {
+			var $kept = Registry.kept_readme!(job.key)
+			var $left = 20
+			while $left > 0 and $kept == Ok(Wait) {
+				$left = $left - 1
+				Time.sleep!(250)
+				$kept = Registry.kept_readme!(job.key)
 			}
+			match $kept {
+				Ok(Show(r)) => { readme: r, job: Err(NoJob) }
+				Ok(Wait) => { readme: Loading, job: Err(NoJob) }
+				Err(Nothing) => Registry.start_readme!(job)
+			}
+		}
+	}
+
+	## S-119: the marker is in the cache before the answer, so the next request does not start the job too.
+	start_readme! : Registry.Job => { readme : Api.Readme, job : Try(Registry.Job, [NoJob]) }
+	start_readme! = |job| {
+		# Q743-2: the count of the misses.
+		Log.info!("readme", { miss: job.key })
+		Registry.keep_readme!(job.key, Fetching(Time.now_ms!()), Readme.fetching_seconds)
+		{ readme: Loading, job: Ok(job) }
+	}
+
+	## S-119: only in `Response.after`.
+	run_job! : Registry.Job => {}
+	run_job! = |job| {
+		r = Registry.ask_readme!(job.ctx, job.key)
+		match Readme.keep_for(r) {
+			Ok(seconds) => Registry.keep_readme!(job.key, Done(r), seconds)
+			Err(NoKeep) => {}
 		}
 	}
 
@@ -462,7 +496,11 @@ Registry :: [].{
 		parsed : Try(Readme.Kept, _)
 		parsed = Json.parse(text)
 		kept = parsed.map_err(|_| Nothing)?
-		Ok(Readme.seen(kept, Time.now_ms!()))
+		match Readme.seen(kept, Time.now_ms!()) {
+			Show(r) => Ok(Show(r))
+			Wait => Ok(Wait)
+			Again => Err(Nothing)
+		}
 	}
 
 	## `Cache.put!`, not `put_after!`: the second one runs only for the response that `fetch!` gives. The put is complete when this returns.
@@ -472,25 +510,10 @@ Registry :: [].{
 		Err(e) => Log.error!("readme", { why: "${key}: ${Str.inspect(e)}" })
 	}
 
-	## 4.6: another request parses this README. The cache again each 100 ms, 5 times, then `Loading`.
-	wait_readme! : Str => Api.Readme
-	wait_readme! = |key| {
-		var $left = 5
-		while $left > 0 {
-			$left = $left - 1
-			Time.sleep!(100)
-			match Registry.kept_readme!(key) {
-				Ok(Show(r)) => return r
-				_ => {}
-			}
-		}
-		Loading
-	}
-
 	readme_base! : () => Str
 	readme_base! = || Env.var!("README_BASE") ?? "https://raw.githubusercontent.com"
 
-	## One GET, with no token. 4.6: the marker is in the cache before the parse, so a parse that kills its request is not tried again at each view.
+	## One GET, with no token. 4.6: the marker is in the cache before the parse, so a parse that kills its job is not tried again at each view.
 	ask_readme! : Readme.Ctx, Str => Api.Readme
 	ask_readme! = |ctx, key| {
 		url = Readme.source_url(Registry.readme_base!(), ctx.owner, ctx.repo, ctx.tag)

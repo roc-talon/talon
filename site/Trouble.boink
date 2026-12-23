@@ -1,5 +1,6 @@
 <script lang="roc" component>
 # The text for a page with no data. The retry is the slot: a handler of the page.
+# An answer that this tab cannot read needs a full load, not a retry: site.js handles `data-reload`.
 import Api
 
 Props : { problem : Api.Problem }
@@ -7,12 +8,15 @@ Props : { problem : Api.Problem }
 title : Api.Problem -> Str
 title = |p| match p {
 	Offline => "You are offline"
+	NewVersion | Outdated => "The site has a new version"
 	_ => "The registry does not answer"
 }
 
 text : Api.Problem -> Str
 text = |p| match p {
 	Offline => "The page could not reach the network. Check the connection and try again."
+	NewVersion => "The page loads again now."
+	Outdated => "This tab could not read the answer. Load the page again. If this text stays, try again in a minute."
 	_ => "This is a problem on our side. Try again in a minute."
 }
 </script>
@@ -20,5 +24,9 @@ text = |p| match p {
 <div role="alert" class="bg-sheet p-6 sm:p-8">
 	<p class="font-title text-xl font-bold">{title(problem)}</p>
 	<p class="mt-1 mb-5 max-w-prose text-muted">{text(problem)}</p>
-	{@render children()}
+	{#if problem == NewVersion or problem == Outdated}
+		<button type="button" class="btn btn-strong" data-reload="">Load the page again</button>
+	{:else}
+		{@render children()}
+	{/if}
 </div>

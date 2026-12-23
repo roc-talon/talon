@@ -38,7 +38,7 @@ Head :: [].{
 	}
 
 	robots : { site : Str, index : Bool } -> Str
-	robots = |o| if (o.index) "User-agent: *\nDisallow: /api/\nSitemap: ${o.site}/sitemap.xml\n" else "User-agent: *\nDisallow: /\n"
+	robots = |o| if (o.index) "User-agent: *\nAllow: /api/readme/\nDisallow: /api/\nSitemap: ${o.site}/sitemap.xml\n" else "User-agent: *\nDisallow: /\n"
 
 	## S-106: the most URLs of one sitemap file (the sitemap protocol allows 50,000 and 50 MB).
 	sitemap_max : U64
@@ -153,8 +153,8 @@ expect {
 	Head.pkg_text(pkg) == "a/b 1.0.0. Package, 2 modules for the Roc language."
 }
 
-# S-105: robots.txt of production allows all, keeps /api/ out and names the sitemap. Staging refuses all.
-expect Head.robots({ site: "https://x", index: Bool.True }) == "User-agent: *\nDisallow: /api/\nSitemap: https://x/sitemap.xml\n"
+# S-105, S-125: robots.txt of production allows all, keeps /api/ out but for the README route and names the sitemap. Staging refuses all.
+expect Head.robots({ site: "https://x", index: Bool.True }) == "User-agent: *\nAllow: /api/readme/\nDisallow: /api/\nSitemap: https://x/sitemap.xml\n"
 expect Head.robots({ site: "https://x", index: Bool.False }) == "User-agent: *\nDisallow: /\n"
 
 # S-106: sitemap XML. Names are escaped, a date of 0 has no lastmod, the list is cut at the limit.

@@ -1,5 +1,7 @@
 import md.Md
+import core.Remote
 import ../../Api
+import ../../Load
 import ../../Readme
 import ../../ReadmeDoc
 
@@ -146,8 +148,8 @@ a_doc = { blocks: [], cut: Bool.False, source: "" }
 # S-92: `Shown`, `Absent` and `TooBig` are kept 24 h.
 expect Readme.keep_for(Shown(a_doc)) == Ok(86_400) and Readme.keep_for(Absent) == Ok(86_400) and Readme.keep_for(TooBig) == Ok(86_400)
 
-# S-92: `Failed` is not kept.
-expect Readme.keep_for(Failed) == Err(NoKeep) and Readme.keep_for(Absent) == Ok(86_400)
+# S-120: `Failed` is kept 10 s, so that the readers that wait do not all ask GitHub again.
+expect Readme.keep_for(Failed) == Ok(10) and Readme.keep_for(Absent) == Ok(86_400)
 
 # S-92, Q-325-24: `Loading` is not kept.
 expect Readme.keep_for(Loading) == Err(NoKeep) and Readme.keep_for(TooBig) == Ok(86_400)
@@ -169,8 +171,17 @@ expect Readme.seen(Started(started), started + 60_000) == Show(TooBig) and Readm
 # 4.6: a marker with a time later than now: `Wait`, also when it is more than 60 s later.
 expect Readme.seen(Started(started + 1), started) == Wait and Readme.seen(Started(started + 120_000), started) == Wait
 
-# 4.6: the value goes through JSON. Green with the types alone.
-expect [Done(Shown(a_doc)), Done(Absent), Done(TooBig), Started(started)].all(
+# S-120: a failure that is in the cache is shown as a failure.
+expect Readme.seen(Done(Failed), started) == Show(Failed)
+
+# S-120: `Fetching` waits for 10 s. After that the job did not come to the parse, and a new one is allowed.
+expect Readme.seen(Fetching(started), started + 9_999) == Wait and Readme.seen(Fetching(started), started + 10_000) == Again
+
+# S-120: a `Fetching` marker with a time later than now: `Wait`, as for `Started`.
+expect Readme.seen(Fetching(started + 1), started) == Wait and Readme.seen(Fetching(started + 60_000), started) == Wait and Readme.seen(Fetching(started), started + 60_000) == Again
+
+# 4.6, S-120: each value of the cache goes through JSON. Green with the types alone.
+expect [Done(Shown(a_doc)), Done(Absent), Done(TooBig), Done(Failed), Fetching(started), Started(started)].all(
 	|k| {
 		kept : Readme.Kept
 		kept = k
@@ -741,3 +752,25 @@ expect [Shown(full(every_block)), Absent, TooBig, Failed, Loading].all(
 		back == Ok(answer)
 	},
 )
+
+# ---- slice 342 (`docs/slices/341-342-readme-after-page.md`): the README after the page ----
+
+# S-122: the browser asks at once, then after 0.5, 1, 2, 4, 8, 15, 15 and 15 s.
+expect Load.waits.keep_if(|ms| ms != 0) == [500, 1_000, 2_000, 4_000, 8_000, 15_000, 15_000, 15_000]
+
+# S-122: the waits are 60 s or more, so that a parse that died ends as "too large".
+expect Load.waits.fold(0, |sum, ms| sum + ms) >= 60_000
+
+# S-118: the value of the page wins over the answer of the route, if it is not `Loading`.
+expect [Shown(a_doc), Absent, TooBig].all(
+	|page| [Idle, Loading, Ready(Failed), Ready(Absent), Failed(Broken)].all(|answer| Load.shown_readme(page, answer) == page),
+)
+
+# S-118, S-122: a page with `Loading` takes the answer of the route.
+expect [Shown(a_doc), Absent, TooBig, Failed, Loading].all(|r| Load.shown_readme(Loading, Ready(r)) == r)
+
+# S-122: with no answer yet, the page stays `Loading`.
+expect [Idle, Loading].all(|answer| Load.shown_readme(Loading, answer) == Loading)
+
+# S-122: the last request failed, so the reading is over. The page says so.
+expect [Offline, Broken, Absent].all(|problem| Load.shown_readme(Loading, Failed(problem)) == Failed)

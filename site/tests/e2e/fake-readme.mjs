@@ -1,5 +1,6 @@
 // A fake `raw.githubusercontent.com` for the checks of slice 325 (the README of a package): node fake-readme.mjs [port]
 // `GET /<owner>/<repo>/<tag>/README.md` gives the text of `READMES` for "owner/repo" (any tag), or its status or delay. Any other path: 404.
+// `{ fail: n, text }`: the first n requests of the path give 500, the later ones the text. So start this server again for each run of `readme_later`.
 // `GET /__log` gives the paths of all the requests until now (JSON), for the check of the cache (E10).
 // The texts are written for these checks. No text is from a real package, and no check loads an image of them.
 // Use: APPS=1 node tests/e2e/fake-registry.mjs 8801      (the prefixed package of E8 and the tags of E2)
@@ -105,7 +106,12 @@ export const AT_LIMIT = `a${'!'.repeat(3149)}`;
 // It passes no guard: the parser is recursive, and the stack of the Worker ends. In a test build with no guard it kills its request (E13).
 const DEEP = `${'>'.repeat(6000)}a\n`;
 
-// "owner/repo" in lower case: a text, or { status }, or { ms, text }.
+// Slice 342: the README of the section `readme_later`. Each of these packages is cold one time in a run, and no other section opens them.
+const LATER = '# Later\n\nThe later text.\n';
+const slow = (ms) => ({ ms, text: LATER });
+const FILLER = 'Some words of a README before and after the part that a link names.\n\n'.repeat(30);
+
+// "owner/repo" in lower case: a text, or { status }, or { ms, text }, or { fail, text }.
 export const READMES = {
   'roc-lang/basic-cli': FULL,
   'niclas-ahden/roc-pg': `# Long\n\n${`${'Some words of a long text. '.repeat(40)}\n\n`.repeat(70)}`,
@@ -123,6 +129,14 @@ export const READMES = {
   'fake-owner/fake-solo': HOSTILE,
   'fake-owner/fake-yanked': IMAGES,
   'fake-owner/fake-joy': '# Joy\n\nThe text of the repository.\n',
+  'hasnep/roc-ascii': slow(3000),
+  'kili-ilo/roc-random': slow(3000),
+  'imclerran/roc-isodate': slow(3000),
+  'niclas-ahden/roc-deflate': slow(3000),
+  'lukewilliamboswell/weaver': slow(3000),
+  'lukewilliamboswell/roc-ansi': { fail: 1, text: LATER },
+  'lukewilliamboswell/roc-pdf': slow(4000),
+  'lukewilliamboswell/plume': { ms: 4000, text: `# Later\n\n${FILLER}## Install\n\nInstall text.\n\n${FILLER}` },
 };
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
@@ -133,7 +147,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     if (path === '/__log') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(log)); }
     log.push(path);
     const at = path.endsWith('/README.md') ? READMES[path.split('/').slice(1, 3).join('/').toLowerCase()] : undefined;
-    const { status = at === undefined ? 404 : 200, ms = 0, text = typeof at === 'string' ? at : `${status}` } = typeof at === 'object' ? at : {};
-    setTimeout(() => { res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }); res.end(text); }, ms);
+    const failing = at?.fail !== undefined && log.filter((u) => u === path).length <= at.fail;
+    const { status = at === undefined ? 404 : failing ? 500 : 200, ms = 0, text = typeof at === 'string' ? at : `${status}` } = typeof at === 'object' ? at : {};
+    setTimeout(() => { res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }); res.end(failing ? `${status}` : text); }, ms);
   }).listen(port, '127.0.0.1', () => console.log(`fake readme on ${port}`));
 }
