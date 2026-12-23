@@ -156,6 +156,8 @@ tln roc use nightly          # pin the newest nightly in this project (checks yo
 tln roc default nightly      # use the newest nightly where no project pins a compiler
 tln roc list                 # show installed compilers
 
+tln roc use nightly-2026-12-16   # pin the nightly of one day (a unique prefix of its id is enough)
+
 tln roc use 0.1.0            # back to the release, in this project
 tln roc default 0.1.0        # back to the release, as the global default
 ```
@@ -204,7 +206,7 @@ Run `tln help <command>` or `tln <command> --help` for the full usage of a comma
 | `tln roc channel add <name> [<URL>]` | Add a compiler channel: a GitHub repository with nightly-style builds (for example a fork). |
 | `tln roc channel list` / `remove <name>` | List or remove compiler channels. |
 
-Roc compilers come in channels: `stable` has the releases (`0.1.0`), `nightly` has the nightly builds, and you can add your own channels (`tln roc channel`). A `<ref>` is a compiler id (`0.1.0`, `nightly-2026-10-14-38a3029`; an unambiguous prefix is enough), `nightly` (the newest nightly), `latest`, a relative step such as `@-1`, or a git ref. To go back to the `stable` channel, name a release id, for example `tln roc use 0.1.0`. To run one command on another installed compiler, use `roc +<id> <args>`.
+Roc compilers come in channels: `stable` has the releases (`0.1.0`), `nightly` has the nightly builds, and you can add your own channels (`tln roc channel`). A `<ref>` is a compiler id (`0.1.0`, `nightly-2026-10-14-38a3029`; an unambiguous prefix is enough), `nightly` (the newest nightly), `latest`, a relative step such as `@-1`, or a git ref. To use one nightly build, name its id or the date part of it: `tln roc use nightly-2026-12-16` pins the full id, for example `nightly-2026-12-16-<sha>`. A form such as `nightly@2026-12-16` is an error: after `nightly@`, only `latest` or a step such as `-1` is valid. To go back to the `stable` channel, name a release id, for example `tln roc use 0.1.0`. To run one command on another installed compiler, use `roc +<id> <args>`.
 
 ### Global tools: `tln tool`
 
