@@ -1,0 +1,44 @@
+{
+  "note": "Rows of log index 1112 deleted from the live D1 on the order of the user, 2026-12-24. 64-bit ids are text.",
+  "releases": [
+    {
+      "log_index": 1112,
+      "form": "-8121541702764078818",
+      "version": "-9223372032559742977",
+      "version_text": "",
+      "artifact": "-8423141668520116752",
+      "repo": "772562314707422752",
+      "url": "https://github.com/Karakatiza666/roc-msgpack/releases/download/0.1.0/roc-msgpack-76GhcDHxkgvpuyZfUwZzjWCoGgL22CQnPznu7HTVx1k8.tar.zst",
+      "tag": "0.1.0",
+      "roc_version": null,
+      "published_at": 1798033131000,
+      "yanked": 0,
+      "withdrawn": null,
+      "withdrawn_at": null
+    }
+  ],
+  "provenance": [
+    {
+      "release": 1112,
+      "via": 3,
+      "claims": null,
+      "time": 1798072395131
+    }
+  ],
+  "names": [
+    {
+      "id": "-8121541702764078818",
+      "kind": 2,
+      "value": "github.com/Karakatiza666/roc-msgpack/releases/download/{v}/roc-msgpack-"
+    }
+  ],
+  "log_row_kept": [
+    {
+      "idx": 1112,
+      "grp": "github.com/Karakatiza666/roc-msgpack/releases/download/{v}/roc-msgpack-",
+      "version": "0.1.0",
+      "hash": "76GhcDHxkgvpuyZfUwZzjWCoGgL22CQnPznu7HTVx1k8",
+      "time": 1798072395131
+    }
+  ]
+}
