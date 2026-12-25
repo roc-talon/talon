@@ -565,3 +565,110 @@ expect {
 		(code, message, details) => code == "10" and message.split_on("\n").get(1) == Ok("  json 2.3.0 should fit (not probed), but it was released 15h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 21:00 UTC.") and details.contains("\"fits\":true,\"probed\":false}")
 	}
 }
+
+## Slice 346 (Design Q747 (3), R-C18 case 2): the line of a hidden release of case 2f, and of a hidden release that is not checked.
+not_checked_line = |version, age| "  json ${version} was released ${age} ago, less than min-release-age (2d) ago. It is not checked."
+
+probe_failed_line = |version, age| "  json ${version} was released ${age} ago, less than min-release-age (2d) ago. It does not fit (a probe failed)."
+
+## A row of `hidden_by_age` (R-C21) of case 2: `not checked` or 2f.
+age_row = |version, published, old_enough, failed| {
+	tail = if (failed) "\"fits\":false,\"probed\":true}" else "\"fits\":\"not checked\",\"probed\":false}"
+	"{\"id\":\"json\",\"version\":\"${version}\",\"published_at\":\"${published}\",\"old_enough_at\":\"${old_enough}\",${tail}"
+}
+
+# Slice 346 (Design Q747 (3), R-C17, R-C18 case 2 and 2f, R-C21, Q744 (6)): the cut to the 3 newest hidden releases of a slot keeps the line of case 2f. The platform is held at 0.25.0. json has 5 hidden
+# releases: 2.7.0 (1 hour old), 2.6.0 (3h), 2.5.0 (5h) and 2.4.0 (10h) name 0.24.0, so the header facts stop them; 2.3.0 (15h, its own hash h_b) names 0.25.0. json 2.2.0 is old and names 0.24.0. A recorded
+# `fail` of json 2.3.0 on the held nightly. The rerun with the recorded facts finds no tuple; the rerun on the header facts alone finds T = (json 2.3.0, pf 0.25.0). So 2.3.0 gets case 2f, and it is not one of the
+# 3 newest. The text: the 3 newest (`It is not checked.`), then the line of 2.3.0, newest first, then `and 1 more hidden by min-release-age` (only 2.4.0 has no line). Before the slice: the 3 newest and
+# `and 2 more`, so the 2f line was only in `--json`. `--json` lists all 5, newest first (R-C21). The fix block of case 2: the settings line and the exclude line only.
+expect {
+	young = [cand(json_url("2.7.0"), 1), cand(json_url("2.6.0"), 3), cand(json_url("2.5.0"), 5), cand(json_url("2.4.0"), 10), cand(json_url_b("2.3.0"), 15), cand(json_url("2.2.0"), 720)]
+	slots = [new_json(["^2"], young), held_pf]
+	facts = [
+		json_fact("2.7.0", Ok(pf_url("0.24.0"))),
+		json_fact("2.6.0", Ok(pf_url("0.24.0"))),
+		json_fact("2.5.0", Ok(pf_url("0.24.0"))),
+		json_fact("2.4.0", Ok(pf_url("0.24.0"))),
+		{ url: json_url_b("2.3.0"), release: { kind: Package, pf: Ok(pf_url("0.25.0")), deps: [] } },
+		json_fact("2.2.0", Ok(pf_url("0.24.0"))),
+		pf_fact("0.25.0"),
+	]
+	run = input(slots, facts, two_days, no_snap, [], Bool.False)
+	rows = [
+		age_row("2.7.0", "2026-10-15T11:00:00Z", "2026-10-17T11:00:00Z", Bool.False),
+		age_row("2.6.0", "2026-10-15T09:00:00Z", "2026-10-17T09:00:00Z", Bool.False),
+		age_row("2.5.0", "2026-10-15T07:00:00Z", "2026-10-17T07:00:00Z", Bool.False),
+		age_row("2.4.0", "2026-10-15T02:00:00Z", "2026-10-17T02:00:00Z", Bool.False),
+		age_row("2.3.0", "2026-10-14T21:00:00Z", "2026-10-16T21:00:00Z", Bool.True),
+	]
+	want = (
+		"10",
+		lines([
+			no_fit,
+			not_checked_line("2.7.0", "1h"),
+			not_checked_line("2.6.0", "3h"),
+			not_checked_line("2.5.0", "5h"),
+			probe_failed_line("2.3.0", "15h"),
+			"  and 1 more hidden by min-release-age",
+			"  fix: ${settings_line}",
+			"       or ${exclude_line("someone/roc-json")}",
+		]),
+		"{\"hidden_by_age\":[${Str.join_with(rows, ",")}],\"min_release_age\":\"2d\",\"fix\":[\"${settings_line}\",\"${exclude_line("someone/roc-json")}\"]}",
+	)
+	got = explained_verdicts(run, Add, [], { compiler: Ok(held), checks: [probe_row(h_b, held, Fail), pass_row(h_c, held)] })
+	dbg got
+	got == want
+}
+
+# Slice 346 (Design Q747 (3), R-C18 case 2 and 2f, guard): the release of case 2f is one of the 3 newest. 2.6.0 (3 hours old, hash h_b) names the held platform 0.25.0 and has a recorded `fail`; 2.7.0, 2.5.0,
+# 2.4.0 and 2.3.0 name 0.24.0. The 3 newest lines in the newest-first order (2.6.0 with `It does not fit (a probe failed).` in its place), no extra line, and `and 2 more hidden by min-release-age`.
+expect {
+	young = [cand(json_url("2.7.0"), 1), cand(json_url_b("2.6.0"), 3), cand(json_url("2.5.0"), 5), cand(json_url("2.4.0"), 10), cand(json_url("2.3.0"), 15), cand(json_url("2.2.0"), 720)]
+	slots = [new_json(["^2"], young), held_pf]
+	facts = [
+		json_fact("2.7.0", Ok(pf_url("0.24.0"))),
+		{ url: json_url_b("2.6.0"), release: { kind: Package, pf: Ok(pf_url("0.25.0")), deps: [] } },
+		json_fact("2.5.0", Ok(pf_url("0.24.0"))),
+		json_fact("2.4.0", Ok(pf_url("0.24.0"))),
+		json_fact("2.3.0", Ok(pf_url("0.24.0"))),
+		json_fact("2.2.0", Ok(pf_url("0.24.0"))),
+		pf_fact("0.25.0"),
+	]
+	run = input(slots, facts, two_days, no_snap, [], Bool.False)
+	want = lines([
+		no_fit,
+		not_checked_line("2.7.0", "1h"),
+		probe_failed_line("2.6.0", "3h"),
+		not_checked_line("2.5.0", "5h"),
+		"  and 2 more hidden by min-release-age",
+		"  fix: ${settings_line}",
+		"       or ${exclude_line("someone/roc-json")}",
+	])
+	match explained_verdicts(run, Add, [], { compiler: Ok(held), checks: [probe_row(h_b, held, Fail), pass_row(h_c, held)] }) {
+		(code, message, _) => code == "10" and message == want
+	}
+}
+
+# Slice 346 (Design Q747 (3), Q733 (15) (d), R-C18 case 2 and 2f, R-C20): the same rule for the compilers. 5 hidden compilers, none fits; the oldest (15 hours old) has `probed: True` (case 2f: a recorded
+# `fail` stopped its tuples). The 3 newest (`It is not checked.`), then the 2f compiler line, then `and 1 more hidden by min-release-age` (only the compiler of 12 hours has no line). With 4 compilers (no
+# compiler of 12 hours), each has a line and no `and` line comes.
+expect {
+	nightly = |id, hours, failed| { id, published_at: now - hours * hour, fits: Bool.False, probed: failed }
+	five = [nightly("nightly-2026-10-15-1a1a1a1", 3, Bool.False), nightly("nightly-2026-10-15-2b2b2b2", 6, Bool.False), nightly("nightly-2026-10-15-3c3c3c3", 9, Bool.False), nightly("nightly-2026-10-15-4d4d4d4", 12, Bool.False), nightly("nightly-2026-10-14-5e5e5e5", 15, Bool.True)]
+	four = five.keep_if(|c| c.id != "nightly-2026-10-15-4d4d4d4")
+	message_of = |compilers| NoTupleAge.explain_compilers({ now, min_age: two_days, fail: Fail.new(NoTuple, compiler_first), compilers }).message
+	not_checked_c = |id, age| "  ${id} was released ${age} ago, less than min-release-age (2d) ago. It is not checked."
+	head = [
+		compiler_first,
+		not_checked_c("nightly-2026-10-15-1a1a1a1", "3h"),
+		not_checked_c("nightly-2026-10-15-2b2b2b2", "6h"),
+		not_checked_c("nightly-2026-10-15-3c3c3c3", "9h"),
+		"  nightly-2026-10-14-5e5e5e5 was released 15h ago, less than min-release-age (2d) ago. It does not fit (a probe failed).",
+	]
+	tail = ["  fix: ${settings_line}", "       or ${exclude_line("roc-lang/nightlies")}"]
+	want_five = lines(head.append("  and 1 more hidden by min-release-age").concat(tail))
+	want_four = lines(head.concat(tail))
+	dbg message_of(five)
+	message_of(five) == want_five and message_of(four) == want_four
+}

@@ -58,9 +58,10 @@ NightlyFlow :: [].{
 
 	## Slice 039c (R-RP4, D1, D3): the values of the movable compiler of the second search of `upgrade X`: `NightlyPlan.movable` over the installed compilers (`Launch.toolchains!` and the compiler on `PATH`). `releases` is the list that the command read (`PickLoop.releases!`): this function does not read it.
 	## `[held]` when `releases` is empty, before the read of the installed compilers.
-	movable! : Fx, ResolveBase.Request, { loaded : ResolveBase.Loaded, settings : ResolveBase.Settings }, { held : Str, snapshot : Try(U64, [None]), releases : List(Nightlies.Release) } => List(Str)
+	## Slice 346 (R-C17, R-SP23, Design Q747 (2)): `hidden` are the installed compilers that `min-release-age` alone hides from the values (`NightlyPlan.hidden_movable`), over the same read: the hidden compilers of the rerun of R-C17. A user build is never hidden.
+	movable! : Fx, ResolveBase.Request, { loaded : ResolveBase.Loaded, settings : ResolveBase.Settings }, { held : Str, snapshot : Try(U64, [None]), releases : List(Nightlies.Release) } => { values : List(Str), hidden : List(Nightlies.Release) }
 	movable! = |fx, request, ctx, run| {
-		if (run.releases.is_empty()) return [run.held]
+		if (run.releases.is_empty()) return { values: [run.held], hidden: [] }
 		on_path = match request.compiler {
 			Ok(found) => [found.id]
 			Err(NoCompiler) => []
@@ -68,9 +69,10 @@ NightlyFlow :: [].{
 		# Slice 303b (R-RP4, Design Q709 item 6): one `list_dirs!` call. A user build of the channel of H that is newer than H is a value too (R-CH13). A build of another channel never is (R-CH9).
 		all = Launch.toolchains_all!(fx, request.roots)
 		installed = all.keep_if(|id| Channel.user_parts(id).is_err()).concat(on_path)
-		official = NightlyPlan.movable({ releases: run.releases, req: ctx.loaded.intent.toolchain.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed })
+		facts = { releases: run.releases, req: ctx.loaded.intent.toolchain.roc ?? Any, now: request.now, min_age: ctx.settings.min_age, snapshot: run.snapshot, nightly: ctx.settings.nightly, exclude: ctx.settings.exclude, held: run.held, installed }
+		official = NightlyPlan.movable(facts)
 		newer = all.keep_if(|id| Channel.user_order(id, run.held, []) == Ok(After))
-		official.concat(newer.keep_if(|id| !official.contains(id)))
+		{ values: official.concat(newer.keep_if(|id| !official.contains(id))), hidden: NightlyPlan.hidden_movable(facts) }
 	}
 
 	## Slice 343 (R-C17, Design Q744 (2)): the compilers of the free nightly that `min-release-age` alone hides (`NightlyPlan.hidden_in` in the line of `plan!`). `releases` is the list that the command read. `Stays` (no free nightly) gives none.

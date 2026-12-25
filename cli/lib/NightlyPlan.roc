@@ -105,6 +105,16 @@ NightlyPlan :: [].{
 	movable : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str), held : Str, installed : List(Str) } -> List(Str)
 	movable = |f| askable_of(in_line(f, Own), Err(NoneKnown))
 
+	## Slice 346 (R-C17, R-SP23, R-RP4, Design Q747 (2)): the compilers that `min-release-age` alone hides from the values of the movable compiler (`movable`): the values with the age off that are not values with the age, and not H (R-C9: H is a value).
+	## So a compiler must be installed (Q733 (15b): a compiler that is not installed is not in the domain of a movable nightly), not older than H, and allowed by the range, the switch, `min-release-age-exclude` and the snapshot (R-C15, R-C19). In the order of `releases`.
+	hidden_movable : { releases : List(Nightlies.Release), req : Pin.Req, now : U64, min_age : U64, snapshot : Try(U64, [None]), nightly : Bool, exclude : List(Str), held : Str, installed : List(Str) } -> List(Nightlies.Release)
+	hidden_movable = |whole| {
+		f = in_line(whole, Own)
+		visible = askable_of(f, Err(NoneKnown))
+		open = askable_of({ ..f, min_age: 0 }, Err(NoneKnown))
+		f.releases.keep_if(|r| open.contains(r.id) and !visible.contains(r.id) and !Pin.same_id(r.id, f.held))
+	}
+
 	## R-RP4, R-SP16, R-SP25 (slice 039c): the held move of the nightly, as a `Consent.Move` (the report and the prompt of R-NI3 name it `roc`). `held` is H, `nightly` is the compiler of the second search (`OracleBase.Free.Done`), `why` is the reason (`Lags.blame` over the chosen releases of the tuple, on H),
 	## `members` are the member files that the move writes: each member gets the pin (slice 039 D8). `Err(Same)` when the tuple is on H (also the other tag form of H, R-CV1: `Pin.same_id`) or the run has no compiler. The row is `{ alias: "roc", name: "roc", from: <H>, to: <the compiler>, why, members }`.
 	roc_move : { held : Str, nightly : Try(Str, [None]), why : Str, members : List(Str) } -> Try({ alias : Str, name : Str, from : Str, to : Str, why : Str, members : List(Str) }, [Same])

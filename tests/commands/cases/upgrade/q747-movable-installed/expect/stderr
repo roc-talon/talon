@@ -1,0 +1,5 @@
+tln: error[no_tuple]: no tuple works: the releases of libd, cored, jb, pf do not fit together (R-C2, R-C3)
+  nightly-2026-10-14-4c4c4c4 should fit (not probed), but it was released 21h ago, less than min-release-age (2d) ago. It is old enough at 2026-10-16 15:00 UTC.
+  fix: tln roc use nightly-2026-10-14-4c4c4c4, then run the command again
+       or set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add roc-lang/nightlies to min-release-age-exclude (R-C11)

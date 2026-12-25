@@ -268,6 +268,7 @@ list_dirs $HOME/.cache/roc/talon/index/github/acme/yaml
 read_files $HOME/.cache/roc/talon/index/github/acme/yaml/1.meta $HOME/.cache/roc/talon/index/github/acme/yaml/1.json
 list_dirs $HOME/.cache/roc/talon/index/github/acme/pfx
 read_files $HOME/.cache/roc/talon/index/github/acme/pfx/1.meta $HOME/.cache/roc/talon/index/github/acme/pfx/1.json
+db_query $HOME/.cache/roc/talon/compat.db busy_ms=5000 format=1 facts=11
 args
 env_all
 env_all

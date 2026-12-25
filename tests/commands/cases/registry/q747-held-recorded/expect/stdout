@@ -1,0 +1,7 @@
+== add acme/known --file p1/main.roc
+exit 10
+== env:HOME={w}/home2 add acme/known --file p1/main.roc
+exit 10
+== env:HOME={w}/home3 add acme/known --json --file p1/main.roc
+{"schema":1,"command":"add","ok":false,"data":null,"error":{"kind":"no_tuple","code":10,"message":"no tuple works: known has no release that satisfies * (1 releases, 0 outside the ranges, 1 too new (1 hidden by min-release-age, 0 after the snapshot))\n  known 1.1.0 was released 15h ago, less than min-release-age (2d) ago. It does not fit (a probe failed).\n  fix: set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)\n       or add acme/known to min-release-age-exclude (R-C11)","details":{"hidden_by_age":[{"id":"known","version":"1.1.0","published_at":"2026-10-14T21:00:00Z","old_enough_at":"2026-10-16T21:00:00Z","fits":false,"probed":true}],"min_release_age":"2d","fix":["set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)","add acme/known to min-release-age-exclude (R-C11)"]}}}
+exit 10

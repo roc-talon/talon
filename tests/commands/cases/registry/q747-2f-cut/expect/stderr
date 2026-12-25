@@ -1,0 +1,8 @@
+tln: error[no_tuple]: no tuple works: known has no release that satisfies * (5 releases, 0 outside the ranges, 5 too new (5 hidden by min-release-age, 0 after the snapshot))
+  known 1.5.0 was released 11h ago, less than min-release-age (2d) ago. It is not checked.
+  known 1.4.0 was released 12h ago, less than min-release-age (2d) ago. It is not checked.
+  known 1.3.0 was released 13h ago, less than min-release-age (2d) ago. It is not checked.
+  known 1.1.0 was released 15h ago, less than min-release-age (2d) ago. It does not fit (a probe failed).
+  and 1 more hidden by min-release-age
+  fix: set min-release-age in [resolution] of talon.toml, or in config.toml (R-C7)
+       or add acme/known to min-release-age-exclude (R-C11)

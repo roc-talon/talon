@@ -128,6 +128,29 @@ PickLoop :: [].{
 		}
 	}
 
+	## Slice 346 (R-C17, R-EF1, R-EF3, Design Q747 (1)): the recorded unit facts of the rerun with the age off. The keys are each release of the slots of `step` (the candidates, the hidden ones too, and the current value) on each compiler of `compilers` (target `any`).
+	## The keys that the command did not look up go to the db (one `Facts.load!`, a local read; no keys: no call). Then the rank 2 facts of all keys from the closure answers in memory (`request.index`, then `probed.second`; rank 1 wins). No network read, no probe, no download.
+	## `checks` are `probed.checks`, the rank 1 rows and the rank 2 facts that are no `fail`. `fails` are the rank 2 `fail` facts: they stop a tuple in the rerun only (Q747 (1) (b)). They never go into `probed.checks` of a search (Q393, R-EP8).
+	recorded! : Fx, ResolveBase.Request, ResolveBase.Probed, OracleBase.Input, List(Str) => Try({ checks : List(Db.Fact), fails : List(Db.Fact) }, Fail)
+	recorded! = |fx, request, probed, step, compilers| {
+		ids = compilers.fold([], |found, id| if (found.contains(id)) found else found.append(id))
+		urls = step.slots
+			.join_map(|slot| slot.candidates.map(|c| c.url).concat(slot.current.map_ok(|url| [url]) ?? []))
+			.fold([], |found, url| if (found.contains(url)) found else found.append(url))
+		keys = urls.join_map(|url| ids.map(|id| { hash: hash_of(url), nightly: id, target: "any" })).keep_if(|k| k.hash != "")
+		unknown = keys.keep_if(|k| !probed.looked.contains(k))
+		rows = Facts.load!(fx, { roots: request.roots, keys: unknown })?
+		local = probed.checks.concat(rows)
+		known = probed.listed ?? []
+		domain = ids.map(|id| known.find_first(|r| PinOrder.same_id(r.id, id)).map_ok(|r| { ..r, id }) ?? { id, published_at: 0, asset: Err(NoAsset) })
+		first = rank2_of(request.index, domain, local, keys)
+		second = match probed.second {
+			Ok(answer) => Matrix.rank2({ answer, domain, local: local.concat(first.facts).concat(first.fails), keys })
+			Err(NotRead) => { facts: [], fails: [], unknown: [] }
+		}
+		Ok({ checks: local.concat(first.facts).concat(second.facts), fails: first.fails.concat(second.fails) })
+	}
+
 	run! : Fx, ResolveBase.Request, PickLoop.Input, PickLoop.Setup, PickLoop.State => Try(PickLoop.Looped, PickLoop.Stuck)
 	run! = |fx, request, input, setup, state| run_skipping!(fx, request, input, setup, state, [])
 

@@ -18,7 +18,7 @@ import Pick
 ## | 2 | No hidden package and no hidden compiler: the failure as it is | R-C17 |
 ## | 3 | Hidden packages: `NoTupleAge.rerun` (the step again with `min_age` 0: the same facts, ranges, snapshot and held values; no read; the recorded unit facts of `verdicts` stop a tuple). `Fits`: the hidden releases of that tuple fit (case 1a with a probe verdict, else 1b). `ProbeFailed`: the hidden releases of the tuple of the header facts get case 2f, the others case 2. `NotChecked`: all hidden releases are not checked (case 2) | R-C17, R-C18 |
 ## | 4 | The compilers: the caller gives them, with `fits` and `probed` (its own rerun with the age off). When one fits, only the compilers that fit; else all | R-C17, R-C18 |
-## | 5 | The lines (the 3 newest of each slot in case 2, then `and <N> more`), one fix block (the R-C20 command lines, the R-AL12 options of the failure, the R-C20 settings lines), and `error.details` | R-C18, R-C20, R-C21, R-AL12 |
+## | 5 | The lines (the 3 newest of each slot in case 2 and each case 2f release that the cut hid, Design Q747 (3), then `and <N> more`), one fix block (the R-C20 command lines, the R-AL12 options of the failure, the R-C20 settings lines), and `error.details` | R-C18, R-C20, R-C21, R-AL12 |
 NoTupleAge :: [].{
 
 	## The failure `fail` of a search with the input `step`, for the command `command`, with the hidden compilers of the caller (`fits`: the compiler is in the tuple that the caller found with the age off; `probed`: that tuple has a probe verdict, or for `fits` false, a recorded unit fact stopped it).
@@ -95,6 +95,21 @@ NoTupleAge :: [].{
 				_ => NotChecked
 			}
 			Need(_) => NotChecked
+		}
+	}
+
+	## Slice 346 (R-C17, Design Q747 (1)): the ids whose header facts `rerun` needs next (the `Need` of the search with the recorded facts, else of the search on the header facts alone). `[]` when the rerun needs no fact.
+	## The caller gets the facts that Talon has (no download, no network read) and asks again, so the rerun can stop a release with a recorded fact and go on to the next release.
+	needs : OracleBase.Input, NoTupleAge.Verdicts -> List(Str)
+	needs = |step, verdicts| {
+		off = { ..step, min_age: 0 }
+		match recorded(off, verdicts, []) {
+			Need(ids) => ids
+			Done(_) => []
+			Fail(_) => match Oracle.step(off) {
+				Need(ids) => ids
+				_ => []
+			}
 		}
 	}
 }
@@ -178,11 +193,13 @@ compiler_group = |all| {
 	[sorted.map(|c| { id: c.id, version: Err(None), fix_name: c.id, repo: Age.compiler_name(c.id), published_at: c.published_at, state: state_of(c), compiler: Bool.True })]
 }
 
-## R-C18: the lines of one slot. Case 2 shows the 3 newest, then `and <N> more hidden by min-release-age`.
+## R-C18: the lines of one slot. Case 2 shows the 3 newest, then each case 2f release that the cut hid (Design Q747 (3)), in the newest-first order of the group.
+## Then `and <N> more hidden by min-release-age`, where N counts only the releases with no line.
 lines_of : List(Entry), OracleBase.Input -> List(Str)
 lines_of = |group, step| {
-	shown = group.take_first(3).map(|e| line_of(e, step))
-	more = group.len() - group.take_first(3).len()
+	kept = group.map_with_index(|e, i| (e, i)).keep_if(|(e, i)| i < 3 or e.state == ProbeFailed).map(|(e, _)| e)
+	shown = kept.map(|e| line_of(e, step))
+	more = group.len() - kept.len()
 	if (more == 0) shown else shown.append("  and ${more.to_str()} more hidden by min-release-age")
 }
 

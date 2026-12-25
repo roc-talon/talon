@@ -1,0 +1,2 @@
+== env:CI=true upgrade jb --file p1/main.roc
+exit 10

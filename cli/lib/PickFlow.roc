@@ -15,6 +15,7 @@ import IndexQuery
 import Lags
 import LogSnapshot
 import Lookup
+import Nightlies
 import NightlyFlow
 import NightlyPlan
 import NoTupleAge
@@ -167,8 +168,8 @@ PickFlow :: [].{
 			Ok(c) => { looped: c, moves: [], found: ready.found }
 			Err(stuck) => {
 				# Slice 328 (R-C17 to R-C21, Design Q733): the releases that `min-release-age` hid, for the search that failed last.
-				aged! = |fail, input, setup, last| age_hidden!(fx, request, { ready, setup, probed: last.probed }, fail, PickLoop.step_of(request.now, input, setup, { facts: last.facts, paths: last.paths, probed: last.probed }))
-				if (!PickMoves.second_wanted(stuck.fail, ready.scoped)) return Err(aged!(failed(stuck.fail), ready.input, ready.setup, stuck))
+				aged! = |fail, input, setup, last, moved_hidden| age_hidden!(fx, request, { ready, setup, probed: last.probed, moved_hidden }, fail, PickLoop.step_of(request.now, input, setup, { facts: last.facts, paths: last.paths, probed: last.probed }))
+				if (!PickMoves.second_wanted(stuck.fail, ready.scoped)) return Err(aged!(failed(stuck.fail), ready.input, ready.setup, stuck, []))
 				# R-SP16, R-DI1: the second search of a held move. The index of the movable groups is read once, in the order of the slots. The facts of the first search stay (R-AL8).
 				moved = second_index!(fx, request, ready, stuck.probed.second)?
 				again = {
@@ -178,7 +179,7 @@ PickFlow :: [].{
 				held = held_nightly!(fx, request, ready, stuck)
 				match PickLoop.run!(fx, moved.request, again, held.setup, { facts: stuck.facts, paths: stuck.paths, probed: { ..held.probed, second: moved.second, domain: wider(moved.request.index, held.probed.domain) } }) {
 					Ok(c) => { looped: c, found: moved.found, moves: PickMoves.moves_of({ scoped: ready.scoped, slots: again.slots, chosen: c.chosen, facts: c.facts }).concat(roc_moves(ready, { slots: again.slots, setup: held.setup }, c)) }
-					Err(second) => if (second.fail.kind == NoTuple) return Err(aged!(failed(stuck.fail), again, held.setup, second)) else return Err(second.fail)
+					Err(second) => if (second.fail.kind == NoTuple) return Err(aged!(failed(stuck.fail), again, held.setup, second, held.hidden)) else return Err(second.fail)
 				}
 			}
 		}
@@ -287,9 +288,11 @@ no_told = []
 
 # Slice 328 (R-C17, Design Q733): only a failure of the solver (`Pick.step`: `no tuple works: ...`) names the releases that the age hid. A failure of the ladder (a probe, R-AL15) is not a failure of the facts that the rerun has.
 # Before `NoTupleAge.explain`, a rerun with the age off that needs facts gets the facts that Talon has with no download and no network read (`PickLoop.known_facts!`), at most 8 rounds. A fact that Talon does not have stays unknown (case 2 of R-C18).
-# Slice 343 (R-C17, R-C18, Design Q744): the rerun uses the recorded unit facts of the search (`probed.checks`, `NoTupleAge.rerun`). A free compiler slot (`setup.free`, not the movable nightly of the second search: Q733 (15b)) is a slot of the rerun:
+# Slice 343 (R-C17, R-C18, Design Q744): the rerun uses the recorded unit facts of the search (`probed.checks`, `NoTupleAge.rerun`). A free compiler slot (`setup.free`) is a slot of the rerun:
 # each compiler of its domain that the age alone hides (`NightlyFlow.hidden`, over the list that the command read; no read here) fits when the rerun with that compiler finds a tuple. The probe verdict of the packages is on the newest compiler that fits, else on the held compiler.
-age_hidden! : Fx, ResolveBase.Request, { ready : PickFlow.Ready, setup : PickLoop.Setup, probed : ResolveBase.Probed }, Fail, OracleBase.Input => Fail
+# Slice 346 (Design Q747 (2)): the movable nightly of the second search of `upgrade X` is a slot of the rerun too: its hidden compilers are `moved_hidden` (installed only, `held_nightly!`; a nightly that is not installed stays out, Q733 (15b)).
+# Slice 346 (Design Q747 (1)): before the rerun, `PickLoop.recorded!` loads the rank 1 facts and the rank 2 facts in memory of the pairs of the rerun (the held compiler and the hidden compilers). A rank 2 `fail` stops a tuple here only.
+age_hidden! : Fx, ResolveBase.Request, { ready : PickFlow.Ready, setup : PickLoop.Setup, probed : ResolveBase.Probed, moved_hidden : List(Nightlies.Release) }, Fail, OracleBase.Input => Fail
 age_hidden! = |fx, request, run, fail, step| {
 	command = match request.command {
 		Install => if ((request.?typed ?? "install") == "add") Add else Install
@@ -298,9 +301,11 @@ age_hidden! = |fx, request, run, fail, step| {
 	}
 	young = match (run.setup.free, run.setup.movable, run.probed.listed) {
 		(Ok(_), Err(None), Ok(releases)) => NightlyFlow.hidden(request, { loaded: run.ready.loaded, settings: run.ready.settings }, { held: SafeRoc.written(run.setup.held ?? ""), snapshot: run.ready.snapshot, releases })
+		(_, Ok(_), _) => run.moved_hidden
 		_ => []
 	}
 	if fail.kind == NoTuple and fail.message.starts_with("no tuple works: ") and (!Pick.hidden(step).is_empty() or !young.is_empty()) {
+		# The header facts of the rerun on the header facts alone, at most 8 rounds (slice 328).
 		var $step = step
 		var $round = 0.U64
 		while $round < 8 {
@@ -319,7 +324,28 @@ age_hidden! = |fx, request, run, fail, step| {
 				}
 			}
 		}
-		checks = run.probed.checks
+		held_ids = match run.probed.compiler {
+			Ok(id) => [id]
+			Err(None) => []
+		}
+		facts = match PickLoop.recorded!(fx, request, run.probed, step, held_ids.concat(young.map(|r| r.id))) {
+			Ok(got) => got
+			Err(load_fail) => return load_fail
+		}
+		checks = facts.checks.concat(facts.fails)
+		# Slice 346: a release that a recorded fact stops makes the rerun go on to the next release, which can need more header facts (`NoTupleAge.needs` of each rerun: the held compiler, or none, and each hidden compiler). At most 8 more rounds.
+		verdict_sets = [{ compiler: run.probed.compiler, checks }].concat(young.map(|r| { compiler: Ok(r.id), checks }))
+		var $more = 0.U64
+		while $more < 8 {
+			$more = $more + 1
+			ids = verdict_sets.join_map(|v| NoTupleAge.needs($step, v)).fold([], |found, id| if (found.contains(id)) found else found.append(id))
+			got = if (ids.is_empty()) { facts: [], paths: [] } else PickLoop.known_facts!(fx, request, ids)
+			if got.facts.is_empty() and got.paths.is_empty() {
+				$more = 8
+			} else {
+				$step = { ..$step, facts: $step.facts.concat(got.facts), paths: $step.paths.concat(got.paths) }
+			}
+		}
 		rerun = $step
 		compilers = young.map(
 			|r| match NoTupleAge.rerun(rerun, { compiler: Ok(r.id), checks }) {
@@ -378,17 +404,18 @@ wider = |index, domain| match (index, domain) {
 }
 
 # R-RP4, D3: `upgrade X` holds the nightly, and its second search can move it. The values are the installed compilers (`NightlyFlow.movable!`). The compiler list is read once for the command (`Probed.listed`, Q3).
-held_nightly! : Fx, ResolveBase.Request, PickFlow.Ready, PickLoop.Stuck => { setup : PickLoop.Setup, probed : ResolveBase.Probed }
+# Slice 346 (R-C17, Design Q747 (2)): `hidden` are the installed compilers that the age alone hides from the movable nightly (`NightlyFlow.movable!`, the same read). No move: none.
+held_nightly! : Fx, ResolveBase.Request, PickFlow.Ready, PickLoop.Stuck => { setup : PickLoop.Setup, probed : ResolveBase.Probed, hidden : List(Nightlies.Release) }
 held_nightly! = |fx, request, ready, stuck| {
 	moves = request.command == Upgrade and NightlyPlan.scope(request.names).nightly == Held and ready.setup.held.is_ok()
-	if (!moves) return { setup: ready.setup, probed: stuck.probed }
+	if (!moves) return { setup: ready.setup, probed: stuck.probed, hidden: [] }
 	releases = match stuck.probed.listed {
 		Ok(list) => list
 		Err(NotRead) => PickLoop.releases!(fx, request)
 	}
 	# Slice 277b2: the nightly moves read the plain id of a held twin (the line of the pin, Q277-6 (a)).
-	values = NightlyFlow.movable!(fx, request, { loaded: ready.loaded, settings: ready.settings }, { held: SafeRoc.written(ready.setup.held ?? ""), snapshot: ready.snapshot, releases })
-	{ setup: { ..ready.setup, movable: Ok(values) }, probed: { ..stuck.probed, listed: Ok(releases) } }
+	moved = NightlyFlow.movable!(fx, request, { loaded: ready.loaded, settings: ready.settings }, { held: SafeRoc.written(ready.setup.held ?? ""), snapshot: ready.snapshot, releases })
+	{ setup: { ..ready.setup, movable: Ok(moved.values) }, probed: { ..stuck.probed, listed: Ok(releases) }, hidden: moved.hidden }
 }
 
 # The chosen releases with the alias of their slot, in the order of the slots.
