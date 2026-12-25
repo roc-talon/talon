@@ -1,0 +1,3 @@
+Slice 345 (Design Q746, Q746-5 and Q746-6, decided by the user on 2026-12-24). R-IN1 R-DI6 R-C7 (template init/q746-init-newest-stops): `direct`, 2 release lines. `acme/mpf` has the bare platform in `mpf-0.1.0` (2026-10-14, 1 day old: the default `min-release-age` of 2 days hides it) and the package `ws-` in `ws-0.1.0` (2026-09-01).
+`init --platform acme/mpf` decides the stop on the candidates that are left after the age filter, and `ws-` is the only one: exit 2 with the text that `tln add` gives for a repository with only prefixed packages. No archive is read and no file is written.
+A guard for the mutant M10 of the slice file (`Init.start_stop` looks at all candidates): the hidden bare release then prevents the stop, and `init` goes on with the package `ws-`.

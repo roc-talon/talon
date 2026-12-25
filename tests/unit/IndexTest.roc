@@ -569,6 +569,9 @@ expect {
 	ws_old = threads("ws-0.1.0", "ws-", h3, 40)
 	upper = candidate({ url: "https://github.com/Acme/Threads/releases/download/threads-0.1.0/${h1}.tar.zst", tag: "threads-0.1.0", published: 100 })
 	ws_tie = threads("ws-0.1.0", "ws-", h3, 160)
+	# R-DI6 (Design Q746, finding F3 and mutant M11 of the slice file): the newest release of a line has its own place in the list, not the place of an older release of that line. So `plain_tie` is before `main2_tie`, and the first one wins the tie.
+	plain_tie = threads("0.3.0", "", h6, 160)
+	main2_tie = threads("threads-0.2.0", "", h7, 160)
 	stop = |tag, name| "acme/threads ${tag} has only prefixed packages: acme/threads/${name}. Name one of them."
 	rows = [
 		("one line that moved from bare to prefixed", [moved2, main1], "*", (moved2.url, ["threads-0.2.0"], stop("threads-0.2.0", "threads"))),
@@ -578,6 +581,7 @@ expect {
 		("the bare line has only a pre-release", [ws1, main_rc], "*", (ws1.url, ["ws-0.1.0"], stop("ws-0.1.0", "ws"))),
 		("a tie of 2 prefixed lines: the first one of the list", [moved2, ws_tie], "*", (moved2.url, ["threads-0.2.0"], stop("threads-0.2.0", "threads"))),
 		("the same tie, the other order", [ws_tie, moved2], "*", (ws_tie.url, ["ws-0.1.0"], stop("ws-0.1.0", "ws"))),
+		("a tie of 2 bare lines, and an older release of the second line is first in the list", [main1, plain_tie, main2_tie], "*", (plain_tie.url, ["0.3.0"], "-")),
 		("the bare line is the newest", [main1, ws_old], "*", (main1.url, ["threads-0.1.0"], "-")),
 		("no candidate is admitted", [ws1, main1], "=9.9.9", ("-", [], "-")),
 	]
