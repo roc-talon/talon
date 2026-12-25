@@ -189,3 +189,72 @@ expect {
 	with_apps = two_groups.replace_each("\"checked\":null", "\"apps\":[${app_row}],\"checked\":null")
 	item(with_apps, "", "") == Ok({ group: "example.org/k/{v}/", series: Err(None), range: Err(None) }) and item(with_apps, "9.0.0", "=9.0.0") == Err(NoMatch)
 }
+
+# Slice 345 (docs/slices/345-release-lines.md, Design Q746): the release lines of `closure_item`. The repository `acme/threads` has the line `threads-{v}` with the bare main package and the line `ws-{v}` with the prefixed package `ws-`.
+line_row : { log : U64, form : Str, version : Str, published : U64, more : Str } -> Str
+line_row = |r| {
+	state = if (r.more.is_empty()) "\"yanked\":false,\"yank_reason\":null,\"withdrawn\":null" else r.more
+	"{\"log_index\":${r.log.to_str()},\"hash\":\"${h1}\",\"group\":\"${r.form}\",\"series\":\"0.1\",\"version\":\"${r.version}\",\"url\":\"https://github.com/acme/threads/releases/download/t/${h1}.tar.zst\",\"tag\":\"t\",\"roc_version\":null,\"repo\":\"acme/threads\",\"published_at\":${r.published.to_str()},${state},\"provenance\":[\"ingest\"]}"
+}
+
+line_group : List(Str), Str, Str -> Str
+line_group = |rows, text, range| match item("{\"releases\":[${Str.join_with(rows, ",")}],\"checked\":null,\"repos\":[]}", text, range) {
+	Ok(found) => found.group
+	Err(NoMatch) => "no match"
+}
+
+main_form = "github.com/acme/threads/releases/download/threads-{v}/"
+
+ws_form = "github.com/acme/threads/releases/download/ws-{v}/ws-"
+
+yanked_state = "\"yanked\":true,\"yank_reason\":null,\"withdrawn\":null"
+
+withdrawn_state = "\"yanked\":false,\"yank_reason\":null,\"withdrawn\":\"deleted\""
+
+# R-AD35 (step 5) R-DI6 (slice 345, Q746), RED: the group of the newest bare package of the newest rows of each line, also when a prefixed package of another line is newer.
+expect {
+	main1 = line_row({ log: 1, form: main_form, version: "0.1.0", published: 1000, more: "" })
+	ws1 = line_row({ log: 2, form: ws_form, version: "0.1.0", published: 2000, more: "" })
+	plain = line_row({ log: 3, form: "github.com/acme/threads/releases/download/{v}/", version: "0.3.0", published: 1500, more: "" })
+	raw = line_row({ log: 4, form: "github.com/acme/threads/releases/download/threads-{v}/0_1_0-", version: "0.1.0", published: 1000, more: "" })
+	main_yanked = line_row({ log: 5, form: main_form, version: "0.2.0", published: 1800, more: yanked_state })
+	moved_withdrawn = line_row({ log: 6, form: "${main_form}threads-", version: "0.2.0", published: 1800, more: withdrawn_state })
+	rows = [
+		("no selector", [main1, ws1], "", "", main_form),
+		("latest", [main1, ws1], "latest", "", main_form),
+		("a version that both lines have", [main1, ws1], "0.1.0", "=0.1.0", main_form),
+		("a series that both lines have", [main1, ws1], "0.1", "^0.1", main_form),
+		("2 bare lines and a newer prefixed line: the newest of the 2", [main1, ws1, plain], "", "", "github.com/acme/threads/releases/download/{v}/"),
+		("Q735 V5: an old raw row whose stable prefix is empty is bare", [raw, ws1], "", "", "github.com/acme/threads/releases/download/threads-{v}/0_1_0-"),
+		("a yanked newest row of the main line", [main1, ws1, main_yanked], "", "", main_form),
+		("a withdrawn prefixed row is not the newest of its line", [main1, ws1, moved_withdrawn], "", "", main_form),
+	]
+	bad = rows.keep_if(|(_, list, text, range, want)| line_group(list, text, range) != want).map(|(label, list, text, range, want)| (label, want, line_group(list, text, range)))
+	dbg bad
+	bad == []
+}
+
+# R-AD35 (step 5) R-DI6 R-ID2 (slice 345, Q746), GREEN before the slice: what the rule must not change. `add` then stops on the prefixed group as today (`Index.only_prefixed` on the closure answer).
+expect {
+	main1 = line_row({ log: 1, form: main_form, version: "0.1.0", published: 1000, more: "" })
+	main_upper = line_row({ log: 1, form: "github.com/Acme/Threads/releases/download/threads-{v}/", version: "0.1.0", published: 1000, more: "" })
+	moved2 = line_row({ log: 2, form: "${main_form}threads-", version: "0.2.0", published: 1600, more: "" })
+	ws1 = line_row({ log: 3, form: ws_form, version: "0.1.0", published: 2000, more: "" })
+	ws2 = line_row({ log: 4, form: ws_form, version: "0.2.0", published: 2500, more: "" })
+	main_yanked = line_row({ log: 5, form: main_form, version: "0.1.0", published: 1000, more: yanked_state })
+	main_withdrawn = line_row({ log: 6, form: main_form, version: "0.1.0", published: 1000, more: withdrawn_state })
+	plain_tie = line_row({ log: 7, form: "github.com/acme/threads/releases/download/{v}/", version: "0.3.0", published: 1000, more: "" })
+	rows = [
+		("one line that moved from bare to prefixed", [main1, moved2], "", "", "${main_form}threads-"),
+		("the same line in 2 letter cases", [main_upper, moved2], "", "", "${main_form}threads-"),
+		("a version that only the prefixed line has", [main1, ws1, ws2], "0.2.0", "=0.2.0", ws_form),
+		("2 lines, each with a prefixed package as the newest", [main1, moved2, ws1], "", "", ws_form),
+		("the bare line is yanked", [main_yanked, ws1], "", "", ws_form),
+		("the bare line is withdrawn", [main_withdrawn, ws1], "", "", ws_form),
+		("a tie of 2 bare lines: the larger log_index", [main1, plain_tie], "", "", "github.com/acme/threads/releases/download/{v}/"),
+		("the same tie, the other order", [plain_tie, main1], "", "", "github.com/acme/threads/releases/download/{v}/"),
+	]
+	bad = rows.keep_if(|(_, list, text, range, want)| line_group(list, text, range) != want).map(|(label, list, text, range, want)| (label, want, line_group(list, text, range)))
+	dbg bad
+	bad == []
+}

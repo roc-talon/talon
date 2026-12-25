@@ -1,4 +1,5 @@
 == add acme/known@^1 --no-check --dry-run --file p1/main.roc
+note: acme/known also has releases in other URL forms: github.com/acme/known/releases/download/{v}/engine-
 check: skipped
 $PROJECT/p1/main.roc
   + known: acme/known 1.1.0

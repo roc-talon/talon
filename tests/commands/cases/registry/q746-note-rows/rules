@@ -1,0 +1,4 @@
+Slice 345 (Design Q746, Q746-3, decided by the user on 2026-12-24). R-DI6 R-AP1 R-AD35 R-C6 R-J2 R-OUT4 Q281-14 (template registry/q746-add-two-lines): with a registry the note comes from the rows of the R-AP1 answer that `add` reads for the group (the closure answer has only that group). So there is no new request (calls.log).
+The rows of `acme/threads`: `threads-{v}/` (the bare package), `ws-{v}/ws-` (newer), and the forms `old-{v}/` (only a yanked row), `gone-{v}/` (only a withdrawn row) and `next-{v}/` (only a pre-release). The note names only the `ws-` form: `tln tool install` drops yanked rows and withdrawn rows too before it makes this note.
+Run 1: the plain output. Run 2: `--json` has the text in `data.notes`.
+Red before 345: the POST body asks for the group `ws-{v}/ws-`, and there is no note.

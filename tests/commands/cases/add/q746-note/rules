@@ -1,0 +1,4 @@
+Slice 345 (Design Q746, Q746-3, decided by the user on 2026-12-24: `add` and `init` print the note). R-DI6 R-FL4 R-J2 R-OUT4 (template add/q746-two-lines): ONLINE in `direct`. The text is `note` of `Index.new_entry`, as `tln tool install` prints it. The place is that of the other notes of `add` (Resolution R-C16).
+Run 1: `--quiet` prints no note. Run 2: `--json` has the text in `data.notes`, without the prefix `note: `, and the human lines go to stderr. Run 3: 2 names give 2 notes, in the order of the names; the second one is for `big-` of the SAME release of `acme/nums` (each other URL form counts, R-DI6).
+Run 4: the real `add` (no `--dry-run`). Run 5: the same `add` again: the name is in the header, so there is no new entry and no note.
+Red before 345: each run of `acme/threads` is exit 2, `acme/threads ws-0.1.0 has only prefixed packages: acme/threads/ws. Name one of them.`

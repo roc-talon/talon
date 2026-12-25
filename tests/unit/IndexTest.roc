@@ -509,3 +509,79 @@ expect {
 	dbg got
 	got.map_ok(|found| (found.list.len(), found.warnings)) == Ok((0, ["acme/lib 1.0.0: the asset a%2Fb-${h8}.tar.zst has a character that a URL must percent-encode. It is not a package asset."]))
 }
+
+# Slice 345 (docs/slices/345-release-lines.md, Design Q746): a release line is the releases of a repository with one tag form (the URL form up to its last `/`). The repository of these tests, `acme/threads`, has 2 lines
+# (the shape of Karakatiza666/threaded-cli): `threads-{v}` with the bare main package, and `ws-{v}` with the prefixed package `ws-`, which is released last.
+threads : Str, Str, Str, U64 -> Index.Candidate
+threads = |tag, file, hash, published| candidate({ url: "https://github.com/acme/threads/releases/download/${tag}/${file}${hash}.tar.zst", tag, published })
+
+# One row of the 3 functions on one list: the URL of `newest_admitted`; the tags of `new_entry`; the text of `only_prefixed` (`-` for none).
+choice : List(Index.Candidate), Str -> (Str, List(Str), Str)
+choice = |list, range| (
+	match Index.newest_admitted({ list, range }) {
+		Ok(c) => c.url
+		Err(None) => "-"
+	},
+	match Index.new_entry({ name: "acme/threads", list, range }) {
+		Ok(entry) => entry.list.map(|c| c.tag)
+		Err(NoCandidate) => []
+	},
+	match Index.only_prefixed({ name: "acme/threads", list, range }) {
+		Ok(text) => text
+		Err(None) => "-"
+	},
+)
+
+# R-DI6 R-ID3 (slice 345, Q746), RED: the newest release of each line, then the newest bare one of those. A prefixed package that is newer in another line does not hide the bare package: no stop, and the URL form of the bare package.
+expect {
+	main1 = threads("threads-0.1.0", "", h1, 100)
+	ws1 = threads("ws-0.1.0", "ws-", h2, 200)
+	main2 = threads("threads-0.2.0", "", h3, 150)
+	engine2 = threads("threads-0.2.0", "engine-", h4, 150)
+	main_old = threads("threads-0.0.9", "", h5, 50)
+	main_rc = threads("threads-0.2.0-rc1", "", h6, 180)
+	plain = threads("0.3.0", "", h7, 120)
+	moved2 = threads("threads-0.2.0", "threads-", h8, 160)
+	rows = [
+		("the prefixed line is newer", [ws1, main1], "*", (main1.url, ["threads-0.1.0"], "-")),
+		("the other order of the list", [main1, ws1], "*", (main1.url, ["threads-0.1.0"], "-")),
+		("a version that both lines have", [ws1, main1], "=0.1.0", (main1.url, ["threads-0.1.0"], "-")),
+		("a range that both lines have: the newest of the main line", [ws1, main2, main1, main_old], "^0.1", (main1.url, ["threads-0.2.0", "threads-0.1.0", "threads-0.0.9"], "-")),
+		("the main release has a bare and a prefixed package: the bare one", [ws1, engine2, main2, main1], "*", (main2.url, ["threads-0.2.0", "threads-0.1.0"], "-")),
+		("a pre-release is not admitted, so it is not the newest of its line", [ws1, main_rc, main1], "*", (main1.url, ["threads-0.2.0-rc1", "threads-0.1.0"], "-")),
+		("2 lines with a bare package and a newer prefixed line: the newest of the 2 bare ones", [ws1, plain, main1], "*", (plain.url, ["0.3.0"], "-")),
+		("one line moved to a prefixed package, another line has a bare one", [moved2, plain, main1], "*", (plain.url, ["0.3.0"], "-")),
+		("the selector comes first: the version is before the move, so its line has a bare package", [ws1, moved2, main1], "=0.1.0", (main1.url, ["threads-0.1.0"], "-")),
+	]
+	bad = rows.keep_if(|(_, list, range, want)| choice(list, range) != want).map(|(label, list, range, want)| (label, want, choice(list, range)))
+	dbg bad
+	bad == []
+}
+
+# R-DI6 R-ID3 R-ID2 (slice 345, Q746), GREEN before the slice: what the rule must not change. One line that moved from a bare file to a prefixed file (roc-graph-layout) stops: "the newest bare package" would add the old one.
+# The letter case of the owner and of the repository does not make 2 lines (`Ident.same_form`, slice 317).
+expect {
+	main1 = threads("threads-0.1.0", "", h1, 100)
+	moved2 = threads("threads-0.2.0", "threads-", h2, 160)
+	ws1 = threads("ws-0.1.0", "ws-", h3, 200)
+	ws2 = threads("ws-0.2.0", "ws-", h4, 250)
+	main_rc = threads("threads-0.2.0-rc1", "", h5, 180)
+	ws_old = threads("ws-0.1.0", "ws-", h3, 40)
+	upper = candidate({ url: "https://github.com/Acme/Threads/releases/download/threads-0.1.0/${h1}.tar.zst", tag: "threads-0.1.0", published: 100 })
+	ws_tie = threads("ws-0.1.0", "ws-", h3, 160)
+	stop = |tag, name| "acme/threads ${tag} has only prefixed packages: acme/threads/${name}. Name one of them."
+	rows = [
+		("one line that moved from bare to prefixed", [moved2, main1], "*", (moved2.url, ["threads-0.2.0"], stop("threads-0.2.0", "threads"))),
+		("the same line in 2 letter cases", [moved2, upper], "*", (moved2.url, ["threads-0.2.0"], stop("threads-0.2.0", "threads"))),
+		("2 lines, each with a prefixed package as the newest", [ws1, moved2, main1], "*", (ws1.url, ["ws-0.1.0"], stop("ws-0.1.0", "ws"))),
+		("a version that only the prefixed line has", [ws2, ws1, main1], "=0.2.0", (ws2.url, ["ws-0.2.0", "ws-0.1.0"], stop("ws-0.2.0", "ws"))),
+		("the bare line has only a pre-release", [ws1, main_rc], "*", (ws1.url, ["ws-0.1.0"], stop("ws-0.1.0", "ws"))),
+		("a tie of 2 prefixed lines: the first one of the list", [moved2, ws_tie], "*", (moved2.url, ["threads-0.2.0"], stop("threads-0.2.0", "threads"))),
+		("the same tie, the other order", [ws_tie, moved2], "*", (ws_tie.url, ["ws-0.1.0"], stop("ws-0.1.0", "ws"))),
+		("the bare line is the newest", [main1, ws_old], "*", (main1.url, ["threads-0.1.0"], "-")),
+		("no candidate is admitted", [ws1, main1], "=9.9.9", ("-", [], "-")),
+	]
+	bad = rows.keep_if(|(_, list, range, want)| choice(list, range) != want).map(|(label, list, range, want)| (label, want, choice(list, range)))
+	dbg bad
+	bad == []
+}

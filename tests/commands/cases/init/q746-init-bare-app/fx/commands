@@ -1,0 +1,3 @@
+cwd:t2 env:HOME={w}/home2 init --platform acme/mpf
+cwd:t3 env:HOME={w}/home2 init --platform acme/mpf@0.1.0
+cwd:t4 env:HOME={w}/home2 init --platform acme/tools

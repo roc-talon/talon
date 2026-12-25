@@ -1,0 +1,2 @@
+Slice 345 (Design Q746, Q746-3, decided by the user on 2026-12-24). R-DI6 R-AP1 R-C6 Q281-14 (template registry/q746-note-rows): a guard, with a registry. The other URL forms of `acme/threads` have only a yanked row, only a withdrawn row, or only a pre-release: `add acme/threads` prints no note.
+The expected files are from the code before 345.

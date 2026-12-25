@@ -10,6 +10,7 @@ import Fx
 import FullName
 import Help
 import Ident
+import Index
 import IndexQuery
 import Lags
 import LogSnapshot
@@ -147,7 +148,7 @@ PickFlow :: [].{
 		held_scope = followed.scoped
 		found = anchored(followed.found, queried.anchors)
 		offline_notes!(fx, indexed, held_scope, found)
-		prepared = PickIndex.prepare!(fx, indexed, loaded, asked.fresh, found).map_err(told_all)?
+		prepared = PickIndex.prepare!(fx, indexed, loaded, fresh.fresh, found).map_err(told_all)?
 		input = PickIndex.slots_of(held_scope, stale.live, found, asked, prepared.rows, settings, snapshot, PickAsk.unmanaged_of(loaded, asked, request.project.file ?? ""), request.project.file ?? "")
 		setup = { held, free, newest, movable: Err(None), optional, probes: if (request.probe.no_probe) Off else Allowed, settings: ResolveBase.probe_settings(request, loaded), members: loaded.members.map(|m| { file: m.file, kind: m.locked.kind, text: ResolveBase.loaded_text(loaded, m.file), target: ResolveBase.member_target(m) }) }
 		Ok({ request: indexed, loaded, settings, snapshot, scoped: held_scope, asked, stale, found, known, prepared, input, setup, second: queried.second, yanked: counted.yanked, follows: followed.follows })
@@ -215,7 +216,8 @@ PickFlow :: [].{
 # A run with no registry (`direct`) makes no call and gives no item. `--offline` has the copies only (`Offline`: `read!` sends no request). A selector that keeps no release is `Add.no_release` (the text of `add`, with the close versions of the answer).
 # `SourceBuild` and the compiler selectors do not reach here: `Ref.parse` stops them for `add` (`Scope.Install`).
 # Slice 328 (R-DT5, Design Q733): `told` are the ingests that the registry accepted (`FullName.read_told!`), in the order of the names. A failure has them in `Fail.ingested`.
-fresh_items! : Fx, ResolveBase.Request, List(ResolveBase.Fresh), List(Str), Bool => Try({ items : List(ClosureRequest.Group), fell : Try(Fallback.Fell, [None]), answered : Bool, told : List({ id : Str, version : Str }) }, Fail)
+# Slice 345 (Design Q746): `fresh` are the new names, each with the `group` that step 5 chose and the note of R-DI6 from all rows of the R-AP1 answer that are not yanked and not withdrawn (no other request). In `direct`: the names as they are.
+fresh_items! : Fx, ResolveBase.Request, List(ResolveBase.Fresh), List(Str), Bool => Try({ fresh : List(ResolveBase.Fresh), items : List(ClosureRequest.Group), fell : Try(Fallback.Fell, [None]), answered : Bool, told : List({ id : Str, version : Str }) }, Fail)
 fresh_items! = |fx, request, fresh, known, first| {
 	source = match (request.registry, request.index) {
 		(Read(query), _) => Ok({
@@ -230,9 +232,10 @@ fresh_items! = |fx, request, fresh, known, first| {
 		_ => Err(Direct)
 	}
 	match source {
-		Err(Direct) => Ok({ items: [], fell: Err(None), answered: Bool.False, told: [] })
+		Err(Direct) => Ok({ fresh, items: [], fell: Err(None), answered: Bool.False, told: [] })
 		Ok(registry) => {
 			var $items = no_items
+			var $fresh = no_fresh
 			var $told = no_told
 			for f in fresh {
 				typed = match f.selector {
@@ -248,7 +251,7 @@ fresh_items! = |fx, request, fresh, known, first| {
 					Err(fail) => {
 						# R-RG9 row 2: only the first registry request of the run falls back. A later one (`$items` has an answer, or the short names had one) is exit 15.
 						if (!first or !$items.is_empty()) return Err(Fail.with_ingested(fail, $told))
-						return Ok({ items: [], fell: Ok(Fallback.decide!(fx, fail, registry.origin).map_err(|e| Fail.with_ingested(e, $told))?), answered: Bool.False, told: [] })
+						return Ok({ fresh, items: [], fell: Ok(Fallback.decide!(fx, fail, registry.origin).map_err(|e| Fail.with_ingested(e, $told))?), answered: Bool.False, told: [] })
 					}
 				}
 				match read {
@@ -256,7 +259,10 @@ fresh_items! = |fx, request, fresh, known, first| {
 						Err(fail) => return Err(Fail.with_ingested(fail, $told))
 						Ok(_) => match FullName.closure_item({ releases, selector: f.selector, text: f.text, range: f.range }) {
 							Ok(item) => {
+								form = FullName.closure_form({ releases, selector: f.selector }) ?? item.group
+								list = ClosureIndex.candidates({ releases: releases.releases.keep_if(|r| !r.yanked), artifacts: [], name: f.name })
 								$items = $items.append(item)
+								$fresh = $fresh.append({ ..f, group: { form, note: Index.forms_note({ name: f.name, list, form }) } })
 							}
 							Err(NoMatch) => return Err(Fail.with_ingested(no_match(f, FullName.successor_of(releases.repos, f.name), releases.releases.keep_if(|r| !r.yanked).map(|r| r.version)), $told))
 						}
@@ -265,13 +271,16 @@ fresh_items! = |fx, request, fresh, known, first| {
 					SourceBuild => return Err(Fail.new(Internal, "${f.name}: a source build is not read from the registry"))
 				}
 			}
-			Ok({ items: $items, fell: Err(None), answered: !$items.is_empty(), told: $told })
+			Ok({ fresh: $fresh, items: $items, fell: Err(None), answered: !$items.is_empty(), told: $told })
 		}
 	}
 }
 
 no_items : List(ClosureRequest.Group)
 no_items = []
+
+no_fresh : List(ResolveBase.Fresh)
+no_fresh = []
 
 no_told : List({ id : Str, version : Str })
 no_told = []

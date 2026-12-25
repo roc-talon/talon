@@ -355,14 +355,16 @@ ResolveBase :: [].{
 	Kept : { alias : Str, name : Str, version : Str, note : Str }
 
 	# A new name of `add`: `range` is what the pick uses (`*` with no selector, the held version for a group that another member holds, Q9).
-	Fresh : { name : Str, selector : Try(Selector, [None]), text : Str, range : Str, key : Str, is_platform : Bool }
+	# Slice 345 (R-AD35 step 5, Design Q746): `group` is set with a registry, from the R-AP1 answer: the URL form that the release lines give, and the note of R-DI6 (`Index.forms_note`). In `direct` it is not set.
+	Fresh : { name : Str, selector : Try(Selector, [None]), text : Str, range : Str, key : Str, is_platform : Bool, group ?: { form : Str, note : Try(Str, [None]) } }
 
 	Asked : { names : List(Str), picks : List({ alias : Str, selector : Selector }), kept : List(Kept), fresh : List(Fresh), fell : Try({ registry : Str, cause : Str }, [None]), answered : Bool }
 
 	Row : { alias : Str, url : Str, is_platform : Bool }
 
 	# A new name with the candidates of its URL form and the kind of its newest candidate (R-AD32, R-AD33).
-	FreshRow : { fresh : Fresh, list : List(Index.Candidate) }
+	# Slice 345 (R-DI6, Design Q746): `note` is the note of the other URL forms.
+	FreshRow : { fresh : Fresh, list : List(Index.Candidate), note : Try(Str, [None]) }
 
 	Prepared : { rows : List(FreshRow), facts : List(Fact) }
 

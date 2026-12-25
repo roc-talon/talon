@@ -443,3 +443,63 @@ expect {
 	dbg bad_notes
 	bad == [] and bad_notes == []
 }
+
+# Slice 345 (docs/slices/345-release-lines.md, Design Q746): the start release of `init --platform acme/threads` when the repository has 2 release lines: `threads-{v}` with the bare platform and `ws-{v}` with the prefixed package `ws-`.
+line_cand : Str, Str, U64 -> Index.Candidate
+line_cand = |tag, file, days| {
+	hash = fake_hash("tx${tag}${file}".replace_each("-", "x"))
+	url = "https://github.com/acme/threads/releases/download/${tag}/${file}${hash}.tar.zst"
+	match Ident.of_url(url) {
+		Ok(ident) => { url, ident, tag, published_at: now - days * day, size: 1 }
+		Err(_) => crash "bad test URL"
+	}
+}
+
+# The tag of the start release, or the text of the stop.
+line_start = |list, version| {
+	name = "acme/threads"
+	chosen = if version.is_empty() {
+		Init.start({ name, list, now, min_age: 2 * day, exclude: [] }).map_err(|_| None)
+	} else {
+		Init.named({ name, list, version, now, min_age: 2 * day }).map_ok(|n| n.candidate).map_err(|_| None)
+	}
+	match chosen {
+		Ok(c) => match Init.only_prefixed({ name, list, chosen: c }) {
+			Ok(text) => text
+			Err(None) => c.ident.group.form
+		}
+		Err(None) => "none"
+	}
+}
+
+threads_form = "github.com/acme/threads/releases/download/threads-{v}/"
+
+# R-IN1 R-IN9 R-DI6 (slice 345, Q746), RED: `init` starts at the bare platform when a prefixed package of another line is newer, with and without `@<version>`.
+expect {
+	main1 = line_cand("threads-0.1.0", "", 20)
+	ws1 = line_cand("ws-0.1.0", "ws-", 10)
+	rows = [
+		("no version", line_start([ws1, main1], "")),
+		("a version that both lines have", line_start([ws1, main1], "0.1.0")),
+	]
+	bad = rows.keep_if(|(_, got)| got != threads_form)
+	dbg bad
+	bad == []
+}
+
+# R-IN1 R-IN9 R-DI6 (slice 345, Q746), GREEN before the slice: the stops that stay.
+expect {
+	main1 = line_cand("threads-0.1.0", "", 20)
+	moved2 = line_cand("threads-0.2.0", "threads-", 15)
+	ws1 = line_cand("ws-0.1.0", "ws-", 10)
+	ws2 = line_cand("ws-0.2.0", "ws-", 5)
+	stop = |tag, name| "acme/threads ${tag} has only prefixed packages: acme/threads/${name}. Name one of them."
+	rows = [
+		("one line that moved from bare to prefixed", line_start([moved2, main1], ""), stop("threads-0.2.0", "threads")),
+		("2 lines, each with a prefixed package as the newest", line_start([ws1, moved2, main1], ""), stop("ws-0.1.0", "ws")),
+		("a version that only the prefixed line has", line_start([ws2, ws1, main1], "0.2.0"), stop("ws-0.2.0", "ws")),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want)
+	dbg bad
+	bad == []
+}

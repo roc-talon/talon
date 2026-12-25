@@ -1,0 +1,2 @@
+== cwd:i1 init --platform acme/pfx
+exit 2

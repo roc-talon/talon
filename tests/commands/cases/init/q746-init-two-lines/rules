@@ -1,0 +1,3 @@
+Slice 345 (Design Q746). R-IN1 R-IN9 R-DI6 R-ID3 (template init/pc13-platform-prefixed): `tln init --platform acme/mpf` and `... acme/mpf@0.1.0` in `direct`. The repository has 2 release lines: `mpf-0.1.0` (2026-09-01, the bare platform `<2U9L...>`) and `ws-0.1.0` (2026-10-01, the package `ws-<24rk...>`).
+Each run starts at the bare platform: `main.roc` has its URL, exit 0. Each run prints the note of R-DI6 for the form `ws-{v}/ws-` (Q746-3, decided by the user on 2026-12-24).
+Red before 345: each run is exit 2, `acme/mpf ws-0.1.0 has only prefixed packages: acme/mpf/ws. Name one of them.`, and no file is written.

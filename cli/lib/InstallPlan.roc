@@ -225,7 +225,7 @@ no_pairs = []
 no_kept : List(Kept)
 no_kept = []
 
-# `Add.decide` of one new name (R-AD23 to R-AD31): the header edit, the `talon.toml` key and the note.
+# `Add.decide` of one new name (R-AD23 to R-AD31): the header edit, the `talon.toml` key and the note. Slice 345 (R-DI6, Design Q746): before it the note of the other URL forms, only for an entry that is new.
 fresh_step : ResolveBase.Request, Loaded, Str, Planned, FreshRow, Pick.Chosen -> Try(Planned, Fail)
 fresh_step = |request, loaded, file, acc, row, c| {
 	f = row.fresh
@@ -249,7 +249,11 @@ fresh_step = |request, loaded, file, acc, row, c| {
 		Ok(text) => if (plan.header == Replace) [text] else []
 		Err(None) => []
 	}
-	state = { ..acc, pairs: acc.pairs.concat(pairs), notes: acc.notes.concat(notes) }
+	forms = match (plan.header, row.note) {
+		(Insert, Ok(text)) | (Replace, Ok(text)) => [text]
+		_ => []
+	}
+	state = { ..acc, pairs: acc.pairs.concat(pairs), notes: acc.notes.concat(forms).concat(notes) }
 	match plan.header {
 		Insert => {
 			edit = { file, op: Add({ alias: plan.alias, url: c.url, is_platform: f.is_platform }), line: "+ ${plan.alias}: ${f.name} ${c.version}", did: Added({ alias: plan.alias, name: f.name, version: c.version }) }

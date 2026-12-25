@@ -1,0 +1,2 @@
+Slice 345 (Design Q746). R-AD35 (step 5) R-DI6 R-ID3 R-E1 (template registry/ad35-add-two-groups; the 3 runs of add/q746-stops-stay with a registry). GREEN before 345, a guard: the closure body asks for the prefixed group, and the stop of R-DI6 comes with exit 2.
+Run 1: a version that only the prefixed line has. Run 2: one line that moved from a bare file to `layout-` (roc-graph-layout, with no yank). Run 3: 2 lines, each with only a prefixed package.

@@ -1,0 +1,3 @@
+Slice 345 (Design Q746). R-PU28 R-UP3 R-AD35 (step 5) R-DI6 (template registry/su1-update-follow, its run 2): `tln update json` follows the successor acme/roc-json of someone/roc-json. The successor has 2 release lines: `json-{v}` with the bare package (2.0.0, 2.0.1, and 2.0.2 that `min-release-age` hides) and `ws-{v}` with the prefixed package `ws-` 2.0.0, released last.
+The second closure body asks for the group `github.com/acme/roc-json/releases/download/json-{v}/`, and the entry moves to acme/roc-json 2.0.1.
+Red before 345: the second closure body asks for the group `.../ws-{v}/ws-`.

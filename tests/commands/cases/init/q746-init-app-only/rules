@@ -1,0 +1,2 @@
+Slice 345 (Design Q746, Q746-2, decided by the user on 2026-12-24). R-IN1 R-IN8 (template init/q746-init-bare-app): a guard, `direct`. `acme/tools` has only a bare app, so nothing is left when it is left out: `init --platform acme/tools` keeps its result of before 345 (exit 2, the text of R-IN8, no file).
+The expected files are from the code before 345.

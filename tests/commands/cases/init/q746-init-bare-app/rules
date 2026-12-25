@@ -1,0 +1,4 @@
+Slice 345 (Design Q746, Q746-2, decided by the user on 2026-12-24). R-IN1 R-IN8 R-IN9 R-DI6 (template init/q746-init-two-lines): `init --platform` in `direct`, and the newest bare release is an APP in its own release line. The app is left out and the choice is made again, as in add/q746-bare-app.
+Runs 1 and 2: `acme/mpf` has the app `cli-0.1.0` (the newest release) and the platform `mpf-0.1.0`: `main.roc` has the platform, also with `@0.1.0`. No note of other URL forms.
+Run 3: `acme/tools` has the app `tools-0.1.0` and the newer package `ws-0.1.0`: exit 2, the text names `acme/tools/ws`, and no file is written.
+Red before 345: runs 1 and 2 are exit 2, `acme/mpf has no requires clause: it is not a platform (R-IN8)`; run 3 has the same text but does not read the app (calls.log).

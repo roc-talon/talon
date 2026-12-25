@@ -1,0 +1,20 @@
+== cwd:i1 init --platform acme/pfx
+check: passed
+build: passed
+$PROJECT/i1/main.roc
+  + roc: nightly-2026-10-12-2a2a2a2
+note: acme/pfx also has releases in other URL forms: github.com/acme/pfx/releases/download/ws-{v}/ws-
+resolved at log:50, 4 probes
+created main.roc
+created .github/workflows/ci.yml
+exit 0
+== cwd:i2 init --platform acme/pfx@0.24.0
+check: passed
+build: skipped (recorded pass)
+$PROJECT/i2/main.roc
+  + roc: nightly-2026-10-12-2a2a2a2
+note: acme/pfx also has releases in other URL forms: github.com/acme/pfx/releases/download/ws-{v}/ws-
+resolved at log:50, 2 probes
+created main.roc
+created .github/workflows/ci.yml
+exit 0

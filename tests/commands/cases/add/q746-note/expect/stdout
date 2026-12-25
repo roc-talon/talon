@@ -1,0 +1,26 @@
+== add acme/threads --quiet --no-check --dry-run --file p1/main.roc
+exit 0
+== add acme/threads --json --no-check --dry-run --file p1/main.roc
+{"schema":1,"command":"add","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":0,"downloads":0,"dry_run":true,"header_added":false,"check":"skipped","build":"skipped","added":[{"alias":"threads","name":"acme/threads","version":"0.1.0"}],"moved":[],"kept":[],"pinned":null,"toml":[],"renamed":[],"notes":["acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-"],"written":[]},"error":null}
+exit 0
+== add acme/threads acme/nums --no-check --dry-run --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+note: acme/nums also has releases in other URL forms: github.com/acme/nums/releases/download/{v}/big-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+  + nums: acme/nums 1.0.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/threads --no-check --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+exit 0
+== add acme/threads --no-check --file p1/main.roc
+threads: acme/threads 0.1.0 is in the header
+Run tln update threads to move it.
+exit 0

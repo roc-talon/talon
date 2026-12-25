@@ -1,5 +1,6 @@
 import records.Closure as Wire
 import records.Index as WireIndex
+import records.Release as WireRelease
 import Fail
 import Fx
 import Github
@@ -104,7 +105,7 @@ FullName :: [].{
 		}
 	}
 
-	## Slice 206f (R-AD35 step 5, Design Q545): the one item of the closure query for a full name, from the R-AP1 answer. `group` is the `group` of the releases that the selector keeps (the release with the largest `published_at`, then the larger `log_index`, of the kept ones that are not yanked and not withdrawn, else of the kept ones; the first wins a tie).
+	## Slice 206f (R-AD35 step 5, Design Q545): the one item of the closure query for a full name, from the R-AP1 answer. `group` is the `group` of the release that the release lines give (`Index.of_lines`, slice 345, Design Q746) for the releases that the selector keeps (the kept ones that are not yanked and not withdrawn, else the kept ones). Newer: the larger `published_at`, then a bare one, then the larger `log_index`; the first wins a tie.
 	## `text` is what the user typed after `@`, `range` is the range of the new entry (`Fresh.range`: `=1.2.3` for a version, `^1` for a range). The members of the item:
 	##
 	## | Selector | `series` | `range` |
@@ -115,42 +116,17 @@ FullName :: [].{
 	## `Err(NoMatch)`: the selector keeps no release of the answer. The versions of all rows are for the close versions of the text of `add` (`Add.no_release`).
 	closure_item : { releases : WireIndex.Releases, selector : Try(Selector, [None]), text : Str, range : Str } -> Try({ group : Str, series : Try(Str, [None]), range : Try(Str, [None]) }, [NoMatch])
 	closure_item = |facts| {
-		kept = facts.releases.releases.keep_if(
-			|r| match facts.selector {
-				# Slice 281a (Q662, Q281-6 (a), Q281-8 (a)): no selector keeps a pre-release, also not a named one (the empty range list admits no pre-release).
-				Ok(Exact(v)) => r.version == v and Ranges.admits({ ranges: [], version: r.version })
-				Ok(Range(text)) => Ranges.admits({ ranges: [text], version: r.version })
-				_ => Ranges.admits({ ranges: [], version: r.version })
-			},
-		)
-		live = kept.keep_if(|r| !r.yanked and r.withdrawn == Err(None))
-		# Design Q630-2: a version or a range that the user names and that is yanked is no match. No selector: the first read falls back to the kept rows (the caller says `each_yanked`).
-		named = match facts.selector {
-			Ok(Exact(_)) | Ok(Range(_)) => Bool.True
-			_ => Bool.False
+		row = closure_row({ releases: facts.releases, selector: facts.selector })?
+		range = match facts.selector {
+			Ok(Exact(_)) | Ok(Range(_)) => Ok(facts.range)
+			_ => Err(None)
 		}
-		pool = if (live.is_empty() and !named) kept else live
-		# Slice 279b (R-DI6, Q279-4): in a tie of `published_at`, the bare package (a group that ends with `/`) wins over a prefixed one, before the `log_index`.
-		# Slice 329b (Design Q735 V5, V10): a row of an old raw form whose stable prefix is empty is bare too.
-		bare = |row| Ident.stable_form(row.group, row.version).ends_with("/")
-		newest = pool.fold(
-			Err(NoMatch),
-			|best, r| match best {
-				Ok(b) if b.published_at > r.published_at or (b.published_at == r.published_at and bare(b) and !bare(r)) or (b.published_at == r.published_at and bare(b) == bare(r) and b.log_index >= r.log_index) => Ok(b)
-				_ => Ok(r)
-			},
-		)
-		match newest {
-			Err(NoMatch) => Err(NoMatch)
-			Ok(r) => {
-				range = match facts.selector {
-					Ok(Exact(_)) | Ok(Range(_)) => Ok(facts.range)
-					_ => Err(None)
-				}
-				Ok({ group: r.group, series: Err(None), range })
-			}
-		}
+		Ok({ group: row.group, series: Err(None), range })
 	}
+
+	## Slice 345 (R-AD35 step 5, Design Q746): the URL form of the group that `closure_item` gives, as the form of its candidates (`Ident.stable_form`, Design Q735 V10). The candidates of the new name are those of this form in the closure answer.
+	closure_form : { releases : WireIndex.Releases, selector : Try(Selector, [None]) } -> Try(Str, [NoMatch])
+	closure_form = |facts| closure_row(facts).map_ok(|row| Ident.stable_form(row.group, row.version))
 
 	## R-AD35 step 1 (Design Q397): what a selector means for a full name, decided before any request (no guard, no read).
 	##
@@ -373,3 +349,28 @@ refused = |facts, answer| Registry.refuse({ origin: facts.origin, version: facts
 # Slice 279b: `owner/repo/<shown>` names one prefixed package of the repo.
 own_only : Str -> Bool
 own_only = |name| name.split_on("/").len() == 3
+
+# The release row of `FullName.closure_item`.
+closure_row : { releases : WireIndex.Releases, selector : Try(Selector, [None]) } -> Try(WireRelease.Row, [NoMatch])
+closure_row = |facts| {
+	kept = facts.releases.releases.keep_if(
+		|r| match facts.selector {
+			# Slice 281a (Q662, Q281-6 (a), Q281-8 (a)): no selector keeps a pre-release, also not a named one (the empty range list admits no pre-release).
+			Ok(Exact(v)) => r.version == v and Ranges.admits({ ranges: [], version: r.version })
+			Ok(Range(text)) => Ranges.admits({ ranges: [text], version: r.version })
+			_ => Ranges.admits({ ranges: [], version: r.version })
+		},
+	)
+	live = kept.keep_if(|r| !r.yanked and r.withdrawn == Err(None))
+	# Design Q630-2: a version or a range that the user names and that is yanked is no match. No selector: the first read falls back to the kept rows (the caller says `each_yanked`).
+	named = match facts.selector {
+		Ok(Exact(_)) | Ok(Range(_)) => Bool.True
+		_ => Bool.False
+	}
+	pool = if (live.is_empty() and !named) kept else live
+	# Slice 279b (R-DI6, Q279-4): in a tie of `published_at`, the bare package (a group that ends with `/`) wins over a prefixed one, before the `log_index`.
+	# Slice 329b (Design Q735 V5, V10): a row of an old raw form whose stable prefix is empty is bare too.
+	bare = |row| Ident.stable_form(row.group, row.version).ends_with("/")
+	beats = |a, b| a.published_at > b.published_at or (a.published_at == b.published_at and ((bare(a) and !bare(b)) or (bare(a) == bare(b) and a.log_index > b.log_index)))
+	Index.of_lines(pool, |row| row.group, bare, beats).map_err(|_| NoMatch)
+}

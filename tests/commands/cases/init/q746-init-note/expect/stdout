@@ -1,0 +1,5 @@
+== cwd:t2 env:HOME={w}/home2 init --platform acme/mpf --quiet
+exit 0
+== cwd:t3 env:HOME={w}/home2 init --platform acme/mpf --json
+{"schema":1,"command":"init","ok":true,"data":{"snapshot":"2026-10-15T12:00:00Z","probes":2,"downloads":0,"dry_run":false,"check":"passed","build":"skipped","added":[],"moved":[],"kept":[],"pinned":"nightly-2026-10-12-2a2a2a2","toml":[],"renamed":[],"notes":["acme/mpf also has releases in other URL forms: github.com/acme/mpf/releases/download/ws-{v}/ws-"],"written":["$PROJECT/t3/main.roc","$PROJECT/t3/.github/workflows/ci.yml"]},"error":null}
+exit 0

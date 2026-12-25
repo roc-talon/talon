@@ -1,0 +1,37 @@
+== add acme/threads --no-check --dry-run --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/threads@0.1.0 --no-check --dry-run --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+$PROJECT/p1/talon.toml: threads = "=0.1.0"
+note: threads is pinned to =0.1.0: tln update keeps it there, and tln upgrade threads moves it. To start at 0.1.0 with no pin, add --no-pin.
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== install acme/threads --no-check --dry-run --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add --platform acme/tcli --no-check --dry-run --file p2/main.roc
+note: acme/tcli also has releases in other URL forms: github.com/acme/tcli/releases/download/websocket-{v}/websocket-
+note: platform changes: ./pf/main.roc -> acme/tcli 0.1.0
+check: skipped
+$PROJECT/p2/main.roc
+  ~ pf: ./pf/main.roc -> acme/tcli 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/tcli --no-check --dry-run --file p2/main.roc
+exit 2

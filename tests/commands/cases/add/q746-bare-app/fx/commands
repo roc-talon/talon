@@ -1,0 +1,4 @@
+add acme/tools --no-check --dry-run --file p1/main.roc
+add acme/mixed --no-check --dry-run --file p1/main.roc
+add acme/mixed@0.1.0 --no-check --dry-run --file p1/main.roc
+add acme/late --no-check --dry-run --file p1/main.roc

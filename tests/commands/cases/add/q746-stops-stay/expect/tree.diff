@@ -1,0 +1,19 @@
+--- home/.cache/roc/talon/index/github/acme/both/1.json
++++ home/.cache/roc/talon/index/github/acme/both/1.json
+@@ -0,0 +1 @@
++[{"tag_name":"ws-0.1.0","draft":false,"prerelease":false,"published_at":"2026-10-01T12:00:00Z","assets":[{"name":"ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/both/releases/download/ws-0.1.0/ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst"}]},{"tag_name":"core-0.1.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"core-5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/both/releases/download/core-0.1.0/core-5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst"}]}]
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/layout/1.json
++++ home/.cache/roc/talon/index/github/acme/layout/1.json
+@@ -0,0 +1 @@
++[{"tag_name":"0.3.0","draft":false,"prerelease":false,"published_at":"2026-10-01T12:00:00Z","assets":[{"name":"layout-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/layout/releases/download/0.3.0/layout-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst"}]},{"tag_name":"0.2.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/layout/releases/download/0.2.0/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst"}]}]
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/threads/1.json
++++ home/.cache/roc/talon/index/github/acme/threads/1.json
+@@ -0,0 +1 @@
++[{"tag_name":"ws-0.2.0","draft":false,"prerelease":false,"published_at":"2026-10-01T12:00:00Z","assets":[{"name":"ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/threads/releases/download/ws-0.2.0/ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst"}]},{"tag_name":"threads-0.1.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/threads/releases/download/threads-0.1.0/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst"}]}]
+\ No newline at end of file
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600}]}

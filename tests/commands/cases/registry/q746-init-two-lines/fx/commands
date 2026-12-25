@@ -1,0 +1,2 @@
+cwd:i1 init --platform acme/pfx
+cwd:i2 init --platform acme/pfx@0.24.0

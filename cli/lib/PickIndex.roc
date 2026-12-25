@@ -184,8 +184,7 @@ PickIndex :: [].{
 		}
 	}
 
-	# The new names of `add`: the candidates of each (R-SL12: one must admit the selector), then the kind of the newest candidate of its URL form (the highest
-	# `published_at`, the first one wins a tie, D6): `--platform` and a package, or a platform and no `--platform`, stop before the pick (R-AD32, R-AD33). The alias is
+	# The new names of `add`: the candidates of each (`choose!`: the URL form that the release lines give, R-DI6, Design Q746), then the kind of the newest candidate of that form (D6): `--platform` and a package, or a platform and no `--platform`, stop before the pick (R-AD32, R-AD33). The alias is
 	# checked here too (R-AD14 to R-AD18). The header of the newest candidate is a fact for the pick.
 	prepare! : Fx, ResolveBase.Request, ResolveBase.Loaded, List(ResolveBase.Fresh), List(ResolveBase.Candidates) => Try(ResolveBase.Prepared, Fail)
 	prepare! = |fx, request, loaded, fresh, found| {
@@ -201,18 +200,7 @@ PickIndex :: [].{
 				}
 				Err(_) => []
 			}
-			list = match Index.new_entry({ name: f.name, list: cands, range: f.range }) {
-				Ok(entry) => entry.list
-				Err(NoCandidate) => []
-			}
-			# Slice 279b (R-DI6, Q279-4, P8): `owner/repo` whose newest release has only prefixed packages stops.
-			match Index.only_prefixed({ name: f.name, list: cands, range: f.range }) {
-				Ok(message) if f.name.split_on("/").len() == 2 => return Err(Fail.new(Usage, message))
-				_ => {}
-			}
-			# Slice 263 (R-DI7, R-AD25): the header of the newest candidate that the selector admits, never a release outside the range.
-			if (Index.newest_admitted({ list, range: f.range }).is_err()) return Err(Add.no_release({ name: f.name, selector: f.selector, text: f.text, versions: cands.map(|c| c.ident.version) }))
-			got = read_admitted!(fx, request, { list, range: f.range }, Err(None))?
+			got = choose!(fx, request, f, cands)?
 			first = got.first
 			read = got.read
 			kind = match read {
@@ -220,12 +208,53 @@ PickIndex :: [].{
 				_ => Package
 			}
 			_ = Add.decide({ selector: f.selector, chosen: { name: f.name, url: first.url, kind }, platform_flag: f.is_platform, no_pin: request.add.no_pin, as_alias: request.add.as_alias, header })?
-			$rows = $rows.append({ fresh: f, list: got.list })
+			$rows = $rows.append({ fresh: f, list: got.list, note: got.note })
 			$facts = $facts.concat(read)
 		}
 		Ok({ rows: $rows, facts: $facts })
 	}
 }
+
+# What `choose!` gives for a new name: the candidates of its URL form, the newest admitted one with its header (`read_admitted!`), and the note of the other URL forms (R-DI6).
+Chosen : { first : Index.Candidate, read : List(ResolveBase.Fact), list : List(Index.Candidate), note : Try(Str, [None]) }
+
+# Slice 345 (R-DI6, Design Q746): the URL form of a new name, from its candidates `cands`.
+#
+# | Index | URL form | A bare app |
+# | --- | --- | --- |
+# | A registry (`f.group`) | The group that R-AD35 step 5 chose from the R-AP1 answer. The release lines are not applied to `cands`: the closure answer can have only a part of a line (R-AP17) | An app is not in the releases of a registry |
+# | `direct` | The release lines of `cands` (`Index.new_entry`) | The header says it. Its whole URL form is left out and the choice is made again (Q746-2, Q746-7). When no admitted candidate is left, or only apps are, the first choice stays |
+choose! : Fx, ResolveBase.Request, ResolveBase.Fresh, List(Index.Candidate) => Try(Chosen, Fail)
+choose! = |fx, request, f, cands| {
+	entry = match f.?group {
+		Ok(group) => { list: cands.keep_if(|c| Ident.same_form(c.ident.group.form, group.form)), note: group.note }
+		Err(_) => match Index.new_entry({ name: f.name, list: cands, range: f.range }) {
+			Ok(found) => { list: found.list, note: found.note }
+			Err(NoCandidate) => { list: [], note: Err(None) }
+		}
+	}
+	match Index.newest_admitted({ list: entry.list, range: f.range }) {
+		# Slice 263 (R-DI7, R-AD25): the header of the newest candidate that the selector admits, never a release outside the range.
+		Err(None) => return Err(Add.no_release({ name: f.name, selector: f.selector, text: f.text, versions: cands.map(|c| c.ident.version) }))
+		# Slice 279b (R-DI6, Q279-4, P8): `owner/repo` with no bare package stops.
+		Ok(newest) if !newest.ident.prefix.is_empty() and f.name.split_on("/").len() == 2 => return Err(Fail.new(Usage, Index.prefixed_stop({ name: f.name, list: cands, newest })))
+		Ok(_) => {}
+	}
+	got = read_admitted!(fx, request, { list: entry.list, range: f.range }, Err(None))?
+	chosen = { first: got.first, read: got.read, list: got.list, note: entry.note }
+	if request.index == Direct and is_bare_app(chosen) {
+		rest = Index.without_form(cands, got.first.ident.group.form)
+		if (Index.newest_admitted({ list: rest, range: f.range }).is_err()) return Ok(chosen)
+		next = choose!(fx, request, f, rest)?
+		Ok(if (is_bare_app(next)) chosen else next)
+	} else {
+		Ok(chosen)
+	}
+}
+
+# Q746-2: the header of the newest admitted candidate is an app, and its file has no prefix.
+is_bare_app : Chosen -> Bool
+is_bare_app = |chosen| chosen.first.ident.prefix.is_empty() and chosen.read.any(|fact| fact.release.kind == App)
 
 # Slice 263 (R-IX6, R-DI12, Q643): reads the header of the newest admitted candidate. Offline, a candidate with no archive in `packages/` is skipped (dropped from the list) and the next one is read.
 # When all admitted candidates are skipped, the failure is that of the first one (R-FE7, Q643-1 (a)).

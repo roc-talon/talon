@@ -1,0 +1,5 @@
+Slice 345 (Design Q746). R-DI6 R-ID3 R-AD25 R-AD33 (template add/q678-platform-eq): ONLINE in `direct`, repositories with 2 release lines (tag forms), and the prefixed package is released last.
+`acme/threads`: `threads-0.1.0` (2026-09-01, the bare package `<5UVY...>`) and `ws-0.1.0` (2026-10-01, `ws-<24rk...>`). `acme/tcli` (the shape of Karakatiza666/threaded-cli): `tcli-0.1.0` (the bare PLATFORM `<895y...>`) and `websocket-0.1.0` (`websocket-<Auo...>`).
+Runs 1 to 3: `add acme/threads`, `add acme/threads@0.1.0` (both lines have 0.1.0) and `install acme/threads` give the bare package 0.1.0. Run 4: `add --platform acme/tcli` gives the bare platform. Run 5: `add acme/tcli` with no `--platform` finds the same platform, so it stops with the text of R-AD33 (exit 2), not with the text of the prefixed packages.
+Runs 1 to 4 print the note of R-DI6 for the other URL form (Q746-3, decided by the user on 2026-12-24), before the note of a platform change. Run 5 stops, so it has no note.
+Red before 345: each run is exit 2, `... has only prefixed packages: acme/threads/ws. Name one of them.` (`acme/tcli/websocket`).

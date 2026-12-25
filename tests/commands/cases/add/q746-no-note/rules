@@ -1,0 +1,3 @@
+Slice 345 (Design Q746, Q746-3, decided by the user on 2026-12-24). R-DI6 Q281-14 (template add/q746-two-lines): a guard, ONLINE in `direct`: `add` prints no note of other URL forms.
+Run 1: all candidates of `acme/one` are in one URL form. Run 2: the other form of `acme/pre` (`next-{v}`) has only a pre-release (Q281-14). Run 3: `add acme/nums/big` names the prefixed package: the candidates of that name are in one form.
+The expected files are from the code before 345.

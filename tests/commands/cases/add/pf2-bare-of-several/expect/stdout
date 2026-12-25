@@ -1,4 +1,5 @@
 == add lukewilliamboswell/roc-signals --no-check --dry-run --file p1/main.roc
+note: lukewilliamboswell/roc-signals also has releases in other URL forms: github.com/lukewilliamboswell/roc-signals/releases/download/{v}/engine-, github.com/lukewilliamboswell/roc-signals/releases/download/{v}/signals-
 check: skipped
 $PROJECT/p1/main.roc
   + signals: lukewilliamboswell/roc-signals 0.8.0

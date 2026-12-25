@@ -1,0 +1,20 @@
+== cwd:t2 env:HOME={w}/home2 init --platform acme/young
+check: passed
+build: passed
+$PROJECT/t2/main.roc
+  + roc: nightly-2026-10-12-2a2a2a2
+note: acme/young also has releases in other URL forms: github.com/acme/young/releases/download/ws-{v}/ws-
+resolved at 2026-10-15T12:00:00Z, 4 probes
+created main.roc
+created .github/workflows/ci.yml
+exit 0
+== cwd:t3 env:HOME={w}/home2 init --platform acme/other@0.1.0
+check: passed
+build: skipped (recorded pass)
+$PROJECT/t3/main.roc
+  + roc: nightly-2026-10-12-2a2a2a2
+note: acme/other also has releases in other URL forms: github.com/acme/other/releases/download/ws-{v}/ws-
+resolved at 2026-10-15T12:00:00Z, 2 probes
+created main.roc
+created .github/workflows/ci.yml
+exit 0

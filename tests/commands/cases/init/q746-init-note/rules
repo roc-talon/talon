@@ -1,0 +1,2 @@
+Slice 345 (Design Q746, Q746-3, decided by the user on 2026-12-24). R-DI6 R-IN1 R-FL4 R-J2 R-OUT4 (template init/q746-init-two-lines, which has the plain output): `direct`. `--quiet` prints no note. `--json` has the text in `data.notes`, without the prefix `note: `, and the human lines go to stderr.
+Red before 345: each run is exit 2, `acme/mpf ws-0.1.0 has only prefixed packages: acme/mpf/ws. Name one of them.`

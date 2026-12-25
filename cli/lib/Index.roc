@@ -92,48 +92,76 @@ Index :: [].{
 	in_group : { list : List(Candidate), group : { form : Str, series : Str } } -> List(Candidate)
 	in_group = |facts| facts.list.keep_if(|c| c.ident.group.series == facts.group.series and Ident.same_form(c.ident.group.form, facts.group.form))
 
-	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the newest candidate by `published_at` (a tie: `newest_admitted`) that `range` admits
-	## (slice 281a, Q281-6 (a): a newer pre-release never gives the form), and all candidates in that URL form, of every series, in the order of `list`. `note` is a note when the repository has candidates in
-	## other URL forms: `<name> also has releases in other URL forms: <form>, <form>` (the forms in byte order, `name` is `<owner>/<repo>`). With no
+	## The candidates for a new entry (`tln add`, R-DI6): the URL form of the candidate that the release lines give (`newest_admitted`, Design Q746) for `range`
+	## (slice 281a, Q281-6 (a): a newer pre-release never gives the form), and all candidates in that URL form (`Ident.same_form`), of every series, in the order of `list`. `note` is `forms_note`. With no
 	## candidate that `range` admits: `Err(NoCandidate)`. A caller with no selector gives `*`.
 	new_entry : { name : Str, list : List(Candidate), range : Str } -> Try({ form : Str, list : List(Candidate), note : Try(Str, [None]) }, [NoCandidate])
-	new_entry = |facts| match Index.newest_admitted({ list: facts.list, range: facts.range }) {
-		Err(None) => Err(NoCandidate)
-		Ok(newest) => {
-			form = newest.ident.group.form
-			# Q281-14 (the user, 2026-12-02): a form with only pre-releases is not named in the note.
-			others = Text.sorted_unique(facts.list.keep_if(|c| !c.ident.version.contains("-")).map(|c| c.ident.group.form).keep_if(|f| f != form))
-			Ok({
-				form,
-				list: facts.list.keep_if(|c| c.ident.group.form == form),
-				note: if others.is_empty() {
-					Err(None)
-				} else {
-					Ok("${facts.name} also has releases in other URL forms: ${Str.join_with(others, ", ")}")
-				},
-			})
+	new_entry = |facts| entry_of(facts, Index.newest_admitted({ list: facts.list, range: facts.range }), Ident.same_form)
+
+	## Slice 345 (Design Q746, Q746-1): `new_entry` with no release lines, for the tool commands (`ToolInstall.pick`): the URL form of the newest candidate of all that `range` admits, also when another line has a bare file.
+	tool_entry : { name : Str, list : List(Candidate), range : Str } -> Try({ form : Str, list : List(Candidate), note : Try(Str, [None]) }, [NoCandidate])
+	tool_entry = |facts| entry_of(facts, newest_of(admitted(facts.list, facts.range), newer), |a, b| a == b)
+
+	## R-DI6 (slice 345, Design Q746, Q746-3): the note when `list` has candidates in other URL forms than `form` (`Ident.same_form`): `<name> also has releases in other URL forms: <form>, <form>` (the forms in byte order, `name` is `<owner>/<repo>`). Else `Err(None)`.
+	## A form with only pre-releases is not named (Q281-14, the user, 2026-12-02).
+	forms_note : { name : Str, list : List(Candidate), form : Str } -> Try(Str, [None])
+	forms_note = |facts| {
+		forms = Text.sorted_unique(facts.list.keep_if(|c| !c.ident.version.contains("-")).map(|c| c.ident.group.form))
+		others = forms.fold([], |kept, form| if (Ident.same_form(form, facts.form) or kept.any(|k| Ident.same_form(k, form))) kept else kept.append(form))
+		if (others.is_empty()) Err(None) else Ok("${facts.name} also has releases in other URL forms: ${Str.join_with(others, ", ")}")
+	}
+
+	## Slice 345 (R-DI6, Q746-2, Q746-7): the candidates without those of the URL form `form` (`Ident.same_form`). In `direct`, a bare app is left out with its whole URL form, and the choice is made again.
+	without_form : List(Candidate), Str -> List(Candidate)
+	without_form = |list, form| list.drop_if(|c| Ident.same_form(c.ident.group.form, form))
+
+	## Slice 345 (R-DI6, Design Q746): the release that the release lines give. A release line is the items with one tag form: the URL form up to its last `/`, compared as `Ident.same_form` (no letter case of the owner and the repository, R-ID2).
+	##
+	## | # | Step |
+	## | --- | --- |
+	## | 1 | The newest item of each line |
+	## | 2 | Of these, the newest bare one |
+	## | 3 | None is bare: the newest of all |
+	##
+	## `form` gives the URL form of an item, `bare` says that it has no file prefix, and `beats(a, b)` says that `a` is newer than `b`. When no one of two items beats the other, the first one of `list` wins. `Err(None)`: `list` is empty.
+	## `list` is the candidates (`newest_admitted`) or the rows of a registry (`FullName.closure_item`) that the selector keeps.
+	of_lines : List(a), (a -> Str), (a -> Bool), (a, a -> Bool) -> Try(a, [None])
+	of_lines = |list, form, bare, beats| {
+		same_line = |a, b| Ident.same_form(line_of(form(a)), line_of(form(b)))
+		# The newest items stay in the order of `list`, so a tie of two lines is a tie in `list`.
+		leads = list.fold(
+			[],
+			|kept, item| match kept.find_first(|k| same_line(k, item)) {
+				Err(_) => kept.append(item)
+				Ok(lead) => if (beats(item, lead)) kept.drop_if(|k| same_line(k, item)).append(item) else kept
+			},
+		)
+		match newest_of(leads.keep_if(bare), beats) {
+			Ok(item) => Ok(item)
+			Err(None) => newest_of(leads, beats)
 		}
 	}
 
-	## Slice 263 (R-DI7, R-AD25, R-AD32, R-AD33, Design Q643): the candidate of a new name of `tln add` whose header gives the kind before the pick. It is the newest candidate
-	## (the highest `published_at`; in a tie a bare package before a prefixed one, slice 279b, R-DI6, Q279-4; else the first one wins a tie) that `range` admits (`Ranges.admits`). A candidate that the range does not admit is never read (R-DI7: the archive
+	## Slice 263 (R-DI7, R-AD25, R-AD32, R-AD33, Design Q643): the candidate of a new name of `tln add` whose header gives the kind before the pick. It is the candidate of the release lines (`of_lines`, slice 345, Design Q746)
+	## (newer: the higher `published_at`; in a tie a bare package before a prefixed one, slice 279b, R-DI6, Q279-4; else the first one wins a tie) of those that `range` admits (`Ranges.admits`). A candidate that the range does not admit is never read (R-DI7: the archive
 	## is read only when the solver can ask for it). `Err(None)` when the range admits no candidate.
 	newest_admitted : { list : List(Candidate), range : Str } -> Try(Candidate, [None])
-	newest_admitted = |facts| match facts.list.keep_if(|c| Ranges.admits({ ranges: [facts.range], version: c.ident.version })) {
-		[] => Err(None)
-		[first, .. as rest] => Ok(rest.fold(first, |best, c| if (c.published_at > best.published_at or (c.published_at == best.published_at and c.ident.prefix.is_empty() and !best.ident.prefix.is_empty())) c else best))
-	}
+	newest_admitted = |facts| Index.of_lines(admitted(facts.list, facts.range), |c| c.ident.group.form, |c| c.ident.prefix.is_empty(), newer)
 
-	## Slice 279b (R-DI6, Q664 (3), Q279-4, text P8): `tln add owner/repo` stops when the newest candidate that `range` admits (`newest_admitted`) is a prefixed package: its release has
-	## no bare package. The message names the release and the shown names (R-ID3) of the candidates of that release, in the order of `list`:
-	## `<owner>/<repo> <tag> has only prefixed packages: <shown name>, <shown name>. Name one of them.` `Err(None)` when the newest one is bare, or when no candidate is admitted.
+	## Slice 279b (R-DI6, Q664 (3), Q279-4, text P8): `tln add owner/repo` stops when the candidate that the release lines give for `range` (`newest_admitted`, Design Q746) is a prefixed package: no line has
+	## a bare package as its newest. The message is `prefixed_stop`. `Err(None)` when that candidate is bare, or when no candidate is admitted.
 	only_prefixed : { name : Str, list : List(Candidate), range : Str } -> Try(Str, [None])
 	only_prefixed = |facts| match Index.newest_admitted({ list: facts.list, range: facts.range }) {
-		Ok(newest) if !newest.ident.prefix.is_empty() => {
-			names = facts.list.keep_if(|c| c.tag == newest.tag).map(|c| c.ident.name ?? c.url)
-			Ok("${facts.name} ${newest.tag} has only prefixed packages: ${Str.join_with(names, ", ")}. Name one of them.")
-		}
+		Ok(newest) if !newest.ident.prefix.is_empty() => Ok(Index.prefixed_stop({ name: facts.name, list: facts.list, newest }))
 		_ => Err(None)
+	}
+
+	## The text of the stop of `only_prefixed` for the prefixed candidate `newest`. It names the release and the shown names (R-ID3) of the candidates of that release, in the order of `list`:
+	## `<owner>/<repo> <tag> has only prefixed packages: <shown name>, <shown name>. Name one of them.`
+	prefixed_stop : { name : Str, list : List(Candidate), newest : Candidate } -> Str
+	prefixed_stop = |facts| {
+		names = facts.list.keep_if(|c| c.tag == facts.newest.tag).map(|c| c.ident.name ?? c.url)
+		"${facts.name} ${facts.newest.tag} has only prefixed packages: ${Str.join_with(names, ", ")}. Name one of them."
 	}
 
 	## Slice 314c2a (N16): the candidates with the label (group and version) of `newest`, in the order of `list`. A release with 2 bare files gives 2 candidates of one label for the derived name: one of them is the app. Any other list gives one.
@@ -177,6 +205,38 @@ Index :: [].{
 	## `fixed: <host> has no index without a registry`.
 	fixed_line : Str -> Str
 	fixed_line = |host| "fixed: ${host} has no index without a registry"
+}
+
+# The release line of a URL form (slice 345, Design Q746): the form up to and including its last `/`.
+line_of : Str -> Str
+line_of = |form| match form.split_last("/") {
+	Ok({ before, .. }) => "${before}/"
+	Err(NotFound) => ""
+}
+
+# The candidates that `range` admits, in the order of `list`.
+admitted : List(Index.Candidate), Str -> List(Index.Candidate)
+admitted = |list, range| list.keep_if(|c| Ranges.admits({ ranges: [range], version: c.ident.version }))
+
+# R-DI6, Q279-4: `a` is newer than `b`: a higher `published_at`, or in a tie a bare package before a prefixed one.
+newer : Index.Candidate, Index.Candidate -> Bool
+newer = |a, b| a.published_at > b.published_at or (a.published_at == b.published_at and a.ident.prefix.is_empty() and !b.ident.prefix.is_empty())
+
+# The item that no other one beats. The first one wins a tie.
+newest_of : List(a), (a, a -> Bool) -> Try(a, [None])
+newest_of = |list, beats| match list {
+	[] => Err(None)
+	[first, .. as rest] => Ok(rest.fold(first, |best, item| if (beats(item, best)) item else best))
+}
+
+# The entry of `Index.new_entry` and `Index.tool_entry`: the candidates in the URL form of `newest` (`same` compares two forms), and the note.
+entry_of : { name : Str, list : List(Index.Candidate), range : Str }, Try(Index.Candidate, [None]), (Str, Str -> Bool) -> Try({ form : Str, list : List(Index.Candidate), note : Try(Str, [None]) }, [NoCandidate])
+entry_of = |facts, newest, same| match newest {
+	Err(None) => Err(NoCandidate)
+	Ok(c) => {
+		form = c.ident.group.form
+		Ok({ form, list: facts.list.keep_if(|x| same(x.ident.group.form, form)), note: Index.forms_note({ name: facts.name, list: facts.list, form }) })
+	}
 }
 
 # `derived` is the derived name of the repository when the read is for that tool (slice 314c2a, N16), else `Err(None)`.

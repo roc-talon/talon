@@ -1,0 +1,26 @@
+== add acme/tools --no-check --dry-run --file p1/main.roc
+exit 2
+== add acme/mixed --no-check --dry-run --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + mixed: acme/mixed 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/mixed@0.1.0 --no-check --dry-run --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + mixed: acme/mixed 0.1.0
+$PROJECT/p1/talon.toml: mixed = "=0.1.0"
+note: mixed is pinned to =0.1.0: tln update keeps it there, and tln upgrade mixed moves it. To start at 0.1.0 with no pin, add --no-pin.
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/late --no-check --dry-run --file p1/main.roc
+note: acme/late also has releases in other URL forms: github.com/acme/late/releases/download/cli-{v}/
+check: skipped
+$PROJECT/p1/main.roc
+  + late: acme/late 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0

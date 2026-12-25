@@ -1,0 +1,17 @@
+args
+env_all
+tty
+read_files $HOME2/.config/talon/config.toml
+env_all
+clock
+cwd
+read_files $PROJECT/t2/main.roc
+read_files $HOME2/.config/talon/config.toml
+list_dirs $HOME2/.cache/roc/talon/index/github/acme/tools
+programs gh
+http_get https://api.github.com/repos/acme/tools/releases?per_page=100
+  User-Agent: tln/<tln-version>
+write_atomic $HOME2/.cache/roc/talon/index/github/acme/tools/1.json $HOME2/.cache/roc/talon/index/github/acme/tools/1.meta
+random
+list_dirs $HOME2/.cache/roc/packages
+read_files $HOME2/.cache/roc/packages/GBpEiN5EZocwzciidF98rcP3ADa2Auqako4sfwRm6R7R/main.roc

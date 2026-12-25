@@ -1,0 +1,26 @@
+--- home/.cache/roc/packages/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV/main.roc
++++ home/.cache/roc/packages/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV/main.roc
+@@ -0,0 +1 @@
++package [Threads] {}
+--- home/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc
++++ home/.cache/roc/packages/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw/main.roc
+@@ -0,0 +1,5 @@
++platform "acme"
++	requires {} { main! : () => {} }
++	exposes [Std]
++	packages {}
++	provides [main_for_host!]
+--- home/.cache/roc/talon/index/github/acme/tcli/1.json
++++ home/.cache/roc/talon/index/github/acme/tcli/1.json
+@@ -0,0 +1 @@
++[{"tag_name":"websocket-0.1.0","draft":false,"prerelease":false,"published_at":"2026-10-01T12:00:00Z","assets":[{"name":"websocket-AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/tcli/releases/download/websocket-0.1.0/websocket-AuoSBcU9ixCmSt4rKTZpZ4eVbXY1E4Qqh4Kpw2odg7Gc.tar.zst"}]},{"tag_name":"tcli-0.1.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/tcli/releases/download/tcli-0.1.0/895yiekWBru1NBsyGpzBzHzqjLdBGbe5MkhtZ4325wWw.tar.zst"}]}]
+\ No newline at end of file
+--- home/.cache/roc/talon/index/github/acme/threads/1.json
++++ home/.cache/roc/talon/index/github/acme/threads/1.json
+@@ -0,0 +1 @@
++[{"tag_name":"ws-0.1.0","draft":false,"prerelease":false,"published_at":"2026-10-01T12:00:00Z","assets":[{"name":"ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/threads/releases/download/ws-0.1.0/ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst"}]},{"tag_name":"threads-0.1.0","draft":false,"prerelease":false,"published_at":"2026-09-01T12:00:00Z","assets":[{"name":"5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst","size":1000,"browser_download_url":"https://github.com/acme/threads/releases/download/threads-0.1.0/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst"}]}]
+\ No newline at end of file
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600},{"path":"$PROJECT/p2/main.roc","last_use":1792065600}]}

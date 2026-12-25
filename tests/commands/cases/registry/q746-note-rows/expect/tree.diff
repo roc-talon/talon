@@ -1,0 +1,20 @@
+--- home/.cache/roc/talon/index/github/acme/threads/repo.json
++++ home/.cache/roc/talon/index/github/acme/threads/repo.json
+@@ -0,0 +1 @@
++{"id":1,"full_name":"acme/threads","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/f3c3c84c3f588774e0b6fd392f5842e2.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/f3c3c84c3f588774e0b6fd392f5842e2.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":1,"hash":"5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV","group":"github.com/acme/threads/releases/download/threads-{v}/","series":"0.1","version":"0.1.0","url":"https://github.com/acme/threads/releases/download/threads-0.1.0/5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst","tag":"threads-0.1.0","roc_version":null,"repo":"acme/threads","published_at":1788264000000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]},{"log_index":2,"hash":"24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL","group":"github.com/acme/threads/releases/download/ws-{v}/ws-","series":"0.1","version":"0.1.0","url":"https://github.com/acme/threads/releases/download/ws-0.1.0/ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst","tag":"ws-0.1.0","roc_version":null,"repo":"acme/threads","published_at":1790856000000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]},{"log_index":3,"hash":"2U9cRZfcATbXWVW8U3Avg5cdcChcJuD7fWYTL4rYAZ9w","group":"github.com/acme/threads/releases/download/old-{v}/","series":"0.1","version":"0.1.0","url":"https://github.com/acme/threads/releases/download/old-0.1.0/2U9cRZfcATbXWVW8U3Avg5cdcChcJuD7fWYTL4rYAZ9w.tar.zst","tag":"old-0.1.0","roc_version":null,"repo":"acme/threads","published_at":1785585600000,"yanked":true,"yank_reason":"broken","withdrawn":null,"provenance":["ingest"]},{"log_index":4,"hash":"3rD43RxDtQwp8EFDwwYwTjEPvNrqsYQFPU7saD5PuBhq","group":"github.com/acme/threads/releases/download/gone-{v}/","series":"0.1","version":"0.1.0","url":"https://github.com/acme/threads/releases/download/gone-0.1.0/3rD43RxDtQwp8EFDwwYwTjEPvNrqsYQFPU7saD5PuBhq.tar.zst","tag":"gone-0.1.0","roc_version":null,"repo":"acme/threads","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":"deleted","provenance":["ingest"]},{"log_index":5,"hash":"CQJHfzEhdQeAwEQuyNiFn4gjWnF9jEthmNWcbmtLCU6C","group":"github.com/acme/threads/releases/download/next-{v}/","series":"0.2","version":"0.2.0-rc1","url":"https://github.com/acme/threads/releases/download/next-0.2.0-rc1/CQJHfzEhdQeAwEQuyNiFn4gjWnF9jEthmNWcbmtLCU6C.tar.zst","tag":"next-0.2.0-rc1","roc_version":null,"repo":"acme/threads","published_at":1785585600000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["ingest"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/f3c3c84c3f588774e0b6fd392f5842e2.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/f3c3c84c3f588774e0b6fd392f5842e2.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/threads/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600}]}

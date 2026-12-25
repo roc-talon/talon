@@ -583,3 +583,15 @@ expect {
 	dbg bad
 	bad == []
 }
+
+# R-T10 R-DI6 (slice 345, docs/slices/345-release-lines.md, Design Q746, question Q746-1), GREEN before the slice: `tln tool install` and `tln x` are out of the scope of the release lines. The pick of a tool stays the URL form of the newest visible candidate,
+# also when another release line has a bare file. The answer to Q746-1 can change this test.
+expect {
+	list = candidates([{ tag: "ws-1.0.0", hash: "ws-${h2}", published: "2026-10-05T12:00:00Z" }, { tag: "foo-1.0.0", hash: h1, published: "2026-10-01T12:00:00Z" }])
+	got = match ToolInstall.pick({ name: "acme/foo", list, selector: Err(None), now, min_age: two_days, exclude: [] }) {
+		Ok(picked) => picked.order.map(|c| c.tag)
+		Err(fail) => [fail.line()]
+	}
+	dbg got
+	list.len() == 2 and got == ["ws-1.0.0"]
+}
