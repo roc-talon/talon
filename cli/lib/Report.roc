@@ -23,6 +23,10 @@ Report :: [].{
 
 	Entry : { alias : Str, name : Str, version : Str }
 
+	## A key of `talon.toml` that the command writes: `<path>: <key> = "<value>"`. Slice 352 (CLI R-AD40, Design Q753 (1)): `table` is the table of the key; no field is `[dependencies]`.
+	## A key of `[overrides]` (the full name of a short key of `[overrides]`, which stays there) has the line `<path>: [overrides] <key> = ...` and the `--json` member `"table":"overrides"` after `path`.
+	TomlKey : { path : Str, table ?: [Dependencies, Overrides], key : Str, value : Str }
+
 	Outcome : {
 		at : Str,
 		log : Try(U64, [None]),
@@ -35,7 +39,7 @@ Report :: [].{
 		moved : List({ alias : Str, from : { name : Str, version : Str }, to : { name : Str, version : Str } }),
 		kept : List(Entry),
 		pinned : Try(Str, [None]),
-		toml : List({ path : Str, key : Str, value : Str }),
+		toml : List(TomlKey),
 		renamed : List({ path : Str, from : Str, to : Str }),
 		notes : List(Str),
 		written : List(Str),
@@ -43,7 +47,7 @@ Report :: [].{
 
 	## Slice 262b (R-AD28, R-UP11, B9, stub of the test agent): the note texts (no `note: ` prefix) of an `install`, `add` or `update` run, one for each `talon.toml` value that is an exact pin
 	## (`=<v>`, also the `owner/repo@=<v>` form), in the order of `toml`: `<key> is pinned to =<v>: tln update keeps it there, and tln upgrade <key> moves it. To start at <v> with no pin, add --no-pin.`
-	anchor_notes : List({ path : Str, key : Str, value : Str }) -> List(Str)
+	anchor_notes : List(TomlKey) -> List(Str)
 	anchor_notes = |toml| toml.keep_oks(
 		|t| match pin_of(t.value) {
 			Ok(v) => Ok("${t.key} is pinned to =${v}: tln update keeps it there, and tln upgrade ${t.key} moves it. To start at ${v} with no pin, add --no-pin.")
@@ -79,7 +83,7 @@ Report :: [].{
 	## | `moved` | a list of `{ "alias", "from": { "name", "version" }, "to": { "name", "version" } }` |
 	## | `kept` | a list of `{ "alias", "name", "version" }` |
 	## | `pinned` | the id, or null |
-	## | `toml` | a list of `{ "path", "key", "value" }` |
+	## | `toml` | a list of `{ "path", "key", "value" }`. Slice 352 (CLI R-AD40): a key of `[overrides]` (`TomlKey.table`) is `{ "path", "table": "overrides", "key", "value" }` |
 	## | `renamed` | a list of `{ "path", "from", "to" }` |
 	## | `notes` | a list of texts |
 	## | `written` | a list of paths |
@@ -138,7 +142,7 @@ Report :: [].{
 				Err(None) => Null
 			},
 		),
-		("toml", Arr(o.toml.map(|t| Obj([("path", Text(t.path)), ("key", Text(t.key)), ("value", Text(t.value))])))),
+		("toml", Arr(o.toml.map(toml_doc))),
 		("renamed", Arr(o.renamed.map(|r| Obj([("path", Text(r.path)), ("from", Text(r.from)), ("to", Text(r.to))])))),
 		("notes", Arr(o.notes.map(|n| Text(n)))),
 		("written", Arr(o.written.map(|w| Text(w)))),
@@ -242,4 +246,11 @@ pin_of = |value| {
 		_ => Err(NoPin)
 	}
 	if (value.starts_with("=")) Ok(value.drop_prefix("=")) else tail
+}
+
+# Slice 352 (CLI R-AD40): one item of `toml`. A key of `[overrides]` has the member `table` after `path`. No field, or `Dependencies`, gives no member `table`.
+toml_doc : Report.TomlKey -> JsonDoc
+toml_doc = |t| match t.?table {
+	Ok(Overrides) => Obj([("path", Text(t.path)), ("table", Text("overrides")), ("key", Text(t.key)), ("value", Text(t.value))])
+	_ => Obj([("path", Text(t.path)), ("key", Text(t.key)), ("value", Text(t.value))])
 }

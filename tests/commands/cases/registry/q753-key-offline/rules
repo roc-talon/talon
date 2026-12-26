@@ -1,0 +1,3 @@
+R-AD40 R-IX6 R-AD37 R-AD34 R-I8 R-DI12 Q205 Q753 (slice 352): `--offline` with a registry and kept copies of the `?short=known` answer and of the R-AP1 answer of acme/known (fx/mtimes: kept at 2026-10-14T15:00:00Z). The key uses the copy (R-IX6): `matched "known": acme/known`, then the offline path of a full-name want (Q748-2: `Index.new_entry` on the kept R-AP1 copy), `+ known: acme/known 1.1.0`, the talon.toml line (dry run), `index: cached at 2026-10-14T15:00:00Z`.
+RED before the slice: exit 2 with the R-AD6 text (no copy read).
+expect/: research/slice-352-short-keys/gen.py, base: the full-name key `known = "acme/known@^1.1"` offline, with the read of the `?short=` copy (the form of `install known@^1.1 --offline`) after the load.

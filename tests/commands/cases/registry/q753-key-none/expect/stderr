@@ -1,0 +1,4 @@
+Similar names:
+  lukewilliamboswell/roc-parser
+  someone/parser
+tln: error[usage]: $PROJECT/p1/talon.toml:2: "pars" matches no indexed package. Write the full name in talon.toml: pars = "<owner>/<repo>@^1".

@@ -116,6 +116,51 @@ Vars :: [].{
 		},
 	)
 
+	## Slice 352 (CLI R-AD34, Design R-I8, Q753 (2)): the short keys of the wants, for the one `?short=` request, in the order of the wants (each `talon.toml`, `[dependencies]` then `[overrides]`).
+	## A want whose `name` is `Err(Short(text))` gives `{ key, short: text, from, range }`: `text` is the key for a value of only a range, else the name in the value. A full name (also a stale one) gives nothing.
+	short_keys : List(Want) -> List({ key : Str, short : Str, from : Str, range : Str })
+	short_keys = |wants| wants.keep_oks(
+		|w| match w.name {
+			Err(Short(text)) => Ok({ key: w.key, short: text, from: w.from, range: w.range })
+			Ok(_) => Err(NotShort)
+		},
+	)
+
+	## Slice 352 (CLI R-AD34, Registry R-SN1, Design Q753 (2), (7)): the values of the one `?short=` request: the short names of the command line (`names`), then the short keys (`keys`).
+	## A value that is there before (compared with no ASCII letter case, as the match) is not sent again: the first form stays in its place. The length of the result is the count for the limit of 50.
+	request_shorts : List(Str), List(Str) -> List(Str)
+	request_shorts = |names, keys| names.concat(keys).fold([], |sent, text| if (sent.any(|s| s.caseless_ascii_equals(text))) sent else sent.append(text))
+
+	## Slice 352 (Design R-I8, R-I9, Q753 (1), (6)): each want with a short name that has one match (`matches`: the short name as sent and the full name) gets `name: Ok(<full name>)`.
+	## `stale` is then as for a key with that full name (R-I8): the alias of a header entry of the members of the want with that full name whose version the range admits. The range, the table, `from` and `members` stay.
+	## A short want with no match, and a want with a full name, stay as they are. The match compares the short names with no ASCII letter case.
+	with_matches : List(Member), List(Want), List({ short : Str, name : Str }) -> List(Want)
+	with_matches = |members, wants, matches| wants.map(
+		|w| match w.name {
+			Err(Short(text)) => match matches.find_first(|m| m.short.caseless_ascii_equals(text)) {
+				Ok(m) => {
+					rows = members.keep_if(|mem| w.members.contains(mem.file)).join_map(|mem| mem.locked.rows)
+					{ ..w, name: Ok(m.name), stale: stale_alias(rows, m.name, w.range) }
+				}
+				Err(_) => w
+			}
+			Ok(_) => w
+		},
+	)
+
+	## Slice 352 (CLI R-AD40, Design R-I8, Q753 (1)): the edits of `talon.toml` for the short wants that have one match: the value `<full name>@<range>` (the range as written), in the table of the key.
+	## `path` is the file of `from` (the text before the last `:`). A want with no match, and a want with a full name, give no edit.
+	full_name_writes : List(Want), List({ short : Str, name : Str }) -> List({ path : Str, table : [Dependencies, Overrides], key : Str, value : Str })
+	full_name_writes = |wants, matches| wants.keep_oks(
+		|w| match w.name {
+			Err(Short(text)) => match matches.find_first(|m| m.short.caseless_ascii_equals(text)) {
+				Ok(m) => Ok({ path: path_of(w.from), table: w.table, key: w.key, value: "${m.name}@${w.range}" })
+				Err(_) => Err(NoMatch)
+			}
+			Ok(_) => Err(NoMatch)
+		},
+	)
+
 	## A variable with its state for one command. `free`: the command may choose its value (R-SP1). `movable`: slice 017, R-SP23: the variable is held only because the user did not name it, so the second search of a held move may move it.
 	## It is false for a free variable, for a variable that has a range with `=` (an anchor, R-VA5, also a range of `talon.toml` that the key gives), and for a `Fixed` host (R-DI11). It is true for each other held variable. `any_series`: the domain is the releases of the URL form in any
 	## series (`update X@sel`, R-SP5). `note` is a line for the command to print.
@@ -387,6 +432,13 @@ held_line : Str, Vars.Var -> Str
 held_line = |alias, variable| {
 	pin = variable.ranges.find_first(|r| r.range.starts_with("=")).map_ok(|r| r.range) ?? ""
 	"${alias}: pinned to ${pin}, held (tln upgrade ${alias} moves it)"
+}
+
+# The path of a `from` text `<path>:<line>`: the text before the last `:`.
+path_of : Str -> Str
+path_of = |from| match from.split_last(":") {
+	Ok({ before, .. }) => before
+	Err(_) => from
 }
 
 # Slice 351 (CLI R-AD39 row 3, R-SC15): can 2 ranges give one group? Only when each range names one series (`Lookup.range_series`) and the 2 series differ, they are 2 groups (`^1` and `^2`).

@@ -1,0 +1,26 @@
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/0a8eb6471c886ef3d869244d78128901.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/0a8eb6471c886ef3d869244d78128901.json
+@@ -0,0 +1 @@
++{"packages":[{"first_log_index":1,"name":"lukewilliamboswell/roc-parser","state":"active"},{"first_log_index":6,"name":"someone/parser","state":"active"}]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/0a8eb6471c886ef3d869244d78128901.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/0a8eb6471c886ef3d869244d78128901.meta
+@@ -0,0 +1,3 @@
++url /v1/packages?q=pars
++etag "q1"
++max-age 300
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/97bb0645a766cf812dbe02092a81623d.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/97bb0645a766cf812dbe02092a81623d.json
+@@ -0,0 +1 @@
++{"matches":[{"matches":[],"short":"pars"},{"matches":[{"first_log_index":1,"name":"acme/known","state":"active"},{"first_log_index":3,"name":"zed/roc-known","state":"active"}],"short":"known"}]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/97bb0645a766cf812dbe02092a81623d.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/97bb0645a766cf812dbe02092a81623d.meta
+@@ -0,0 +1,3 @@
++url /v1/packages?short=pars&short=known
++etag "s22"
++max-age 60
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600}]}

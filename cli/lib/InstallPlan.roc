@@ -208,6 +208,17 @@ InstallPlan :: [].{
 		)
 		.map_ok(|lists| lists.join_map(|l| l))
 
+	## A key of `[dependencies]` that the command writes (`Report.TomlKey` with no `table`: `[dependencies]`).
+	plain_pair : Str, Str, Str -> Pair
+	plain_pair = |path, key, value| { path, key, value }
+
+	## Slice 352 (CLI R-AD40): the `talon.toml` write of the full name of a short key (`Vars.full_name_writes`). A key of `[overrides]` has `table: Overrides` (it stays in `[overrides]`).
+	full_pair : { path : Str, table : [Dependencies, Overrides], key : Str, value : Str } -> Pair
+	full_pair = |k| match k.table {
+		Overrides => { path: k.path, key: k.key, value: k.value, table: Overrides }
+		Dependencies => InstallPlan.plain_pair(k.path, k.key, k.value)
+	}
+
 	# The conflict of a dropped tuple: the chosen releases (by the place of their slot) that the ladder blames by hash, or the whole tuple.
 	dropped : List(Pick.Chosen), List(Str) -> List({ at : U64, id : Str })
 	dropped = |chosen, blamed| {
@@ -246,7 +257,7 @@ fresh_step = |request, loaded, file, acc, row, c| {
 		_ => Text.join(Text.dir_of(file), "talon.toml")
 	}
 	pairs = match plan.toml {
-		Ok({ key, value }) => [{ path, key, value }]
+		Ok({ key, value }) => [InstallPlan.plain_pair(path, key, value)]
 		Err(Nothing) => []
 	}
 	notes = match plan.note {

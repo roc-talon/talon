@@ -196,10 +196,10 @@ ClosureRequest :: [].{
 		}
 	}
 
-	## R-AP78, R-AP46, R-SN1: more than 50 short names in one command (a count of 50 is valid): `Err` with kind `Usage` (exit 2) and the message `<count> short names are over the limit of 50: use full names (owner/repo) or run 2 commands` (a proposal). Slice 211 calls it.
+	## R-AP78, R-AP46, R-SN1: more than 50 short names in one command (a count of 50 is valid): `Err` with kind `Usage` (exit 2) and the message `<count> short names are over the limit of 50: use full names (owner/repo) in the command or in talon.toml, or run 2 commands` (a proposal). Slice 211 calls it.
 	check_shorts : U64 -> Try({}, Fail)
 	check_shorts = |count| if count > 50 {
-		Err(Fail.new(Usage, "${count.to_str()} short names are over the limit of 50: use full names (owner/repo) or run 2 commands"))
+		Err(Fail.new(Usage, "${count.to_str()} short names are over the limit of 50: use full names (owner/repo) in the command or in talon.toml, or run 2 commands"))
 	} else {
 		Ok({})
 	}

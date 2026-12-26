@@ -1,0 +1,1 @@
+tln: error[usage]: $PROJECT/p1/talon.toml:2: "known" matches no indexed package. Write the full name in talon.toml: known = "<owner>/<repo>@^1.1".

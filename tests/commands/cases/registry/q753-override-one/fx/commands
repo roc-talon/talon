@@ -1,0 +1,4 @@
+install --no-check --dry-run --file p1/main.roc
+install --no-check --file p1/main.roc
+install --no-check --dry-run --file p3/main.roc
+install --no-check --json --file p2/main.roc

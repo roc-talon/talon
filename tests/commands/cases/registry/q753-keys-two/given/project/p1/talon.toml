@@ -1,0 +1,3 @@
+[dependencies]
+pars = "^1"
+known = "^1.1"

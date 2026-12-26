@@ -1,0 +1,2 @@
+[dependencies]
+foo = "known@^1.1"

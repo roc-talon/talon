@@ -1,0 +1,3 @@
+R-I8 R-AD5 R-AD34 R-SN5 Q223 Q753 (slice 352): the short key `pars = "^1"` has no match. One `?q=pars` read for the suggestions (R-SN5: display only), the `Similar names:` block, exit 2, no GitHub search (R-AD5), nothing written.
+RED before the slice: no registry request, the R-AD6 text.
+expect/: research/slice-352-short-keys/gen.py, base `install pars`.

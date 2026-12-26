@@ -1,0 +1,2 @@
+[dependencies]
+ws = "acme/both/ws@^0.1"

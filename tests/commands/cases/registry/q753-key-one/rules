@@ -1,0 +1,7 @@
+R-AD40 R-I8 R-I5 R-I2 R-AD3 R-AD34 R-AD35 R-SN1 R-J3 Q753 (slice 352, Design Q753 (1)): `talon.toml` has the short key `known = "^1.1"` that no header has, with a registry. The world of q748-override-key, with the `?short=known` answer of sn6-install-short-one (one match, acme/known).
+Run 1 (`--dry-run`): one `GET /v1/packages?short=known` (no guard for it, R-RG4), `matched "known": acme/known`, then the want path of slice 347 (R-AP1 read, guard, the group with range `^1.1` in the closure query), `+ known: acme/known 1.1.0`, and the line `talon.toml: known = "acme/known@^1.1" (was "^1.1")`. Nothing is written.
+Run 2: the same write: the header entry, and `talon.toml` gets the full name (Q753 (1)). The `?short=` answer is a kept copy (max-age 60).
+Run 3: the second load: `nothing to change`, no `?short=` request (the key is a header alias now).
+Run 4 (p2, `--json`): `data.toml` has the item with the full name; `data.written` has `talon.toml`.
+RED before the slice: each run stops with exit 2 `'known' is a short name, and GitHub has no index of short names`, with no `?short=` request.
+expect/: made by research/slice-352-short-keys/gen.py from the base `install known@^1.1` (the same Fx calls, measured), with the talon.toml lines of the TW24 proposal.

@@ -478,7 +478,8 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 	written_edits = edits
 	shown_moves = moves
 	rewrites = Lags.rewrites({ members: loaded.members, moves: InstallPlan.moves_of(request, scoped, var_chosen, facts.asked) })
-	pairs = InstallPlan.pairs_of(request, loaded.members, scoped, facts.asked)?.concat(rewrites).concat(plan.pairs)
+	# Slice 352 (CLI R-AD40, Design Q753 (1)): the full name of each short key with one match, after the other keys (a rename of the key comes after it).
+	pairs = InstallPlan.pairs_of(request, loaded.members, scoped, facts.asked)?.concat(rewrites.map(|r| InstallPlan.plain_pair(r.path, r.key, r.value))).concat(plan.pairs).concat(facts.asked.keys.map(InstallPlan.full_pair))
 	# Slice 347 (R-DI6, Design Q748-4): the note of the other URL forms of each want, before the notes of the new names of `add` (the same text and place).
 	want_notes = InstallPlan.want_notes(wants)
 	# R-OV3 (slice 350): the keys that the write takes out of `[overrides]`.

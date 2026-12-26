@@ -79,20 +79,25 @@ PickFlow :: [].{
 	## Slice 039: `free` are the values of the compiler slot (`NightlyFlow.Plan.free`). Slice 039b: `optional` are the optional compilers (`NightlyFlow.Plan.optional`). Slice 039c: `newest` is N (`NightlyFlow.Plan.newest`).
 	prepare! : Fx, ResolveBase.Request, Loaded, { vars : List(Vars.Var), wants : List(Vars.Want) }, Settings, Try(U64, [None]), Try(Str, [None]), Try(List(Str), [Held]), Try(Str, [NoneKnown]), { ids : List(Str), sizes : List({ id : Str, size : U64 }) } => Try(PickFlow.Ready, Fail)
 	prepare! = |fx, asked_request, loaded, built, settings, snapshot, held, free, newest, optional| {
-		asked = PickAsk.asked!(fx, asked_request, loaded, built.vars)?
+		# Slice 352 (CLI R-AD34, Design R-I8, Q753): the short keys of `talon.toml` go in the one `?short=` request of the names. A want of the member with the key of a new name is not sent: slice 351 takes it out (`Vars.wants_of_add` row 1).
+		current = asked_request.project.file ?? ""
+		added = PickAsk.add_keys(asked_request, loaded)
+		sent = if (asked_request.command == Install) Vars.short_keys(built.wants.keep_if(|w| !(w.members.contains(current) and added.contains(w.key)))) else []
+		got = PickAsk.asked!(fx, asked_request, loaded, built.vars, sent)?
+		asked_fresh = got.asked
 		# R-RG9: after a fall back the run is `direct` (no registry query, no share send).
-		request = ResolveBase.routed(asked_request, asked.fell)
+		request = ResolveBase.routed(asked_request, asked_fresh.fell)
 		# A named header entry is moved as `update X@sel` does it (R-AD22).
 		command = match request.command {
 			Upgrade => if (NightlyPlan.scope(request.names).who == None) NightlyOnly else Upgrade
-			Install => if (asked.names.is_empty()) Install else Update
+			Install => if (asked_fresh.names.is_empty()) Install else Update
 			Update => Update
 		}
 		everyone = Vars.scope_with({
 			command,
-			names: asked.names,
+			names: asked_fresh.names,
 			fixed: request.fixed,
-			selectors: asked.picks.keep_oks(|p| PickAsk.range_of_selector(p.selector).map_ok(|range| { alias: p.alias, range })),
+			selectors: asked_fresh.picks.keep_oks(|p| PickAsk.range_of_selector(p.selector).map_ok(|range| { alias: p.alias, range })),
 			vars: built.vars,
 			overridden: loaded.members.join_map(
 				|m| match m.toml {
@@ -102,7 +107,7 @@ PickFlow :: [].{
 			),
 		})?
 		# `--platform` replaces the platform entry, so the old platform is no variable of the pick (R-AD31).
-		scoped = if (request.add.as_platform and !asked.fresh.is_empty()) everyone.keep_if(|s| !s.variable.is_platform) else everyone
+		scoped = if (request.add.as_platform and !asked_fresh.fresh.is_empty()) everyone.keep_if(|s| !s.variable.is_platform) else everyone
 		# Slice 206d (reading 6, Design Q462): with a registry the `direct` text of a `Fixed` host (R-DI11) is not printed. With the `Offline` index it prints `<alias>: fixed: not in the registry index` (Design Q465).
 		registry = match (request.registry, request.index) {
 			(Read(_), _) | (_, Offline(_)) => Bool.True
@@ -122,7 +127,11 @@ PickFlow :: [].{
 			}
 		}
 		# Slice 351 (CLI R-AD39, Design Q752): a want of the member with the key of a new name is that new name (row 1), or a stop (rows 2 and 3), before any registry or GitHub request.
-		wants = Vars.wants_of_add(built.wants, asked.fresh.map(|f| { name: f.name, key: f.key, range: f.range }), request.project.file ?? "")?
+		# Slice 352 (Design R-I8, Q753 (1)): a short key with one match goes on as a key with that full name, before the checks of slice 351.
+		matched = Vars.with_matches(loaded.members, built.wants, got.matches)
+		wants = Vars.wants_of_add(matched, asked_fresh.fresh.map(|f| { name: f.name, key: f.key, range: f.range }), request.project.file ?? "")?
+		# Slice 352 (CLI R-AD40): the full name of each short key with one match that stays a want, written with the other keys.
+		asked = { ..asked_fresh, keys: Vars.full_name_writes(built.wants, got.matches).keep_if(|k| wants.any(|w| w.key == k.key and w.from.starts_with("${k.path}:"))) }
 		stale = live_wants!(fx, request, wants)?
 		known = built.vars.join_map(|v| v.uses.map(|u| u.url))
 		# Slice 206f (R-AD35, R-AD36, R-AD37, Design Q545): a new full name is read from the registry (R-AP1) before the first closure query: the group of the query is known only after that read.
@@ -558,6 +567,7 @@ live_wants! : Fx, ResolveBase.Request, List(Vars.Want) => Try({ live : List(Vars
 live_wants! = |fx, request, wants| {
 	var $live = no_wants
 	var $ask = no_wants
+	var $shorts = no_shorts
 	for w in wants {
 		match w.stale {
 			Ok(alias) => if request.command == Install and w.table == Dependencies {
@@ -567,7 +577,9 @@ live_wants! = |fx, request, wants| {
 			}
 			Err(None) => if request.command == Install {
 				match w.name {
-					Err(Short(text)) => return Err(short_failure(w.from, text))
+					Err(Short(text)) => {
+						$shorts = $shorts.append({ from: w.from, text })
+					}
 					Ok(_) => {
 						$live = $live.append(w)
 					}
@@ -575,8 +587,34 @@ live_wants! = |fx, request, wants| {
 			}
 		}
 	}
+	# Slice 352 (CLI R-AD6, Design R-I8, Q753 (3)): a short key that is a want here had no registry search (`direct`, or after a fall back). One stop lists each of them.
+	match short_stop($shorts) {
+		Ok({}) => {}
+		Err({ fail, block }) => {
+			if (!block.is_empty()) fx.err!(block)
+			return Err(fail)
+		}
+	}
 	Ok({ live: $live, renames: ask_rename!(fx, request, $ask)? })
 }
+
+# Slice 352 (CLI R-AD6, Design Q753 (3)): the stop of the short keys with no registry search. One key: `short_failure` (the old text). 2 or more: a key whose text is no valid name stops with that
+# failure first. Else one failure, kind `Usage`, with a block of one line for each key, `<from>: '<text>' is a short name`, and the message `<n> keys of talon.toml are short names, and GitHub has no index of short names. Use the full name (owner/repo) of each.` (TW24, slice 352).
+short_stop : List({ from : Str, text : Str }) -> Try({}, { fail : Fail, block : Str })
+short_stop = |shorts| match shorts {
+	[] => Ok({})
+	[one] => Err({ fail: short_failure(one.from, one.text), block: "" })
+	_ => match shorts.find_first(|s| Ref.parse(s.text, Scope.Install, Bool.False).map_ok(|ref| ref.form == Bare) != Ok(Bool.True)) {
+		Ok(bad) => Err({ fail: short_failure(bad.from, bad.text), block: "" })
+		Err(_) => Err({
+			fail: Fail.new(Usage, "${shorts.len().to_str()} keys of talon.toml are short names, and GitHub has no index of short names. Use the full name (owner/repo) of each."),
+			block: Str.join_with(shorts.map(|s| "${s.from}: '${s.text}' is a short name\n"), ""),
+		})
+	}
+}
+
+no_shorts : List({ from : Str, text : Str })
+no_shorts = []
 
 ask_rename! : Fx, ResolveBase.Request, List(Vars.Want) => Try(List(Rename), Fail)
 ask_rename! = |fx, request, stale| {

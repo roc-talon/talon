@@ -1,0 +1,15 @@
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e8cec20c87bf4932f25f45bfe0252fd9.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e8cec20c87bf4932f25f45bfe0252fd9.json
+@@ -0,0 +1 @@
++{"matches":[{"matches":[{"first_log_index":1,"name":"acme/known","state":"active"},{"first_log_index":3,"name":"zed/roc-known","state":"active"}],"short":"known"}]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e8cec20c87bf4932f25f45bfe0252fd9.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/e8cec20c87bf4932f25f45bfe0252fd9.meta
+@@ -0,0 +1,3 @@
++url /v1/packages?short=known
++etag "s21"
++max-age 60
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600}]}

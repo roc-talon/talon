@@ -179,5 +179,5 @@ expect {
 		Err(f) => (f.kind.code(), f.message)
 		Ok({}) => (0, "")
 	}
-	ClosureRequest.check_shorts(50) == Ok({}) and ClosureRequest.check_shorts(0) == Ok({}) and failed == (2, "51 short names are over the limit of 50: use full names (owner/repo) or run 2 commands")
+	ClosureRequest.check_shorts(50) == Ok({}) and ClosureRequest.check_shorts(0) == Ok({}) and failed == (2, "51 short names are over the limit of 50: use full names (owner/repo) in the command or in talon.toml, or run 2 commands")
 }

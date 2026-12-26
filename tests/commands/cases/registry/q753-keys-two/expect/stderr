@@ -1,0 +1,7 @@
+Similar names:
+  lukewilliamboswell/roc-parser
+  someone/parser
+$PROJECT/p1/talon.toml:3: "known" matches 2 packages:
+  acme/known
+  zed/roc-known
+tln: error[usage]: 2 short names are not identified: "pars" ($PROJECT/p1/talon.toml:2), "known" ($PROJECT/p1/talon.toml:3). Use the full name (owner/repo) of each.

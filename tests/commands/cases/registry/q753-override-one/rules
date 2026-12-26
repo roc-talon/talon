@@ -1,0 +1,6 @@
+R-AD40 R-I8 R-OV1 R-OV3 R-AD34 R-AD35 R-J3 Q753 (slice 352, Design Q753 (1), Q748 (5)): the short key is in `[overrides]` (`known = "^1.1"`), and no header has it. It takes the path of a `[dependencies]` key (R-I8).
+Runs 1 and 2 (p1): `matched "known": acme/known`, `+ known: acme/known 1.1.0`, and the key gets the full name IN ITS OWN TABLE: `[overrides] known = "acme/known@^1.1"` (it does not move to `[dependencies]`: R-OV3 moves only a key that a write puts in `[dependencies]`). The line names the table: `talon.toml: [overrides] known = ...` (TW24).
+Run 3 (p3): the state after the write (header entry 1.1.0, `[overrides] known = "acme/known@^1.1"`) loads, and `nothing to change` (green before the slice).
+Run 4 (p2, `--json`): the `data.toml` item has the member `table` with the value `overrides` (only for a key of `[overrides]`, TW24).
+RED before the slice: runs 1, 2 and 4 stop with exit 2 (the R-AD6 text).
+expect/: research/slice-352-short-keys/gen.py, base `install known@^1.1` on `[overrides]` with an empty table.

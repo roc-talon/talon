@@ -1,0 +1,6 @@
+R-AD40 R-I8 R-NI1 R-EC13 R-AD34 Q753 (slice 352, Design Q753 (6), (1)): the header has acme/known 1.0.0 as `known`, and `talon.toml` has `kn = "known@^1.0"` (a short name in the value). The match is acme/known, a group that the header has under another alias: the stale-key table of R-I8.
+Run 1 (non-interactive, no `--yes`): `matched "known": acme/known`, the report `talon.toml: key "kn" is "acme/known", which the header names "known"`, exit 13, nothing written.
+Run 2 (`--rename-keys`): the key is renamed, and the value gets the full name of the match (Q753 (1)): `kn = "acme/known@^1.0" (was "known@^1.0")`, then `key kn -> known`. No header change.
+Run 3: `nothing to change`.
+RED before the slice: each run stops with exit 2 (the R-AD6 text), also run 3 (nothing was written).
+expect/: research/slice-352-short-keys/gen.py, base: the full-name key `kn = "acme/known@^1.0"`, with the `?short=known` lines after the load (run 2: the kept copy).

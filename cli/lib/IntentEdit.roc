@@ -20,6 +20,25 @@ IntentEdit :: [].{
 		}
 	}
 
+	## Slice 352 (CLI R-AD40, R-OV3, Design Q753 (1)): the edit of `talon.toml` that gives keys a new string value, each key in its own table (`[dependencies]` or `[overrides]`).
+	## A key of `[overrides]` stays in `[overrides]` (unlike `apply`, which puts the key in `[dependencies]`). `Toml.replace` changes only the value, so the comment on the line, the order and all
+	## other bytes stay. A key whose value is the text already: no change. The spans of the guard (R-CC7) are `table_spans` of the same keys.
+	##
+	## | Case | Result |
+	## | --- | --- |
+	## | A key that is not in its table | Failure of kind `Internal`: `<path>: the key '<key>' is not there` |
+	## | A text that is not TOML | The failure of `read` (kind `Input`) |
+	## | No write | The text as it is |
+	set_values : { path : Str, text : Str, writes : List({ table : [Dependencies, Overrides], key : Str, value : Str }) } -> Try(Str, Fail)
+	set_values = |facts| if facts.writes.is_empty() {
+		Ok(facts.text)
+	} else {
+		match Toml.parse(facts.text) {
+			Err(TomlErr(e)) => Err(Fail.new(Input, "${facts.path}:${e.line.to_str()}: not valid TOML"))
+			Ok(doc) => facts.writes.fold_try(doc, |current, w| set_value(facts.path, current, w)).map_ok(|done| done.to_str())
+		}
+	}
+
 	## R-CC7: the text of the value of each key in `[dependencies]` (the text that `Toml.get` gives, printed with `Value.print`), `""` for a key that is not there,
 	## in the order of `keys`. Used as the span texts for `Guard.check_all`.
 	spans : { text : Str, keys : List(Str) } -> List(Str)
@@ -137,6 +156,20 @@ set_key = |path, doc, w| match Toml.get(doc, ["dependencies", w.key]) {
 	Ok(Value.String(old)) if old == w.value => Ok(doc)
 	Ok(_) => Toml.replace(doc, ["dependencies", w.key], Value.String(w.value)).map_err(|_| cannot_write(path, w.key))
 	Err(NotFound) => Toml.insert(doc, ["dependencies", w.key], Value.String(w.value)).map_err(|_| cannot_write(path, w.key))
+}
+
+# Slice 352 (CLI R-AD40): one key of its own table gets a new string value. The key must be there.
+set_value : Str, Toml, { table : [Dependencies, Overrides], key : Str, value : Str } -> Try(Toml, Fail)
+set_value = |path, doc, w| {
+	name = match w.table {
+		Dependencies => "dependencies"
+		Overrides => "overrides"
+	}
+	match Toml.get(doc, [name, w.key]) {
+		Ok(Value.String(old)) if old == w.value => Ok(doc)
+		Ok(_) => Toml.replace(doc, [name, w.key], Value.String(w.value)).map_err(|_| Fail.new(Input, "${path}: the key ${name}.${w.key} cannot be written"))
+		Err(NotFound) => Err(Fail.new(Internal, "${path}: the key '${w.key}' is not there"))
+	}
 }
 
 # One stale key of `[dependencies]` gets its new name (`Toml.rename` changes only the bytes of the key).

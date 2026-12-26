@@ -1,0 +1,4 @@
+talon.toml: key "kn" is "acme/known", which the header names "known"
+tln: error[consent]: 1 stale key in talon.toml needs consent. Pass --rename-keys or --yes.
+talon.toml: key "kn" is "acme/known", which the header names "known"
+renamed 1 stale key in talon.toml

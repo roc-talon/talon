@@ -1,0 +1,3 @@
+url /v1/packages?short=known
+etag "s1"
+max-age 60

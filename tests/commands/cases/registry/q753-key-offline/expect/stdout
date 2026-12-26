@@ -1,0 +1,9 @@
+== install --no-check --dry-run --offline --file p1/main.roc
+matched "known": acme/known
+check: skipped
+$PROJECT/p1/main.roc
+  + known: acme/known 1.1.0
+$PROJECT/p1/talon.toml: known = "acme/known@^1.1" (was "^1.1")
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0

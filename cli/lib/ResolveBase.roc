@@ -341,7 +341,8 @@ ResolveBase :: [].{
 	# One planned change of a header, with its line of output (R-OUT2: the texts are a proposal).
 	Edit : { file : Str, op : Locked.Op, line : Str, did : Did }
 
-	Pair : { path : Str, key : Str, value : Str }
+	## A key of `talon.toml` that the command writes (`Report.TomlKey`). Slice 352 (CLI R-AD40): a key with `table: Overrides` stays in `[overrides]` (`IntentEdit.set_values`).
+	Pair : Report.TomlKey
 
 	# A stale key of `talon.toml` that the person agreed to rename (R-NI1).
 	Rename : { path : Str, from : Str, to : Str }
@@ -358,7 +359,7 @@ ResolveBase :: [].{
 	# Slice 345 (R-AD35 step 5, Design Q746): `group` is set with a registry, from the R-AP1 answer: the URL form that the release lines give, and the note of R-DI6 (`Index.forms_note`). In `direct` it is not set.
 	Fresh : { name : Str, selector : Try(Selector, [None]), text : Str, range : Str, key : Str, is_platform : Bool, group ?: { form : Str, note : Try(Str, [None]) } }
 
-	Asked : { names : List(Str), picks : List({ alias : Str, selector : Selector }), kept : List(Kept), fresh : List(Fresh), fell : Try({ registry : Str, cause : Str }, [None]), answered : Bool }
+	Asked : { names : List(Str), picks : List({ alias : Str, selector : Selector }), kept : List(Kept), fresh : List(Fresh), fell : Try({ registry : Str, cause : Str }, [None]), answered : Bool, keys : List({ path : Str, table : [Dependencies, Overrides], key : Str, value : Str }) }
 
 	Row : { alias : Str, url : Str, is_platform : Bool }
 

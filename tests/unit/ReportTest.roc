@@ -18,6 +18,7 @@ expect {
 
 # R-J3 R-J4 R-OUT4 R-OUT5 R-LF4 R-DT5 R-LF3 R-DL1 (slice 007, slice 025: `downloads` is the count of compilers that the command downloaded, answer Q7 of the review): the `data` of `install` and `add`. It holds each fact that the human text prints. The keys come in a fixed order. A step that did not run is null.
 expect {
+	full : Report.Outcome
 	full = {
 		at: "2026-10-15T12:00:00Z",
 		log: Err(None),
@@ -35,6 +36,7 @@ expect {
 		notes: ["acme/json 2.1.0 is 1d old (min-release-age 2d)"],
 		written: ["/p/main.roc", "/p/talon.toml"],
 	}
+	skipped : Report.Outcome
 	skipped = {
 		at: "2026-10-15T12:00:00Z",
 		log: Err(None),
@@ -76,6 +78,7 @@ expect {
 # R-J3 R-J4 R-OUT4 R-OUT5 R-LF3 R-RV4 R-RV5 R-RV1 (slice 008): the `data` of `remove` and `rm`. It has no `snapshot` (a remove resolves nothing, so no R-DT5 line). Each fact of the human text is a key,
 # in a fixed order. An entry has a `kind`: a release has a version, a path entry or a foreign URL has `null` and its value in `name`. A step that did not run is null.
 expect {
+	full : Report.RemoveOutcome
 	full = {
 		probes: 3,
 		dry_run: Bool.False,
@@ -92,6 +95,7 @@ expect {
 		notes: ["unchanged error: main.roc: type mismatch"],
 		written: ["/p/talon.toml", "/p/main.roc"],
 	}
+	skipped : Report.RemoveOutcome
 	skipped = {
 		probes: 0,
 		dry_run: Bool.True,
@@ -142,6 +146,7 @@ expect {
 # R-J3 R-J6 R-OUT4 R-DT5 (slice 206d2, Design Q438, a proposal): `--json` gives the time and the log size apart. `snapshot` is the snapshot as given (the time), and `log_size` is a number key of its own, right after `snapshot`.
 # A run with no answer has no `log_size` key (the rows above, R-J6: a new field changes no `schema`).
 expect {
+	out : Report.Outcome
 	out = {
 		at: "2026-10-01T00:00:00Z",
 		log: Ok(50),
@@ -166,15 +171,15 @@ expect {
 
 # Slice 262b (R-AD28, R-AD25, R-UP11, B9, Design Q642): the note of each key that an `install`, `add` or `update` run writes or plans as an exact pin.
 # One text for each `=<v>` value (also the `owner/repo@=<v>` form), in the order of the toml lines. A range is no pin. No pin: no note.
+# Slice 352: the items are literals in the call (no helper), and the outcomes above have the type `Report.Outcome`, so a toml item can get an optional field (`table`).
 expect {
-	t = |key, value| { path: "/p/talon.toml", key, value }
 	note = |key, v| "${key} is pinned to =${v}: tln update keeps it there, and tln upgrade ${key} moves it. To start at ${v} with no pin, add --no-pin."
 	rows = [
-		(Report.anchor_notes([t("json", "=1.2.3")]), [note("json", "1.2.3")]),
-		(Report.anchor_notes([t("xml", "^1"), t("lex", "=1.1.0")]), [note("lex", "1.1.0")]),
-		(Report.anchor_notes([t("a", "=1.0.0"), t("b", "=2.0.0")]), [note("a", "1.0.0"), note("b", "2.0.0")]),
-		(Report.anchor_notes([t("core", "acme/core@=1.0.0")]), [note("core", "1.0.0")]),
-		(Report.anchor_notes([t("json", "^3.0"), t("pf", "0.2.*")]), []),
+		(Report.anchor_notes([{ path: "/p/talon.toml", key: "json", value: "=1.2.3" }]), [note("json", "1.2.3")]),
+		(Report.anchor_notes([{ path: "/p/talon.toml", key: "xml", value: "^1" }, { path: "/p/talon.toml", key: "lex", value: "=1.1.0" }]), [note("lex", "1.1.0")]),
+		(Report.anchor_notes([{ path: "/p/talon.toml", key: "a", value: "=1.0.0" }, { path: "/p/talon.toml", key: "b", value: "=2.0.0" }]), [note("a", "1.0.0"), note("b", "2.0.0")]),
+		(Report.anchor_notes([{ path: "/p/talon.toml", key: "core", value: "acme/core@=1.0.0" }]), [note("core", "1.0.0")]),
+		(Report.anchor_notes([{ path: "/p/talon.toml", key: "json", value: "^3.0" }, { path: "/p/talon.toml", key: "pf", value: "0.2.*" }]), []),
 		(Report.anchor_notes([]), []),
 	]
 	bad = rows.keep_if(|(got, want)| got != want)

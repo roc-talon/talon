@@ -60,7 +60,7 @@ InstallWrite :: [].{
 		}
 		for p in pairs {
 			if touched.contains(p.path) {
-				fx.out!("${p.path}: ${p.key} = \"${p.value}\"${was_text(loaded, p)}\n")
+				fx.out!("${p.path}: ${table_prefix(p)}${p.key} = \"${p.value}\"${was_text(loaded, p)}\n")
 			}
 		}
 		# Slice 262b (B9, R2): the anchor notes follow the `talon.toml` lines.
@@ -76,7 +76,7 @@ InstallWrite :: [].{
 
 	## R-OV3 (slice 350, Design Q751 (3)): one note for each key that the writes and the renames take out of `[overrides]` (`IntentEdit.apply`, `rename`). Also with `--dry-run`.
 	override_notes : Loaded, List(Pair), List(Rename) -> List(Str)
-	override_notes = |loaded, pairs, renames| pairs.map(|p| (p.path, p.key))
+	override_notes = |loaded, pairs, renames| pairs.keep_if(|p| p.?table != Ok(Overrides)).map(|p| (p.path, p.key))
 		.concat(renames.map(|r| (r.path, r.to)))
 		.keep_if(|(path, key)| IntentEdit.table_spans({ text: ResolveBase.loaded_text(loaded, path), keys: [{ table: Overrides, key }] }) != [""])
 		.fold(ResolveBase.no_names, |found, (_, key)| if (found.contains(key)) found else found.append(key))
@@ -169,10 +169,39 @@ loop_base = |candidate, decision| match candidate {
 }
 
 # Q6 (a) of slice 038: a toml line of a key that had another value ends with ` (was "<old>")`.
+# Slice 352 (CLI R-AD40): for a key of `[overrides]` the old value is the value of that key in `[overrides]`.
 was_text : Loaded, Pair -> Str
-was_text = |loaded, p| match Lags.was({ members: loaded.members, path: p.path, key: p.key }) {
-	Ok(old) => if (old == p.value) "" else " (was \"${old}\")"
-	Err(None) => ""
+was_text = |loaded, p| {
+	old_value = match p.?table {
+		Ok(Overrides) => override_was(loaded, p)
+		_ => Lags.was({ members: loaded.members, path: p.path, key: p.key })
+	}
+	match old_value {
+		Ok(old) => if (old == p.value) "" else " (was \"${old}\")"
+		Err(None) => ""
+	}
+}
+
+# Slice 352 (CLI R-AD40): the value of a key of `[overrides]` as written (`<name>@<range>`, or the range).
+override_was : Loaded, Pair -> Try(Str, [None])
+override_was = |loaded, p| match loaded.members.keep_oks(|m| m.toml).find_first(|t| t.path == p.path) {
+	Ok(t) => match t.intent.overrides.find_first(|d| d.key == p.key) {
+		Ok(d) => Ok(
+			match d.name {
+				Ok(name) => "${name}@${d.range}"
+				Err(None) => d.range
+			},
+		)
+		Err(_) => Err(None)
+	}
+	Err(_) => Err(None)
+}
+
+# Slice 352 (CLI R-AD40, TW24): the line of a key of `[overrides]` has `[overrides] ` before the key.
+table_prefix : Pair -> Str
+table_prefix = |p| match p.?table {
+	Ok(Overrides) => "[overrides] "
+	_ => ""
 }
 
 # A member file with its header text and the edits for the candidate: the planned changes, and the pin that the command writes after the check (R-RP3).
@@ -207,7 +236,9 @@ changed_files! = |fx, loaded, plan| {
 		mine = plan.pairs.keep_if(|p| p.path == path)
 		renames = plan.renames.keep_if(|r| r.path == path)
 		keys = mine.map(|p| p.key).concat(renames.map(|r| r.from))
-		writes = mine.map(|p| { key: p.key, value: p.value })
+		# Slice 352 (CLI R-AD40): the full name of a short key of `[overrides]` stays in `[overrides]` (`IntentEdit.set_values`); the other keys go in `[dependencies]` (`IntentEdit.apply`).
+		writes = mine.keep_if(|p| p.?table != Ok(Overrides)).map(|p| { key: p.key, value: p.value })
+		kept_writes = mine.keep_if(|p| p.?table == Ok(Overrides)).map(|p| { table: Overrides, key: p.key, value: p.value })
 		rebased = plan.rebased.keep_if(|r| r.toml == path)
 		# R-OV3, R-CC7: the `[overrides]` keys that the writes and the renames take out are spans that Talon changes.
 		override_keys = mine.map(|p| p.key).concat(renames.map(|r| r.to)).map(|key| { table: Overrides, key })
@@ -215,7 +246,7 @@ changed_files! = |fx, loaded, plan| {
 		spans_of = |text| if (is_header) Locked.spans({ text, ops }) else IntentEdit.spans({ text, keys }).concat(IntentEdit.table_spans({ text, keys: override_keys.concat(patch_keys) }))
 		spans_read = spans_of(read)
 		spans_now = spans_of(now)
-		new = if (is_header) Locked.edit({ path, text: now, ops })? else with_bases(path, IntentEdit.rename({ path, text: IntentEdit.apply({ path, text: now, writes })?, renames: renames.map(|r| { from: r.from, to: r.to }) })?, rebased)?
+		new = if (is_header) Locked.edit({ path, text: now, ops })? else with_bases(path, IntentEdit.rename({ path, text: IntentEdit.set_values({ path, text: IntentEdit.apply({ path, text: now, writes })?, writes: kept_writes })?, renames: renames.map(|r| { from: r.from, to: r.to }) })?, rebased)?
 		$files = $files.append({ path, read, now, spans_read, spans_now })
 		$edited = $edited.append({ path, now, new })
 	}

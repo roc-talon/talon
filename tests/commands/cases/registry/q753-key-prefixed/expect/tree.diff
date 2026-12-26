@@ -1,0 +1,31 @@
+--- home/.cache/roc/talon/index/github/acme/both/repo.json
++++ home/.cache/roc/talon/index/github/acme/both/repo.json
+@@ -0,0 +1 @@
++{"id":5,"full_name":"acme/both","private":false,"fork":false}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/1031f953da132faf7a8c24fc12f0d844.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/1031f953da132faf7a8c24fc12f0d844.json
+@@ -0,0 +1 @@
++{"releases":[{"log_index":8,"hash":"5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV","group":"github.com/acme/both/releases/download/core-{v}/core-","series":"0.1","version":"0.1.0","url":"https://github.com/acme/both/releases/download/core-0.1.0/core-5UVYbRk4zTJP7MLG5AAaTwK2TmX3U1bdndvNzddMyTaV.tar.zst","tag":"core-0.1.0","roc_version":null,"repo":"acme/both","published_at":1788264000000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["webhook"]},{"log_index":9,"hash":"24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL","group":"github.com/acme/both/releases/download/ws-{v}/ws-","series":"0.1","version":"0.1.0","url":"https://github.com/acme/both/releases/download/ws-0.1.0/ws-24rkETgKNBjGJpcTGb8WEQVf7ULptHeJM7c85KqCdLxL.tar.zst","tag":"ws-0.1.0","roc_version":null,"repo":"acme/both","published_at":1790856000000,"yanked":false,"yank_reason":null,"withdrawn":null,"provenance":["webhook"]}],"checked":null,"repos":[]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/1031f953da132faf7a8c24fc12f0d844.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/1031f953da132faf7a8c24fc12f0d844.meta
+@@ -0,0 +1,3 @@
++url /v1/packages/acme/both/releases
++etag "r1"
++max-age 60
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/734a26bb3fc72e5702168411a3b22d88.json
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/734a26bb3fc72e5702168411a3b22d88.json
+@@ -0,0 +1 @@
++{"matches":[{"matches":[{"first_log_index":1,"name":"acme/both","state":"active"}],"short":"both"}]}
+\ No newline at end of file
+--- home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/734a26bb3fc72e5702168411a3b22d88.meta
++++ home/.cache/roc/talon/index/registry/http_127.0.0.1_9/get/734a26bb3fc72e5702168411a3b22d88.meta
+@@ -0,0 +1,3 @@
++url /v1/packages?short=both
++etag "s1"
++max-age 60
+--- home/.cache/roc/talon/projects.json
++++ home/.cache/roc/talon/projects.json
+@@ -0,0 +1 @@
++{"format":1,"projects":[{"path":"$PROJECT/p1/main.roc","last_use":1792065600}]}

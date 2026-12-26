@@ -1,0 +1,3 @@
+R-AD34 R-SN1 R-I8 Q204 Q753 (slice 352, Design Q753 (2)): 49 short names on the command line and 2 short keys: 51 values for one request. Exit 2 before any request, and the text names talon.toml too.
+RED before the slice: the 49 names pass the limit, and the request `?short=n1&...&short=n49` is sent (no fake answer: exit 15, `the answer of the registry http://127.0.0.1:9 is not a short-name answer`).
+expect/: research/slice-352-short-keys/gen.py, base `install n1 ... n51`.

@@ -1,0 +1,4 @@
+R-AD40 R-I8 R-I2 R-AD3 R-AD34 Q753 (slice 352, Design Q753 (1)): the short name is in the value: `foo = "known@^1.1"`. R-I2: it is `known@^1.1 --as foo`. The search sends `known`; the alias of the new entry is the key `foo`.
+Run 1 (`--dry-run`): `matched "known": acme/known`, `+ foo: acme/known 1.1.0`, `talon.toml: foo = "acme/known@^1.1" (was "known@^1.1")`. Run 2: the write. Run 3: `nothing to change`.
+RED before the slice: each run stops with exit 2 (the R-AD6 text), also run 3 (nothing was written).
+expect/: research/slice-352-short-keys/gen.py, base `install known@^1.1 --as foo`.

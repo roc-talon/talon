@@ -90,6 +90,7 @@ expect LogSnapshot.printed({ snapshot: Ok(900), first: answer }) == 900
 expect {
 	at = LogSnapshot.at_text(184467)
 	line_ok = Report.resolved_line({ at, log: Ok(184467), probes: 4 }) == "resolved at log:184467, 4 probes"
+	out : Report.Outcome
 	out = {
 		at,
 		log: Ok(184467),

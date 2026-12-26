@@ -1,0 +1,3 @@
+R-IX6 R-AD37 R-AD34 Q205 Q753 (slice 352): `--offline` with a registry and no kept `?short=` answer: exit 15, no request, the text of `ShortNames.lookup_via!` (`... has no kept answer for known. Run the command with no --offline.`).
+RED before the slice: exit 2 with the R-AD6 text.
+expect/: research/slice-352-short-keys/gen.py, base `install known --offline`.

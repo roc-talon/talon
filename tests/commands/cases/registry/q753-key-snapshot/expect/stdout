@@ -1,0 +1,2 @@
+== install --no-check --dry-run --snapshot log:30 --file p1/main.roc
+exit 2

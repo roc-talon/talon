@@ -1,0 +1,3 @@
+R-DI6 R-I8 R-AD34 R-AD35 Q748 Q753 (slice 352, Design Q753 (5)): the short key `both = "^0.1"` matches acme/both (the `?short=` answer has only `owner/repo` names). acme/both has only prefixed packages, so the key gets the stop of R-DI6 with the key text (Q748-3): `the key "both" names acme/both. acme/both ws-0.1.0 has only prefixed packages: acme/both/ws. Name one of them.` Exit 2, nothing written. The world of q748-want-prefixed.
+RED before the slice: no request, the R-AD6 text.
+expect/: research/slice-352-short-keys/gen.py, base: the full-name key `both = "acme/both@^0.1"` (q748-want-prefixed run 3), with the `?short=both` lines after the load.

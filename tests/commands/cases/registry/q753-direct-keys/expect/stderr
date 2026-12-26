@@ -1,0 +1,3 @@
+$PROJECT/p1/talon.toml:2: 'known' is a short name
+$PROJECT/p1/talon.toml:3: 'pars' is a short name
+tln: error[usage]: 2 keys of talon.toml are short names, and GitHub has no index of short names. Use the full name (owner/repo) of each.

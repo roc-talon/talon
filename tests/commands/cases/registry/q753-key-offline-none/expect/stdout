@@ -1,0 +1,2 @@
+== install --no-check --dry-run --offline --file p1/main.roc
+exit 15
