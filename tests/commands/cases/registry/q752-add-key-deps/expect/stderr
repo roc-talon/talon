@@ -1,0 +1,6 @@
+check: skipped
+$PROJECT/p2/main.roc
+  + known: acme/known 1.1.0
+$PROJECT/p2/talon.toml: known = "^1.1" (was "acme/known@^1.1")
+resolved at log:50, 0 probes
+dry run: nothing was written

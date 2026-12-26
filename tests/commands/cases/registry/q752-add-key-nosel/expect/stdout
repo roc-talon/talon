@@ -1,0 +1,27 @@
+== add acme/known --no-check --dry-run --registry direct --file dry/main.roc
+check: skipped
+$PROJECT/dry/main.roc
+  + known: acme/known 1.0.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/known --no-check --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + known: acme/known 1.0.0
+resolved at log:50, 0 probes
+exit 0
+== install --no-check --dry-run --file p1/main.roc
+nothing to change
+dry run: nothing was written
+exit 0
+== add acme/known --no-check --file p2/main.roc
+check: skipped
+$PROJECT/p2/main.roc
+  + known: acme/known 1.0.0
+resolved at log:50, 0 probes
+exit 0
+== install --no-check --dry-run --file p2/main.roc
+nothing to change
+dry run: nothing was written
+exit 0

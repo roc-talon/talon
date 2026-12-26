@@ -1,0 +1,5 @@
+add acme/known --no-check --dry-run --registry direct --file dry/main.roc
+add acme/known --no-check --file p1/main.roc
+install --no-check --dry-run --file p1/main.roc
+add acme/known --no-check --file p2/main.roc
+install --no-check --dry-run --file p2/main.roc

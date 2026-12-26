@@ -121,7 +121,9 @@ PickFlow :: [].{
 				Err(None) => {}
 			}
 		}
-		stale = live_wants!(fx, request, built.wants)?
+		# Slice 351 (CLI R-AD39, Design Q752): a want of the member with the key of a new name is that new name (row 1), or a stop (rows 2 and 3), before any registry or GitHub request.
+		wants = Vars.wants_of_add(built.wants, asked.fresh.map(|f| { name: f.name, key: f.key, range: f.range }), request.project.file ?? "")?
+		stale = live_wants!(fx, request, wants)?
 		known = built.vars.join_map(|v| v.uses.map(|u| u.url))
 		# Slice 206f (R-AD35, R-AD36, R-AD37, Design Q545): a new full name is read from the registry (R-AP1) before the first closure query: the group of the query is known only after that read.
 		# Slice 347 (Design R-I8, Q748-1, Q748-5): with a registry each live want (a key of `[dependencies]` or `[overrides]` that no header has) takes the lookup of `tln add`: the R-AP1 read, the guard, the ingest on a 404,

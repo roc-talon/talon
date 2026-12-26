@@ -1,0 +1,4 @@
+R-AD39 R-AD2 R-AD23 R-AD26 R-I8 Q752 (slice 351, Design Q752 (1)): `talon.toml` has `[dependencies] known = "^1.1"` (no name) and no header has `known`. `tln add acme/known@^1.1` names the key: the key is the alias of the new name, so it is no want with a short name, and the command does not stop. Run 1: `--dry-run --registry direct`. Run 2: the real write with the registry. Run 3: `install --dry-run`, `nothing to change`.
+The dry run prints `talon.toml: known = "^1.1"` (the value does not change); the real write prints no `talon.toml` line, because the file is not written. That is the behavior of the code for an equal value, not of this slice.
+RED before the slice: exit 2 `talon.toml:2: 'known' is a short name, and GitHub has no index of short names` (also with the registry: a separate gap, the registry search of a short key, is not in this slice).
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

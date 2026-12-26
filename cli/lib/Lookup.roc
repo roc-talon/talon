@@ -195,6 +195,11 @@ Lookup := [
 			}
 		}
 	}
+
+	## Slice 351 (R-SC15, CLI R-AD39 row 3): the series of a range text (a key of `talon.toml`, or the range of a selector), as for a `Range` selector: `^1` and `=1.0.0` give `1`, `^0.25.1` gives `0.25`.
+	## `*`, `~1.0`, `>=1.0.0` and `^0` name no single series.
+	range_series : Str -> Try(Str, [NoSeries])
+	range_series = |text| series_of(Range(text))
 }
 
 # R-AD34: the ref to go on with: the matched full name and the selector as typed.

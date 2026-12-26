@@ -1,0 +1,3 @@
+R-AD39 R-AD25 R-AD28 R-I3 R-AD23 Q752 (slice 351, Design Q752 (1)): `talon.toml` has `[dependencies] known = "acme/known@^1.1"`, no header has `known`. `tln add acme/known@=1.0.0`, a version that the key does not admit: the selector is the range of the one entry (1.0.0), the key becomes `"=1.0.0"`, and the pin note of R-AD28 prints. Run 1: `--dry-run`. Run 2: the real write. Run 3: `install --dry-run`: `nothing to change`.
+RED before the slice: 2 slots for one key (the key `^1.1` and the selector `=1.0.0`) that do not meet: exit 10.
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

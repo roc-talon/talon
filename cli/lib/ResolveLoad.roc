@@ -9,6 +9,7 @@ import Intent
 import Launch
 import Locked
 import NightlyPlan
+import PickAsk
 import Pin
 import Project
 import ResolveBase
@@ -171,8 +172,11 @@ ResolveLoad :: [].{
 		loaded = selected.loaded
 		built = Vars.build({ members: loaded.members, priority: loaded.intent.resolution.priority })?
 		# R-WS6: only `install` and `add` stop for a key that no header has. `update` and `verify` ignore it (R-I5).
+		# Slice 351 (Design R-WS6, Q752 (5), CLI R-AD39): in the member of the command, the key of a new name of `add` does not count. `PickFlow.prepare!` checks that key (`Vars.wants_of_add`).
 		if role == Lock and request.command == Install {
-			Vars.check_keys(built.wants)?
+			current = request.project.file ?? ""
+			added = PickAsk.new_keys(request, loaded)
+			Vars.check_keys(built.wants.keep_if(|w| !(w.members.contains(current) and added.contains(w.key))))?
 		}
 		decision = ResolveLoad.decide(request, loaded, role)?
 		Ok({ loaded, built, decision, range_note: selected.note, listed: selected.listed })

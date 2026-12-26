@@ -1,0 +1,4 @@
+R-AD39 R-OV1 R-OV3 R-AD26 R-AD23 R-I9 Q752 Q751 (slice 351, Design Q752 (1)): `talon.toml` has `[overrides] known = "acme/known@~1.0"` and `dep = "^1.0"`, and no header has `known`. `tln add acme/known@^1.1`: one entry 1.1.0 (the selector wins over `~1.0`), `[dependencies] known = "^1.1"`, and the `[overrides]` key goes out in the same write with the note of R-OV3 (slice 350). `dep` stays.
+Project `dry`: `--dry-run` (note, nothing written). Project `p1`: the real write, then `install --dry-run` loads the file (no exit 19) and says `nothing to change`.
+RED before the slice: 2 slots for one key (`~1.0` and the selector `^1.1`) that do not meet: exit 10 (`no tuple works: the releases of dep, pf, known, known`).
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

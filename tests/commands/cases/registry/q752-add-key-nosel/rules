@@ -1,0 +1,4 @@
+R-AD39 R-AD24 R-I3 R-AD38 R-OV1 R-OV3 Q752 (slice 351, Design Q752 (Q351-1)): `tln add acme/known` with no selector when `talon.toml` has the key `known` and no header has it. The key is the range of the new entry and `talon.toml` is not changed.
+Project `dry`: `[dependencies] known = "acme/known@=1.0.0"`, `--dry-run --registry direct`: `+ known: acme/known 1.0.0` (not the newest, 1.1.0). Project `p1`: the same key, the real write with the registry, then `install --dry-run`: `nothing to change`. Project `p2`: `[overrides] known = "acme/known@~1.0"`: 1.0.0, the key stays in `[overrides]` (no write of `talon.toml`, so no R-OV3 note), then `install --dry-run`: `nothing to change` (the override is the R-I3 range of the entry).
+RED before the slice: 2 `+ known:` lines; the real write stops with `error[internal]`, exit 1.
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

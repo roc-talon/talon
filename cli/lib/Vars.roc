@@ -3,6 +3,7 @@ import Ident
 import Index
 import Intent
 import Locked
+import Lookup
 import Ranges
 import Text
 
@@ -83,6 +84,37 @@ Vars :: [].{
 		}
 		Err(_) => Ok({})
 	}
+
+	## Slice 351 (CLI R-AD39, Design Q752, R-I9, R-WS6): the wants of a command with new names (`tln add`, `tln install <names>`). `fresh` are the new names of the command, each with its key
+	## (the alias of the new entry) and its range. `current` is the member file of the command. Only a want of `current` that is not stale (`stale` is `Err(None)`) is checked; the others stay.
+	##
+	## | # | The want | Result |
+	## | --- | --- | --- |
+	## | 1 | Its key is the key of a new name, and it names the same package (the full name with no ASCII letter case, R-ID2) or has no full name | It goes out: it is that new name |
+	## | 2 | Its key is the key of a new name, and it names another package | Failure, kind `Usage`: `<from>: the key '<key>' names <name of the key>, not <new name>. Use --as <alias>.` |
+	## | 3 | Another key that names the package of a new name, and the 2 ranges can be in one series (`same_series`, R-SC15) | Failure, kind `Usage`: `<from>: the key '<key>' already names <name of the key>, and a header has one entry for each group. Use --as <key>, or take the key out.` |
+	## | 4 | Any other want | It stays, in its order |
+	##
+	## The texts are the TW24 proposals of slice 351.
+	wants_of_add : List(Want), List({ name : Str, key : Str, range : Str }), Str -> Try(List(Want), Fail)
+	wants_of_add = |wants, fresh, current| wants.fold_try(
+		[],
+		|kept, w| {
+			checked = w.members.contains(current) and w.stale == Err(None)
+			if !checked {
+				Ok(kept.append(w))
+			} else {
+				match (fresh.find_first(|f| f.key == w.key), w.name) {
+					(Ok(f), Ok(full)) if full.caseless_ascii_equals(f.name) => Ok(kept)
+					(Ok(f), Ok(full)) => Err(Fail.new(Usage, "${w.from}: the key '${w.key}' names ${full}, not ${f.name}. Use --as <alias>."))
+					(Ok(_), Err(Short(_))) => Ok(kept)
+					(Err(_), Ok(full)) if fresh.any(|f| full.caseless_ascii_equals(f.name) and same_series(f.range, w.range)) =>
+						Err(Fail.new(Usage, "${w.from}: the key '${w.key}' already names ${full}, and a header has one entry for each group. Use --as ${w.key}, or take the key out."))
+					(Err(_), _) => Ok(kept.append(w))
+				}
+			}
+		},
+	)
 
 	## A variable with its state for one command. `free`: the command may choose its value (R-SP1). `movable`: slice 017, R-SP23: the variable is held only because the user did not name it, so the second search of a held move may move it.
 	## It is false for a free variable, for a variable that has a range with `=` (an anchor, R-VA5, also a range of `talon.toml` that the key gives), and for a `Fixed` host (R-DI11). It is true for each other held variable. `any_series`: the domain is the releases of the URL form in any
@@ -355,4 +387,11 @@ held_line : Str, Vars.Var -> Str
 held_line = |alias, variable| {
 	pin = variable.ranges.find_first(|r| r.range.starts_with("=")).map_ok(|r| r.range) ?? ""
 	"${alias}: pinned to ${pin}, held (tln upgrade ${alias} moves it)"
+}
+
+# Slice 351 (CLI R-AD39 row 3, R-SC15): can 2 ranges give one group? Only when each range names one series (`Lookup.range_series`) and the 2 series differ, they are 2 groups (`^1` and `^2`).
+same_series : Str, Str -> Bool
+same_series = |a, b| match (Lookup.range_series(a), Lookup.range_series(b)) {
+	(Ok(x), Ok(y)) => x == y
+	_ => Bool.True
 }

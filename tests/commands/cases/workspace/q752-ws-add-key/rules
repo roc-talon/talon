@@ -1,0 +1,4 @@
+R-AD39 R-WS6 R-PD5 R-AD1 R-AD23 R-I5 Q752 (slice 351, Design Q752 (4)): workspace w3 of ws1-closure-keys: the root `talon.toml` has `util = "acme/util@^1"`, no member header has `util`, and 2 members are under it (a and b).
+Run 1: `add acme/core --file w3/apps/a/main.roc` (another name) still stops with the R-WS6 text, exit 2. Run 2: `add acme/util --dry-run --file w3/apps/b/main.roc`, the command that the text names: it passes for b. Run 3: `add acme/util@^1 --file w3/apps/a/main.roc`: the entry goes to a only, and the root key gets `"^1"` (R-AD26). Run 4: `install --dry-run --file w3/apps/b/main.roc`: the key is now in the header of a, so it is no want: `nothing to change`.
+RED before the slice: runs 2 and 3 stop with the R-WS6 text (the named command cannot pass).
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

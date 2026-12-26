@@ -109,6 +109,18 @@ PickAsk :: [].{
 		Ok({ names: $names, picks: $picks, kept: $kept, fresh: $fresh, fell: Err(None), answered: Bool.False })
 	}
 
+	## Slice 351 (Design R-WS6, Q752 (5), CLI R-AD39 row 1): the keys of the new full names (`owner/repo`, `host/path`) of `tln add` and `tln install <names>` in the member of the command, as `fresh_of` gives them.
+	## A name that the header already has gives no want with its key, so it does no harm here. Other commands: none.
+	new_keys : ResolveBase.Request, ResolveBase.Loaded -> List(Str)
+	new_keys = |request, loaded| {
+		current = request.project.file ?? ""
+		if request.command != Install {
+			[]
+		} else {
+			request.names.keep_oks(|text| Ref.parse(text, Scope.Install, Bool.False)).keep_if(|ref| ref.form != Bare).map(|ref| key_of(request, loaded, current, ref.name))
+		}
+	}
+
 	# R-SL5, R-AD22: the range that a selector gives to its variable. `Latest` is any version.
 	range_of_selector : Selector -> Try(Str, [None])
 	range_of_selector = |selector| match selector {
@@ -230,10 +242,7 @@ kept_of = |vars, current, alias, plan| match in_file(vars, current).find_first(|
 fresh_of : ResolveBase.Request, ResolveBase.Loaded, Str, Ref, Str -> Try(ResolveBase.Fresh, Fail)
 fresh_of = |request, loaded, current, ref, text| {
 	name = ref.name
-	key = match request.add.as_alias {
-		Ok(alias) => alias
-		Err(Unset) => if (request.add.as_platform) platform_alias(loaded, current) else Alias.default(name)
-	}
+	key = key_of(request, loaded, current, name)
 	typed = match ref.selector {
 		Ok(Latest) | Err(None) => replaced_key_range(loaded, current, key) ?? "*"
 		Ok(selector) => PickAsk.range_of_selector(selector) ?? "*"
@@ -251,17 +260,25 @@ fresh_of = |request, loaded, current, ref, text| {
 	})
 }
 
+# The alias of a new name in the member `current`: `--as`, else the platform alias with `--platform` (C3, R-AD31), else the default alias (R-AD8).
+key_of : ResolveBase.Request, ResolveBase.Loaded, Str, Str -> Str
+key_of = |request, loaded, current, name| match request.add.as_alias {
+	Ok(alias) => alias
+	Err(Unset) => if (request.add.as_platform) platform_alias(loaded, current) else Alias.default(name)
+}
+
 # C3, R-AD31, R-AD38: `--platform` with no `--as` replaces the platform entry of the current member, so the new entry has its alias (else `pf`).
 platform_alias : ResolveBase.Loaded, Str -> Str
 platform_alias = |loaded, current| ResolveBase.current_rows(loaded.members, current).find_first(|r| r.is_platform).map_ok(|r| r.alias) ?? "pf"
 
 # Q1, R-AD38, R-I3: `--as <alias>` over an unmanaged entry with no selector. The key of that alias in the `talon.toml` of the member stays, so it is the range of the new entry.
 # It is no constraint before the replace (R-H9), so `Vars` does not give it.
+# Slice 351 (CLI R-AD39 row 1, R-AD24, Design Q752 (2)): the same when the header of the member has no entry with that alias: the key (a want, R-I5) is the range of the new entry.
 replaced_key_range : ResolveBase.Loaded, Str, Str -> Try(Str, [NoKey])
 replaced_key_range = |loaded, file, alias| match loaded.members.find_first(|m| m.file == file) {
 	Ok({ locked, toml: Ok(t), .. }) => match locked.rows.find_first(|r| r.alias == alias) {
-		Ok({ what: Release(_), .. }) | Err(_) => Err(NoKey)
-		Ok(_) => match t.intent.deps.concat(t.intent.overrides).find_first(|d| d.key == alias) {
+		Ok({ what: Release(_), .. }) => Err(NoKey)
+		_ => match t.intent.deps.concat(t.intent.overrides).find_first(|d| d.key == alias) {
 			Ok(d) => Ok(d.range)
 			Err(_) => Err(NoKey)
 		}

@@ -1,0 +1,117 @@
+diff -ru wt351/cli/lib/PickAsk.roc slice-351/proto/cli/lib/PickAsk.roc
+--- wt351/cli/lib/PickAsk.roc	2026-12-26 15:00:00.499261867 +0200
++++ slice-351/proto/cli/lib/PickAsk.roc	2026-12-26 15:03:02.114936471 +0200
+@@ -260,8 +260,8 @@
+ replaced_key_range : ResolveBase.Loaded, Str, Str -> Try(Str, [NoKey])
+ replaced_key_range = |loaded, file, alias| match loaded.members.find_first(|m| m.file == file) {
+ 	Ok({ locked, toml: Ok(t), .. }) => match locked.rows.find_first(|r| r.alias == alias) {
+-		Ok({ what: Release(_), .. }) | Err(_) => Err(NoKey)
+-		Ok(_) => match t.intent.deps.concat(t.intent.overrides).find_first(|d| d.key == alias) {
++		Ok({ what: Release(_), .. }) => Err(NoKey)
++		_ => match t.intent.deps.concat(t.intent.overrides).find_first(|d| d.key == alias) {
+ 			Ok(d) => Ok(d.range)
+ 			Err(_) => Err(NoKey)
+ 		}
+diff -ru wt351/cli/lib/PickFlow.roc slice-351/proto/cli/lib/PickFlow.roc
+--- wt351/cli/lib/PickFlow.roc	2026-12-26 15:00:00.499261867 +0200
++++ slice-351/proto/cli/lib/PickFlow.roc	2026-12-26 15:03:02.115156252 +0200
+@@ -121,7 +121,8 @@
+ 				Err(None) => {}
+ 			}
+ 		}
+-		stale = live_wants!(fx, request, built.wants)?
++		add_wants = Vars.wants_of_add(built.wants, asked.fresh.map(|f| { name: f.name, key: f.key, range: f.range }), request.project.file ?? "")?
++		stale = live_wants!(fx, request, add_wants)?
+ 		known = built.vars.join_map(|v| v.uses.map(|u| u.url))
+ 		# Slice 206f (R-AD35, R-AD36, R-AD37, Design Q545): a new full name is read from the registry (R-AP1) before the first closure query: the group of the query is known only after that read.
+ 		# Slice 347 (Design R-I8, Q748-1, Q748-5): with a registry each live want (a key of `[dependencies]` or `[overrides]` that no header has) takes the lookup of `tln add`: the R-AP1 read, the guard, the ingest on a 404,
+diff -ru wt351/cli/lib/ResolveLoad.roc slice-351/proto/cli/lib/ResolveLoad.roc
+--- wt351/cli/lib/ResolveLoad.roc	2026-12-26 15:00:00.502261831 +0200
++++ slice-351/proto/cli/lib/ResolveLoad.roc	2026-12-26 15:03:16.799803520 +0200
+@@ -1,3 +1,4 @@
++import Alias
+ import Base
+ import Channel
+ import Compiler
+@@ -11,9 +12,11 @@
+ import NightlyPlan
+ import Pin
+ import Project
++import Ref
+ import ResolveBase
+ import ResolveSelect
+ import Roots
++import Scope
+ import Text
+ import Vars
+ import toml.Toml
+@@ -172,7 +175,9 @@
+ 		built = Vars.build({ members: loaded.members, priority: loaded.intent.resolution.priority })?
+ 		# R-WS6: only `install` and `add` stop for a key that no header has. `update` and `verify` ignore it (R-I5).
+ 		if role == Lock and request.command == Install {
+-			Vars.check_keys(built.wants)?
++			current = request.project.file ?? ""
++			add_keys = request.names.keep_oks(|text| Ref.parse(text, Scope.Install, Bool.False)).keep_if(|ref| ref.form == Full).map(|ref| request.add.as_alias ?? Alias.default(ref.name))
++			Vars.check_keys(built.wants.keep_if(|w| !(w.members.contains(current) and add_keys.contains(w.key))))?
+ 		}
+ 		decision = ResolveLoad.decide(request, loaded, role)?
+ 		Ok({ loaded, built, decision, range_note: selected.note, listed: selected.listed })
+diff -ru wt351/cli/lib/Vars.roc slice-351/proto/cli/lib/Vars.roc
+--- wt351/cli/lib/Vars.roc	2026-12-26 15:00:00.507532015 +0200
++++ slice-351/proto/cli/lib/Vars.roc	2026-12-26 15:02:44.425083168 +0200
+@@ -84,6 +84,30 @@
+ 		Err(_) => Ok({})
+ 	}
+ 
++	## Slice 351 (Design Q752, R-AD23, R-I9, R-WS6): the wants of a command with new names (`tln add`, `tln install <names>`). `fresh` are the new names of the command, each with its key (the alias of the new entry) and its range; `current` is the member file of the command.
++	## A want of `current` whose key is the key of a new name is that new name, not a want: it is dropped when it names the same package (the full name with no ASCII letter case, R-ID2) or has no full name. It names another package: a failure (kind `Usage`, Q752 (2)).
++	## A want of `current` with no such key that names the package of a new name, in a series that the range of the new name can share, is a second entry of one group: a failure (kind `Usage`, Q752 (3)). A stale want (`stale` is `Ok`) and a want of another member stay.
++	wants_of_add : List(Want), List({ name : Str, key : Str, range : Str }), Str -> Try(List(Want), Fail)
++	wants_of_add = |wants, fresh, current| wants.fold_try(
++		[],
++		|kept, w| {
++			if (!w.members.contains(current) or w.stale != Err(None)) return Ok(kept.append(w))
++			match fresh.find_first(|f| f.key == w.key) {
++				Ok(f) => match w.name {
++					Ok(full) => if (full.caseless_ascii_equals(f.name)) Ok(kept) else Err(Fail.new(Usage, "${w.from}: the key '${w.key}' names ${full}, not ${f.name}. Use --as <alias>."))
++					Err(Short(_)) => Ok(kept)
++				}
++				Err(_) => match w.name {
++					Ok(full) => match fresh.find_first(|f| full.caseless_ascii_equals(f.name) and same_series(f.range, w.range)) {
++						Ok(_) => Err(Fail.new(Usage, "${w.from}: the key '${w.key}' already names ${full}, and a header has one entry for each group. Use --as ${w.key}, or take the key out."))
++						Err(_) => Ok(kept.append(w))
++					}
++					Err(Short(_)) => Ok(kept.append(w))
++				}
++			}
++		},
++	)
++
+ 	## A variable with its state for one command. `free`: the command may choose its value (R-SP1). `movable`: slice 017, R-SP23: the variable is held only because the user did not name it, so the second search of a held move may move it.
+ 	## It is false for a free variable, for a variable that has a range with `=` (an anchor, R-VA5, also a range of `talon.toml` that the key gives), and for a `Fixed` host (R-DI11). It is true for each other held variable. `any_series`: the domain is the releases of the URL form in any
+ 	## series (`update X@sel`, R-SP5). `note` is a line for the command to print.
+@@ -356,3 +380,24 @@
+ 	pin = variable.ranges.find_first(|r| r.range.starts_with("=")).map_ok(|r| r.range) ?? ""
+ 	"${alias}: pinned to ${pin}, held (tln upgrade ${alias} moves it)"
+ }
++
++# Slice 351 (Q752 (3)): 2 ranges can give one group unless each has one series and the series differ (R-SC15: `^1` and `^2` are 2 groups).
++same_series : Str, Str -> Bool
++same_series = |a, b| match (series_of_range(a), series_of_range(b)) {
++	(Ok(x), Ok(y)) => x == y
++	_ => Bool.True
++}
++
++series_of_range : Str -> Try(Str, [NoSeries])
++series_of_range = |text| {
++	parts = text.drop_prefix("^").drop_prefix("=").drop_prefix("~").split_on(".")
++	if parts.all(|p| !p.is_empty() and p.to_utf8().all(|b| b >= '0' and b <= '9')) {
++		match parts {
++			["0", minor, ..] => Ok("0.${minor}")
++			[major, ..] if major != "0" => Ok(major)
++			_ => Err(NoSeries)
++		}
++	} else {
++		Err(NoSeries)
++	}
++}

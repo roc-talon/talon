@@ -1,0 +1,2 @@
+[dependencies]
+known = "acme/known@=1.0.0"   # held

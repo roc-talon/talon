@@ -1,0 +1,4 @@
+R-AD39 R-AD18 R-AD19 R-AD23 R-EC2 Q752 (slice 351, Design Q752 (2)): `talon.toml` has `[dependencies] known = "other/known@^1"`, no header has `known`. `tln add acme/known` names another package with the same key: exit 2 (`usage`), nothing written, before any registry or GitHub request. The text (TW24): `<path>:<line>: the key 'known' names other/known, not acme/known. Use --as <alias>.`
+Runs: `--dry-run --registry direct`, `--dry-run` with the registry, the real write with `@^1.1`, and `--as known` (the alias is still the key of the other package).
+RED before the slice: the run reads the registry and GitHub for both names.
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

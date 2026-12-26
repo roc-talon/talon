@@ -1,0 +1,41 @@
+== add acme/known@^1.1 --no-check --dry-run --registry direct --file dry/main.roc
+check: skipped
+$PROJECT/dry/main.roc
+  + known: acme/known 1.1.0
+$PROJECT/dry/talon.toml: known = "^1.1" (was "acme/known@^1.1")
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/known@^1.1 --no-check --dry-run --file dry/main.roc
+check: skipped
+$PROJECT/dry/main.roc
+  + known: acme/known 1.1.0
+$PROJECT/dry/talon.toml: known = "^1.1" (was "acme/known@^1.1")
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== add acme/known@^1.1 --no-check --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + known: acme/known 1.1.0
+$PROJECT/p1/talon.toml: known = "^1.1" (was "acme/known@^1.1")
+resolved at log:50, 0 probes
+exit 0
+== install --no-check --dry-run --file p1/main.roc
+nothing to change
+dry run: nothing was written
+exit 0
+== add acme/known@^1.1 --no-check --dry-run --json --file p2/main.roc
+{"schema":1,"command":"add","ok":true,"data":{"snapshot":"log:50","log_size":50,"probes":0,"downloads":0,"dry_run":true,"header_added":false,"check":"skipped","build":"skipped","added":[{"alias":"known","name":"acme/known","version":"1.1.0"}],"moved":[],"kept":[],"pinned":null,"toml":[{"path":"$PROJECT/p2/talon.toml","key":"known","value":"^1.1"}],"renamed":[],"notes":[],"written":[]},"error":null}
+exit 0
+== install acme/known@^1.1 --no-check --file p3/main.roc
+check: skipped
+$PROJECT/p3/main.roc
+  + known: acme/known 1.1.0
+$PROJECT/p3/talon.toml: known = "^1.1" (was "acme/known@^1.1")
+resolved at log:50, 0 probes
+exit 0
+== install --no-check --dry-run --file p3/main.roc
+nothing to change
+dry run: nothing was written
+exit 0

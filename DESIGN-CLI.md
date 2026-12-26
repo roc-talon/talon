@@ -772,7 +772,7 @@ R-AD14: An alias is a Roc identifier. Roc names use only ASCII letters, digits a
 | R-AD15 | 1 | Change each `-` and `.` to `_`. |
 | R-AD16 | 2 | If the result does not start with a lowercase letter, or has another character that is not a letter, digit or `_`, Talon stops. It asks for `--as <alias>`. |
 | R-AD17 | 3 | If the result is a reserved word, Talon stops. It asks for `--as <alias>`. |
-| R-AD18 | 4 | If the alias exists in the header for a different group or for an unmanaged entry (Design 4.2, R-H4), Talon stops. It asks for `--as <alias>`. It never adds a suffix. For an unmanaged entry, the message also says that `--as <that alias>` replaces it (R-AD38). |
+| R-AD18 | 4 | If the alias exists in the header for a different group or for an unmanaged entry (Design 4.2, R-H4), Talon stops. It asks for `--as <alias>`. It never adds a suffix. For an unmanaged entry, the message also says that `--as <that alias>` replaces it (R-AD38). A key of `talon.toml` that no header has is R-AD39. |
 
 R-AD19: `--as <alias>` sets the alias and skips the default rule. Talon still checks that the alias is a valid identifier, and that it is free or names an unmanaged entry (R-AD38). If the group is already in the header under another alias, `tln add` adds no entry. It reports that alias (see the group check in Design 4.3). The group check compares the owner and the repository with no ASCII letter case (slice 317, R-ID2): `acme/json` and `Acme/Json` are one group.
 
@@ -793,12 +793,22 @@ R-AD23: The key is the header alias. The header always gets the entry.
 
 | # | Command | Header | `talon.toml` |
 | --- | --- | --- | --- |
-| R-AD24 | `tln add X` (no selector) | New entry, at the version that `strategy` selects (no selector, above) | Nothing. Talon does not create the file (G2). If the file exists, Talon adds no key: the implied range (Design 4.3) applies. |
+| R-AD24 | `tln add X` (no selector) | New entry, at the version that `strategy` selects (no selector, above) | Nothing. Talon does not create the file (G2). If the file exists, Talon adds no key: the implied range (Design 4.3) applies. A key that the alias already has is R-AD39 row 1. |
 | R-AD25 | `tln add X@1.2.3` (exact version) | New entry at 1.2.3 | Anchor `X = "=1.2.3"`. Talon creates the file if it is missing, because the user stated intent. |
 | R-AD26 | `tln add X@^1.2`, `tln add X@1` (range or series) | New entry, at the version in range that `strategy` selects | Range `X = "^1.2"`, and `X = "^1"` for `@1`. Talon creates the file if it is missing. |
 | R-AD27 | `tln add X@1.2.3 --no-pin` | New entry at 1.2.3 | Nothing, as for `tln add X`. A later `tln update` can raise the version inside the series (Design 4.1), as the implied range allows. |
 
 R-AD28: An exact version is a hard pin by default. This keeps Resolution 1 consistent: `tln add parser@2.0.0` makes an anchor. `--no-pin` gives an exact start version with no hard pin. `tln update X@1.2.3 --no-pin` does the same for an entry that moves (Resolution 10). `--as` names one entry, so `tln add` with `--as` and 2 or more names stops with exit code 2. The command prints a note that the entry is pinned, and how `update`, `upgrade <name>` and `--no-pin` act (the text is in section 3, a proposal, R-OUT2).
+
+R-AD39: `tln add X` (also `tln install X`, R-AD1), where X is a new name (form 2), and the `talon.toml` of the member has a key that no header has (Design 4.3 row "no, yes", R-I5). The key is not found as a second entry (Design R-I8). Talon checks the keys before any registry or GitHub request (Design Q752):
+
+| # | Case | Talon does |
+| --- | --- | --- |
+| 1 | The key is the alias of the new entry (the default alias or `--as`), and it names the same package (the full name with no ASCII letter case, R-ID2) or has no full name | One entry. With a selector, the key gets the value of R-AD25 or R-AD26; an `[overrides]` key moves to `[dependencies]` (Resolution R-OV3). With no selector, the key is the range of the new entry (Design R-I3), and `talon.toml` is not changed; an `[overrides]` key stays. |
+| 2 | The key is that alias and names another package | Exit code 2, writes nothing. Asks for `--as <alias>`, as R-AD18. |
+| 3 | Another key names the package of X, and the range of the key and the range of X can be in one series (R-SC15) | Exit code 2, writes nothing: a header has one entry for each group (Design R-I9). Names `--as <key>`. |
+
+A stale key (the header has its group, Design R-I8) is not a case of this table. The texts are a proposal (slice 351, TW24).
 
 ### `tln add --platform`
 

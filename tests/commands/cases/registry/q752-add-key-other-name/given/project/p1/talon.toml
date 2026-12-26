@@ -1,0 +1,2 @@
+[dependencies]
+known = "other/known@^1"
