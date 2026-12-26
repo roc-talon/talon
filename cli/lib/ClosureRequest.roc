@@ -1,4 +1,6 @@
 import records.Closure as Wire
+import semver.Semver
+import semver.VersionReq
 import Age
 import Fail
 import Ident
@@ -31,7 +33,7 @@ ClosureRequest :: [].{
 	## The facts of the first query. `groups` are in the order that the caller gives (the order of the variables). `entries` are the values of the header entries (Design 4.2): a release URL, a path, or another text.
 	Facts : { groups : List(ClosureRequest.Group), entries : List(Str), window : ClosureRequest.Window }
 
-	## R-AP16, R-ID7, R-DI1: the request. `groups`: as given, with the members of `Group`. `hashes`: the hash of each entry that is a release URL (`Ident.of_url`), each hash once, in the order of first appearance in `entries` (R-AP74 row 5). An entry that is a path or a URL that has no hash (`Foreign`) gives no hash.
+	## R-AP16, R-ID7, R-DI1: the request. `groups`: `merge_groups` of the given groups (slice 348, Design Q749), with the members of `Group`. `hashes`: the hash of each entry that is a release URL (`Ident.of_url`), each hash once, in the order of first appearance in `entries` (R-AP74 row 5). An entry that is a path or a URL that has no hash (`Foreign`) gives no hash.
 	## `compilers` (R-AP16, R-AP60, R-AP61):
 	##
 	## | `window` | `compilers` |
@@ -54,7 +56,28 @@ ClosureRequest :: [].{
 		compilers = ClosureRequest.window_of(facts.window)?.map_ok(|window| [window].concat(plain))
 		found = facts.entries.keep_oks(|entry| Ident.of_url(entry).map_ok(|ident| ident.hash))
 		hashes = found.fold([], |acc, hash| if (acc.contains(hash)) acc else acc.append(hash))
-		Ok({ groups: facts.groups, hashes, compilers })
+		Ok({ groups: ClosureRequest.merge_groups(facts.groups), hashes, compilers })
+	}
+
+	## Slice 348 (R-AP16, R-AP63, R-DI1, Design Q749): the client sends each `group` text once. The items of one exact `group` text (letter case counts, slice 319) become one item, at the place of the first item.
+	##
+	## | Member | Items of one group text | Merged item |
+	## | --- | --- | --- |
+	## | `series` | All the same | That series |
+	## | `series` | Different, or one item has no series | No series |
+	## | `range` | One item has no range | No range |
+	## | `range` | All the same text | That text |
+	## | `range` | Different texts | The covering range: `>=<low>, <<high>`, or `>=<low>` when one range has no upper bound |
+	## | `range` | One text does not parse (Q749-1) | No range |
+	merge_groups : List(ClosureRequest.Group) -> List(ClosureRequest.Group)
+	merge_groups = |items| {
+		var $out = []
+		for it in items {
+			if !$out.any(|o| o.group == it.group) {
+				$out = $out.append(merged(it, items.keep_if(|x| x.group == it.group)))
+			}
+		}
+		$out
 	}
 
 	window_of : ClosureRequest.Window -> Try(Try(Wire.Window, [None]), [NoCompiler])
@@ -194,4 +217,43 @@ open_release : ClosureRequest.Domain -> Try(Str, [None])
 open_release = |domain| match domain.?held {
 	Ok(held) if Pin.same_line(held, "0.0.0") and !domain.rows.any(|r| Pin.same_line(held, r.id)) => Ok(held)
 	_ => Err(None)
+}
+
+# Slice 348 (Design Q749): the one item of the items `same` of one group text. `first` is the first item of `same`.
+merged : ClosureRequest.Group, List(ClosureRequest.Group) -> ClosureRequest.Group
+merged = |first, same| {
+	series = if (same.all(|x| x.series == first.series)) first.series else Err(None)
+	range = if same.any(|x| x.range == Err(None)) {
+		Err(None)
+	} else if same.all(|x| x.range == first.range) {
+		first.range
+	} else {
+		covering(same.keep_oks(|x| x.range))
+	}
+	{ group: first.group, series, range }
+}
+
+# Slice 348 (Design Q749, Q749-1): each range is one interval [lo, hi) of release keys (an AND list of intervals). The cover is [lowest lo, highest hi).
+# A text that does not parse gives no range.
+covering : List(Str) -> Try(Str, [None])
+covering = |texts| {
+	bounds = texts.map(|t| VersionReq.parse(t).map_ok(|req| req.key_bounds()))
+	if bounds.any(|b| b.is_err()) {
+		Err(None)
+	} else {
+		ok = bounds.keep_oks(|b| b)
+		lo = ok.fold(U64.highest, |m, b| m.min(b.lo))
+		hi = ok.fold(0, |m, b| m.max(b.hi))
+		match Semver.from_key(lo) {
+			Err(NotExact) => Err(None)
+			Ok(low) => if hi == U64.highest {
+				Ok(">=${low.to_str()}")
+			} else {
+				match Semver.from_key(hi) {
+					Ok(high) => Ok(">=${low.to_str()}, <${high.to_str()}")
+					Err(NotExact) => Err(None)
+				}
+			}
+		}
+	}
 }

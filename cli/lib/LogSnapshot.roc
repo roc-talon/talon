@@ -55,9 +55,9 @@ LogSnapshot :: [].{
 	at_text : U64 -> Str
 	at_text = |n| "log:${n.to_str()}"
 
-	## R-AP16 (second query), R-SP24: the body of the second query. `groups` as given (the caller chooses them: only the groups of the movable variables, each with the ranges of a moved variable, R-SP23). `hashes` is empty (the first answer has their records). `compilers` is the one of the first query.
+	## R-AP16 (second query), R-SP24: the body of the second query. `groups`: `ClosureRequest.merge_groups` of the given groups (the caller chooses them: only the groups of the movable variables, each with the ranges of a moved variable, R-SP23; slice 348, Design Q749). `hashes` is empty (the first answer has their records). `compilers` is the one of the first query.
 	second_request : { groups : List(ClosureRequest.Group), compilers : Try(List(Wire.Window), [None]) } -> Wire.Request
-	second_request = |facts| { groups: facts.groups, hashes: [], compilers: facts.compilers }
+	second_request = |facts| { groups: ClosureRequest.merge_groups(facts.groups), hashes: [], compilers: facts.compilers }
 
 	## R-AP16, R-AP19, R-AP18, R-SP24, R-AP3, R-AP34, R-IX3: the second closure query of a held move. The calls, in order (the L2 case `registry/ap16-second-query` fixes them):
 	##

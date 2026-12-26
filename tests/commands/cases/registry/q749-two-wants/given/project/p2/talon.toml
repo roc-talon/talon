@@ -1,0 +1,5 @@
+[dependencies]
+known = "acme/known@^1"
+
+[overrides]
+other = "acme/known@^1.1"

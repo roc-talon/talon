@@ -1,0 +1,7 @@
+R-AP16 R-AP63 R-I5 R-I8 R-AD35 R-C1 R-ID2 R-I3 Q748 Q749 (slice 348, Design Q749): plain `tln install` with a want (a key of `[dependencies]` that no header has, Design 4.3 row "no, yes") and a free header variable of the same group.
+The world of q749-add-free-var (acme/known 1.0.0, 1.1.0, 1.5.0, 3.0.0, 3.2.0; a static closure answer with all 5).
+p1: known = acme/known 1.0.0 with `known = "~1.1"` (free, R-I3), and the want `k3 = "acme/known@^3"`. The variable gives {range "~1.1", series "1"}, the want {range "^3"} (R-AD35 step 5, Q748-1).
+Expected body: ONE item `{"group":"github.com/acme/known/releases/download/{v}/","range":">=1.1.0, <4.0.0"}`. Filter again (Q749): known gets 1.1.0 (not 1.5.0), k3 gets 3.2.0.
+p2: known = acme/known 3.0.0 with `known = "^3.1"`, and the want `k1 = "acme/known@~1.1"`. The same merged item. The want has the candidates of its URL form (PickIndex.want_candidates: no series filter): k1 must get 1.1.0, not 1.5.0 or 3.2.0. known gets 3.2.0.
+RED before the slice: expect/calls.log only (2 items of the group in each body). stdout is the guard of the filter again (green before the slice).
+expect/: UPDATE=1 on the code of 9b91b5b9d (a new case), then research/slice-348/merge-bodies.py. Each expected file was read.

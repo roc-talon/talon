@@ -1,0 +1,16 @@
+== install --no-check --dry-run --file p1/main.roc
+check: skipped
+$PROJECT/p1/main.roc
+  + known: acme/known 1.5.0
+  + known11: acme/known 1.5.0
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== install --no-check --dry-run --file p2/main.roc
+check: skipped
+$PROJECT/p2/main.roc
+  + known: acme/known 1.5.0
+  + other: acme/known 1.5.0
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0

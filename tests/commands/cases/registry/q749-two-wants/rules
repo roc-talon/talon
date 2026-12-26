@@ -1,0 +1,7 @@
+R-AP16 R-AP63 R-I5 R-I8 R-OV1 R-AD35 Q748 Q749 (slice 348, Design Q749 "range"): 2 wants of one package. The world of q749-add-free-var; the header has only the platform.
+p1: `[dependencies] known = "acme/known@^1"` and `known11 = "acme/known@^1.1"`. p2: `[dependencies] known = "acme/known@^1"` and `[overrides] other = "acme/known@^1.1"` (Resolution R-OV1, Q748-5).
+Each want gives an item of the group (R-AD35 step 5) with the range of its key. Expected body: ONE item `{"group":"github.com/acme/known/releases/download/{v}/","range":">=1.0.0, <2.0.0"}` (the covering range of `^1` and `^1.1`; no series).
+Both keys are one group (series 1), so they get one version: 1.5.0 (the newest in both ranges).
+RED before the slice: expect/calls.log only. stdout is the same before the slice (the static answer).
+Not here: a key in both `[dependencies]` and `[overrides]` (the same key 2 times): before the slice it prints `+ known` 2 times (a finding of slice 348, section 8 of the slice file).
+expect/: UPDATE=1 on the code of 9b91b5b9d (a new case), then research/slice-348/merge-bodies.py. Each expected file was read.

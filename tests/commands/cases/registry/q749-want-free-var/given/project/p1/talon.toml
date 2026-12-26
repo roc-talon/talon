@@ -1,0 +1,3 @@
+[dependencies]
+known = "~1.1"
+k3 = "acme/known@^3"

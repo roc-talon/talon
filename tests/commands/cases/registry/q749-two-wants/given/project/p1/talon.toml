@@ -1,0 +1,3 @@
+[dependencies]
+known = "acme/known@^1"
+known11 = "acme/known@^1.1"
