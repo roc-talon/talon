@@ -25,9 +25,7 @@
  	roc: "nightly-2026-10-14-38a3029",
 --- project/r1/talon.toml
 +++ project/r1/talon.toml
-@@ -1,6 +1,4 @@
- [dependencies]
--json = "^2"   # the 2 series
+@@ -2,4 +2,3 @@
  parser = "^1"
  
  [overrides]

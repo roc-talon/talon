@@ -1,0 +1,4 @@
+R-OV3 R-OV1 R-UP11 Q751 (slice 350, Design Q751 (3)): as q751-move-add, with `update known@^1.1`.
+Project `dry`: `--dry-run` prints the note and writes nothing. Project `p1`: the real write, then `install --dry-run` loads the file (exit 0).
+RED before the slice part 2: no note; the second command stops with exit 19.
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

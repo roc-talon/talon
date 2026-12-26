@@ -1,0 +1,5 @@
+[dependencies]
+known = "^1.0"
+
+[overrides]
+known = "^1.1"

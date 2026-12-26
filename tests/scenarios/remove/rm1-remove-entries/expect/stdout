@@ -4,7 +4,6 @@ build: passed
 $PROJECT/main.roc
   - parser: acme/parser 1.0.0
   + roc: nightly-2026-10-14-38a3029
-$PROJECT/talon.toml: - [dependencies] parser
 $PROJECT/talon.toml: - [overrides] parser
 $PROJECT/talon.toml: - [patch] parser
 kept: $PROJECT/.talon/patches/parser/ (the patch files of parser)
@@ -29,7 +28,7 @@ exit 2
 == tln remove json --frozen
 exit 2
 == tln remove parser --json
-{"schema":1,"command":"remove","ok":true,"data":{"probes":2,"dry_run":false,"check":"passed","build":"skipped","removed":[{"alias":"parser","kind":"release","name":"acme/parser","version":"1.0.0"}],"toml":[{"path":"$PROJECT/talon.toml","table":"dependencies","key":"parser"},{"path":"$PROJECT/talon.toml","table":"overrides","key":"parser"},{"path":"$PROJECT/talon.toml","table":"patch","key":"parser"}],"patches":[{"alias":"parser","dir":"$PROJECT/.talon/patches/parser/"}],"pinned":"nightly-2026-10-14-38a3029","notes":[],"written":["$PROJECT/talon.toml","$PROJECT/main.roc"]},"error":null}
+{"schema":1,"command":"remove","ok":true,"data":{"probes":2,"dry_run":false,"check":"passed","build":"skipped","removed":[{"alias":"parser","kind":"release","name":"acme/parser","version":"1.0.0"}],"toml":[{"path":"$PROJECT/talon.toml","table":"overrides","key":"parser"},{"path":"$PROJECT/talon.toml","table":"patch","key":"parser"}],"patches":[{"alias":"parser","dir":"$PROJECT/.talon/patches/parser/"}],"pinned":"nightly-2026-10-14-38a3029","notes":[],"written":["$PROJECT/talon.toml","$PROJECT/main.roc"]},"error":null}
 exit 0
 the patch files stay
 == tln rm acme/xml --no-check --json --quiet

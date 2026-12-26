@@ -153,6 +153,38 @@ expect {
 	bad_failures == [] and bad_warnings == []
 }
 
+# R-OV3 R-TF4 R-EC19 R-OV1 R-I2 R-WS5 (slice 350, Design Q751): a key in both `[dependencies]` and `[overrides]` of one `talon.toml` is an input error: exit 19. The message has the line of the `[overrides]` key
+# (the form `<path>:<line>: <table>.<key>: <why>` of the other faults) and names the line of the `[dependencies]` key. It has no hint line of R-TF8: the fault is not the value of a key. The text is a proposal (TW24).
+# `read` gives one failure, the first one by line, so 2 such keys give 2 failures one after the other. The same key in 2 files is not an error: `read` sees one file.
+expect {
+	fails = |text, role| match Intent.read({ path: "/p/talon.toml", text, role }) {
+		Ok(_) => "no failure"
+		Err(e) => e.line()
+	}
+	both = |line, key, dep_line| "tln: error[input]: /p/talon.toml:${line}: overrides.${key}: the key is also in [dependencies] (line ${dep_line}). Keep it in one table."
+	two = "[dependencies]\na = \"^1\"\nb = \"^1\"\n\n[overrides]\nb = \"^1.2\"\na = \"^1.2\"\n"
+	rows = [
+		("a key in both tables", "[dependencies]\nknown = \"acme/known@^1.0\"\n\n[overrides]\nknown = \"acme/known@^1.1\"\n", Standalone, both("5", "known", "2")),
+		("the 2 values are equal", "[dependencies]\nknown = \"^1\"\n[overrides]\nknown = \"^1\"\n", Standalone, both("4", "known", "2")),
+		("2 names for one key", "[dependencies]\nknown = \"acme/known@^1\"\n[overrides]\nknown = \"other/known@^1\"\n", Standalone, both("4", "known", "2")),
+		("[overrides] comes first in the file: the line of the [overrides] key still", "[overrides]\nknown = \"^1\"\n\n[dependencies]\nknown = \"^1\"\n", Standalone, both("2", "known", "5")),
+		("2 keys: the first by the line of [overrides]", two, Standalone, both("6", "b", "3")),
+		("2 keys: after the first is mended, the second", two.replace_each("b = \"^1.2\"\n", ""), Standalone, both("6", "a", "2")),
+		("a workspace member file", "# member\n[dependencies]\njson = \"^2\"\n\n[overrides]\njson = \"^2.1\"\n", Member, both("6", "json", "3")),
+		("a workspace root file", "[workspace]\nmembers = []\n[dependencies]\njson = \"^2\"\n[overrides]\njson = \"^2.1\"\n", Root, both("6", "json", "4")),
+		("a fault of an earlier line wins", "[resolution]\nstrategy = \"x\"\n[dependencies]\njson = \"^2\"\n[overrides]\njson = \"^2\"\n", Standalone, "tln: error[input]: /p/talon.toml:2: resolution.strategy: must be \"highest\" or \"lowest\"\nA newer tln may know this value. Update tln: tln tool update talon"),
+		("this fault wins over a later line", "[dependencies]\njson = \"^2\"\n[overrides]\njson = \"^2\"\n[resolution]\nstrategy = \"x\"\n", Standalone, both("4", "json", "2")),
+		# Not errors.
+		("a key only in [overrides]", "[dependencies]\npf = \"^1\"\n[overrides]\nknown = \"acme/known@^1.1\"\n", Standalone, "no failure"),
+		("the same key in [dependencies] and [patch]", "[dependencies]\njson = \"^2\"\n[patch]\njson = { path = \"./x/main.roc\", base = \"abc\" }\n", Standalone, "no failure"),
+		("2 files (R-WS5): the root file has the key in [dependencies]", "[workspace]\nmembers = []\n[dependencies]\njson = \"^2\"\n", Root, "no failure"),
+		("2 files (R-WS5): a member file has it in [overrides]", "[overrides]\njson = \"^2.1\"\n", Member, "no failure"),
+	]
+	bad = rows.keep_if(|(_, text, role, want)| fails(text, role) != want).map(|(label, text, role, want)| (label, want, fails(text, role)))
+	dbg bad
+	bad == []
+}
+
 # R-TG3 R-TG1 R-TG5 R-WS5 R-TF4 R-EC19 R-TG4 (slice 054): the table `[build]` has one key, `target`: a Roc target name (`BuildTarget.is_name`). Every role may have the table (a workspace root, a member file, a standalone file: R-WS5, R-TG5).
 # `Intent.read` never fails for a bad value (a string that is no Roc target, or a value that is not a string): `target` is `Err(Unset)` and `bad` has the line and the reason (manager answer to Q3: the file of a package has no build, so its `[build]` has no effect, R-TG4).
 # `Intent.build_check` is the failure, for the kind of the member that uses the file: an app gives exit 19 with the file, the line of the key and the key. A package and a platform give no failure. Another key of `[build]` is a warning (R-TF4). `[build]` is no longer an unknown table.
@@ -292,6 +324,60 @@ expect {
 	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
 	dbg bad
 	bad == [] and Intent.spans({ text, keys: ["js", "json_old"] }) == ["\"acme/json@^2\"", "\"^1\""]
+}
+
+# R-OV3 R-OV1 R-NI1 R-H1 R-I2 (slice 350, Design Q751 (3)): a write that puts a key in `[dependencies]` takes the same key out of `[overrides]`, in the same edit, for a new value (`apply`) and for a renamed
+# stale key (`rename`). The line goes with the comment on it. The comment lines above, the header of a table that becomes empty, the other keys and all other bytes stay. So the result is a file that `read` accepts.
+expect {
+	apply = |t, writes| match Intent.apply({ path: "/p/talon.toml", text: t, writes }) {
+		Ok(done) => Ok(done)
+		Err(e) => Err(e.line())
+	}
+	rename = |t, renames| match Intent.rename({ path: "/p/talon.toml", text: t, renames }) {
+		Ok(done) => Ok(done)
+		Err(e) => Err(e.line())
+	}
+	both = lines(["[dependencies]", "pf = \"^1\"", "", "[overrides]", "# the raise", "json = \"^2\"   # why", "other = \"^1\""])
+	rows = [
+		(
+			"apply: the key goes to [dependencies], the line of [overrides] goes",
+			apply(both, [{ key: "json", value: "^2.1" }]),
+			Ok(lines(["[dependencies]", "pf = \"^1\"", "json = \"^2.1\"", "", "[overrides]", "# the raise", "other = \"^1\""])),
+		),
+		(
+			"apply: no [dependencies] table yet",
+			apply(lines(["[overrides]", "json = \"^2\"", "other = \"^1\""]), [{ key: "json", value: "^2.1" }]),
+			Ok(lines(["[overrides]", "other = \"^1\"", "", "[dependencies]", "json = \"^2.1\""])),
+		),
+		(
+			"apply: the value of the override is the new value: it still moves",
+			apply(lines(["[overrides]", "json = \"^2\"", "other = \"^1\""]), [{ key: "json", value: "^2" }]),
+			Ok(lines(["[overrides]", "other = \"^1\"", "", "[dependencies]", "json = \"^2\""])),
+		),
+		(
+			"apply: 2 writes, both were overrides",
+			apply(both, [{ key: "other", value: "^1.1" }, { key: "json", value: "^2.1" }]),
+			Ok(lines(["[dependencies]", "pf = \"^1\"", "other = \"^1.1\"", "json = \"^2.1\"", "", "[overrides]", "# the raise"])),
+		),
+		(
+			"apply: a write of another key leaves [overrides]",
+			apply(both, [{ key: "pf", value: "^1.1" }]),
+			Ok(both.replace_each("pf = \"^1\"", "pf = \"^1.1\"")),
+		),
+		(
+			"rename: the new name is a key of [overrides]",
+			rename(lines(["[dependencies]", "js = \"acme/json@^2\"   # keep me", "", "[overrides]", "json = \"^2\"", "other = \"^1\""]), [{ from: "js", to: "json" }]),
+			Ok(lines(["[dependencies]", "json = \"acme/json@^2\"   # keep me", "", "[overrides]", "other = \"^1\""])),
+		),
+		(
+			"rename: no key of [overrides] has the new name",
+			rename(lines(["[dependencies]", "js = \"^2\"", "", "[overrides]", "other = \"^1\""]), [{ from: "js", to: "json" }]),
+			Ok(lines(["[dependencies]", "json = \"^2\"", "", "[overrides]", "other = \"^1\""])),
+		),
+	]
+	bad = rows.keep_if(|(_, got, want)| got != want).map(|(label, got, want)| (label, want, got))
+	dbg bad
+	bad == []
 }
 
 # R-CM3 R-RV1 R-RV4 R-OV1 R-PA12 R-H1 R-CC7 (slice 008): the removal of the keys of an alias. Only the lines of the keys go (with the comment on the line). The comment lines above, the header of a table that

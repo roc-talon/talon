@@ -1,6 +1,5 @@
 [dependencies]
 json = "^2"
-parser = "^1"   # the parser range
 xml = "^1"
 lex = "^1"
 

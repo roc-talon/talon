@@ -4,7 +4,6 @@ note: unchanged error: acme/parser 1.0.0 Parser.roc: type mismatch
 build: passed
 $PROJECT/r1/main.roc
   - json: acme/json 2.0.0
-$PROJECT/r1/talon.toml: - [dependencies] json
 $PROJECT/r1/talon.toml: - [overrides] json
 dropped json
 exit 0

@@ -537,6 +537,8 @@ parser = "lukewilliamboswell/roc-parser@^2.0.3"   # the value form of Design 4.3
 
 R-OV2: The raise can break a package that was not written for the new version (the `http 1.9.0` test in Design 2). So the solver treats an override as a free variable, and the whole-app probe (section 5 step 6) covers it.
 
+R-OV3: A key is in at most one of `[dependencies]` and `[overrides]` of one `talon.toml`. A key in both is an input error, also when the two values are equal. It is found at the load of the file, as the faults of CLI R-TF4: each command that reads the file stops with exit code 19, and the message names the file, the key and both lines. The same key in 2 different files is not an error (Design R-WS5: Talon does not merge 2 files), and a key that is only in `[overrides]` is not an error (R-OV1). Talon never writes a file with a key in both tables. A write that puts a key in `[dependencies]` (`tln add X@sel` and `tln update X@sel`, Design CLI R-AD25, R-AD26 and R-UP11; the rename of a stale key, Design R-I8 and CLI R-NI1, also when the new name is the key of `[overrides]`) takes the same key out of `[overrides]` in the same write. The command prints a note for each key that it takes out, also with `--dry-run`, which writes nothing; with `--json` the note is one of `data.notes`, and `data` has no other new field. The `[overrides]` entry is a span that Talon changes (CLI R-CC7). (Design Q751)
+
 ## 7. Patches
 
 R-PA9: `tln patch json` copies the cached package of the header entry `json` to `.talon/patches/json/` for editing. `talon.toml` records the copy and the hash it came from:

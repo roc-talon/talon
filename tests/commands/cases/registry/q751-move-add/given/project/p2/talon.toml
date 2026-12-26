@@ -1,0 +1,3 @@
+[overrides]
+known = "~1.0"   # the old raise
+dep = "^1.0"

@@ -1,0 +1,5 @@
+[dependencies]
+kn = "acme/known@^1.0"
+
+[overrides]
+known = "^1.0"   # the old raise

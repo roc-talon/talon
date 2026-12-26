@@ -243,7 +243,7 @@ expect {
 # gives its range (R-I3). So `install`, `update` and `verify` with no names keep the unmanaged entries byte for byte, and the key applies again when the entry is a release.
 expect {
 	header = app_header(["pf: platform \"${cli}\"", "json: \"${json1}\"", "util: \"../util/main.roc\"", "odd: \"https://example.com/pkg/latest.tar.gz\""])
-	toml_text = "[dependencies]\nutil = \"^1\"\nodd = \"roc-lang/http@^2\"\njson = \"^2.1\"\n\n[overrides]\nutil = \"=1.0.0\"\nodd = \"roc-lang/http@=2.0.0\"\n"
+	toml_text = "[dependencies]\nutil = \"^1\"\n\njson = \"^2.1\"\n\n[overrides]\nodd = \"roc-lang/http@=2.0.0\"\n"
 	one = member("/p/main.roc", header, Ok({ path: "/p/talon.toml", text: toml_text, role: Standalone }))
 	view = match Vars.build({ members: [one], priority: Err(Unset) }) {
 		Ok(b) => Ok((b.vars.map(|v| (v.uses.map(|u| u.alias), v.ranges.map(|r| (r.range, r.from)))), b.wants.map(view_want)))

@@ -1,0 +1,4 @@
+R-OV3 R-NI1 R-I8 Q751 (slice 350, Design Q751 (3)): the header has the package under the alias `known`, `[dependencies]` has it under the stale key `kn`, and `[overrides]` has `known`. `install --rename-keys` renames `kn` to `known` and takes out the `[overrides]` key in the same write, with a note.
+Project `dry`: `--dry-run` prints the note and writes nothing. Project `p1`: the real write, then `install --dry-run` loads the file (exit 0).
+RED before the slice part 2: no note; the second command stops with exit 19.
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

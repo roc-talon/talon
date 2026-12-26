@@ -11,7 +11,6 @@ build: skipped (recorded pass)
 $PROJECT/main.roc
   - parser: acme/parser 1.0.0
   + roc: nightly-2026-10-14-38a3029
-$PROJECT/talon.toml: - [dependencies] parser
 $PROJECT/talon.toml: - [overrides] parser
 $PROJECT/talon.toml: - [patch] parser
 kept: $PROJECT/.talon/patches/parser/ (the patch files of parser)

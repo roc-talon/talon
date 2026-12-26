@@ -1,0 +1,2 @@
+tln: error[input]: $PROJECT/p1/talon.toml:5: overrides.known: the key is also in [dependencies] (line 2). Keep it in one table.
+tln: error[input]: $PROJECT/p1/talon.toml:5: overrides.known: the key is also in [dependencies] (line 2). Keep it in one table.

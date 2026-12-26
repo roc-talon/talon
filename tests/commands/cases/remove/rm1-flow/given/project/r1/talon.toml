@@ -1,5 +1,4 @@
 [dependencies]
-json = "^2"   # the 2 series
 parser = "^1"
 
 [overrides]

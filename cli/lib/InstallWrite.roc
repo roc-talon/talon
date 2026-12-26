@@ -74,6 +74,14 @@ InstallWrite :: [].{
 		}
 	}
 
+	## R-OV3 (slice 350, Design Q751 (3)): one note for each key that the writes and the renames take out of `[overrides]` (`IntentEdit.apply`, `rename`). Also with `--dry-run`.
+	override_notes : Loaded, List(Pair), List(Rename) -> List(Str)
+	override_notes = |loaded, pairs, renames| pairs.map(|p| (p.path, p.key))
+		.concat(renames.map(|r| (r.path, r.to)))
+		.keep_if(|(path, key)| IntentEdit.table_spans({ text: ResolveBase.loaded_text(loaded, path), keys: [{ table: Overrides, key }] }) != [""])
+		.fold(ResolveBase.no_names, |found, (_, key)| if (found.contains(key)) found else found.append(key))
+		.map(|key| "talon.toml: removed [overrides] ${key}: [dependencies] now holds it")
+
 	## Slice 299 (R-PD19, Design Q707): the edits of `path` add the header `app [main!] {}` to its text of the first read (`Locked.adds_header`).
 	adds_header : Loaded, List(Edit), Str -> Bool
 	adds_header = |loaded, edits, path| Locked.adds_header({ text: ResolveBase.loaded_text(loaded, path), ops: edits.keep_if(|e| e.file == path).map(|e| e.op) })
@@ -201,8 +209,10 @@ changed_files! = |fx, loaded, plan| {
 		keys = mine.map(|p| p.key).concat(renames.map(|r| r.from))
 		writes = mine.map(|p| { key: p.key, value: p.value })
 		rebased = plan.rebased.keep_if(|r| r.toml == path)
+		# R-OV3, R-CC7: the `[overrides]` keys that the writes and the renames take out are spans that Talon changes.
+		override_keys = mine.map(|p| p.key).concat(renames.map(|r| r.to)).map(|key| { table: Overrides, key })
 		patch_keys = rebased.map(|r| { table: Patch, key: r.entry.alias })
-		spans_of = |text| if (is_header) Locked.spans({ text, ops }) else IntentEdit.spans({ text, keys }).concat(IntentEdit.table_spans({ text, keys: patch_keys }))
+		spans_of = |text| if (is_header) Locked.spans({ text, ops }) else IntentEdit.spans({ text, keys }).concat(IntentEdit.table_spans({ text, keys: override_keys.concat(patch_keys) }))
 		spans_read = spans_of(read)
 		spans_now = spans_of(now)
 		new = if (is_header) Locked.edit({ path, text: now, ops })? else with_bases(path, IntentEdit.rename({ path, text: IntentEdit.apply({ path, text: now, writes })?, renames: renames.map(|r| { from: r.from, to: r.to }) })?, rebased)?

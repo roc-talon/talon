@@ -85,6 +85,7 @@ Intent := {
 	## | Case | Message |
 	## | --- | --- |
 	## | Text that is not TOML | `<path>:<line>: not valid TOML` |
+	## | A key that is in `[dependencies]` and in `[overrides]` (R-OV3, slice 350). The line of the `[overrides]` key. No hint line of R-TF8 | `<path>:<line>: overrides.<key>: the key is also in [dependencies] (line <n>). Keep it in one table.` |
 	## | A known table that the role does not allow (R-WS5). The line of the table. A `Standalone` file has no `workspace` table: the caller gives it the role `Root` | `<path>:<line>: the table [<name>] is not allowed in a workspace member file (it has only dependencies, overrides, patch and build)` |
 	## | A known key with a value of the wrong type or form: a key of `[dependencies]` or `[overrides]` that is not a string, a range that `Ranges.check` refuses, a `[toolchain] roc` that `Pin.parse_req` refuses, a `nightly` that is not a boolean, a `strategy` that is not `highest` or `lowest`, a `min-release-age` that is not `<n>d`, a `snapshot` that is not `log:<n>` or a UTC time, a `priority` that is not a list of strings | `<path>:<line>: <table>.<key>: <why>` with `<why>` one of `must be a string`, `'<text>' is not a version range`, `'<text>' is not a compiler range`, `must be true or false`, `must be "highest" or "lowest"`, `must be a number of days, for example "2d"`, `must be "log:<n>" or a UTC time`, `must be a list of strings` |
 	##
@@ -111,7 +112,7 @@ Intent := {
 				[first, ..] => {
 					fail = Fail.new(Input, "${facts.path}:${first.line.to_str()}: ${first.message}")
 					# R-TF8: a table that the role does not allow is no value of a known key.
-					if (first.message.starts_with("the table [") or first.message.contains("names a -safe build") or Channel.hintless(first.message)) Err(fail) else Err(Fail.with_hint(fail))
+					if (first.message.starts_with("the table [") or first.message.contains("names a -safe build") or first.message.ends_with(one_table) or Channel.hintless(first.message)) Err(fail) else Err(Fail.with_hint(fail))
 				}
 				[] => Ok({ intent: scan.intent, warnings: by_line(scan.warnings).map(|w| "${facts.path}:${w.line.to_str()}: ${w.message}") })
 			}
@@ -202,10 +203,24 @@ read_tables = |doc, role, text| {
 			build: build.value,
 			resolution: resolution.value,
 		},
-		issues: shape.issues.concat(toolchain.issues).concat(resolution.issues).concat(deps.issues).concat(overrides.issues).concat(tools.issues).concat(patch_issues(doc)).concat(channels.issues),
+		issues: shape.issues.concat(toolchain.issues).concat(resolution.issues).concat(deps.issues).concat(overrides.issues).concat(both_tables(doc, overrides.value)).concat(tools.issues).concat(patch_issues(doc)).concat(channels.issues),
 		warnings: shape.warnings.concat(toolchain.warnings).concat(resolution.warnings).concat(build.warnings).concat(tools.warnings).concat(unknown_keys(doc, "run", ["after"])).concat(channels.warnings),
 	}
 }
+
+# R-OV3 (slice 350, Design Q751): a key of `[overrides]` that `[dependencies]` of the same file has too, on the line of the `[overrides]` key. A key of `[overrides]` with a bad value has its own issue on that line
+# and is not in `overrides`, so one line never has both.
+both_tables : Toml, List(Intent.Dep) -> List(Note)
+both_tables = |doc, overrides| {
+	deps = keys_of(doc, "dependencies")
+	overrides.keep_oks(
+		|o| deps.find_first(|d| d.key == o.key).map_ok(|d| { line: o.line, message: "overrides.${o.key}: the key is also in [dependencies] (line ${d.line.to_str()}). ${one_table}" }),
+	)
+}
+
+# The end of the message of `both_tables`. It has no hint line of R-TF8: the fault is not the value of a key.
+one_table : Str
+one_table = "Keep it in one table."
 
 # Slice 233, R-TF4: the warnings by line. Warnings of one line stay in the order that the readers gave (the sort alone is not stable).
 by_line : List(Note) -> List(Note)

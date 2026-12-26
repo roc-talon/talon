@@ -1,0 +1,3 @@
+R-OV3 R-TF4 R-EC19 Q751 (slice 350, Q350-3): each command that reads `talon.toml` stops at the load with exit 19, also a command that does not resolve. `outdated`, `list`, `why`, `verify` and `remove`. `remove` does not mend the file: it writes nothing (the user takes one line out).
+RED before the slice: each command goes on.
+expect/calls.log and expect/tree.diff: as q751-key-both-tables.

@@ -1,0 +1,5 @@
+outdated --file p1/main.roc
+list --file p1/main.roc
+why known --file p1/main.roc
+verify --file p1/main.roc
+remove known --file p1/main.roc

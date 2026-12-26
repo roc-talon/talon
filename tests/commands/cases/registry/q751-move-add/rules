@@ -1,0 +1,4 @@
+R-OV3 R-OV1 R-AD26 R-J3 Q751 (slice 350, Design Q751 (3)): the header has `known` 1.0.0 and `talon.toml` has `known` only in `[overrides]` (`~1.0`, which does not admit 1.1.0). `add known@^1.1` writes `[dependencies] known` and takes out the `[overrides]` key in the same write, with a note. The other override (`dep`) stays.
+Project `dry`: `--dry-run` prints the note and writes nothing. Project `p1`: the real write, then a second command loads the file (exit 0). Project `p2`: `--json` has the note in `data.notes`, then a second load.
+RED before the slice part 2: no note; the file has the key in both tables, so the second command stops with exit 19.
+The expected files were made with UPDATE=1 on a throwaway prototype of the change.

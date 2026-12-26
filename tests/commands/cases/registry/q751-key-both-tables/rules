@@ -1,0 +1,5 @@
+R-OV3 R-TF4 R-EC19 R-I2 R-I9 Q751 (slice 350): `talon.toml` has the key `known` in `[dependencies]` and in `[overrides]`, and the header does not have it. It is an input error at the load of the file: exit 19, one message that names both lines.
+Run 1: `install --dry-run` with a registry. Run 2: a real `install`. Run 3: `--registry direct`.
+Each run: no R-AP1 read, no closure query, no GitHub read, no header change.
+RED before the slice: run 1 and run 3 print `+ known: acme/known 1.1.0` 2 times (exit 0); run 2 stops with `error[internal]: known is already in the header` (exit 1).
+expect/calls.log and expect/tree.diff come from the same commands on a `talon.toml` with another R-TF4 fault (a range that does not parse), with the code of 9b91b5b9d. The stderr text was written by hand (TW24).

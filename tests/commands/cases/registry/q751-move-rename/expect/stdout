@@ -1,0 +1,15 @@
+== install --rename-keys --no-check --dry-run --file dry/main.roc
+note: talon.toml: removed [overrides] known: [dependencies] now holds it
+$PROJECT/dry/talon.toml: key kn -> known
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== install --rename-keys --no-check --file p1/main.roc
+note: talon.toml: removed [overrides] known: [dependencies] now holds it
+$PROJECT/p1/talon.toml: key kn -> known
+resolved at log:50, 0 probes
+exit 0
+== install --no-check --dry-run --file p1/main.roc
+nothing to change
+dry run: nothing was written
+exit 0

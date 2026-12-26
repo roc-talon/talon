@@ -9,6 +9,7 @@ IntentEdit :: [].{
 	## A key that is there gets a new string value (`Toml.replace`), so the comment on its line stays. A key that is not there is added after the last
 	## entry of the table (`Toml.insert`), and the table is made when it is not there. The empty text gives a new file with the table. A key whose
 	## value is the text already: no change. Else all other bytes stay. A text that is not TOML is the failure of `read` (kind `Input`).
+	## The same key of `[overrides]` goes in the same edit, as with `remove` (R-OV3, slice 350): a key is in at most one of the 2 tables.
 	apply : { path : Str, text : Str, writes : List({ key : Str, value : Str }) } -> Try(Str, Fail)
 	apply = |facts| if facts.writes.is_empty() {
 		Ok(facts.text)
@@ -33,6 +34,7 @@ IntentEdit :: [].{
 	}
 
 	## R-NI1, R-I8 (slice 007): the edit of `talon.toml` that renames stale keys. Each `{ from, to }` renames the key `from` of `[dependencies]` to `to` (a stale key of `[overrides]` is out of scope in slice 007). Only the bytes of the key change: the value, the comment on the line, the order and all other bytes stay (R-H1 style).
+	## A key `to` of `[overrides]` goes in the same edit, as with `remove` (R-OV3, slice 350).
 	## The key may be bare or quoted: the new key has the form of the old one. `Guard` gets the spans of `spans({ text, keys: <the from keys> })` (R-CC7).
 	##
 	## | Case | Result |
@@ -119,9 +121,19 @@ IntentEdit :: [].{
 cannot_write : Str, Str -> Fail
 cannot_write = |path, key| Fail.new(Input, "${path}: the key dependencies.${key} cannot be written")
 
+# R-OV3 (slice 350): the key that `[dependencies]` now holds goes out of `[overrides]`.
+drop_override : Str, Toml, Str -> Try(Toml, Fail)
+drop_override = |path, doc, key| match Toml.get(doc, ["overrides", key]) {
+	Ok(_) => remove_key(path, doc, { table: Overrides, key })
+	Err(NotFound) => Ok(doc)
+}
+
 # One key of `[dependencies]`: a new string value, or no change when it is the text already.
 write_key : Str, Toml, { key : Str, value : Str } -> Try(Toml, Fail)
-write_key = |path, doc, w| match Toml.get(doc, ["dependencies", w.key]) {
+write_key = |path, doc, w| drop_override(path, set_key(path, doc, w)?, w.key)
+
+set_key : Str, Toml, { key : Str, value : Str } -> Try(Toml, Fail)
+set_key = |path, doc, w| match Toml.get(doc, ["dependencies", w.key]) {
 	Ok(Value.String(old)) if old == w.value => Ok(doc)
 	Ok(_) => Toml.replace(doc, ["dependencies", w.key], Value.String(w.value)).map_err(|_| cannot_write(path, w.key))
 	Err(NotFound) => Toml.insert(doc, ["dependencies", w.key], Value.String(w.value)).map_err(|_| cannot_write(path, w.key))
@@ -130,7 +142,7 @@ write_key = |path, doc, w| match Toml.get(doc, ["dependencies", w.key]) {
 # One stale key of `[dependencies]` gets its new name (`Toml.rename` changes only the bytes of the key).
 rename_key : Str, Toml, { from : Str, to : Str } -> Try(Toml, Fail)
 rename_key = |path, doc, r| match Toml.rename(doc, ["dependencies", r.from], r.to) {
-	Ok(done) => Ok(done)
+	Ok(done) => drop_override(path, done, r.to)
 	Err(NoEntry) => Err(Fail.new(Internal, "${path}: the key '${r.from}' is not there"))
 	Err(KeyExists) => Err(Fail.new(Usage, "${path}: the key '${r.to}' is already there"))
 }
