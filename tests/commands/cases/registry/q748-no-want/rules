@@ -1,0 +1,1 @@
+R-I5 R-I8 Q748 (slice 347, a guard): every key of `talon.toml` is in the header (`dep = "^1"`), so there is no want. `direct` and the registry: `nothing to change`, and no R-AP1 read, no guard request and no change of the closure body. GREEN before and after the slice: the expected files are those of the code of be07062df.

@@ -1,0 +1,21 @@
+== install --no-check --dry-run --registry direct --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+resolved at 2026-10-15T12:00:00Z, 0 probes
+dry run: nothing was written
+exit 0
+== install --no-check --dry-run --file p1/main.roc
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+resolved at log:50, 0 probes
+dry run: nothing was written
+exit 0
+== install --no-check --dry-run --json --file p1/main.roc
+{"schema":1,"command":"install","ok":true,"data":{"snapshot":"log:50","log_size":50,"probes":0,"downloads":0,"dry_run":true,"header_added":false,"check":"skipped","build":"skipped","added":[{"alias":"threads","name":"acme/threads","version":"0.1.0"}],"moved":[],"kept":[],"pinned":null,"toml":[],"renamed":[],"notes":["acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-"],"written":[]},"error":null}
+exit 0
+== install --no-check --dry-run --quiet --file p1/main.roc
+exit 0

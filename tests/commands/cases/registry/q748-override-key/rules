@@ -1,0 +1,5 @@
+R-OV1 R-OV2 R-I5 R-I8 R-AD35 R-AP16 Q748 (slice 347, Design Q748 (5)): a key of `[overrides]` that the header does not have, `known = "acme/known@^1.1"`, takes the path of a `[dependencies]` key. The world of q748-want-old-row.
+Run 1: `--registry direct`: `+ known: acme/known 1.1.0` (green before the slice).
+Run 2: the registry: the group with range `^1.1` is in the query: `+ known: acme/known 1.1.0`, exit 0.
+RED before the slice, in expect/calls.log only: run 2 reads no R-AP1 and sends `"groups":[]`. The fake answer is static, so stdout is the same before the slice. With the answer that a registry gives for `"groups":[]` (known 1.0.0 only, outside `^1.1`) the command exits 10 (the probe of phase 1).
+expect/calls.log: the registry runs come from the equivalent `install <name>@<range>` (the path of `tln add`) with the want line taken out; the `--registry direct` and `--offline` runs keep the order of the code of be07062df (a stop is cut before the header reads). Made with research/q748-want-query/hybrid.py. Another order of the same reads is a dispute item for the code agent (TW18).

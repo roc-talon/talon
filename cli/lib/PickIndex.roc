@@ -150,7 +150,7 @@ PickIndex :: [].{
 		want_slots = wants.map(
 			|w| {
 				name = w.name ?? w.key
-				list = match Index.new_entry({ name, list: candidates_of(name).list, range: w.range }) {
+				list = match PickIndex.want_candidates({ name, list: candidates_of(name).list, range: w.range, form: want_form(w) }) {
 					Ok(entry) => entry.list
 					Err(NoCandidate) => []
 				}
@@ -183,6 +183,57 @@ PickIndex :: [].{
 			want_slots: wants.map2(want_slots, |w, slot| { key: w.key, name: w.name ?? w.key, urls: slot.candidates.map(|c| c.url) }),
 		}
 	}
+
+	## Slice 347 (CLI R-AD35 step 5, R-DI6, Design R-I5, R-I8, Q748-1, Q748-2): the candidates of a want (a key of `[dependencies]` or `[overrides]` that no header has) in `list`, the candidates of its name.
+	##
+	## | `form` | Candidates | Note |
+	## | --- | --- | --- |
+	## | `Ok(form)`: a registry, the URL form that R-AD35 step 5 chose from the R-AP1 rows | The candidates of that form (`Ident.same_form`). The release lines are not applied again: the closure answer can have only a part of a line (Registry R-AP17) | None here: the note comes from the R-AP1 rows (`Want.group`) |
+	## | `Err(None)`: `direct`, `--offline` | `Index.new_entry` (the release lines). `Err(NoCandidate)`: the range admits no candidate | The note of `Index.new_entry` |
+	want_candidates : { name : Str, list : List(Index.Candidate), range : Str, form : Try(Str, [None]) } -> Try({ list : List(Index.Candidate), note : Try(Str, [None]) }, [NoCandidate])
+	want_candidates = |facts| match facts.form {
+		Ok(form) => Ok({ list: facts.list.keep_if(|c| Ident.same_form(c.ident.group.form, form)), note: Err(None) })
+		Err(None) => Index.new_entry({ name: facts.name, list: facts.list, range: facts.range }).map_ok(|e| { list: e.list, note: e.note })
+	}
+
+	## Slice 347 (CLI R-DI6, Design R-I8, Q748-3, Q748-4): the check of the wants after the index read, before any header read of a candidate. `found` are the candidates of the names.
+	##
+	## | # | Step |
+	## | --- | --- |
+	## | 1 | A want that names `owner/repo` whose newest admitted candidate is a prefixed package stops (exit 2, `Index.want_stop`). With a group (a registry): the newest admitted candidate of that form, as `choose!` does for `tln add`. Else: `Index.want_prefixed` |
+	## | 2 | Each other want gets `forms_note`: the note of `Want.group` (a registry), else the note of `want_candidates` |
+	want_checked : List(Vars.Want), List(ResolveBase.Candidates) -> Try(List(Vars.Want), Fail)
+	want_checked = |wants, found| wants.map_try(
+		|w| match w.name {
+			Err(Short(_)) => Ok(w)
+			Ok(name) => {
+				list = found.find_first(|c| c.name == name).map_ok(|c| c.list) ?? []
+				stop = match w.?group {
+					Ok(group) => match Index.newest_admitted({ list: list.keep_if(|c| Ident.same_form(c.ident.group.form, group.form)), range: w.range }) {
+						Ok(newest) if !newest.ident.prefix.is_empty() and name.split_on("/").len() == 2 => Ok(Index.want_stop({ from: w.from, key: w.key, name }, Index.prefixed_stop({ name, list, newest })))
+						_ => Err(None)
+					}
+					Err(_) => Index.want_prefixed({ from: w.from, key: w.key, name, list, range: w.range })
+				}
+				match stop {
+					Ok(text) => Err(Fail.new(Usage, text))
+					Err(None) => {
+						note = match w.?group {
+							Ok(group) => group.note
+							Err(_) => match PickIndex.want_candidates({ name, list, range: w.range, form: Err(None) }) {
+								Ok(entry) => entry.note
+								Err(NoCandidate) => Err(None)
+							}
+						}
+						match note {
+							Ok(text) => Ok({ ..w, forms_note: text })
+							Err(None) => Ok(w)
+						}
+					}
+				}
+			}
+		},
+	)
 
 	# The new names of `add`: the candidates of each (`choose!`: the URL form that the release lines give, R-DI6, Design Q746), then the kind of the newest candidate of that form (D6): `--platform` and a package, or a platform and no `--platform`, stop before the pick (R-AD32, R-AD33). The alias is
 	# checked here too (R-AD14 to R-AD18). The header of the newest candidate is a fact for the pick.
@@ -273,6 +324,13 @@ read_admitted! = |fx, request, facts, skipped| match Index.newest_admitted(facts
 				Err(fail)
 			}
 	}
+}
+
+# Slice 347 (Design Q748-2): the URL form of the group of a want (a registry), else `Err(None)`.
+want_form : Vars.Want -> Try(Str, [None])
+want_form = |w| match w.?group {
+	Ok(group) => Ok(group.form)
+	Err(_) => Err(None)
 }
 
 no_candidates : List(ResolveBase.Candidates)

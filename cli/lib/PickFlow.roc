@@ -124,7 +124,16 @@ PickFlow :: [].{
 		stale = live_wants!(fx, request, built.wants)?
 		known = built.vars.join_map(|v| v.uses.map(|u| u.url))
 		# Slice 206f (R-AD35, R-AD36, R-AD37, Design Q545): a new full name is read from the registry (R-AP1) before the first closure query: the group of the query is known only after that read.
-		fresh = fresh_items!(fx, request, asked.fresh, known, !asked.answered)?
+		# Slice 347 (Design R-I8, Q748-1, Q748-5): with a registry each live want (a key of `[dependencies]` or `[overrides]` that no header has) takes the lookup of `tln add`: the R-AP1 read, the guard, the ingest on a 404,
+		# and the group of R-AD35 step 5 with the range of the key in the closure query. The wants come after the new names of `add` and `install <names>`.
+		# `direct` and `--offline` keep the path of `Index.new_entry` on the full release list (Q748-2): no item for a want there.
+		want_fresh = match request.registry {
+			Read(_) => stale.live.keep_oks(fresh_of_want)
+			_ => []
+		}
+		fresh_all = fresh_items!(fx, request, asked.fresh.concat(want_fresh), known, !asked.answered)?
+		fresh = { ..fresh_all, fresh: fresh_all.fresh.take_first(asked.fresh.len()) }
+		grouped = with_groups(stale.live, fresh_all.fresh.drop_first(asked.fresh.len()))
 		# R-RG9: after a fall back the run is `direct`.
 		routed = { ..ResolveBase.routed(request, fresh.fell), told: fresh.told }
 		# Slice 328 (R-DT5): a failure keeps the ingests that the registry accepted before it.
@@ -149,10 +158,12 @@ PickFlow :: [].{
 		held_scope = followed.scoped
 		found = anchored(followed.found, queried.anchors)
 		offline_notes!(fx, indexed, held_scope, found)
+		# Slice 347 (R-DI6, Design Q748-3, Q748-4): the prefixed stop and the note of each want, before the header reads.
+		live = PickIndex.want_checked(grouped, found).map_err(told_all)?
 		prepared = PickIndex.prepare!(fx, indexed, loaded, fresh.fresh, found).map_err(told_all)?
-		input = PickIndex.slots_of(held_scope, stale.live, found, asked, prepared.rows, settings, snapshot, PickAsk.unmanaged_of(loaded, asked, request.project.file ?? ""), request.project.file ?? "")
+		input = PickIndex.slots_of(held_scope, live, found, asked, prepared.rows, settings, snapshot, PickAsk.unmanaged_of(loaded, asked, request.project.file ?? ""), request.project.file ?? "")
 		setup = { held, free, newest, movable: Err(None), optional, probes: if (request.probe.no_probe) Off else Allowed, settings: ResolveBase.probe_settings(request, loaded), members: loaded.members.map(|m| { file: m.file, kind: m.locked.kind, text: ResolveBase.loaded_text(loaded, m.file), target: ResolveBase.member_target(m) }) }
-		Ok({ request: indexed, loaded, settings, snapshot, scoped: held_scope, asked, stale, found, known, prepared, input, setup, second: queried.second, yanked: counted.yanked, follows: followed.follows })
+		Ok({ request: indexed, loaded, settings, snapshot, scoped: held_scope, asked, stale: { ..stale, live }, found, known, prepared, input, setup, second: queried.second, yanked: counted.yanked, follows: followed.follows })
 	}
 
 	## Slice 206e2 (R-AP16, R-AP74, R-RG4, R-DI1, R-CM6): the first closure query of a command that only reports (`tln outdated`), with its `groups` (`IndexQuery.report_groups`) and the window of `request` (`Report`).
@@ -275,6 +286,32 @@ fresh_items! = |fx, request, fresh, known, first| {
 			Ok({ fresh: $fresh, items: $items, fell: Err(None), answered: !$items.is_empty(), told: $told })
 		}
 	}
+}
+
+# Slice 347 (CLI R-AD35 step 5, Design Q748-1): a want with a full name as a new name of `tln add`: the selector and the range are the range of the key (`^1` gives `"range":"^1"` in the closure query).
+fresh_of_want : Vars.Want -> Try(ResolveBase.Fresh, [Short(Str)])
+fresh_of_want = |w| w.name.map_ok(|name| { name, selector: Ok(Range(w.range)), text: w.range, range: w.range, key: w.key, is_platform: Bool.False })
+
+# Slice 347 (Design Q748-2): each want with a full name gets the `group` of its `Fresh` from `fresh_items!` (`fresh` has one item for each want with a full name, in order). A `Fresh` with no group (`direct`, a fall back) gives none.
+with_groups : List(Vars.Want), List(ResolveBase.Fresh) -> List(Vars.Want)
+with_groups = |wants, fresh| {
+	var $left = fresh
+	var $out = no_wants
+	for w in wants {
+		match (w.name, $left) {
+			(Ok(_), [f, .. as rest]) => {
+				$left = rest
+				$out = match f.?group {
+					Ok(group) => $out.append({ ..w, group })
+					Err(_) => $out.append(w)
+				}
+			}
+			_ => {
+				$out = $out.append(w)
+			}
+		}
+	}
+	$out
 }
 
 no_items : List(ClosureRequest.Group)

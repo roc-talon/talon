@@ -1,0 +1,2 @@
+tln: error[usage]: $PROJECT/p1/talon.toml:2: the key "both" names acme/both. acme/both ws-0.1.0 has only prefixed packages: acme/both/ws. Name one of them.
+tln: error[usage]: $PROJECT/p1/talon.toml:2: the key "both" names acme/both. acme/both ws-0.1.0 has only prefixed packages: acme/both/ws. Name one of them.

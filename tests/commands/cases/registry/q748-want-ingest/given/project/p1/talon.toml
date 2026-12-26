@@ -1,0 +1,2 @@
+[dependencies]
+limit = "acme/limit@^2"

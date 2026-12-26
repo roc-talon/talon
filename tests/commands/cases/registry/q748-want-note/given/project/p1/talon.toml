@@ -1,0 +1,2 @@
+[dependencies]
+threads = "acme/threads@^0.1"

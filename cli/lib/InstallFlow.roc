@@ -479,7 +479,9 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 	shown_moves = moves
 	rewrites = Lags.rewrites({ members: loaded.members, moves: InstallPlan.moves_of(request, scoped, var_chosen, facts.asked) })
 	pairs = InstallPlan.pairs_of(request, loaded.members, scoped, facts.asked)?.concat(rewrites).concat(plan.pairs)
-	for note in plan.notes.keep_if(|n| !seen.contains("note: ${n}")) {
+	# Slice 347 (R-DI6, Design Q748-4): the note of the other URL forms of each want, before the notes of the new names of `add` (the same text and place).
+	want_notes = InstallPlan.want_notes(wants)
+	for note in want_notes.concat(plan.notes).keep_if(|n| !seen.contains("note: ${n}")) {
 		fx.out!("note: ${note}\n")
 	}
 	# Slice 206e4 (R-AP30, Design Q537, Q540): the index notes of `update` and `upgrade`, after the other `note:` lines.
@@ -569,7 +571,7 @@ finish! = |fx, request, loaded, facts, chosen, moves, probed, after| {
 			pairs,
 			renames: facts.renames,
 			kept,
-			notes: pick_notes.concat(platform_notes).concat(differ_notes).concat(upgrade_notes).concat(plan.notes).concat(ran_done.notes).concat(index_texts),
+			notes: pick_notes.concat(platform_notes).concat(differ_notes).concat(upgrade_notes).concat(want_notes).concat(plan.notes).concat(ran_done.notes).concat(index_texts),
 			ran: ran_done,
 		},
 	)

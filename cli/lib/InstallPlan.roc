@@ -67,6 +67,10 @@ InstallPlan :: [].{
 		rows.map2(chosen, |r, c| (r, c)).fold_try(start, |acc, (r, c)| fresh_step(request, loaded, file, acc, r, c))
 	}
 
+	## Slice 347 (R-DI6, Design Q748-4): the notes of the other URL forms of the wants (`Vars.Want.forms_note`, `PickIndex.want_checked`), in the order of the wants, each text once.
+	want_notes : List(Vars.Want) -> List(Str)
+	want_notes = |wants| wants.keep_oks(|w| w.?forms_note).fold(ResolveBase.no_names, |found, note| if (found.contains(note)) found else found.append(note))
+
 	pick_notes_of : List(Pick.Chosen) -> List(Str)
 	pick_notes_of = |chosen| chosen.keep_oks(|c| c.note).fold(ResolveBase.no_names, |found, note| if (found.contains(note)) found else found.append(note))
 
@@ -86,7 +90,7 @@ InstallPlan :: [].{
 		picks = InstallPlan.pick_notes_of(chosen).map(|n| "note: ${n}")
 		moved = ResolveBase.moved_platform_notes(facts.scoped, chosen.take_first(count)).map(|n| "note: ${n}")
 		upgrade = InstallPlan.upgrade_notes(request, loaded, facts, chosen.take_first(count)).map(|n| "note: ${n}")
-		picks.concat(moved).concat(upgrade).concat(plan_notes.map(|n| "note: ${n}")).concat(facts.asked.kept.concat(plan_kept).map(|k| k.note))
+		picks.concat(moved).concat(upgrade).concat(InstallPlan.want_notes(facts.wants).concat(plan_notes).map(|n| "note: ${n}")).concat(facts.asked.kept.concat(plan_kept).map(|k| k.note))
 	}
 
 	## R-UP5, R-UP11, D6, D7: the uses of the variables that moved, as the moves of `Lags.rewrites`. `upgrade`: each moved use. `update`: each moved use of an alias that is named with `@latest`. `install`: none.

@@ -1,0 +1,6 @@
+note: acme/threads also has releases in other URL forms: github.com/acme/threads/releases/download/ws-{v}/ws-
+check: skipped
+$PROJECT/p1/main.roc
+  + threads: acme/threads 0.1.0
+resolved at log:50, 0 probes
+dry run: nothing was written

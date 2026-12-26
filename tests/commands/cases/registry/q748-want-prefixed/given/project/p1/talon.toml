@@ -1,0 +1,2 @@
+[dependencies]
+both = "acme/both@^0.1"

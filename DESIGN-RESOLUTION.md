@@ -528,7 +528,7 @@ The `--json` form of the same failure is `error.details` (R-J5): `compiler`, `ca
 
 ## 6. Overrides of transitive versions
 
-R-OV1: To raise a transitive dependency (for example, a security fix), the app needs an alias for it in the same series (Design 4.1). Roc then uses that version for the whole graph. Section 2 of `DESIGN.md` confirms both parts: an unused alias is legal, and it raises the version for every package.
+R-OV1: To raise a transitive dependency (for example, a security fix), the app needs an alias for it in the same series (Design 4.1). Roc then uses that version for the whole graph. Section 2 of `DESIGN.md` confirms both parts: an unused alias is legal, and it raises the version for every package. An `[overrides]` key that the header does not have is found and added as a `[dependencies]` key is (Design R-I8, Q748-5): with a registry its group comes from CLI R-AD35 step 5.
 
 ```toml
 [overrides]

@@ -156,6 +156,17 @@ Index :: [].{
 		_ => Err(None)
 	}
 
+	## Slice 347 (R-DI6, R-I8, Design Q748-3): a key of plain `tln install` that no header has and that names `owner/repo` stops as `only_prefixed` does (`direct`, `--offline`: the release lines on the whole list).
+	## The text starts with the key and its line (`from` is `<path>:<line>`): `want_stop`. `owner/repo/<shown>` never stops here. `Err(None)`: no stop.
+	want_prefixed : { from : Str, key : Str, name : Str, list : List(Candidate), range : Str } -> Try(Str, [None])
+	want_prefixed = |facts|
+		if (facts.name.split_on("/").len() != 2) Err(None)
+		else Index.only_prefixed({ name: facts.name, list: facts.list, range: facts.range }).map_ok(|text| Index.want_stop({ from: facts.from, key: facts.key, name: facts.name }, text))
+
+	## Slice 347 (R-DI6, Design Q748-3, TW24 text): the stop of a key that names `owner/repo` with only prefixed packages: `<from>: the key "<key>" names <name>. <text of prefixed_stop>`.
+	want_stop : { from : Str, key : Str, name : Str }, Str -> Str
+	want_stop = |want, text| "${want.from}: the key \"${want.key}\" names ${want.name}. ${text}"
+
 	## The text of the stop of `only_prefixed` for the prefixed candidate `newest`. It names the release and the shown names (R-ID3) of the candidates of that release, in the order of `list`:
 	## `<owner>/<repo> <tag> has only prefixed packages: <shown name>, <shown name>. Name one of them.`
 	prefixed_stop : { name : Str, list : List(Candidate), newest : Candidate } -> Str

@@ -1,0 +1,5 @@
+R-DI6 R-ID3 R-I8 R-AD37 R-DI12 R-IX6 Q748 (slice 347, Design Q748 (3)): the stop of q748-want-prefixed with `--offline`. The kept copy of the R-AP1 answer of acme/both is given (fx/mtimes: kept at 2026-10-14T15:00:00Z).
+Run 1 (p1, `both = "acme/both@^0.1"`): `index: cached at 2026-10-14T15:00:00Z`, then exit 2 with the stop text of q748-want-prefixed.
+Run 2 (p2, `ws = "acme/both/ws@^0.1"`): `+ ws: acme/both/ws 0.1.0`, exit 0 (green before the slice).
+RED before the slice: run 1 writes `+ both: acme/both 0.1.0` with exit 0.
+expect/calls.log: the registry runs come from the equivalent `install <name>@<range>` (the path of `tln add`) with the want line taken out; the `--registry direct` and `--offline` runs keep the order of the code of be07062df (a stop is cut before the header reads). Made with research/q748-want-query/hybrid.py. Another order of the same reads is a dispute item for the code agent (TW18).

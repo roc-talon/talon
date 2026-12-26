@@ -39,6 +39,8 @@ Vars :: [].{
 	## of the value (`^1` for `"^1"` and for `"roc-lang/http@^1"`). `from` is `<path>:<line>`. `members` are the member files under the file whose nearest
 	## `talon.toml` it is. `stale` is `Ok(alias)` when a header of these members has an entry with the same full name whose version the range admits: the key is
 	## the group under another alias (R-I8, R-I9). `Err(None)` for a short name.
+	## Slice 347 (Design R-I8, Q748): `group` is the group that CLI R-AD35 step 5 chose from the R-AP1 answer, with the note of R-DI6 (with a registry only, `PickFlow.prepare!`).
+	## `forms_note` is the note of R-DI6 that the command prints for the key (`PickIndex.want_checked`).
 	Want : {
 		key : Str,
 		table : [Dependencies, Overrides],
@@ -47,6 +49,8 @@ Vars :: [].{
 		from : Str,
 		members : List(Str),
 		stale : Try(Str, [None]),
+		group ?: { form : Str, note : Try(Str, [None]) },
+		forms_note ?: Str,
 	}
 
 	## The variables in the order of `priority` (R-VA6), and the wants in the order of the files and keys.

@@ -1,0 +1,2 @@
+[overrides]
+known = "acme/known@^1.1"
