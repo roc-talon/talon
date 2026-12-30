@@ -1,0 +1,1 @@
+note: nightly-2026-10-12-2664a27-safe is installed and is not the default. To run -safe builds, set safe-roc = true in config.toml.

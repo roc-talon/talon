@@ -539,7 +539,8 @@ Nightlies :: [].{
 	## and `sha256` = `Ok(<the row sha256>)` when it is 64 lower-case hex digits, else `Err(None)` (R-CV4 then stops an install). An `asset_name` that is not a safe path part (`Ident.safe_part`, R-CV2, R-SE18) gives `Err(NoAsset)`. The result is in the order of `order` (R-NS1).
 	##
 	## Slice 269d1 (B1, B2; R-CV1, D-LEAF, Q269d1-1 (a), RQ18 (a)): a row whose tag is a release `X.Y.Z` (`PinOrder.is_release`) inside the limits of D-ID (not `PinOrder.over_limit`) is a release too, by the same rules.
-	## Its URL repo is `roc-lang/roc` (`repo_of` of the tag). Any other tag form (a prerelease, `v0.1.0`, a build part, a twin `-safe`, an over-limit version) is skipped, never an error.
+	## Its URL repo is `roc-lang/roc` (`repo_of` of the tag). Any other tag form (a prerelease, `v0.1.0`, a build part, a release twin `0.1.0-safe`, an over-limit version) is skipped, never an error.
+	## Slice 277, row A5: a row whose tag is a nightly tag and `-safe` is the release of the twin. Its asset is a `-safe` asset; the row of a plain id with a `-safe` asset is `Err(NoAsset)`, and the reverse.
 	## A release with rows for other targets only is in the list with `asset: Err(NoAsset)` (it is listed; `candidates` drops it). A nightly with rows for other targets only gives no release (R-CV2).
 	from_rows : { host : Host, rows : List(RegistryToolchains.Row) } -> List(Release)
 	from_rows = |facts| {
@@ -559,7 +560,7 @@ Nightlies :: [].{
 	registry_pins = |facts| pins_of(facts.host, facts.releases, Registry)
 
 	## Slice 204b (R-CV6, R-IX4, Design Q222): the changes that two rows of one tag and one target make. The rows are those of the file (any order, all targets). Only a row is counted that
-	## has `target == Nightlies.target(host)`, a tag that `Nightlies.parts` reads, an `asset_name` that is a safe path part, a size above 0 and a sha256 of 64 lower-case hex digits.
+	## has `target == Nightlies.target(host)`, a tag of a compiler (`row_form`), an `asset_name` that is a safe path part, a size above 0 and a sha256 of 64 lower-case hex digits.
 	## For each such row that is not the first of its tag and target (the first is the row with the smallest `log_index`): when its sha256 is not the one of the first row, one change `{ first, now }`.
 	## `first` and `now` are the pins of the two rows (`tag`, `target`, `sha256`, source `Registry`). The changes are in the order of the later rows by `log_index`. A later row with the same sha256 gives none.
 	## `list_registry!` adds these changes to `changed` and drops the release of each tag (`without_changed`): the later row is the mismatch of R-CV6 and the tag is no candidate (exit 16 where a command names it).
@@ -661,13 +662,22 @@ row_release = |row| {
 	sha = if (is_sha256(row.sha256)) Ok(row.sha256) else Err(None)
 	# Slice 269d1 (B2, R-AP80, mutant M4): the repo follows from the tag form: `roc-lang/roc` for a release.
 	url = "https://github.com/${Nightlies.repo_of(row.tag) ?? "roc-lang/nightlies"}/releases/download/${row.tag}/${row.asset_name}"
-	asset = if (Ident.safe_part(row.asset_name) and row.size > 0) Ok({ name: row.asset_name, url, size: row.size, sha256: sha }) else Err(NoAsset)
+	# Slice 277, row A5 (R-CV2): a twin takes only a `-safe` asset, and a plain id never takes one, as in `read_asset`.
+	safe_name = row.asset_name.ends_with("-safe.tar.gz") or row.asset_name.ends_with("-safe.zip")
+	asset = if (safe_name == is_twin(row.tag) and Ident.safe_part(row.asset_name) and row.size > 0) Ok({ name: row.asset_name, url, size: row.size, sha256: sha }) else Err(NoAsset)
 	{ id: row.tag, published_at: row.published_at // 1000, asset }
 }
 
-# Slice 269d1 (B1, R-CV1, Q269d1-1 (a)): the tag forms of a registry row that are compilers: a nightly in either tag form, or a release `X.Y.Z` inside the limits of D-ID.
+# Slice 269d1 (B1, R-CV1, Q269d1-1 (a)): the tag forms of a registry row that are compilers: a nightly in either tag form, its `-safe` twin (slice 277, row A5), or a release `X.Y.Z` inside the limits of D-ID.
 row_form : Str -> Bool
-row_form = |tag| Nightlies.parts(tag).is_ok() or (PinOrder.is_release(tag) and !PinOrder.over_limit(tag))
+row_form = |tag| Nightlies.parts(tag).is_ok() or is_twin(tag) or (PinOrder.is_release(tag) and !PinOrder.over_limit(tag))
+
+# Slice 277a (R-CV1, Q277-15): a nightly tag and `-safe`.
+is_twin : Str -> Bool
+is_twin = |tag| match PinOrder.plain_of(tag) {
+	Ok(plain) => Nightlies.parts(plain).is_ok()
+	Err(NotTwin) => Bool.False
+}
 
 # The pin of a registry row (R-CV6).
 row_pin : RegistryToolchains.Row -> Db.Pinned
@@ -744,7 +754,7 @@ read_release = |host, channel, found, doc| match doc {
 			_ => return Err(Bad)
 		}
 		# Slice 277a (A4, U3): a `-safe` tag of the `nightly` channel is the row of the twin id (the tag text).
-		twin = channel.name == "nightly" and PinOrder.plain_of(tag).is_ok() and Nightlies.parts(PinOrder.plain_of(tag) ?? "").is_ok()
+		twin = channel.name == "nightly" and is_twin(tag)
 		id = if (twin) Ok(tag) else Nightlies.id_of({ name: channel.name, tag_prefix: channel.tag_prefix, tag })
 		if is_true(pairs, "draft") or is_true(pairs, "prerelease") or id.is_err() {
 			Ok(found)

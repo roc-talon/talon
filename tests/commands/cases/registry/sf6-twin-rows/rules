@@ -1,0 +1,5 @@
+R-CV1 R-CV2 R-CV3 R-CV5 R-CV6 R-LV1 R-LV2 R-SO15 (slice 277, row A5; the world of rd1-install-listed-release). The registry http://127.0.0.1:9 lists a nightly (log index 10) and its `-safe` twin (log index 11), each with its own asset, size and time. TALON_LOG_KEY is the test key of mk-log.json.
+Run 1: `tln roc install X-safe`: the twin is listed, so no request to api.github.com. The log check proves the leaf of index 11 (group `roc-lang/nightlies:linux_x86_64`, version `X-safe`). The download is the `-safe` asset of the release `X-safe`. The first-seen row has the twin tag and the source registry. The twin is not the default (Q277-8), and the note says how to run it.
+Run 2: installed: no request, no log call.
+Run 3: a prefix of the plain id: the plain nightly, not the twin, and not ambiguous (Q277-10). It is the default.
+Red before the fix: the rows of a twin were skipped by Nightlies.from_rows, so run 1 stopped with `no compiler matches X-safe` (exit 2). With `direct` the same command worked (roc/sf1-named-twin).

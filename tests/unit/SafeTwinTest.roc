@@ -385,3 +385,48 @@ expect {
 	got = [Pin.admits({ req: Any, id: "${n1}-safe", times: [] }), Pin.admits({ req: Any, id: n1, times: [] })]
 	got == [Bool.False, Bool.True]
 }
+
+# Section 4, row A5: the rows of `GET /v1/toolchains`. The tag, the asset name, the size and the sha256 are in the shape of the live registry.
+row_of = |tag, target, asset_name, sha256, log_index| { tag, target, asset_name, sha256, size: 22, published_at: 1791817200000, log_index }
+
+plain_hex = "1111111111111111111111111111111111111111111111111111111111111111"
+
+twin_hex = "2222222222222222222222222222222222222222222222222222222222222222"
+
+plain_row = row_of(n1, "linux_x86_64", plain_tgz("linux_x86_64", "2026-10-14-38a3029"), plain_hex, 10)
+
+twin_row = row_of("${n1}-safe", "linux_x86_64", safe_tgz("linux_x86_64", "2026-10-14-38a3029"), twin_hex, 11)
+
+# A5 (R-CV1, R-CV2, R-CV3, U3): a registry row with the tag `X-safe` is the row of the twin, with its own asset, sha256 and URL. The row of `X` keeps its own.
+expect {
+	got = Nightlies.from_rows({ host: LinuxX64, rows: [twin_row, plain_row] }).map(|r| (r.id, r.asset.map_ok(|a| (a.name, a.sha256, a.url))))
+	url = |tag, name| "https://github.com/roc-lang/nightlies/releases/download/${tag}/${name}"
+	got.len() == 2
+		and got.contains((n1, Ok((plain_row.asset_name, Ok(plain_hex), url(n1, plain_row.asset_name)))))
+		and got.contains(("${n1}-safe", Ok((twin_row.asset_name, Ok(twin_hex), url("${n1}-safe", twin_row.asset_name)))))
+}
+
+# A5 (R-CV2): "not listed" is per id. A twin with no plain row, a plain row with no twin, and a twin of another target.
+expect {
+	ids = |rows| Nightlies.from_rows({ host: LinuxX64, rows }).map(|r| r.id)
+	ids([twin_row]) == ["${n1}-safe"] and ids([plain_row]) == [n1] and ids([{ ..twin_row, target: "linux_arm64" }]) == []
+}
+
+# A5, A6 (R-CV2, F19): a twin takes only a `-safe` asset, and a plain id never takes one, as in the GitHub list.
+expect {
+	assets = |rows| Nightlies.from_rows({ host: LinuxX64, rows }).map(|r| r.asset.map_ok(|a| a.name))
+	assets([{ ..twin_row, asset_name: plain_row.asset_name }]) == [Err(NoAsset)] and assets([{ ..plain_row, asset_name: twin_row.asset_name }]) == [Err(NoAsset)]
+}
+
+# A5 (R-CV1, Q277-15, Q277-17): a `-safe` text that is no twin of a nightly gives no row.
+expect {
+	tags = ["${n1}-safe-safe", "nightly-2026-10-14-safe", "0.1.0-safe", "-safe"]
+	Nightlies.from_rows({ host: LinuxX64, rows: tags.map(|tag| { ..twin_row, tag }) }) == []
+}
+
+# A7 (R-CV6): two rows of one twin with another sha256 are one change of the twin tag. A plain row and a twin row never conflict.
+expect {
+	later = { ..twin_row, sha256: plain_hex, log_index: 12 }
+	pin = |sha256| { tag: "${n1}-safe", target: "linux_x86_64", sha256, source: Registry }
+	Nightlies.row_changes({ host: LinuxX64, rows: [plain_row, twin_row] }) == [] and Nightlies.row_changes({ host: LinuxX64, rows: [plain_row, twin_row, later] }) == [{ first: pin(twin_hex), now: pin(plain_hex) }]
+}
